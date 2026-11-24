@@ -1,0 +1,17 @@
+{
+  "schema": "attention-view/2.0",
+  "id": "morning",
+  "template": "needs-you",
+  "sections": [
+    { "from": "morning_attention.email.inbox", "label": "Inbox" },
+    { "from": "morning_attention.x.people", "label": "People" },
+    { "from": "morning_attention.x.agent-search", "label": "Agent search" },
+    { "from": "morning_attention.x.following", "label": "Following" },
+    { "from": "morning_attention.web.inspiring-posts", "label": "Worth reading" },
+    { "from": "morning_attention.x.off-map", "label": "Off your map" }
+  ],
+  "order_in_section": "score",
+  "max_items": 40,
+  "empty_section": "hide",
+  "item": { "line": "agent", "reasons": "toggle" }
+}

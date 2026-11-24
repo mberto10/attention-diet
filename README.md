@@ -139,7 +139,7 @@ This saves time only where the host really runs the collectors and their browser
 - [Contract guide](docs/contract-guide.md): every field, describing a source, writing selection rules, your own view.
 - [Architecture](docs/architecture.md) and [command-line helpers](docs/commands.md).
 - [Diagrams](docs/diagrams/) in draw.io: the plugin structure and the current flow, and the architecture with its extension points.
-- [Contract 2.0 draft](docs/contract-v2/README.md): a leaner contract split into source adapters, contracts, classifiers, views and runs; not implemented.
+- [Contract 2.0 draft](docs/contract-v2/README.md): a leaner contract with coverage threads per source, lists, classifiers, views and runs; not implemented.
 - [Data handling](docs/data-handling.md): what is stored where, and what reaches which provider.
 - [Evals](evals/README.md): behaviour tests with `claude plugin eval`.
 - [Changelog](CHANGELOG.md).

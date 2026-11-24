@@ -30,7 +30,7 @@
       "group_size": 15
     },
     "query": {
-      "does": "One search per query; X search operators are allowed.",
+      "does": "One search per query; a list takes one query or several. X search operators are allowed.",
       "catalog_id": "treg.x.search.posts",
       "body": { "q": "{query} since:{since_date} -is:retweet" }
     }

@@ -1,0 +1,8 @@
+{
+  "schema": "attention-run/2.0",
+  "id": "morning",
+  "contracts": ["morning_attention"],
+  "view": "morning",
+  "budget": { "usd": 0.15, "minutes": 8 },
+  "out": "~/.local/state/attention-diet/latest/morning.html"
+}
