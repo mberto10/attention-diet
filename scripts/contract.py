@@ -86,6 +86,11 @@ def check_contract(contract, sources=None):
                 for other in spec['from']:
                     require(other in lists and other != name and 'fetch' in lists[other],
                             f'{where}: from names a fetched list of the same thread, not {other}')
+                if 'by' in spec:
+                    require(spec['pool'] == 'sorted_out', f'{where}: by goes with pool sorted_out')
+                    drops = {r['name'] for other in spec['from'] for r in lists[other].get('sort', []) if r['then'] == 'drop'}
+                    unknown = sorted(set(spec['by']) - drops)
+                    require(not unknown, f'{where}: by names drop rules of its from lists, not {", ".join(unknown)}')
         if source['access'].get('account_check'):
             require(nonempty(thread.get('account')), f'{thread_id}: source {source["id"]} checks an account; set account')
     return contract

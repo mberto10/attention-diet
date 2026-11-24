@@ -284,7 +284,19 @@
           }
         },
         "pool": {
-          "const": "not_kept"
+          "enum": [
+            "not_kept",
+            "sorted_out"
+          ],
+          "description": "not_kept: what the from lists fetched and neither kept nor sorted. sorted_out: what their sort rules dropped (only the rules named in by, when given)."
+        },
+        "by": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/slug"
+          },
+          "description": "With pool sorted_out: the drop rules whose items this list takes."
         },
         "sort": {
           "type": "array",

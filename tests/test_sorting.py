@@ -102,6 +102,41 @@ class SortInRunTests(Homes):
         self.assertEqual(report['agreement_now'], 1.0)  # the LinkedIn dislike is the rule's, not the model's
         self.assertEqual(report['traced_items'], 1)  # only Clara's mail was the model's
 
+    def test_a_sorted_out_pool_judges_what_the_inbox_dropped(self):
+        contract = pipeline.contract_api.load('contract', 'morning_attention')
+        contract['coverage_threads']['email']['lists']['newsletters'] = {
+            'from': ['inbox'], 'pool': 'sorted_out', 'by': ['newsletters'],
+            'sort': [{'name': 'clear', 'match': {'from': ['jamesclear.com']}, 'then': 'keep'}],
+            'classify': 'needs-me', 'keep': {'threshold': 0.7}}
+        self.install('contract', pipeline.contract_api.check('contract', contract))
+        state = self.start()
+        pipeline.ingest(state, 'morning_attention.email.inbox', {'via': GMAIL, 'items': [
+            mail('m1', 'LinkedIn <messages-noreply@linkedin.com>', 'Anna sent you a message'),
+            mail('m2', 'James Clear <james@jamesclear.com>', '3-2-1 newsletter'),
+            mail('m3', 'Ben <ben@news.example>', 'Weekly digest', 'please reply'),
+            mail('m4', 'Dana <dana@news.example>', 'Newsletter: launch of our new model'),
+            mail('m5', 'Clara <clara@example.com>', 'Lunch?', 'nothing to do')]}, http=self.http, now=NOW)
+        pool = {r['identifier']: r for r in state['lists']['morning_attention.email.newsletters']['records']}
+        self.assertEqual(set(pool), {'m2', 'm3', 'm4'})  # dropped by the newsletters rule; not LinkedIn, not Clara
+        self.assertEqual((pool['m2']['sorted'], pool['m2']['kept']), ('clear', True))
+        self.assertTrue(pool['m3']['kept'])  # "reply" scores 0.9 with the fake model
+        self.assertFalse(pool['m4']['kept'])
+        self.assertEqual(pool['m4']['classifier'], 'needs-me')
+        self.assertNotIn('m5', [r['identifier'] for r in state['lists']['morning_attention.x.off-map']['records']])
+
+    def test_by_needs_sorted_out_and_names_drop_rules(self):
+        contract = copy.deepcopy(self.contract)
+        lists = contract['coverage_threads']['email']['lists']
+        lists['digest'] = {'from': ['inbox'], 'pool': 'not_kept', 'by': ['newsletters'], 'keep': 'every_post'}
+        with self.assertRaisesRegex(ValueError, 'by goes with pool sorted_out'):
+            pipeline.contract_api.check('contract', contract)
+        lists['digest'] = {'from': ['inbox'], 'pool': 'sorted_out', 'by': ['linkedin'], 'keep': 'every_post'}
+        with self.assertRaisesRegex(ValueError, 'drop rules of its from lists, not linkedin'):
+            pipeline.contract_api.check('contract', contract)
+        lists['digest']['by'] = ['newsletters']
+        pipeline.contract_api.check('contract', contract)
+        self.assertIn('**digest**: what inbox sorted out with newsletters', contract_view.describe(contract))
+
     def test_contract_checks_rule_names_and_describes_rules(self):
         contract = copy.deepcopy(self.contract)
         contract['coverage_threads']['email']['lists']['inbox']['sort'] = RULES + [RULES[0]]

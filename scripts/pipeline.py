@@ -180,6 +180,13 @@ def read_python_list(state, key, runner=None, opener=None, http=None, now=None):
     entry['status'] = 'done'
 
 
+def pooled(spec, record):
+    """not_kept takes what was judged and not kept; sorted_out what a drop rule (of `by`, if named) held back."""
+    if spec['pool'] == 'not_kept':
+        return not record.get('sorted')
+    return bool(record.get('sorted')) and record['sorted'] in spec.get('by', [record['sorted']])
+
+
 def settle_pools(state, http=None):
     """A pooled list runs once every list it draws from is finished."""
     for key, entry in state['lists'].items():
@@ -193,7 +200,7 @@ def settle_pools(state, http=None):
         pool, keys = [], set()
         for s in sources:
             for r in state['lists'][s]['records']:
-                if not r['kept'] and not r.get('sorted') and r['key'] not in kept and r['key'] not in keys:
+                if not r['kept'] and pooled(spec, r) and r['key'] not in kept and r['key'] not in keys:
                     keys.add(r['key'])
                     pool.append({k: r.get(k) for k in ITEM_FIELDS})
         reason = over_budget(state)

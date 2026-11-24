@@ -29,6 +29,9 @@ def sort_words(rule):
 
 def fetch_words(spec):
     if 'from' in spec:
+        if spec['pool'] == 'sorted_out':
+            rules = f' with {" or ".join(spec["by"])}' if spec.get('by') else ''
+            return 'what ' + ' and '.join(spec['from']) + f' sorted out{rules}'
         return 'what ' + ' and '.join(spec['from']) + ' fetched but did not keep'
     kind, value = adapters.fetch_kind(spec)
     values = adapters.as_list(value)

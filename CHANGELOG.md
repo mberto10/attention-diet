@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.3.0 · Unreleased
+
+- **Pools of sorted-out items**: `pool: "sorted_out"` builds a list from what the `from` lists' sort rules dropped, optionally only the rules named in `by`. A mailbox read once can feed an inbox list and a newsletters list with its own rules and classifier.
+
 ## 2.2.0 · Unreleased
 
 - **Sort rules**: a list's `sort` keeps or drops items by sender, subject, text or link before any model is asked. The first matching rule decides; the rest go on to `classify` and `keep`. Dropped items stay out of pooled lists, traces record the rule, and calibrate leaves sorted items out.

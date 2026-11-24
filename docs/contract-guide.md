@@ -96,7 +96,7 @@ Relevance is the best interest answer. An item is excluded when any exclusion an
 | parallel-web | `query` (one or several), with `objective` and `window_days` |
 | feed | `url` (one or several) |
 
-`from` + `pool: not_kept` builds a list from candidates that other lists of the same thread fetched but did not keep.
+`from` + `pool: not_kept` builds a list from candidates that other lists of the same thread fetched but did not keep. `pool: "sorted_out"` takes what their sort rules dropped instead, with `by` naming the drop rules to take from (all of them when left out). One fetch can so feed two lists: the inbox drops newsletters by rule, and a newsletters list judges just those.
 
 `sort` decides items by what they say, before and without the decision model. Rules are tried in order and the first whose `match` fits decides: `keep` shows the item, `drop` holds it back. Items no rule matches go on to `classify` and `keep`. A match names one or more of `from` (sender or author, name and address), `subject` (title), `text` and `url`; each named field must contain one of its words, compared without case.
 
@@ -112,7 +112,7 @@ Relevance is the best interest answer. An item is excluded when any exclusion an
 }
 ```
 
-A sorted item's reason names the rule and the words that matched. Dropped items do not reach pooled lists. Traces record the rule, and calibrate leaves sorted items out, since the model did not decide them.
+A sorted item's reason names the rule and the words that matched. Dropped items reach only `sorted_out` pools, never `not_kept` ones. Traces record the rule, and calibrate leaves sorted items out, since the model did not decide them.
 
 `keep` is one of four rules. Each is applied after exclusions; every rule except `every_post` also takes `min_evidence` (0 to 2), which drops items whose evidence answer is lower before ranking:
 
