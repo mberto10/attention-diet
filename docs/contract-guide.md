@@ -18,6 +18,7 @@ Access is not a judgement. It decides which candidates exist, so it lives in a s
 |---|---|---|
 | `connector` | The agent, since only it can call MCP tools | Your own connectors in Claude: Gmail, Parallel, anything you add |
 | `feed` | Python | RSS and Atom |
+| `github` | Python, through the signed-in `gh` CLI | New or matching repositories, judged by description and README |
 | `treg` | Python | Only social media that is hard to read without a custom adapter, such as X |
 | `browser` | The agent | Last resort |
 
@@ -54,7 +55,7 @@ A classifier is defined once per contract and used by any list in any thread. A 
 
 | Piece | File | Says | Changes |
 |---|---|---|---|
-| Source adapter | [sources/gmail.json](../sources/gmail.json), [sources/x-treg.json](../sources/x-treg.json), [sources/parallel-web.json](../sources/parallel-web.json), [sources/feed.json](../sources/feed.json) | How a service is read, read-only: access, account check, fetch kinds, item identity, proof of use | Rarely, with the plugin |
+| Source adapter | [sources/gmail.json](../sources/gmail.json), [sources/x-treg.json](../sources/x-treg.json), [sources/parallel-web.json](../sources/parallel-web.json), [sources/feed.json](../sources/feed.json), [sources/github.json](../sources/github.json) | How a service is read, read-only: access, account check, fetch kinds, item identity, proof of use | Rarely, with the plugin |
 | Contract | `contracts/<id>.json` in your config home | One occasion: its coverage threads with their lists, the classifiers and memory | Often; this is what you tune |
 | Classifier | Inside the contract | The questions, the decision model and when an exclusion counts | Often |
 | View | `views/<id>.json` | Which lists appear, in which sections, in which template | Sometimes |
@@ -95,6 +96,7 @@ Relevance is the best interest answer. An item is excluded when any exclusion an
 | x-treg | `accounts`, `following_of`, `query` (one or several) |
 | parallel-web | `query` (one or several), with `objective` and `window_days` |
 | feed | `url` (one or several) |
+| github | `new_repos` (extra search qualifiers, `""` for none), `query` (one or several) |
 
 `from` + `pool: not_kept` builds a list from candidates that other lists of the same thread fetched but did not keep. `pool: "sorted_out"` takes what their sort rules dropped instead, with `by` naming the drop rules to take from (all of them when left out). One fetch can so feed two lists: the inbox drops newsletters by rule, and a newsletters list judges just those.
 

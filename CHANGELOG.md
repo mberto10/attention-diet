@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.4.0 · Unreleased
+
+- **GitHub source adapter** (`sources/github.json`, `github_source.py`): repository search through the signed-in `gh` CLI, read by Python. `new_repos` finds repositories created inside the window (plus your qualifiers, such as `stars:>50`), `query` runs a search as written; both sort by stars. Each unseen candidate's README opening joins its description as the text the classifier judges; stars, language and topics travel as engagement. Read-only, no cost.
+
 ## 2.3.1 · Unreleased
 
 - Feeds are downloaded with certifi's CA bundle, like decision calls; on python.org builds of Python for macOS every feed failed certificate verification.

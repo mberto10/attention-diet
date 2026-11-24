@@ -1,7 +1,7 @@
 """Source adapters behind one interface: fetch(list) -> entries.
 
-An adapter (sources/<id>.json) says how one service is read. Python reads `treg` and `feed` sources
-itself. `connector` and `browser` sources are read by the agent, which only it can do, and handed
+An adapter (sources/<id>.json) says how one service is read. Python reads `treg`, `feed` and `github`
+sources itself. `connector` and `browser` sources are read by the agent, which only it can do, and handed
 back through `pipeline.py ingest` with the adapter's proof field on every item.
 """
 from pathlib import Path
@@ -11,10 +11,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))  # sibling helpers, als
 from common import read_json, require, state_home  # noqa: E402
 import contract as contract_api  # noqa: E402
 import feed  # noqa: E402
+import github_source  # noqa: E402
 import item_identity as identity  # noqa: E402
 import treg_source  # noqa: E402
 
-PYTHON_ACCESS = {'treg', 'feed'}
+PYTHON_ACCESS = {'treg', 'feed', 'github'}
 DEFAULT_MAX = 30
 
 
@@ -86,6 +87,8 @@ def fetch(source, spec, seen=(), read_elsewhere=(), runner=None, opener=None, no
         got = treg_source.fetch_calls(template, value_sets(kind, template, value, read_elsewhere),
                                       source['service'].upper() if len(source['service']) <= 2 else source['service'].title(),
                                       hours, limit, seen, runner, now, source['access'].get('retry', 1))
+    elif source['access']['type'] == 'github':
+        got = github_source.fetch(kind, value, hours, limit, seen, runner, now)
     else:
         got = {'entries': [], 'charged_micro': 0, 'coverage': {'calls': 0, 'identified': 0, 'outside_window': 0,
                                                                 'unidentified': 0, 'more_available': False}}

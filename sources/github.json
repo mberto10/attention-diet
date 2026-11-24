@@ -1,0 +1,37 @@
+{
+  "schema": "attention-source/2.0",
+  "id": "github",
+  "service": "github",
+  "content": "public_posts",
+  "access": {
+    "type": "github",
+    "account": "gh:signed-in",
+    "account_actions": "none",
+    "on_failure": "skip_list_with_notice"
+  },
+  "reads_by": "python",
+  "preflight": "The GitHub CLI (gh) is installed and signed in (gh auth status). Only GET requests are made.",
+  "window_days": 7,
+  "fetch": {
+    "new_repos": {
+      "does": "GitHub repository search for repositories created inside the window, sorted by stars. The value adds search qualifiers such as \"stars:>50\" or \"language:python topic:agents\" (one string, or several for several searches); \"\" adds none."
+    },
+    "query": {
+      "does": "GitHub repository search with the qualifiers as written (one or several), sorted by stars."
+    }
+  },
+  "window": "new_repos searches created inside the window; query does not filter by date.",
+  "item": {
+    "identity": "The repository URL.",
+    "author": "The owner's login.",
+    "fields": [
+      "identifier (the repository URL)",
+      "url",
+      "title (owner/name)",
+      "author",
+      "published (created_at)",
+      "text (the description, then the README's opening without markup)",
+      "engagement (stars, language, topics)"
+    ]
+  }
+}

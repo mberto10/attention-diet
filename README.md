@@ -28,6 +28,7 @@ The [contract guide](docs/contract-guide.md) explains every field with the examp
 |---|---|---|
 | `connector` | The agent, through your connectors in Claude | Gmail, Parallel, anything you add |
 | `feed` | Python | RSS and Atom |
+| `github` | Python, through the signed-in `gh` CLI | New or matching repositories, judged by description and README |
 | `treg` | Python | Only social media that is hard to read without a custom adapter, such as X |
 | `browser` | The agent, in an isolated browser | Last resort |
 
