@@ -56,7 +56,7 @@
               "lead",
               "half"
             ],
-            "description": "For templates that use it, such as plugin:morning-paper. list (default): rows. box: a tinted box at the top, for what needs you. lead: the first item large with its text. half: half width; two half sections in a row sit side by side."
+            "description": "For templates that use it, such as plugin:morning-paper. list (default): rows. box: a tinted box at the top, for what needs you. lead: every item with its teaser, the first large. half: half width; two half sections in a row sit side by side."
           }
         }
       }

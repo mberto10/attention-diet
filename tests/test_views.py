@@ -59,7 +59,7 @@ class ViewTests(unittest.TestCase):
         records = [record('morning_attention.email.inbox', 1, sorted='linkedin', reason='Sorted by linkedin'),
                    record('morning_attention.x.people', 2, 0.9, title='Lead <story>', text='Its opening text.',
                           scores={'relevance': 0.93, 'best_interest': 'agents'}),
-                   record('morning_attention.x.people', 3, 0.5),
+                   record('morning_attention.x.people', 3, 0.5, text='Second story teaser.'),
                    record('morning_attention.x.agent-search', 4, engagement={'stars': 1200}, text='A tool.'),
                    record('morning_attention.x.following', 5, engagement={'likes': 42})]
         html = views.build(paper, records, [{'reason': 'Weak match', 'count': 7}], run='r1')['html']
@@ -70,6 +70,8 @@ class ViewTests(unittest.TestCase):
         self.assertIn('<div class="row first"', page)
         self.assertIn('Lead &lt;story&gt;', page)
         self.assertIn('<p class="text">Its opening text.</p>', page)
+        self.assertIn('href="https://e.example/2" target="_blank" rel="noopener noreferrer"', page)
+        self.assertEqual(page.count('<p class="text">'), 3)  # both lead stories and the half item
         self.assertIn('<div class="two"><section class="sec half">', page)
         self.assertIn('>1,200★</button>', page)
         self.assertIn('>42</button>', page)

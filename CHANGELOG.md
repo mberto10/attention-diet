@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.7.2 · Unreleased
+
+- Morning paper: links open in a new tab, so Gmail and GitHub, which refuse to be shown inside another page, open from previews too. Every item of a `lead` section shows its teaser, the first one in full.
+
 ## 2.7.1 · Unreleased
 
 - The morning paper is rendered in Python (`$paper`, `$dateline`, `$items`, `$held`), so it reads in viewers that run no scripts, such as the Claude app's file preview. The script only adds the reason toggle, like, dislike, comment and export.

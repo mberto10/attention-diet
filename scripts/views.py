@@ -217,10 +217,12 @@ def paper_row(entry, layout, first, feedback):
     key, run, lst = escape(entry['key'], quote=True), escape(entry['run'] or '', quote=True), escape(entry['list'], quote=True)
     url = entry.get('url') or ''
     title = escape(entry['title'])
-    title = f'<a class="title" href="{escape(url, quote=True)}">{title}</a>' if url.startswith('https://') else f'<span class="title">{title}</span>'
+    title = (f'<a class="title" href="{escape(url, quote=True)}" target="_blank" rel="noopener noreferrer">{title}</a>'
+             if url.startswith('https://') else f'<span class="title">{title}</span>')  # a new tab: Gmail and GitHub refuse frames
     text = entry.get('text') or ''
-    show_text = text and text != entry['title'] and ((layout == 'lead' and first) or layout == 'half')
-    body = f'<p class="text">{escape(short(text, 120) if layout == "half" else text)}</p>' if show_text else ''
+    show_text = text and text != entry['title'] and layout in ('lead', 'half')
+    limit = 120 if layout == 'half' else (None if first else 220)  # every lead story has its teaser, the first in full
+    body = f'<p class="text">{escape(short(text, limit) if limit else text)}</p>' if show_text else ''
     tag = f'<span class="tag">{escape((entry.get("tag") or entry["source"]).replace("-", " ").replace("_", " "))}</span>' if layout == 'box' else ''
     buttons = (f'<span class="fb"><button type="button" data-feedback="like" data-key="{key}" data-run="{run}" aria-label="Worth it">+</button>'
                f'<button type="button" data-feedback="dislike" data-key="{key}" data-run="{run}" aria-label="Not for me">&minus;</button></span>'
