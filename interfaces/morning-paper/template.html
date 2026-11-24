@@ -25,12 +25,12 @@ a{color:inherit;text-decoration:none}a:hover{text-decoration:underline;text-deco
 .sec>.t{border-top:3px solid var(--ink);padding-top:6px;margin-bottom:4px;display:flex;justify-content:space-between;gap:8px}
 .sec>.t span{color:var(--muted);font-weight:400;letter-spacing:0;text-transform:none}
 .row{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:9px 0;border-bottom:1px solid var(--rule)}
-.row .title{font:400 19px/1.25 var(--serif);color:var(--head)}
+.row .title{font:400 19px/1.25 var(--serif);color:var(--head);display:block}
 .row .text{grid-column:1;font-size:14px;line-height:1.45;margin:2px 0 0}
 .row .why{grid-column:1/-1;font:12px/1.4 var(--sans);color:var(--muted);margin:2px 0 0}
 .row .why[hidden],.text[hidden],input[hidden]{display:none}
-.lead .row:first-of-type .title{font-size:28px;line-height:1.12}
-.lead .row:first-of-type .text{font-size:16px}
+.lead .row.first .title{font-size:28px;line-height:1.12}
+.lead .row.first .text{font-size:16px}
 .half .row .title{font-size:17px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:0 24px}
 .side{display:flex;flex-direction:column;align-items:flex-end;gap:5px;padding-top:4px}
@@ -45,110 +45,48 @@ a{color:inherit;text-decoration:none}a:hover{text-decoration:underline;text-deco
 .empty{font:italic 22px/1.4 var(--serif);color:var(--muted);padding:32px 0}
 .foot{margin-top:28px;border-top:1px solid var(--ink);padding-top:8px;display:flex;justify-content:space-between;gap:12px;font:12px var(--sans);color:var(--muted)}
 .foot button{font:12px var(--sans);border:1px solid var(--claret);color:var(--claret);background:transparent;padding:4px 10px;cursor:pointer}
-@media (max-width:560px){.two{grid-template-columns:1fr}.mast h1{font-size:28px}.lead .row:first-of-type .title{font-size:24px}
+@media (max-width:560px){.two{grid-template-columns:1fr}.mast h1{font-size:28px}.lead .row.first .title{font-size:24px}
 .box .row{grid-template-columns:1fr auto;gap:2px 12px}.box .tag{grid-column:1/-1}.box .why,.box .row input{grid-column:1/-1}}
 </style></head>
 <body><main>
-<header class="mast"><h1>$title</h1><div class="d" id="dateline">$meta</div></header>
-<div id="notices"></div>
-<div id="page"></div>
-<footer class="foot"><span id="held-count"></span><button type="button" data-feedback="export">Export labels</button></footer>
-<template id="item-template"><div class="row" data-key="" data-run="" data-list=""><div><a class="title"></a><p class="text" hidden></p></div>
-<div class="side"><button type="button" class="mark" title="Why it is here"></button><span class="fb"><button type="button" data-feedback="like" data-key="" data-run="" aria-label="Worth it">+</button><button type="button" data-feedback="dislike" data-key="" data-run="" aria-label="Not for me">&minus;</button></span></div>
-<p class="why" hidden></p><input data-feedback="comment" data-key="" data-run="" placeholder="Why? (optional)" hidden></div></template>
+<header class="mast"><h1>$title</h1><div class="d">$dateline<br>$items items</div></header>
+$notices
+$paper
+<footer class="foot"><span>Held back today: $held</span><button type="button" data-feedback="export" hidden>Export labels</button></footer>
 <script type="application/json" id="attention-data">$data</script>
 <script>
 (function () {
   var data = JSON.parse(document.getElementById('attention-data').textContent);
+  document.querySelectorAll('.mark').forEach(function (m) {
+    m.addEventListener('click', function () { var why = m.closest('.row').querySelector('.why'); why.hidden = !why.hidden; });
+  });
+  if (!data.view.feedback) return;
   var storeKey = 'attention-labels:' + data.run, labels = {};
   try { labels = JSON.parse(localStorage.getItem(storeKey) || '{}'); } catch (e) { labels = {}; }
   function save() { try { localStorage.setItem(storeKey, JSON.stringify(labels)); } catch (e) {} }
-  function el(tag, cls, text) { var x = document.createElement(tag); if (cls) x.className = cls; if (text != null) x.textContent = text; return x; }
-  function num(v) { return Number(v).toLocaleString('en-US'); }
-  function mark(item) {
-    if (item.stars) return num(item.stars) + '★';
-    if (item.likes) return num(item.likes);
-    if (item.score != null) return Number(item.score).toFixed(2);
-    return 'why';
-  }
-
-  function row(item, layout, first) {
-    var r = document.getElementById('item-template').content.firstElementChild.cloneNode(true);
-    r.querySelectorAll('[data-key]').forEach(function (x) { x.setAttribute('data-key', item.key); x.setAttribute('data-run', item.run); });
-    r.setAttribute('data-list', item.list);
-    var title = r.querySelector('.title'); title.textContent = item.title;
-    if (item.url && item.url.indexOf('https://') === 0) title.href = item.url; else title.removeAttribute('href');
-    var text = r.querySelector('.text');
-    if (item.text && item.text !== item.title && ((layout === 'lead' && first) || layout === 'half')) {
-      text.textContent = layout === 'half' && item.text.length > 120 ? item.text.slice(0, 119) + '…' : item.text; text.hidden = false;
+  var exportButton = document.querySelector('[data-feedback=export]');
+  function count() { var n = Object.keys(labels).length; exportButton.textContent = n ? 'Export labels (' + n + ')' : 'Export labels'; }
+  document.querySelectorAll('.row[data-key]').forEach(function (r) {
+    var key = r.getAttribute('data-key'), list = r.getAttribute('data-list'), run = r.getAttribute('data-run');
+    var buttons = r.querySelectorAll('.fb button'), comment = r.querySelector('[data-feedback=comment]');
+    if (!comment) return;
+    function paint() {
+      buttons.forEach(function (b) { b.setAttribute('aria-pressed', String(!!labels[key] && labels[key].label === b.getAttribute('data-feedback'))); });
+      comment.hidden = !labels[key];
     }
-    var why = r.querySelector('.why'); why.textContent = item.reason;
-    var m = r.querySelector('.mark'); m.textContent = mark(item);
-    m.addEventListener('click', function () { why.hidden = !why.hidden; });
-    if (layout === 'box') {
-      var tag = el('span', 'tag', (item.tag || item.source).replace(/[-_]/g, ' ')); r.insertBefore(tag, r.firstChild);
-    }
-    var comment = r.querySelector('[data-feedback=comment]'), state = labels[item.key] || {};
-    comment.value = state.comment || ''; comment.hidden = !state.label;
-    var buttons = r.querySelectorAll('.fb button');
-    function paint() { buttons.forEach(function (b) { b.setAttribute('aria-pressed', String(!!labels[item.key] && labels[item.key].label === b.getAttribute('data-feedback'))); }); comment.hidden = !labels[item.key]; }
+    comment.value = (labels[key] && labels[key].comment) || '';
     buttons.forEach(function (b) {
       b.addEventListener('click', function () {
-        var kind = b.getAttribute('data-feedback'), current = labels[item.key] || {};
-        if (current.label === kind) delete labels[item.key];
-        else labels[item.key] = {key: item.key, list: item.list, run: item.run, label: kind, comment: current.comment || null, at: new Date().toISOString()};
-        save(); paint(); exportLabel();
+        var kind = b.getAttribute('data-feedback'), current = labels[key] || {};
+        if (current.label === kind) delete labels[key];
+        else labels[key] = {key: key, list: list, run: run, label: kind, comment: current.comment || null, at: new Date().toISOString()};
+        save(); paint(); count();
       });
     });
-    comment.addEventListener('change', function () { if (labels[item.key]) { labels[item.key].comment = comment.value.trim() || null; save(); } });
-    if (!data.view.feedback) { r.querySelector('.fb').remove(); comment.remove(); }
+    comment.addEventListener('change', function () { if (labels[key]) { labels[key].comment = comment.value.trim() || null; save(); } });
     paint();
-    return r;
-  }
-
-  function section(s) {
-    var layout = s.layout || 'list';
-    if (layout === 'box') {
-      var box = el('section', 'box'); box.appendChild(el('div', 't', s.label));
-      s.items.forEach(function (item) { box.appendChild(row(item, 'box')); });
-      return box;
-    }
-    var sec = el('section', 'sec ' + layout), t = el('div', 't', s.label);
-    t.appendChild(el('span', null, String(s.items.length)));
-    sec.appendChild(t);
-    s.items.forEach(function (item, i) { sec.appendChild(row(item, layout, i === 0)); });
-    return sec;
-  }
-
-  var page = document.getElementById('page'), total = 0, pair = null;
-  (data.notices || []).forEach(function (n) { document.getElementById('notices').appendChild(el('p', 'alert', n)); });
-  data.sections.forEach(function (s) {
-    if (!s.items.length) return;
-    total += s.items.length;
-    var node = section(s);
-    if ((s.layout || 'list') === 'half') {
-      if (!pair) { pair = el('div', 'two'); page.appendChild(pair); }
-      pair.appendChild(node);
-      if (pair.children.length === 2) pair = null;
-    } else { pair = null; page.appendChild(node); }
   });
-  if (!total) page.appendChild(el('p', 'empty', 'Nothing new worth your time.'));
-  var when = new Date(data.generated);
-  if (!isNaN(when)) document.getElementById('dateline').textContent =
-    when.toLocaleDateString('en-GB', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'});
-  document.getElementById('dateline').appendChild(el('br'));
-  document.getElementById('dateline').appendChild(document.createTextNode(total + (total === 1 ? ' item' : ' items')));
-  var heldTotal = (data.held_counts || []).reduce(function (a, h) { return a + h.count; }, 0);
-  document.getElementById('held-count').textContent = heldTotal ? 'Held back today: ' + heldTotal : '';
-  if (data.view.feedback && data.held_back.length) {
-    var held = el('section', 'sec held'); held.appendChild(el('div', 't', 'Just below the cut'));
-    held.appendChild(el('p', 'hint', 'Would you have wanted any of these?'));
-    data.held_back.forEach(function (item) { held.appendChild(row(item, 'list')); });
-    page.appendChild(held);
-  }
-  var exportButton = document.querySelector('[data-feedback=export]');
-  function exportLabel() { var n = Object.keys(labels).length; exportButton.textContent = n ? 'Export labels (' + n + ')' : 'Export labels'; }
-  if (!data.view.feedback) exportButton.remove(); else exportLabel();
+  exportButton.hidden = false; count();
   exportButton.addEventListener('click', function () {
     var rows = Object.keys(labels).map(function (k) { return labels[k]; });
     var blob = new Blob([JSON.stringify({schema: 'attention-labels/1', view: data.view.id, run: data.run, labels: rows}, null, 2)], {type: 'application/json'});

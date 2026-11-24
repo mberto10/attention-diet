@@ -53,6 +53,30 @@ class ViewTests(unittest.TestCase):
         self.assertEqual(following['stars'], 40)
         self.assertNotIn('</script><b>', html.split('id="attention-data">')[1].split('</script>')[0])  # escaped inside the block
 
+    def test_the_morning_paper_reads_without_scripts(self):
+        import re
+        paper = example('views/morning-paper.json')
+        records = [record('morning_attention.email.inbox', 1, sorted='linkedin', reason='Sorted by linkedin'),
+                   record('morning_attention.x.people', 2, 0.9, title='Lead <story>', text='Its opening text.',
+                          scores={'relevance': 0.93, 'best_interest': 'agents'}),
+                   record('morning_attention.x.people', 3, 0.5),
+                   record('morning_attention.x.agent-search', 4, engagement={'stars': 1200}, text='A tool.'),
+                   record('morning_attention.x.following', 5, engagement={'likes': 42})]
+        html = views.build(paper, records, [{'reason': 'Weak match', 'count': 7}], run='r1')['html']
+        page = html.split('<script')[0]  # what a viewer without JavaScript sees
+        self.assertEqual(len(re.findall(r'<div class="row', page)), 5)
+        self.assertIn('<section class="box"><div class="t">Needs you</div>', page)
+        self.assertIn('<span class="tag">linkedin</span>', page)
+        self.assertIn('<div class="row first"', page)
+        self.assertIn('Lead &lt;story&gt;', page)
+        self.assertIn('<p class="text">Its opening text.</p>', page)
+        self.assertIn('<div class="two"><section class="sec half">', page)
+        self.assertIn('>1,200★</button>', page)
+        self.assertIn('>42</button>', page)
+        self.assertIn('Held back today: 7', page)
+        self.assertIn('data-feedback="comment" data-key="kmorning_attention.x.people2"', page)
+        self.assertNotIn('$paper', html)
+
     def test_an_empty_page_says_so(self):
         self.assertIn('Nothing new worth your time.', views.render(VIEW, []))
 

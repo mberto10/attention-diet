@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.7.1 · Unreleased
+
+- The morning paper is rendered in Python (`$paper`, `$dateline`, `$items`, `$held`), so it reads in viewers that run no scripts, such as the Claude app's file preview. The script only adds the reason toggle, like, dislike, comment and export.
+
 ## 2.7.0 · Unreleased
 
 - **Morning paper** (`plugin:morning-paper`): a salmon, phone-first page with a box for what needs you, a lead story, half-width sections side by side, stars, upvotes or score per item with the reason on click, and like, dislike and comment.

@@ -20,7 +20,7 @@ A view with `"feedback": {"enabled": true, "held_per_list": 2}` and a custom tem
 | `plugin:feedback-artifact` | `artifact` | Saved in the Artifact's database on claude.ai; works on the phone |
 | `plugin:morning-paper` | `html` | A salmon morning paper; kept in the browser, exported like `feedback-html` |
 
-The morning paper reads each section's `layout`: `box` (a tinted box at the top, for what needs you, with the sort rule or interest as a tag), `lead` (the first item large with its text), `half` (two half sections in a row sit side by side, each item with a line of text) and `list` (the default). Each item shows its stars, upvotes or score on the right; clicking it shows why the item is there. [examples/views/morning-paper.json](../examples/views/morning-paper.json) is a starting point.
+The morning paper reads each section's `layout`: `box` (a tinted box at the top, for what needs you, with the sort rule or interest as a tag), `lead` (the first item large with its text), `half` (two half sections in a row sit side by side, each item with a line of text) and `list` (the default). Each item shows its stars, upvotes or score on the right; clicking it shows why the item is there. [examples/views/morning-paper.json](../examples/views/morning-paper.json) is a starting point. The paper is rendered on the server side, so it also reads where scripts don't run; there, the reason shows as a tooltip and feedback is off.
 
 `compose` builds your own templates on the same page contract: the data block, the `data-key`/`data-run`/`data-feedback` hooks and the label shape. See the [compose skill](../skills/compose/SKILL.md).
 

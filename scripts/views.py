@@ -199,6 +199,75 @@ def page_data(view, records, held, run=None, borderline=()):
     return {'sections': sections, 'held_back': held, 'held_items': held_items}
 
 
+def mark(entry):
+    """What the right-hand side of a paper row shows: stars, upvotes, the score, else a pointer to the reason."""
+    if entry.get('stars'):
+        return f'{entry["stars"]:,}★'
+    if entry.get('likes'):
+        return f'{entry["likes"]:,}'
+    return f'{entry["score"]:.2f}' if entry.get('score') is not None else 'why'
+
+
+def short(text, limit):
+    return text if len(text) <= limit else text[:limit].rsplit(' ', 1)[0].rstrip(',;:') + '…'
+
+
+def paper_row(entry, layout, first, feedback):
+    """One row of the morning paper, readable without scripts; the script only adds feedback."""
+    key, run, lst = escape(entry['key'], quote=True), escape(entry['run'] or '', quote=True), escape(entry['list'], quote=True)
+    url = entry.get('url') or ''
+    title = escape(entry['title'])
+    title = f'<a class="title" href="{escape(url, quote=True)}">{title}</a>' if url.startswith('https://') else f'<span class="title">{title}</span>'
+    text = entry.get('text') or ''
+    show_text = text and text != entry['title'] and ((layout == 'lead' and first) or layout == 'half')
+    body = f'<p class="text">{escape(short(text, 120) if layout == "half" else text)}</p>' if show_text else ''
+    tag = f'<span class="tag">{escape((entry.get("tag") or entry["source"]).replace("-", " ").replace("_", " "))}</span>' if layout == 'box' else ''
+    buttons = (f'<span class="fb"><button type="button" data-feedback="like" data-key="{key}" data-run="{run}" aria-label="Worth it">+</button>'
+               f'<button type="button" data-feedback="dislike" data-key="{key}" data-run="{run}" aria-label="Not for me">&minus;</button></span>'
+               if feedback else '')
+    comment = (f'<input data-feedback="comment" data-key="{key}" data-run="{run}" placeholder="Why? (optional)" hidden>' if feedback else '')
+    cls = 'row first' if layout == 'lead' and first else 'row'
+    return (f'<div class="{cls}" data-key="{key}" data-run="{run}" data-list="{lst}">{tag}<div>{title}{body}</div>'
+            f'<div class="side"><button type="button" class="mark" title="{escape(entry["reason"], quote=True)}">{escape(mark(entry))}</button>'
+            f'{buttons}</div><p class="why" hidden>{escape(entry["reason"])}</p>{comment}</div>')
+
+
+def paper(data, feedback):
+    """The morning paper's sections as HTML: box, lead, half (side by side in pairs) and list."""
+    parts, pair = [], []
+
+    def close_pair():
+        if pair:
+            parts.append('<div class="two">' + ''.join(pair) + '</div>')
+            pair.clear()
+
+    for s in data['sections']:
+        if not s['entries']:
+            continue
+        layout = s.get('layout', 'list')
+        rows = ''.join(paper_row(e, layout, i == 0, feedback) for i, e in enumerate(s['entries']))
+        if layout == 'box':
+            close_pair()
+            parts.append(f'<section class="box"><div class="t">{escape(s["name"])}</div>{rows}</section>')
+            continue
+        node = (f'<section class="sec {layout}"><div class="t">{escape(s["name"])}<span>{len(s["entries"])}</span></div>{rows}</section>')
+        if layout == 'half':
+            pair.append(node)
+            if len(pair) == 2:
+                close_pair()
+        else:
+            close_pair()
+            parts.append(node)
+    close_pair()
+    if not parts:
+        parts.append('<p class="empty">Nothing new worth your time.</p>')
+    if feedback and data['held_items']:
+        rows = ''.join(paper_row(e, 'list', False, feedback) for e in data['held_items'])
+        parts.append('<section class="sec held"><div class="t">Just below the cut</div>'
+                     f'<p class="hint">Would you have wanted any of these?</p>{rows}</section>')
+    return ''.join(parts)
+
+
 def notices_html(notices):
     return ''.join(f'<p class="alert">{escape(n)}</p>' for n in notices)
 
@@ -223,7 +292,8 @@ def check_template(view, text=None):
         require_custom = view['template'] == 'custom'
         if not require_custom:
             missing.append('feedback needs a custom template')
-        missing += [hook for hook in FEEDBACK_HOOKS + TARGET_HOOKS[view.get('target', 'html')] if hook not in text]
+        rows_hooks = () if '$paper' in text else FEEDBACK_HOOKS  # $paper rows carry the item hooks themselves
+        missing += [hook for hook in rows_hooks + TARGET_HOOKS[view.get('target', 'html')] if hook not in text]
     if '<script src' in text.replace(' ', '').replace('<scriptsrc', '<script src'):
         missing.append('no external scripts')
     return missing
@@ -261,7 +331,10 @@ def build(view, records, held=(), notices=(), now=None, run=None, borderline=())
     title = view.get('title') or view['id'].replace('-', ' ').replace('_', ' ').title()
     html = Template(template_path(view).read_text()).safe_substitute(
         title=escape(title), meta=escape(now.strftime('%A %d %B · %H:%M')), overview='', content=content,
-        notices=notices_html(notices), data=data_block(view, data, notices, now, run))
+        notices=notices_html(notices), data=data_block(view, data, notices, now, run),
+        paper=paper(data, (view.get('feedback') or {}).get('enabled', False)),
+        dateline=escape(f'{now:%A} {now.day} {now:%B %Y}'), items=str(sum(len(s['entries']) for s in data['sections'])),
+        held=str(sum(h['count'] for h in data['held_back'])))
     rows = [{'n': e['n'], 'key': e['key'], 'list': e['list'], 'run': run}
             for e in [e for s in data['sections'] for e in s['entries']] + data['held_items']]
     return {'html': html, 'page': rows}
