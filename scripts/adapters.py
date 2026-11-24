@@ -1,22 +1,27 @@
 """Source adapters behind one interface: fetch(list) -> entries.
 
-An adapter (sources/<id>.json) says how one service is read. Python reads `treg`, `feed` and `github`
-sources itself. `connector` and `browser` sources are read by the agent, which only it can do, and handed
+An adapter (sources/<id>.json) says how one service is read. Python reads `treg`, `feed` (also YouTube
+and arXiv), `github` and `huggingface` sources itself. `connector` and `browser` sources are read by the agent, which only it can do, and handed
 back through `pipeline.py ingest` with the adapter's proof field on every item.
 """
 from pathlib import Path
 import sys
+import time
+from urllib.parse import quote
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # sibling helpers, also when loaded by path
 from common import read_json, require, state_home  # noqa: E402
 import contract as contract_api  # noqa: E402
 import feed  # noqa: E402
 import github_source  # noqa: E402
+import hf_papers  # noqa: E402
 import item_identity as identity  # noqa: E402
 import treg_source  # noqa: E402
+import youtube_channels  # noqa: E402
 
-PYTHON_ACCESS = {'treg', 'feed', 'github'}
+PYTHON_ACCESS = {'treg', 'feed', 'github', 'huggingface'}
 DEFAULT_MAX = 30
+sleep = time.sleep  # replaced in tests
 
 
 def load(source_id):
@@ -49,7 +54,9 @@ def max_items(spec):
 
 
 def as_list(value):
-    return [value] if isinstance(value, str) else list(value or [])
+    if isinstance(value, (list, tuple)):
+        return list(value)
+    return [] if value is None else [value]  # a string, or a number such as a minimum of upvotes
 
 
 def following_path(handle):
@@ -66,7 +73,7 @@ def value_sets(kind, template, value, read_elsewhere=()):
     """One placeholder set per call: an account, a group of accounts, or a query."""
     per = template.get('per', 'query')
     if per == 'account':
-        return [{'account': a.lstrip('@')} for a in as_list(value)]
+        return [{'account': a.lstrip('@').removeprefix('r/')} for a in as_list(value)]  # @handle, r/subreddit
     if per == 'group':
         accounts = following(value) if 'resolve' in template else as_list(value)
         skip = {a.lower() for a in read_elsewhere}
@@ -89,22 +96,49 @@ def fetch(source, spec, seen=(), read_elsewhere=(), runner=None, opener=None, no
                                       hours, limit, seen, runner, now, source['access'].get('retry', 1))
     elif source['access']['type'] == 'github':
         got = github_source.fetch(kind, value, hours, limit, seen, runner, now, source['access'].get('retry', 1))
+    elif source['access']['type'] == 'huggingface':
+        got = hf_papers.fetch(value, hours, limit, seen, opener, now)
     else:
-        got = {'entries': [], 'charged_micro': 0, 'coverage': {'calls': 0, 'identified': 0, 'outside_window': 0,
-                                                                'unidentified': 0, 'more_available': False}}
-        keys = set(seen)
-        for url in as_list(value):
-            one = feed.fetch_url(url, limit, keys, hours if spec['fetch'].get('window_hours') or spec['fetch'].get('window_days') else None,
-                                 now, opener)
-            keys |= {identity.count_key(e['identifier']) for e in one['entries']}
-            got['entries'] += one['entries']
-            for name in ('calls', 'identified', 'outside_window', 'unidentified'):
-                got['coverage'][name] += one['coverage'][name]
-            got['coverage']['more_available'] |= one['coverage']['more_available']
-        got['coverage']['more_available'] |= len(got['entries']) > limit
-        got['entries'] = got['entries'][:limit]
+        windowed = any(spec['fetch'].get(k) for k in ('window_hours', 'window_days')) or \
+            any(source.get(k) for k in ('window_hours', 'window_days'))
+        got = read_feeds(template, value, limit, seen, hours if windowed else None, opener, now)
     for entry in got['entries']:
         entry['via'] = template.get('catalog_id') or source['access']['type']
+    return got
+
+
+def feed_url(template, value, limit, opener=None):
+    """The feed URL for one value: as given, filled into the kind's url_template, or a resolved YouTube channel."""
+    if template.get('resolve') == 'youtube_channel':
+        value = youtube_channels.channel_id(value, opener)
+    if template.get('url_template'):
+        return template['url_template'].format(value=quote(str(value), safe=''), max=limit)
+    return value
+
+
+def read_feeds(template, value, limit, seen, hours, opener=None, now=None):
+    """Every feed of a list; one that fails is reported in coverage and the others still count."""
+    got = {'entries': [], 'charged_micro': 0, 'coverage': {'calls': 0, 'identified': 0, 'outside_window': 0,
+                                                            'unidentified': 0, 'more_available': False, 'failed': []}}
+    keys = set(seen)
+    values = as_list(value)
+    for number, one_value in enumerate(values):
+        if number and template.get('pause_seconds'):
+            sleep(template['pause_seconds'])  # arXiv asks for a pause between calls
+        try:
+            one = feed.fetch_url(feed_url(template, one_value, limit, opener), limit, keys, hours, now, opener)
+        except (ValueError, OSError) as error:
+            got['coverage']['failed'].append(f'{one_value}: {error}')
+            continue
+        keys |= {identity.count_key(e['identifier']) for e in one['entries']}
+        got['entries'] += one['entries']
+        for name in ('calls', 'identified', 'outside_window', 'unidentified'):
+            got['coverage'][name] += one['coverage'][name]
+        got['coverage']['more_available'] |= one['coverage']['more_available']
+    require(len(got['coverage']['failed']) < len(values) or not values,
+            'no feed of this list could be read: ' + '; '.join(got['coverage']['failed']))
+    got['coverage']['more_available'] |= len(got['entries']) > limit
+    got['entries'] = got['entries'][:limit]
     return got
 
 

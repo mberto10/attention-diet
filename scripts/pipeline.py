@@ -174,6 +174,8 @@ def read_python_list(state, key, runner=None, opener=None, http=None, now=None):
     state['charged_micro'] += got['charged_micro']
     entry['coverage'] = got['coverage']
     coverage = got['coverage']
+    for failure in coverage.get('failed', []):
+        state['notices'].append(f'{key}: {failure}')
     if not coverage.get('identified') and coverage.get('unidentified'):
         state['notices'].append(f'{key}: the source answered, but with no readable items')
     decide(state, key, got['entries'], http)

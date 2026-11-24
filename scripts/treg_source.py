@@ -41,8 +41,9 @@ FIELDS = {
     'shares': 'retweet_count retweetCount reposts share_count statistics.share_count',
     'views': 'view_count viewCount views play_count statistics.play_count',
 }
+TIMEFRAMES = ((48, 'day'), (168, 'week'), (744, 'month'), (float('inf'), 'year'))  # top of day for runs every day or two
 WRAPPERS = ('aweme_info', 'data', 'legacy', 'tweet', 'post')  # vendors that wrap each row once more
-PLACEHOLDER = re.compile(r'\{(since_unix|since_iso|since_date|account|from_accounts|query)\}')
+PLACEHOLDER = re.compile(r'\{(since_unix|since_iso|since_date|timeframe|account|from_accounts|query)\}')
 
 
 def _get(row, path):
@@ -136,7 +137,9 @@ def entry(row, source_label, catalog_id, default_author=None):
     if not url and raw_id is None:
         return None
     identifier = identity.canonical_identifier(url or f'{catalog_id}:{raw_id}')
-    text = ' '.join(str(first(row, 'text') or '').split())
+    title = row['title'] if isinstance(row.get('title'), str) and 'subreddit' in row else None  # a Reddit post
+    body = ' — '.join(p for p in (title, row.get('selftext')) if p) if title else first(row, 'text')
+    text = ' '.join(str(body or '').split())
     clipped = text[:TEXT_LIMIT].rstrip() + '…' if len(text) > TEXT_LIMIT else text
     author = first(row, 'author')
     author = author if isinstance(author, str) and author.strip() else default_author  # a timeline names no author
@@ -146,7 +149,8 @@ def entry(row, source_label, catalog_id, default_author=None):
     if created:
         basis['occurred_at'] = created.isoformat()
     engagement = {name: count(first(row, name)) for name in ('likes', 'comments', 'shares', 'views')}
-    return {'identifier': identifier, 'url': url, 'author': author, 'published': created.isoformat() if created else None,
+    return {'identifier': identifier, 'url': url, 'title': ' '.join(title.split())[:300] if title else None, 'author': author,
+            'published': created.isoformat() if created else None,
             'text': clipped, 'text_truncated': len(text) > TEXT_LIMIT, 'engagement': engagement, 'basis': basis}
 
 
@@ -154,7 +158,8 @@ def window_values(window_hours, now):
     since = now - window_hours * 3600
     return {'since_unix': str(int(since)),
             'since_iso': datetime.fromtimestamp(since, timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
-            'since_date': datetime.fromtimestamp(since, timezone.utc).strftime('%Y-%m-%d')}
+            'since_date': datetime.fromtimestamp(since, timezone.utc).strftime('%Y-%m-%d'),
+            'timeframe': next(name for limit, name in TIMEFRAMES if window_hours <= limit)}
 
 
 def fill(value, values):

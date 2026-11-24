@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.5.0 · Unreleased
+
+- **YouTube** (`sources/youtube.json`): new videos of named channels from their public feeds. Handles and channel URLs are looked up once and remembered (`youtube_channels.py`).
+- **arXiv** (`sources/arxiv.json`): arXiv API searches, newest first, three seconds apart.
+- **Hugging Face daily papers** (`sources/huggingface-papers.json`, `hf_papers.py`): the community's papers per day of the window, with a minimum of upvotes, most upvoted first.
+- **Reddit** (`sources/reddit-treg.json`): top posts of named subreddits through treg's ScrapeCreators endpoint; the text is the title, then the post. treg calls take a `{timeframe}` placeholder (day, week, month, year) that covers the list's window.
+- Feed sources take a `url_template` per fetch kind and an optional pause between calls. A list of several feeds reads the rest when one fails and shows the failure as an alert; only when all fail is the list not read.
+
 ## 2.4.1 · Unreleased
 
 - GitHub calls that fail for a transient reason (dropped connection, timeout, 5xx) are tried again after a pause, `access.retry` times (default 1); 4xx answers are not. A gh call that times out now marks the list as not read instead of stopping the run.

@@ -1,0 +1,32 @@
+{
+  "schema": "attention-source/2.0",
+  "id": "huggingface-papers",
+  "service": "huggingface",
+  "content": "public_posts",
+  "access": {
+    "type": "huggingface",
+    "account": "huggingface:public",
+    "account_actions": "none",
+    "on_failure": "skip_list_with_notice"
+  },
+  "reads_by": "python",
+  "window_days": 2,
+  "fetch": {
+    "daily": {
+      "does": "The papers on huggingface.co/papers for each day of the window, with at least as many upvotes as the value (0 for all), most upvoted first."
+    }
+  },
+  "window": "One request per day of the window (default 2 days).",
+  "item": {
+    "identity": "The paper's page, huggingface.co/papers/<arXiv id>.",
+    "author": "The organization, else the first author.",
+    "fields": [
+      "title",
+      "text (the abstract)",
+      "author",
+      "published (submitted to daily papers)",
+      "url",
+      "engagement (upvotes, comments, GitHub stars)"
+    ]
+  }
+}

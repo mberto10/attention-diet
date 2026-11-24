@@ -1,0 +1,33 @@
+{
+  "schema": "attention-source/2.0",
+  "id": "youtube",
+  "service": "youtube",
+  "content": "public_posts",
+  "access": {
+    "type": "feed",
+    "account": "feed:public",
+    "account_actions": "none",
+    "on_failure": "skip_list_with_notice"
+  },
+  "reads_by": "python",
+  "window_days": 2,
+  "fetch": {
+    "channels": {
+      "does": "The newest videos of each channel, from its public feed. A channel is a handle (@name), a channel URL or a channel id (UC…); a handle is looked up once on its channel page and remembered.",
+      "resolve": "youtube_channel",
+      "url_template": "https://www.youtube.com/feeds/videos.xml?channel_id={value}"
+    }
+  },
+  "window": "Videos published inside the window (default 2 days).",
+  "item": {
+    "identity": "The video's feed id (yt:video:…).",
+    "author": "The channel's name.",
+    "fields": [
+      "title",
+      "text (the description)",
+      "author",
+      "published",
+      "url"
+    ]
+  }
+}

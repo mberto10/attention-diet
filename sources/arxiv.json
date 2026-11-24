@@ -1,0 +1,33 @@
+{
+  "schema": "attention-source/2.0",
+  "id": "arxiv",
+  "service": "arxiv",
+  "content": "public_posts",
+  "access": {
+    "type": "feed",
+    "account": "feed:public",
+    "account_actions": "none",
+    "on_failure": "skip_list_with_notice"
+  },
+  "reads_by": "python",
+  "window_days": 2,
+  "fetch": {
+    "query": {
+      "does": "The newest papers matching an arXiv API search, newest first: categories (cat:cs.AI), fields (ti:, abs:, au:) and AND, OR, ANDNOT, for example \"cat:cs.CL AND abs:agent\". Several queries run with a pause between them, as arXiv asks.",
+      "url_template": "https://export.arxiv.org/api/query?search_query={value}&sortBy=submittedDate&sortOrder=descending&max_results={max}",
+      "pause_seconds": 3
+    }
+  },
+  "window": "Papers first submitted inside the window (default 2 days); arXiv announces on weekdays.",
+  "item": {
+    "identity": "The paper's abstract URL with its version.",
+    "author": "The first author.",
+    "fields": [
+      "title",
+      "text (the abstract)",
+      "author",
+      "published",
+      "url"
+    ]
+  }
+}

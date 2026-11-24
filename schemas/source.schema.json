@@ -43,6 +43,7 @@
             "treg",
             "feed",
             "github",
+            "huggingface",
             "connector",
             "browser"
           ]

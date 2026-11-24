@@ -1,0 +1,41 @@
+{
+  "schema": "attention-source/2.0",
+  "id": "reddit-treg",
+  "service": "reddit",
+  "content": "public_posts",
+  "access": {
+    "type": "treg",
+    "account": "treg:catalog",
+    "account_actions": "none",
+    "on_failure": "skip_list_with_notice",
+    "retry": 1
+  },
+  "reads_by": "python",
+  "window_days": 2,
+  "fetch": {
+    "subreddits": {
+      "does": "One call per subreddit: its top posts over the smallest period that covers the window (day, week, month). A subreddit is written as name or r/name.",
+      "catalog_id": "scrapecreators.reddit.subreddit.posts",
+      "method": "GET",
+      "query": {
+        "subreddit": "{account}",
+        "sort": "top",
+        "timeframe": "{timeframe}"
+      },
+      "per": "account"
+    }
+  },
+  "window": "Posts created inside the window (default 2 days).",
+  "item": {
+    "identity": "The post's permalink.",
+    "author": "The poster's username.",
+    "fields": [
+      "title",
+      "text (title, then the post text)",
+      "author",
+      "published",
+      "url",
+      "engagement (score, comments)"
+    ]
+  }
+}

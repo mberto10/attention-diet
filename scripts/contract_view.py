@@ -35,7 +35,7 @@ def fetch_words(spec):
         return 'what ' + ' and '.join(spec['from']) + ' fetched but did not keep'
     kind, value = adapters.fetch_kind(spec)
     values = adapters.as_list(value)
-    shown = ', '.join(values[:3]) + (f' and {len(values) - 3} more' if len(values) > 3 else '')
+    shown = ', '.join(str(v) for v in values[:3]) + (f' and {len(values) - 3} more' if len(values) > 3 else '')
     return f'{kind.replace("_", " ")}: {shown} (up to {spec["fetch"].get("max", adapters.DEFAULT_MAX)})'
 
 

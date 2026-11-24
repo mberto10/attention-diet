@@ -16,3 +16,22 @@ The [x-treg adapter](../sources/x-treg.json) has three fetch kinds:
 - One user-posts call returns about 20 posts; one search returns one page. Further pages are not requested.
 
 Cost is roughly $0.0005 to $0.001 per call. Check X's terms before adding a list.
+
+## Reddit
+
+Reddit refuses anonymous reads of its feeds and JSON, so the [reddit-treg adapter](../sources/reddit-treg.json) reads subreddits through treg's ScrapeCreators endpoint (`scrapecreators.reddit.subreddit.posts`, about $0.002 a call, one call per subreddit):
+
+```json
+"reddit": {
+  "source": "reddit-treg",
+  "lists": {
+    "subreddits": {
+      "fetch": { "subreddits": ["r/LocalLLaMA", "ClaudeAI"] },
+      "classify": "ai-industry",
+      "keep": { "top": 5 }
+    }
+  }
+}
+```
+
+It asks for each subreddit's top posts of the day, or of the week or month when the list's window is longer than two or seven days. The classifier sees the title, then the post's text; score and comment count go along as engagement.

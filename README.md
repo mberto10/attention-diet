@@ -29,6 +29,10 @@ The [contract guide](docs/contract-guide.md) explains every field with the examp
 | `connector` | The agent, through your connectors in Claude | Gmail, Parallel, anything you add |
 | `feed` | Python | RSS and Atom |
 | `github` | Python, through the signed-in `gh` CLI | New or matching repositories, judged by description and README |
+| `youtube` | Python (public channel feeds) | New videos of the channels you name |
+| `arxiv` | Python (arXiv API, Atom) | New papers matching an arXiv search |
+| `huggingface-papers` | Python (Hugging Face API) | The community's daily papers, by upvotes |
+| `reddit-treg` | Python through treg (ScrapeCreators) | Top posts of the subreddits you name |
 | `treg` | Python | Only social media that is hard to read without a custom adapter, such as X |
 | `browser` | The agent, in an isolated browser | Last resort |
 
