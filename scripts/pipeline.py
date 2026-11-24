@@ -7,7 +7,9 @@
   ingest  Hand over the items the agent read for one list, each with the adapter's proof field,
           or --unavailable with the reason the list could not be read.
   kept    The kept items, for the agent to write one line each.
-  render  Settle the pooled lists, render the view, save what was shown to memory.
+  render  Settle the pooled lists, render the view, save what was shown to memory and, with
+          memory.traces, every judged item to the traces.
+  published  Remember the Artifact url a view was published to.
 
 State lives in one run folder (~/.local/state/attention-diet/runs/<run>), printed by start.
 """
@@ -27,6 +29,7 @@ from common import read_json, require, state_home, write_json, write_private  # 
 import contract as contract_api  # noqa: E402
 import item_identity as identity  # noqa: E402
 import memory  # noqa: E402
+import traces  # noqa: E402
 import treg_source  # noqa: E402
 import views  # noqa: E402
 
@@ -45,17 +48,17 @@ def test_view(contracts, only=None):
             'sections': sections, 'empty_section': 'show', 'item': {'line': 'text', 'reasons': 'toggle'}}
 
 
-def new_state(run=None, contract_ids=(), view_id=None, test=False, only=None, now=None):
+def new_state(run=None, contract_ids=(), view_id=None, test=False, only=None, now=None, view_file=None):
     now = time.time() if now is None else now
     if run:
         contract_ids, view_id = run['contracts'], run['view']
     require(contract_ids, 'Name a run, or contracts and a view')
     contracts = [contract_api.load('contract', c) for c in contract_ids]
-    if test:
+    if test and not view_id and not view_file:
         view = test_view(contracts, only)
     else:
-        require(view_id, '--view is required without --run')
-        view = contract_api.load('view', view_id)
+        require(view_id or view_file, '--view is required without --run')
+        view = contract_api.check('view', read_json(view_file)) if view_file else contract_api.load('view', view_id)
         contract_api.check_view_against(view, contracts)
     sources = {t['source']: adapters.load(t['source']) for c in contracts for t in c['coverage_threads'].values()}
     stamp = datetime.fromtimestamp(now, timezone.utc).strftime('%Y%m%dT%H%M%SZ')
@@ -139,6 +142,7 @@ def decide(state, key, entries, http=None):
                         'key': identity.count_key(item['identifier']), 'list': key,
                         'classifier': spec.get('classify'), 'model': classifier['model'] if classifier else None,
                         'scores': {k: v for k, v in (scores or {}).items() if k != 'answers'} or None,
+                        'answers': (scores or {}).get('answers'),
                         'rank': (scores or {}).get('rank', 1.0 if decision['kept'] else 0.0), **decision})
     entry['records'] = records
     entry['errors'] = errors
@@ -159,6 +163,9 @@ def read_python_list(state, key, runner=None, opener=None, http=None, now=None):
         return
     state['charged_micro'] += got['charged_micro']
     entry['coverage'] = got['coverage']
+    coverage = got['coverage']
+    if not coverage.get('identified') and coverage.get('unidentified'):
+        state['notices'].append(f'{key}: the source answered, but with no readable items')
     decide(state, key, got['entries'], http)
     entry['status'] = 'done'
 
@@ -292,6 +299,25 @@ def held_counts(state):
     return [{'reason': k, 'count': v} for k, v in counts.items()]
 
 
+def borderline_records(state, per_list):
+    """For labelling: the best-ranked items each judged list did not keep and did not exclude."""
+    kept = {r['key'] for r in kept_records(state)}
+    out, taken = [], set()
+    for entry in state['lists'].values():
+        candidates = sorted((r for r in entry['records'] if not r['kept'] and r.get('scores') and not r['scores'].get('excluded_by')
+                             and r.get('held') != 'No answer' and r['key'] not in kept and r['key'] not in taken),
+                            key=lambda r: -(r.get('rank') or 0))[:per_list]
+        taken |= {r['key'] for r in candidates}
+        out += candidates
+    return out
+
+
+def published(view_id, url):
+    """Remember the Artifact a view publishes to, so the next run updates the same page."""
+    write_json(state_home() / 'views' / f'{view_id}.json', {'url': url})
+    return {'view': view_id, 'url': url}
+
+
 def render(state, lines=None, http=None, now=None):
     settle_pools(state, http)
     for key, entry in state['lists'].items():
@@ -303,11 +329,21 @@ def render(state, lines=None, http=None, now=None):
     settle_pools(state, http)
     state['lines'].update({k: ' '.join(str(v).split())[:200] for k, v in (lines or {}).items() if isinstance(v, str)})
     records = kept_records(state)
-    html = views.render(state['view'], records, held_counts(state), state['notices'],
-                        datetime.fromtimestamp(now).astimezone() if now else None)
-    write_private(state['out'], html)
+    view = state['view']
+    run_id = Path(state['dir']).name
+    feedback = (view.get('feedback') or {}).get('enabled', False)
+    borderline = borderline_records(state, (view.get('feedback') or {}).get('held_per_list', 2)) if feedback else []
+    page = views.build(view, records, held_counts(state), state['notices'],
+                       datetime.fromtimestamp(now).astimezone() if now else None, run_id, borderline)
+    write_private(state['out'], page['html'])
+    state['page'] = page['page']
     result = {'out': state['out'], 'kept': len(records), 'notices': state['notices']}
+    if view.get('target') == 'artifact':
+        known = state_home() / 'views' / f'{view["id"]}.json'
+        result['publish'] = {'target': 'artifact', 'file': state['out'], 'capabilities': {'db': {}},
+                             'url': read_json(known).get('url') if known.is_file() else None}
     if not state['test']:
+        offered = {r['key'] for r in records} | {r['key'] for r in borderline}
         for contract_id, contract in state['contracts'].items():
             mine = [r for r in records if r['list'].startswith(contract_id + '.')]
             result.setdefault('memory', {})[contract_id] = memory.save(contract, mine)
@@ -316,6 +352,9 @@ def render(state, lines=None, http=None, now=None):
                 path = Path(state['dir']) / f'mirror-{contract_id}.json'
                 write_json(path, documents)
                 result.setdefault('mirror', []).append(str(path))
+            if traces.enabled(contract):
+                judged = [r for e in state['lists'].values() if e['contract'] == contract_id for r in e['records']]
+                result.setdefault('traces', {})[contract_id] = traces.write(contract, state['sources'], run_id, judged, offered)
     state['rendered'] = True
     return result
 
@@ -326,21 +365,26 @@ def read_input(value):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('command', choices=['start', 'ingest', 'kept', 'render'])
+    parser.add_argument('command', choices=['start', 'ingest', 'kept', 'render', 'published'])
     parser.add_argument('--run', help='start: an installed run id')
     parser.add_argument('--contract', action='append', default=[], help='start: a contract id (repeatable)')
     parser.add_argument('--view', help='start: a view id, with --contract')
+    parser.add_argument('--view-file', help='start --test: preview a view file before it is installed')
     parser.add_argument('--test', action='store_true', help='start: preview without memory')
     parser.add_argument('--only', help='start --test: one list, as contract.thread.list')
     parser.add_argument('--dir', help='The run folder start printed')
     parser.add_argument('--list', help='ingest: contract.thread.list')
     parser.add_argument('--input', help='ingest: {"via": tool, "items": [...]}; render: {"lines": {key: line}}; - for stdin')
     parser.add_argument('--unavailable', help='ingest: why the list could not be read')
+    parser.add_argument('--url', help='published: the Artifact url the view was published to')
     args = parser.parse_args()
     try:
-        if args.command == 'start':
+        if args.command == 'published':
+            require(args.dir and args.url, '--dir and --url are required')
+            result = published(load_state(args.dir)['view']['id'], args.url)
+        elif args.command == 'start':
             run = contract_api.load('run', args.run) if args.run else None
-            state = new_state(run, args.contract, args.view, args.test, args.only)
+            state = new_state(run, args.contract, args.view, args.test, args.only, view_file=args.view_file)
             collect(state)
             save(state)
             result = summary(state)

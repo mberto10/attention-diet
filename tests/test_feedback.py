@@ -1,0 +1,166 @@
+"""Traces, feedback pages, labels and calibration. No network."""
+import json
+from pathlib import Path
+import unittest
+
+from helpers import NOW, Homes, classify, common, contract_api, decider, example, pipeline, post, treg_runner, views
+import calibrate
+import labels as labels_cli
+import traces
+
+FEEDBACK_VIEW = {'schema': 'attention-view/2.0', 'id': 'labelled', 'template': 'custom', 'template_path': 'plugin:feedback-html',
+                 'target': 'html', 'feedback': {'enabled': True, 'held_per_list': 2},
+                 'sections': [{'from': 'xonly.x.search', 'label': 'Search'}]}
+
+
+def xonly(keep=None, traced=True):
+    contract = example('contracts/morning_attention.json')
+    contract['id'] = 'xonly'
+    contract['memory']['traces'] = traced
+    contract['coverage_threads'] = {'x': {'source': 'x-treg', 'lists': {'search': {
+        'fetch': {'query': 'agents', 'max': 30}, 'classify': 'agent-builders', 'keep': keep or {'top': 2}}}}}
+    return contract
+
+
+TEXTS = ['agent memory paper with numbers', 'agent workflow I built, results inside', 'ROADMAP hype thread on agents',
+         'agent course funnel giveaway', 'sourdough at home', 'agent tips list']
+
+
+class FeedbackRun(Homes):
+    def setUp(self):
+        super().setUp()
+        self.contract = self.install('contract', xonly())
+        self.runner = treg_runner({'agents': [post(f'a{i}', i, text=t) for i, t in enumerate(TEXTS)]})
+        self.http = decider({'memory paper': 0.95, 'I built': 0.9, 'ROADMAP': 0.93, 'tips list': 0.6, 'course': 0.8},
+                            excluded=('giveaway',))
+
+    def run_once(self, view=FEEDBACK_VIEW, now=NOW):
+        common.write_json(contract_api.path_for('view', view['id']), view)
+        state = pipeline.new_state(contract_ids=['xonly'], view_id=view['id'], now=now)
+        pipeline.collect(state, runner=self.runner, http=self.http, now=now)
+        result = pipeline.render(state, http=self.http, now=now)
+        pipeline.save(state)
+        return state, result
+
+
+class TraceTests(FeedbackRun):
+    def test_render_traces_every_judged_item_with_the_classifier_as_asked(self):
+        state, result = self.run_once()
+        self.assertEqual(result['traces']['xonly']['added'], 6)
+        rows = traces.load(self.contract)
+        self.assertEqual({r['run'] for r in rows}, {Path(state['dir']).name})
+        version = traces.classifier_versions(self.contract)[rows[0]['classifier_version']]
+        self.assertEqual(version['classifier']['model'], 'typesafe/jev-1.13')
+        self.assertTrue(all(r['answers'] for r in rows))
+        self.assertEqual(sum(r['shown'] for r in rows), 4)  # two kept and two held back for labelling
+
+    def test_no_traces_without_the_flag_or_in_a_test_run(self):
+        self.contract = self.install('contract', xonly(traced=False))
+        _, result = self.run_once()
+        self.assertNotIn('traces', result)
+        self.contract = self.install('contract', xonly())
+        preview = pipeline.new_state(contract_ids=['xonly'], test=True, now=NOW)
+        pipeline.collect(preview, runner=self.runner, http=self.http, now=NOW)
+        self.assertNotIn('traces', pipeline.render(preview, http=self.http, now=NOW))
+
+
+class PageTests(FeedbackRun):
+    def test_the_feedback_page_numbers_items_and_holds_its_data_safely(self):
+        state, result = self.run_once()
+        html = Path(result['out']).read_text()
+        block = html.split('id="attention-data">', 1)[1].split('</script>', 1)[0]
+        data = json.loads(block)
+        self.assertEqual([i['n'] for s in data['sections'] for i in s['items']], [1, 2])
+        self.assertEqual([i['n'] for i in data['held_back']], [3, 4])
+        self.assertNotIn('<', block)
+        self.assertIn('data-feedback="export"', html)
+        self.assertEqual(state['page'][2]['key'], data['held_back'][0]['key'])
+
+    def test_a_custom_template_without_the_hooks_is_refused(self):
+        bare = self.home / 'views' / 'bare.html'
+        bare.parent.mkdir(parents=True, exist_ok=True)
+        bare.write_text('<html>$title $data <button data-feedback="like">+</button></html>')
+        view = dict(FEEDBACK_VIEW, id='bare', template_path='bare.html')
+        missing = views.check_template(view)
+        self.assertIn('data-feedback="dislike"', missing)
+        self.assertIn('data-feedback="export"', missing)
+        with self.assertRaisesRegex(ValueError, 'missing'):
+            contract_api.check('view', view)
+        self.assertEqual(views.check_template(dict(view, template_path='plugin:feedback-artifact', target='artifact')), [])
+
+    def test_an_artifact_view_asks_to_be_published_to_the_same_page(self):
+        view = dict(FEEDBACK_VIEW, id='art', template_path='plugin:feedback-artifact', target='artifact')
+        state, result = self.run_once(view)
+        self.assertEqual(result['publish'], {'target': 'artifact', 'file': result['out'], 'capabilities': {'db': {}}, 'url': None})
+        pipeline.published('art', 'https://claude.ai/artifact/abc')
+        _, again = self.run_once(view, now=NOW + 3600)
+        self.assertEqual(again['publish']['url'], 'https://claude.ai/artifact/abc')
+
+
+class LabelTests(FeedbackRun):
+    def test_labels_by_page_number_by_key_and_from_exports(self):
+        state, _ = self.run_once()
+        given = labels_cli.normalize_rows({'labels': [{'n': 1, 'label': 'like'}, {'n': 3, 'label': 'dislike', 'comment': 'hype'}]})
+        rows = labels_cli.from_page_numbers(state['dir'], given)
+        labels_cli.add(rows)
+        export = {'schema': 'attention-labels/1', 'labels': [dict(state['page'][1], label='dislike', comment='old news')]}
+        labels_cli.add(labels_cli.normalize_rows(export))
+        db_rows = [{'id': 'x', 'data': dict(state['page'][0], label='dislike')}]  # a later change of mind wins
+        labels_cli.add(labels_cli.normalize_rows(db_rows))
+        latest = traces.labels(self.contract)
+        self.assertEqual(sorted(r['label'] for r in latest.values()), ['dislike', 'dislike', 'dislike'])
+        self.assertEqual(labels_cli.show(self.contract)['xonly.x.search'], {'traced': 6, 'like': 0, 'dislike': 3, 'comments': 2})
+        with self.assertRaisesRegex(ValueError, 'No trace'):
+            traces.add_labels(self.contract, [{'key': 'nope', 'label': 'like'}])
+        with self.assertRaisesRegex(ValueError, 'like or dislike'):
+            traces.add_labels(self.contract, [{'key': state['page'][0]['key'], 'label': 'meh'}])
+
+
+class CalibrateTests(FeedbackRun):
+    def label(self, state, verdicts):
+        by_text = {}
+        for entry in state['lists'].values():
+            for r in entry['records']:
+                by_text[r['text']] = r['key']
+        traces.add_labels(self.contract, [{'key': by_text[t], 'label': v} for t, v in verdicts.items()])
+
+    def test_report_finds_the_wrong_items_and_a_better_keep_rule(self):
+        state, _ = self.run_once()
+        self.label(state, {'ROADMAP hype thread on agents': 'dislike', 'agent memory paper with numbers': 'like',
+                           'agent workflow I built, results inside': 'like', 'agent tips list': 'dislike'})
+        report = calibrate.report(self.contract, 'xonly.x.search')
+        self.assertEqual(report['labels'], {'like': 2, 'dislike': 2})
+        self.assertEqual(report['agreement_now'], 0.5)  # the hype thread outranked the workflow post
+        self.assertEqual(sorted(w['text'] for w in report['wrong']),
+                         ['ROADMAP hype thread on agents', 'agent workflow I built, results inside'])
+        self.assertIn('agent-workflows', report['question_means'])
+        self.assertTrue(report['few_labels'])
+        best = report['better_keep_rules'][0]  # no keep rule can separate the hype thread: it ranks between the liked posts
+        self.assertEqual((best['keep'], best['agreement']), ({'top': 1}, 0.75))
+
+    def test_rejudge_with_a_proposed_exclusion_shows_what_flips(self):
+        state, _ = self.run_once()
+        self.label(state, {'ROADMAP hype thread on agents': 'dislike', 'agent workflow I built, results inside': 'like'})
+        proposed = json.loads(json.dumps(self.contract))
+        proposed['classifiers']['agent-builders']['exclude'].append('Roadmaps and hype threads without a result of their own')
+        proposed['revision'] += 1
+        sharper = decider({'memory paper': 0.95, 'I built': 0.9, 'ROADMAP': 0.93, 'tips list': 0.6, 'course': 0.8},
+                          excluded=('giveaway', 'ROADMAP'))
+        result = calibrate.rejudge(self.contract, 'xonly.x.search', proposed, http=sharper)
+        self.assertEqual((result['agreement_before'], result['agreement_after']), (0.0, 1.0))
+        flipped = {f['text']: (f['before'], f['after']) for f in result['flips']}
+        self.assertEqual(flipped['ROADMAP hype thread on agents'], (True, False))
+        self.assertEqual(flipped['agent workflow I built, results inside'], (False, True))
+
+
+class EvidenceFloorTests(unittest.TestCase):
+    def test_min_evidence_drops_claims_before_ranking(self):
+        judged = [({'identifier': 'a'}, {'relevance': 0.9, 'best_interest': 't', 'excluded_by': [], 'evidence': 0.8, 'rank': 0.98}),
+                  ({'identifier': 'b'}, {'relevance': 0.8, 'best_interest': 't', 'excluded_by': [], 'evidence': 1.8, 'rank': 0.98})]
+        decisions = classify.keep({'top': 1, 'min_evidence': 1.0}, judged)
+        self.assertEqual([d['kept'] for d in decisions], [False, True])
+        self.assertEqual(decisions[0]['held'], 'Low evidence')
+
+
+if __name__ == '__main__':
+    unittest.main()

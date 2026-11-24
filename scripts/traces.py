@@ -1,0 +1,118 @@
+"""Traces and labels: what was judged, and what you thought of it.
+
+With `memory.traces: true`, every run appends one trace per judged item to
+<memory dir>/traces/traces.jsonl: the item, the list, the contract revision, the classifier as it
+was asked (stored once per version in classifiers.json, keyed by digest), the model's answers, the
+scores and the decision. Traces are never rewritten.
+
+Labels live beside them in labels.jsonl: like or dislike, an optional comment, and the item and run
+they refer to. The latest label for an item in a list wins. Labels are explicit judgements; nothing
+here learns from clicks or changes a contract.
+"""
+from datetime import datetime, timezone
+import json
+from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # sibling helpers, also when loaded by path
+from common import digest, read_json, require, write_json  # noqa: E402
+
+LABELS = {'like', 'dislike'}
+COMMENT_LIMIT = 500
+
+
+def folder(contract):
+    return Path(contract['memory']['directory']).expanduser() / 'traces'
+
+
+def enabled(contract):
+    return bool(contract['memory'].get('traces'))
+
+
+def _append(path, rows):
+    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    with open(path, 'a') as stream:
+        for row in rows:
+            stream.write(json.dumps(row, ensure_ascii=False) + '\n')
+    path.chmod(0o600)
+
+
+def _read_lines(path):
+    if not path.is_file():
+        return []
+    return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+
+
+def write(contract, sources, run_id, records, offered=(), now=None):
+    """Append the run's judged records of this contract. `offered` are keys shown for labelling."""
+    base = folder(contract)
+    snapshots_path = base / 'classifiers.json'
+    snapshots = read_json(snapshots_path) if snapshots_path.is_file() else {}
+    stamp = (now or datetime.now(timezone.utc)).isoformat(timespec='seconds')
+    rows = []
+    for r in records:
+        thread = contract['coverage_threads'][r['list'].split('.')[1]]
+        snapshot_id = None
+        if r.get('classifier'):
+            snapshot = {'classifier': contract['classifiers'][r['classifier']],
+                        'content': sources[thread['source']]['content']}
+            snapshot_id = digest(snapshot)[:16]
+            snapshots.setdefault(snapshot_id, snapshot)
+        rows.append({'run': run_id, 'at': stamp, 'contract': contract['id'], 'revision': contract['revision'],
+                     'list': r['list'], 'key': r['key'], 'identifier': r.get('identifier'), 'url': r.get('url'),
+                     'title': r.get('title'), 'author': r.get('author'), 'published': r.get('published'),
+                     'text': r.get('text'), 'via': r.get('via'), 'classifier': r.get('classifier'),
+                     'classifier_version': snapshot_id, 'model': r.get('model'), 'answers': r.get('answers'),
+                     'scores': r.get('scores'), 'kept': r['kept'], 'reason': r['reason'], 'held': r.get('held'),
+                     'rank': r.get('rank'), 'shown': r['key'] in offered})
+    if rows:
+        _append(base / 'traces.jsonl', rows)
+        write_json(snapshots_path, snapshots)
+    return {'path': str(base / 'traces.jsonl'), 'added': len(rows)}
+
+
+def load(contract, list_key=None):
+    rows = _read_lines(folder(contract) / 'traces.jsonl')
+    return [r for r in rows if list_key is None or r['list'] == list_key]
+
+
+def classifier_versions(contract):
+    path = folder(contract) / 'classifiers.json'
+    return read_json(path) if path.is_file() else {}
+
+
+def add_labels(contract, labels, now=None):
+    """Append labels that refer to traced items; each needs key, label and, when ambiguous, run or list."""
+    require(isinstance(labels, list) and labels, 'Supply a nonempty list of labels')
+    traced = load(contract)
+    stamp = (now or datetime.now(timezone.utc)).isoformat(timespec='seconds')
+    rows = []
+    for label in labels:
+        require(isinstance(label, dict) and label.get('label') in LABELS, 'Each label needs label: like or dislike')
+        matches = [t for t in traced if t['key'] == label.get('key')
+                   and (not label.get('run') or t['run'] == label['run'])
+                   and (not label.get('list') or t['list'] == label['list'])]
+        require(matches, f'No trace of {label.get("key")} in {contract["id"]}; is memory.traces on?')
+        trace = matches[-1]
+        comment = ' '.join(str(label.get('comment') or '').split())[:COMMENT_LIMIT] or None
+        rows.append({'at': label.get('at') or stamp, 'key': trace['key'], 'list': trace['list'], 'run': trace['run'],
+                     'label': label['label'], 'comment': comment})
+    _append(folder(contract) / 'labels.jsonl', rows)
+    return {'path': str(folder(contract) / 'labels.jsonl'), 'added': len(rows)}
+
+
+def labels(contract, list_key=None):
+    """The latest label per (list, key)."""
+    latest = {}
+    for row in _read_lines(folder(contract) / 'labels.jsonl'):
+        if list_key is None or row['list'] == list_key:
+            latest[(row['list'], row['key'])] = row
+    return latest
+
+
+def latest_traces(contract, list_key):
+    """The latest trace per item of one list, in first-seen order."""
+    latest = {}
+    for row in load(contract, list_key):
+        latest[row['key']] = row
+    return list(latest.values())

@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.1.0 · Unreleased
+
+- **Traces**: with `memory.traces: true`, every run saves one trace per judged item (item, classifier version, answers, decision) under `<memory dir>/traces`.
+- **Feedback pages**: views take `template: "custom"` with `template_path`, `target` (`html` or `artifact`) and `feedback`. Every page gets a data block with numbered items; with feedback, the best held-back items of each list are shown for labelling. Two templates ship: `plugin:feedback-html` (export button) and `plugin:feedback-artifact` (claude.ai database). Templates are checked for the feedback hooks.
+- **Labels** (`labels.py`): from the conversation by page number, from an exported file, or from an Artifact's database.
+- **Calibrate** (`calibrate.py report | rejudge`): agreement with labels, wrong items, question means, better keep rules from stored answers; re-judging labelled runs with a proposed contract.
+- Keep rules take `min_evidence`.
+- New skills `compose`, `label` and `calibrate`; the run skill publishes Artifact views; `pipeline.py published` and `start --test --view-file`.
+
 ## 2.0.0 · Unreleased
 
 A rebuild around a leaner, modular contract. 1.x contracts are not migrated; the [contract guide](docs/contract-guide.md#coming-from-a-13-contract) maps every 1.3 field.

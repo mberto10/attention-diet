@@ -53,6 +53,10 @@
               "$ref": "#/$defs/text"
             }
           }
+        },
+        "traces": {
+          "type": "boolean",
+          "description": "Save one trace per judged item and run under <directory>/traces, for labels and calibration. Off by default; item text, mail snippets included, is then stored locally."
         }
       }
     },
@@ -182,6 +186,11 @@
               "type": "number",
               "minimum": 0,
               "maximum": 1
+            },
+            "min_evidence": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 2
             }
           }
         },
@@ -201,6 +210,11 @@
               "type": "number",
               "minimum": 0,
               "maximum": 1
+            },
+            "min_evidence": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 2
             }
           }
         },
@@ -220,6 +234,11 @@
               "type": "number",
               "minimum": 0,
               "maximum": 1
+            },
+            "min_evidence": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 2
             }
           }
         }

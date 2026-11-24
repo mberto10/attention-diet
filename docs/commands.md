@@ -27,6 +27,20 @@ JSON
 
 `render` writes the page, saves shown items to memory (not in a test run) and, with a Supermemory mirror, writes `mirror-<contract>.json` in the run folder for the agent to save.
 
+## Feedback
+
+```sh
+PYTHON SCRIPTS/labels.py add --dir DIR --input - <<'JSON'
+{"labels": [{"n": 2, "label": "dislike", "comment": "hype"}]}
+JSON
+PYTHON SCRIPTS/labels.py import --input ~/Downloads/labels-<run>.json
+PYTHON SCRIPTS/labels.py show --contract morning_attention
+PYTHON SCRIPTS/calibrate.py report --contract morning_attention --list morning_attention.x.agent-search
+PYTHON SCRIPTS/calibrate.py rejudge --contract morning_attention --list morning_attention.x.agent-search --file proposed.json
+PYTHON SCRIPTS/pipeline.py published --dir DIR --url https://claude.ai/…   # after publishing an Artifact view
+PYTHON SCRIPTS/pipeline.py start --contract morning_attention --test --view-file view.json
+```
+
 ## Contracts, views, runs, sources
 
 ```sh

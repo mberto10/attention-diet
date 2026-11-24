@@ -1,0 +1,34 @@
+# Feedback and calibration
+
+Tuning by feel works until a list has a few hundred items a week. Then it helps to know which decisions you disagreed with. Four pieces make that possible; each is optional.
+
+```
+traces (memory.traces) → a page with feedback (compose) → your labels (label) → calibrate: measure, test, propose
+```
+
+## Traces
+
+`"memory": {"directory": "…", "traces": true}` makes every run append one trace per judged item to `<memory dir>/traces/traces.jsonl`: run, list, key, the item's text and link, the contract revision, the classifier version (its full definition is stored once in `classifiers.json`), the model, every question's answer, the scores, kept or not, and the reason. Traces are never rewritten, so an old decision can always be compared with a new wording. Item text, mail snippets included, is stored locally; that is why traces are off by default.
+
+## A page with feedback
+
+A view with `"feedback": {"enabled": true, "held_per_list": 2}` and a custom template shows like, dislike and comment on every item, and adds the best items each list held back, so a label can also say "you missed this". Two templates ship and work as they are:
+
+| `template_path` | `target` | Labels |
+|---|---|---|
+| `plugin:feedback-html` | `html` | Kept in the browser; the Export button downloads `labels-<run>.json` |
+| `plugin:feedback-artifact` | `artifact` | Saved in the Artifact's database on claude.ai; works on the phone |
+
+`compose` builds your own templates on the same page contract: the data block, the `data-key`/`data-run`/`data-feedback` hooks and the label shape. See the [compose skill](../skills/compose/SKILL.md).
+
+## Labels
+
+`label` adds them from the conversation (by the number the page shows), from an exported file, or from the Artifact's database: `<memory dir>/traces/labels.jsonl`, one row per label, the latest per item winning. A like means "should be kept", a dislike "should not".
+
+## Calibrate
+
+- `calibrate.py report` measures each list against your labels without a model call: agreement, the items it got wrong, how each question scored liked versus disliked items, your comments, and keep rules (including an evidence floor) that would agree better.
+- `calibrate.py rejudge --file proposed.json` asks the model again about the labelled runs with a proposed contract and shows agreement before and after and every item that flips. It costs one decision call per item.
+- The `calibrate` skill turns the best change into a contract proposal you approve.
+
+Nothing learns from clicks or changes a contract by itself: labels are explicit, and every change goes through a proposal. A later step can run the rewrite as a DSPy (GEPA) optimization over the same traces and labels; it will end in the same kind of proposal.

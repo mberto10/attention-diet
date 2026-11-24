@@ -14,6 +14,9 @@ One pipeline, small modules, each with one job. The agent does only what Python 
 | `scripts/contract.py` | Validate, install and list contracts, views, runs and sources; proposals for contract changes. |
 | `scripts/import_following.py` | Store the accounts an X user follows, for `following_of` lists. |
 | `scripts/contract_view.py` | A contract in plain words. |
+| `scripts/traces.py` | Traces of judged items and your labels, per contract. |
+| `scripts/labels.py` | Add labels from the conversation, an exported file or an Artifact database. |
+| `scripts/calibrate.py` | Agreement with labels, better keep rules, and re-judging with a proposed contract. |
 | `scripts/browser_extract.js` | Bounded DOM extraction for browser sources. |
 
 ## One list

@@ -97,7 +97,7 @@ Relevance is the best interest answer. An item is excluded when any exclusion an
 
 `from` + `pool: not_kept` builds a list from candidates that other lists of the same thread fetched but did not keep.
 
-`keep` is one of four rules. Each is applied after exclusions:
+`keep` is one of four rules. Each is applied after exclusions; every rule except `every_post` also takes `min_evidence` (0 to 2), which drops items whose evidence answer is lower before ranking:
 
 | Rule | Keeps | Model call |
 |---|---|---|
@@ -128,6 +128,8 @@ Ranking is relevance plus 0.1 × evidence.
 The budget is checked before every list. When it runs out, the remaining lists are skipped with a visible alert and the page shows what was read.
 
 ## Files and where they live
+
+With `"memory": {"directory": …, "traces": true}` every run saves one trace per judged item (the item, the classifier as asked, the answers and the decision) for labels and calibration; see [feedback and calibration](feedback.md).
 
 Your config home is `~/.config/attention-diet` (override with `ATTENTION_DIET_HOME`): `contracts/`, `views/`, `runs/`, your own `sources/`, `history/` (earlier revisions and a changelog per contract) and `.env` for `OPENROUTER_API_KEY`. Run folders, imported following lists and memory live under `~/.local/state/attention-diet` (override with `ATTENTION_DIET_STATE`). A contract changes only through `contract.py prepare` and `apply`; see [commands](commands.md).
 

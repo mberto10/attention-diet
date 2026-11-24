@@ -25,7 +25,8 @@
     "template": {
       "enum": [
         "needs-you",
-        "front-page"
+        "front-page",
+        "custom"
       ]
     },
     "sections": {
@@ -85,6 +86,54 @@
           ]
         }
       }
+    },
+    "template_path": {
+      "type": "string",
+      "pattern": "^(/|~/|[A-Za-z0-9_.-])",
+      "description": "custom: the template file; relative paths resolve in the config home's views folder."
+    },
+    "target": {
+      "enum": [
+        "html",
+        "artifact"
+      ],
+      "description": "html: a local file. artifact: a claude.ai page the run skill publishes, with a db for labels."
+    },
+    "feedback": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "held_per_list": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10
+        }
+      }
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "template": {
+            "const": "custom"
+          }
+        },
+        "required": [
+          "template"
+        ]
+      },
+      "then": {
+        "required": [
+          "template_path"
+        ]
+      }
+    }
+  ]
 }

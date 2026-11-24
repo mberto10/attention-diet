@@ -8,6 +8,7 @@ The page shows state and controls only: alerts stay visible, nothing else is rep
 """
 from datetime import datetime
 from html import escape
+import json
 from pathlib import Path
 import re
 from string import Template
@@ -123,6 +124,10 @@ def front_page(data):
     return REASONS + ''.join(parts) + held_back(data)
 
 
+FEEDBACK_HOOKS = ('data-key', 'data-run', 'data-feedback="like"', 'data-feedback="dislike"', 'data-feedback="comment"')
+TARGET_HOOKS = {'html': ('data-feedback="export"',), 'artifact': ('claude.use("db")',)}
+
+
 def section_of(view, record):
     """The label of the section that shows this record's list, or None."""
     contract_id, thread, name = record['list'].split('.')
@@ -142,8 +147,16 @@ def headline(record, line_mode):
     return text if len(text) <= 140 else text[:139].rstrip() + '…'
 
 
-def page_data(view, records, held):
-    """Sections in view order; inside a section by score or time; at most the view's max_items."""
+def item(record, line_mode, run, n):
+    return {'n': n, 'key': record['key'], 'list': record['list'], 'run': run, 'title': headline(record, line_mode),
+            'url': record.get('url'), 'why': record['reason'], 'reason': record['reason'],
+            'source': record['list'].split('.')[1].title(), 'author': record.get('author'),
+            'published': record.get('published'), 'caveats': record.get('caveats', []), 'summary': ''}
+
+
+def page_data(view, records, held, run=None, borderline=()):
+    """Sections in view order; inside a section by score or time; at most the view's max_items.
+    Every item gets a page number n, the held-back items for labelling continue the numbering."""
     line_mode = (view.get('item') or {}).get('line', 'agent')
     by_label = {s['label']: [] for s in view['sections']}
     for r in records:
@@ -152,31 +165,90 @@ def page_data(view, records, held):
             by_label[label].append(r)
     order = view.get('order_in_section', 'score')
     budget = view.get('max_items', 40)
-    sections = []
+    sections, n = [], 0
     for label, rows in by_label.items():
         rows.sort(key=(lambda r: -(r.get('rank') or 0)) if order == 'score' else (lambda r: r.get('published') or ''),
                   reverse=order == 'time')
         rows = rows[:max(0, budget)]
         budget -= len(rows)
         if rows or view.get('empty_section') == 'show':
-            sections.append({'name': label, 'entries': [
-                {'title': headline(r, line_mode), 'url': r.get('url'), 'why': r['reason'],
-                 'source': r['list'].split('.')[1].title(), 'caveats': r.get('caveats', []),
-                 'summary': ''} for r in rows]})
-    return {'sections': sections, 'held_back': held}
+            entries = []
+            for r in rows:
+                n += 1
+                entries.append(item(r, line_mode, run, n))
+            sections.append({'name': label, 'entries': entries})
+    held_items = []
+    for r in borderline:
+        n += 1
+        held_items.append(item(r, 'text', run, n))
+    return {'sections': sections, 'held_back': held, 'held_items': held_items}
 
 
 def notices_html(notices):
     return ''.join(f'<p class="alert">{escape(n)}</p>' for n in notices)
 
 
+def template_path(view):
+    if view['template'] != 'custom':
+        return TEMPLATES[view['template']]
+    if view['template_path'].startswith('plugin:'):  # a template the plugin ships, such as plugin:feedback-html
+        return PLUGIN / 'interfaces' / view['template_path'][len('plugin:'):] / 'template.html'
+    path = Path(view['template_path']).expanduser()
+    if not path.is_absolute():
+        from common import home  # noqa: E402  (a sibling module; only needed for custom templates)
+        path = home() / 'views' / path
+    return path
+
+
+def check_template(view, text=None):
+    """A custom template must place the data block; with feedback, the hooks that tie a label to its trace."""
+    text = template_path(view).read_text() if text is None else text
+    missing = [] if view['template'] != 'custom' or '$data' in text else ['$data']
+    if (view.get('feedback') or {}).get('enabled'):
+        require_custom = view['template'] == 'custom'
+        if not require_custom:
+            missing.append('feedback needs a custom template')
+        missing += [hook for hook in FEEDBACK_HOOKS + TARGET_HOOKS[view.get('target', 'html')] if hook not in text]
+    if '<script src' in text.replace(' ', '').replace('<scriptsrc', '<script src'):
+        missing.append('no external scripts')
+    return missing
+
+
+def data_block(view, data, notices, now, run):
+    feedback = (view.get('feedback') or {}).get('enabled', False)
+    block = {'schema': 'attention-page/1', 'view': {'id': view['id'], 'title': view.get('title'),
+                                                    'target': view.get('target', 'html'), 'feedback': feedback},
+             'run': run, 'generated': now.isoformat(timespec='seconds'),
+             'sections': [{'label': s['name'], 'items': [{k: e[k] for k in ('n', 'key', 'list', 'run', 'title', 'url', 'reason',
+                                                                            'source', 'author', 'published')} for e in s['entries']]}
+                          for s in data['sections']],
+             'held_back': [{k: e[k] for k in ('n', 'key', 'list', 'run', 'title', 'url', 'reason', 'source')} for e in data['held_items']],
+             'held_counts': data['held_back'], 'notices': list(notices)}
+    return json.dumps(block, ensure_ascii=False).replace('<', '\\u003c').replace('>', '\\u003e').replace('&', '\\u0026')
+
+
+def build(view, records, held=(), notices=(), now=None, run=None, borderline=()):
+    """The page and the numbered rows it shows, for labels by number."""
+    now = now or datetime.now().astimezone()
+    data = page_data(view, records, list(held), run, borderline)
+    if view['template'] == 'custom':
+        missing = check_template(view)
+        if missing:
+            raise ValueError(f'Template of view {view["id"]} is missing: ' + ', '.join(missing))
+        content = needs_you(data)
+    else:
+        content = (front_page if view['template'] == 'front-page' else needs_you)(data)
+        if (view.get('item') or {}).get('reasons') == 'hidden':
+            content = content.replace(REASONS, '')
+    title = view.get('title') or view['id'].replace('-', ' ').replace('_', ' ').title()
+    html = Template(template_path(view).read_text()).safe_substitute(
+        title=escape(title), meta=escape(now.strftime('%A %d %B · %H:%M')), overview='', content=content,
+        notices=notices_html(notices), data=data_block(view, data, notices, now, run))
+    rows = [{'n': e['n'], 'key': e['key'], 'list': e['list'], 'run': run}
+            for e in [e for s in data['sections'] for e in s['entries']] + data['held_items']]
+    return {'html': html, 'page': rows}
+
+
 def render(view, records, held=(), notices=(), now=None):
     """The full page for a view."""
-    data = page_data(view, records, list(held))
-    content = (front_page if view['template'] == 'front-page' else needs_you)(data)
-    if (view.get('item') or {}).get('reasons') == 'hidden':
-        content = content.replace(REASONS, '')
-    title = view.get('title') or view['id'].replace('-', ' ').replace('_', ' ').title()
-    meta = (now or datetime.now().astimezone()).strftime('%A %d %B · %H:%M')
-    return Template(TEMPLATES[view['template']].read_text()).safe_substitute(
-        title=escape(title), meta=escape(meta), overview='', content=content, notices=notices_html(notices))
+    return build(view, records, held, notices, now)['html']

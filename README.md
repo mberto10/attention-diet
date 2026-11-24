@@ -41,6 +41,8 @@ Every decision model is called through OpenRouter's decisions endpoint with one 
 - **Run**: ask for a check, or let a scheduled task run `/attention-diet:attention-diet` with a run id. The page is written to the run's `out`.
 - **Tune**: tell it what to change ("show every post from @someone", "add a search for agent memory", "fewer following posts"); `/attention-diet:tune` prepares the change and applies it after you agree.
 - **Read the contract**: `/attention-diet:view-contract` describes it in plain words.
+- **Shape the page**: `/attention-diet:compose` builds a view, including a page of your own with like, dislike and comment buttons, as a local file or a claude.ai Artifact.
+- **Learn from feedback**: `/attention-diet:label` records your likes and dislikes; `/attention-diet:calibrate` measures a list against them and proposes a better keep rule or wording. See [feedback and calibration](docs/feedback.md).
 
 ## Runtime setup
 

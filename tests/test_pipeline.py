@@ -104,6 +104,11 @@ class RunTests(Homes):
         self.assertTrue(skipped)
         self.assertTrue(any('cost budget' in n for n in state['notices']))
 
+    def test_an_answer_without_readable_items_is_an_alert_not_silence(self):
+        self.runner = treg_runner({SEARCH: [{'text': 'no id, no link'}]})
+        state = self.start()
+        self.assertIn('morning_attention.x.agent-search: the source answered, but with no readable items', state['notices'])
+
     def test_state_survives_a_round_trip_through_the_run_folder(self):
         state = self.start()
         pipeline.save(state)

@@ -163,6 +163,14 @@ def keep(rule, judged):
             out[i] = {'kept': False, 'reason': 'Excluded: ' + '; '.join(s['excluded_by']), 'held': 'Excluded'}
         else:
             eligible.append(i)
+    evidence_floor = rule.get('min_evidence')
+    if evidence_floor is not None:
+        for i in list(eligible):
+            s = judged[i][1]
+            if s['evidence'] is not None and s['evidence'] < evidence_floor:
+                out[i] = {'kept': False, 'reason': f'Evidence {s["evidence"]:.1f} below the list minimum {evidence_floor:g}',
+                          'held': 'Low evidence'}
+                eligible.remove(i)
     floor = rule.get('threshold', rule.get('min', 0.0))
     weak = [i for i in eligible if judged[i][1]['relevance'] < floor]
     for i in weak:

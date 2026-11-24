@@ -92,6 +92,12 @@ def check_contract(contract, sources=None):
 def check_view(view):
     names = [s['from'] for s in view['sections']]
     require(len(names) == len(set(names)), 'A list appears in one section only')
+    if view['template'] == 'custom' or (view.get('feedback') or {}).get('enabled'):
+        import views  # noqa: E402  (only needed for custom templates)
+        path = views.template_path(view)
+        require(path.is_file(), f'Template not found: {path}')
+        missing = views.check_template(view)
+        require(not missing, f'Template of view {view["id"]} is missing: ' + ', '.join(missing))
     return view
 
 

@@ -45,6 +45,8 @@ JSON
 
 If `render` returns `mirror` files, save them as [Supermemory](../../integrations/memory/supermemory.md) describes.
 
+If `render` returns `publish` (an Artifact view): publish `publish.file` with the Artifact tool, to `publish.url` when it is set (a redeploy: omit `capabilities`), else as a new page with `capabilities` `{"db": {}}`, then `PYTHON SCRIPTS/pipeline.py published --dir DIR --url URL` so the next run updates the same page. Labels on the page are kept across runs.
+
 ## 4. Reply
 
 Two lines at most: where the page is (`out`), and any list that was not checked (from `notices`). No counts, costs or scores in the reply unless asked.
