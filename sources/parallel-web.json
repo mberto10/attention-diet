@@ -1,0 +1,50 @@
+{
+  "schema": "attention-source/2.0",
+  "id": "parallel-web",
+  "service": "web",
+  "content": "public_posts",
+  "access": {
+    "type": "connector",
+    "connector": "Parallel",
+    "tool_namespace": "mcp__e5fbfb1f-ffd8-45f4-858f-922a6cade6a9",
+    "tools": [
+      "web_search",
+      "web_fetch"
+    ],
+    "account_actions": "none",
+    "on_failure": "skip_list_with_notice",
+    "fallback": "none"
+  },
+  "reads_by": "agent",
+  "preflight": "Confirm web_search of this namespace is loaded in the session. If not, ingest the list as unavailable with the reason; use no other search tool.",
+  "window_days": 7,
+  "fetch": {
+    "query": {
+      "does": "One web_search call per list: the list's queries as search_queries and its objective, which also names the time window.",
+      "tool": "web_search",
+      "args": {
+        "objective": "{objective} Published in the last {window_days} days.",
+        "search_queries": "{query}"
+      },
+      "open_page": "web_fetch only when the excerpts do not show what the page argues."
+    }
+  },
+  "proof": {
+    "field": "search_id",
+    "pattern": "^search_",
+    "describe": "The search_id of the web_search call that returned the item."
+  },
+  "window": "The tool has no date filter: items older than the window are dropped by the pipeline; items without a date are kept and marked undated.",
+  "item": {
+    "identity": "The page URL without tracking parameters.",
+    "author": "The site's domain.",
+    "fields": [
+      "identifier (the URL)",
+      "url",
+      "title",
+      "published (publish_date)",
+      "text (the excerpts)",
+      "search_id"
+    ]
+  }
+}

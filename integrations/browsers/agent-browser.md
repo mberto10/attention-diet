@@ -1,6 +1,6 @@
 # agent-browser integration
 
-Read when the plan resolves a thread to `agent_browser`. The [run skill](../../skills/attention-diet/SKILL.md) holds the rules shared by every browser. This provider runs the local agent-browser CLI. It requires an installed executable and browser runtime; the plugin does not install them or attach to an existing browser automatically. Check the installed version and help for the flags below before source access. If required options or a usable visible browser are missing, report the dependency.
+Read when a browser adapter names `provider: agent_browser`. The [browser guide](README.md) holds the rules shared by every browser. This provider runs the local agent-browser CLI. It requires an installed executable and browser runtime; the plugin does not install them or attach to an existing browser automatically. Check the installed version and help for the flags below before source access. If required options or a usable visible browser are missing, report the dependency.
 
 ## Establish the session
 

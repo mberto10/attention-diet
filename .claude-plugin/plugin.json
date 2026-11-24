@@ -1,7 +1,7 @@
 {
   "name": "attention-diet",
-  "version": "0.11.0",
-  "description": "One attention contract for the sources you choose, and a short briefing that ends: source links, explicit limits and memory of previously shown items.",
+  "version": "2.0.0",
+  "description": "An attention contract per occasion: coverage threads with lists (accounts, searches, mailbox queries, feeds), each read through a source adapter, judged by an OpenRouter decision model and kept by a rule, shown on one offline page.",
   "author": {
     "name": "Maximilian Bruhn"
   },
@@ -12,7 +12,7 @@
     "personalisation",
     "read-only"
   ],
-  "homepage": "https://github.com/mberto10/applied-systems/tree/main/plugins/attention-diet",
-  "repository": "https://github.com/mberto10/applied-systems",
+  "homepage": "https://github.com/mberto10/mberto-compound/tree/main/plugins/claude/attention-diet",
+  "repository": "https://github.com/mberto10/mberto-compound",
   "license": "MIT"
 }

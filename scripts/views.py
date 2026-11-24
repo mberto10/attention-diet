@@ -1,13 +1,21 @@
 #!/usr/bin/env python3
-"""HTML bodies for the needs-you list and the front page.
+"""One renderer for every view: kept records in, one offline HTML page out.
 
-Both take the selection as plain data (the same shape briefing.py exposes as `$data`) and return
-escaped HTML for a template's `$content`. Source text is always escaped; the pages stay offline,
-and the needs-you filters work with CSS alone, so no script is needed under the templates' CSP.
+A view (views/<id>.json) names a template (needs-you or front-page) and its sections, each one list
+as `contract.thread.list` (or `contract.thread.*`). Source text is always escaped; pages load
+nothing from the network, and the needs-you filters work with CSS alone, so no script is needed.
+The page shows state and controls only: alerts stay visible, nothing else is reported on it.
 """
+from datetime import datetime
 from html import escape
+from pathlib import Path
 import re
+from string import Template
 from urllib.parse import urlsplit
+
+PLUGIN = Path(__file__).resolve().parents[1]
+TEMPLATES = {'needs-you': PLUGIN / 'interfaces/needs-you/template.html',
+             'front-page': PLUGIN / 'interfaces/front-page/template.html'}
 
 VIDEO_HOSTS = ('youtube.com', 'youtu.be', 'vimeo.com', 'tiktok.com')
 POST_HOSTS = ('x.com', 'twitter.com', 'bsky.app', 'threads.net', 'reddit.com', 'news.ycombinator.com', 'linkedin.com')
@@ -58,10 +66,8 @@ def held_back(data):
 
 
 def kicker(entry, sections, sources):
-    """Section and source, each only when the page holds more than one; a surprise is always marked."""
+    """Section and source, each only when the page holds more than one."""
     parts = ([entry['section']] if len(sections) > 1 else []) + ([entry['source']] if len(sources) > 1 else [])
-    if entry.get('surprise'):
-        parts.append('outside your interests')
     return ' · '.join(parts)
 
 
@@ -115,3 +121,62 @@ def front_page(data):
         if group:
             parts.append(f'<section class="row {name}"><h2>{label}</h2><div class="grid">' + ''.join(story(e, 'card') for e in group) + '</div></section>')
     return REASONS + ''.join(parts) + held_back(data)
+
+
+def section_of(view, record):
+    """The label of the section that shows this record's list, or None."""
+    contract_id, thread, name = record['list'].split('.')
+    for section in view['sections']:
+        c, t, n = section['from'].split('.')
+        if (c, t) == (contract_id, thread) and n in (name, '*'):
+            return section['label']
+    return None
+
+
+def headline(record, line_mode):
+    """The agent's line, else the item's own title, else its first words."""
+    if line_mode == 'agent' and record.get('line'):
+        return record['line']
+    text = record.get('title') or record.get('text') or record.get('url') or record['key']
+    text = ' '.join(str(text).split())
+    return text if len(text) <= 140 else text[:139].rstrip() + '…'
+
+
+def page_data(view, records, held):
+    """Sections in view order; inside a section by score or time; at most the view's max_items."""
+    line_mode = (view.get('item') or {}).get('line', 'agent')
+    by_label = {s['label']: [] for s in view['sections']}
+    for r in records:
+        label = section_of(view, r)
+        if label is not None:
+            by_label[label].append(r)
+    order = view.get('order_in_section', 'score')
+    budget = view.get('max_items', 40)
+    sections = []
+    for label, rows in by_label.items():
+        rows.sort(key=(lambda r: -(r.get('rank') or 0)) if order == 'score' else (lambda r: r.get('published') or ''),
+                  reverse=order == 'time')
+        rows = rows[:max(0, budget)]
+        budget -= len(rows)
+        if rows or view.get('empty_section') == 'show':
+            sections.append({'name': label, 'entries': [
+                {'title': headline(r, line_mode), 'url': r.get('url'), 'why': r['reason'],
+                 'source': r['list'].split('.')[1].title(), 'caveats': r.get('caveats', []),
+                 'summary': ''} for r in rows]})
+    return {'sections': sections, 'held_back': held}
+
+
+def notices_html(notices):
+    return ''.join(f'<p class="alert">{escape(n)}</p>' for n in notices)
+
+
+def render(view, records, held=(), notices=(), now=None):
+    """The full page for a view."""
+    data = page_data(view, records, list(held))
+    content = (front_page if view['template'] == 'front-page' else needs_you)(data)
+    if (view.get('item') or {}).get('reasons') == 'hidden':
+        content = content.replace(REASONS, '')
+    title = view.get('title') or view['id'].replace('-', ' ').replace('_', ' ').title()
+    meta = (now or datetime.now().astimezone()).strftime('%A %d %B · %H:%M')
+    return Template(TEMPLATES[view['template']].read_text()).safe_substitute(
+        title=escape(title), meta=escape(meta), overview='', content=content, notices=notices_html(notices))

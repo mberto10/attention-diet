@@ -1,0 +1,43 @@
+{
+  "schema": "attention-contract/2.0",
+  "id": "my-attention",
+  "revision": 1,
+  "note": "What deserves my attention.",
+  "memory": {
+    "directory": "~/.local/state/attention-diet/my-attention"
+  },
+  "classifiers": {
+    "interesting": {
+      "model": "typesafe/jev-1.13",
+      "interests": [
+        {
+          "id": "topic",
+          "focus": "Replace with what you want to know about."
+        }
+      ],
+      "exclude": [
+        "Giveaways, promotions and posts that ask for engagement."
+      ],
+      "exclude_at": 0.6
+    }
+  },
+  "coverage_threads": {
+    "feeds": {
+      "source": "feed",
+      "lists": {
+        "reading": {
+          "fetch": {
+            "url": [
+              "https://example.com/feed.xml"
+            ],
+            "max": 20
+          },
+          "classify": "interesting",
+          "keep": {
+            "threshold": 0.7
+          }
+        }
+      }
+    }
+  }
+}

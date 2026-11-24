@@ -1,85 +1,151 @@
-# Contract guide
+# The attention contract
 
-A contract is one JSON file you own at `~/.config/attention-diet/contracts/<id>/attention_contract.json`. Create it with the `setup` skill and change it with the `tune` skill. The skills use `contract.py prepare` and `apply` to handle proposals, revisions and the changelog; explicit instructions to apply a precise lasting change need no second confirmation. To edit by hand, copy it, change the copy, raise `revision` by one and run `contract.py install --contract PROPOSED`. Leave the installed file alone until then, so the previous revision can be compared and archived.
+A contract names one occasion, such as the morning, and says what deserves your attention there. The example [morning_attention](../examples/contracts/morning_attention.json) pulls from email, X and the open web; [its view](../examples/views/morning.json) and [its run](../examples/runs/morning.json) sit beside it. The diagram is [flow-and-pieces.drawio](diagrams/flow-and-pieces.drawio).
 
-The plugin ships one [contract template](../templates/attention-contract.json) with one generic source block. Setup adapts that block and adds further coverage threads as needed. The template treats content as private until you say otherwise. [attention-contract.schema.json](../schemas/attention-contract.schema.json) defines the structure for validation and editor completion; `contract.py validate --contract FILE` adds the checks between fields.
+## The model
 
-| Block | Question it answers | Notes |
-|---|---|---|
-| `id`, `revision`, `previous_ids` | Which contract is this, and which history does it continue? | Revisions go up by exactly one. Rename with `previous_ids`. |
-| `intent` | What is this diet for, and what is cut entirely? | `interests` are confirmed by you, never inferred. `excluded` applies to every source during selection, on top of each thread's own `exclude`. |
-| `coverage_threads[]` | Which service, which surfaces, which rules? | Threads on the same service share its time budget. `surfaces` and `excluded_surfaces` must not overlap. `content` marks public posts or private communication. `expected_account` pins the sign-in. |
-| Per-thread `access` | How is this source reached? | An isolated browser provider, a connector tool namespace, a public RSS/Atom `feed`, or `treg` catalog calls for public posts. See [integrations](../integrations/README.md). |
-| `curation` (optional) | Who scores what was collected? | A decision model (any OpenRouter decision model via `openrouter`, `jev` as its shortcut, or `claude`) answers one question per interest and exclusion plus an evidence rubric; `include_at`, `exclude_at` and `min_evidence` decide in code. Without it the agent judges. See [decision models](../integrations/decision-models.md). |
-| `serendipity` (optional) | May I be shown something outside my interests? | Off unless `enabled`. `max_items` 0 to 3. `sources` are thread/surface pairs already configured. |
-| `memory_context` | Where is "already briefed" remembered? | `local` with a `directory`, or `supermemory` with a resolved `space` key. See [briefing memory](../integrations/memory/README.md). |
-| `run_limits` | How long may a check run? | The runtime measures the minutes. Service allowances must fit inside `elapsed_minutes`, unless the contract permits parallel collection, where they may overlap. |
-| `composition` | What do I get back? | Interface, template, sections, reading target, item ceilings. |
-| `execution` | When and how does it run? | Once, when you ask. Scheduling is rejected until it is designed. Optional `parallelism` `{"mode": "when_independent", "max_workers": 2}` lets a host with subagents read one source service per collector at the same time; otherwise, and by default, sources are read one after the other. |
+Your attention is pulled in many directions. A contract names one occasion, such as the morning, and says what deserves attention there. It has coverage threads, one per source. Each thread has lists: accounts to read, searches to run, a mailbox query. Every list does the same four steps:
 
-## Preparing changes
-
-`contract.py list` returns compact purpose/source summaries. `resolve [--id ID]` returns the full validated contract and its digest in one response.
-
-`prepare --id ID --expected-digest DIGEST --input -` accepts `{reason, patch}`. `patch` uses the JSON Patch `add`, `replace` and `remove` operations, with JSON Pointer paths; `/-` appends to arrays, `~1` escapes a slash and `~0` escapes a tilde in a key. Supply a value except for remove. Parent paths must exist. The helper owns `id` and `revision` and rejects edits to them. For a new diet, `prepare --new --id ID --input -` starts from the bundled template with revision 1 and a matching local-memory directory, and refuses an existing ID.
-
-Preparation validates without installing, stores a private proposal under the configuration directory and returns its token plus changes to individual fields. The diff aligns source and interest objects by stable ID, so an exclusion edit does not repeat the whole source list. Diff paths describe the displayed before/after documents; the diff is for review, not a patch to replay.
-
-`apply --proposal TOKEN [--default]` checks that the base is unchanged, validates again, archives the previous revision, installs atomically, appends the user's reason and changed paths to the changelog, and removes the proposal. Competing edits cannot overwrite one another. If installation succeeds but bookkeeping fails, retrying the same pending token completes that bookkeeping without incrementing the revision again. `discard --proposal TOKEN` deletes a declined proposal without modifying the contract or recording the correction. The old file-based install command remains available for manual edits.
-
-## Fields you cannot loosen
-
-`account_actions`, `access.fallback`, `composition.delivery`, `execution.mode` and `execution.schedule_enabled` have fixed values. Browser access also fixes `session: isolated` and `external_session_reuse: false`. No access type authorizes changing anything in an account or falling back to another route. Never put tokens, passwords or executable commands in a contract.
-
-## Describing a source
-
-The plugin has no built-in knowledge of any service. Service keys are opaque, and no code dispatches on them. Each thread carries its own `procedure`, written from source documentation or previously established interface observations:
-
-| Field | Describes |
-|---|---|
-| `navigation` (browser) | How to reach each surface from its HTTPS `entry_urls` entry using visible UI |
-| `retrieval` (connector, feed) | How the available read tools, or the feed helper, express each `targets.<surface>.scope` |
-| `account_identity` | How to establish the signed-in identity, and the stable account key to use |
-| `read_state` | Which reads acknowledge or change state, and which list or preview views avoid it |
-| `item_identity` | The stable ID or canonical link, the unit that counts as one item, and the source text used for fingerprints |
-| `pagination` | How to find further results and recognize the end of the configured scope; ordering, indexing and result caps |
-
-A browser thread needs an entry URL per surface and `navigation`. A connector thread needs a `targets` scope per surface and `retrieval`. A feed thread needs both a `targets` scope and a `feed_urls` entry per surface, `retrieval`, and `content: public_posts`; see [feeds](../integrations/feeds.md) for its short standard procedure. A treg thread needs a `targets` scope and a `treg_calls` entry per surface (an exact catalog id, its query and `window_hours`), `retrieval`, and `content: public_posts`; see [treg](../integrations/treg.md). Naming exact catalog ids per surface is what keeps a treg thread from reaching unrelated services. No route accepts another route's fields. For a connector, store the exact `tool_namespace` found in the host, and a `connection_id` only when the host exposes a stable, non-secret reference. Do not bind a source to a tool family that also reaches unrelated services, and resolve ambiguous connections before installing. Setup and tune may read documentation and non-content connection metadata, never source content. Reuse documented or previously verified procedures. Describe live checks as conditions in the procedure: before dependent reads on the first run, verify the account, observed navigation and read-state effects, then proceed only if they match. Do not claim an untested interface was verified, invent entry URLs/tool capabilities, or install a source whose retrieval scope cannot be specified. Unknown behavior must block the dependent read, rather than trigger guessed interaction or a route fallback.
-
-`collection` sets each surface to `{"mode": "scan"}` or `{"mode": "sample", "max_items": 20}`; a scan may also set `max_items`. It limits how much is inspected. `run_limits.items_per_surface` is the contract-wide cap for every surface. Set a surface's own `max_items` only to go lower or to size a sample; the lower value always applies, so raising depth means raising the cap. `composition.max_items_by_thread` limits what is delivered, and never ends collection early.
-
-## Writing good selection rules
-
-- Write rules as sentences an item can be checked against: "Routine promotion is not an announcement."
-- Put a kind of item you never want in an `exclude` list in your own words. Put a whole surface you never want in `excluded_surfaces`.
-- Being on an account list makes someone eligible, not included. Say what earns inclusion.
-- Give each ceiling a policy line saying it is not a target.
-- Connector scope is not relevance: a query defines what may be retrieved, and the selection rules decide what deserves attention.
-
-## Output
-
-`composition.interface` selects `agent_summary` (Markdown in the conversation), `briefing_html` (a dense list to triage), `discovery_html` (a card grid for choosing what to read), `needs_you_html` (a short list of what passed, with filters by section and source that work without scripts) or `front_page_html` (an edition with a lead story, two second stories, and rows for videos, posts and articles, sorted by the link). All of them render the same [selected-content record](../schemas/selection.schema.json), so changing the view never collects again, changes what was selected or writes memory. Preview any of them from a saved selection:
-
-```sh
-PYTHON scripts/briefing.py render --contract FILE --input SELECTION --interface discovery_html --out PREVIEW.html
+```
+fetch (source adapter) → drop what was already shown (memory) → classify (decision model) → keep (rule)
 ```
 
-Every view carries a scope line, such as "5 selected items · 5 of 5 source areas visited", and brief surface descriptions grouped by service. These distinguish intentional samples, inspection/time limits, verified list endings, retrieval stalls, unreadable previews and overruns, alongside consequential read-state and memory warnings. Visited does not mean exhaustive.
+Access is not a judgement. It decides which candidates exist, so it lives in a source adapter written once per service. Curation and serendipity are judgements: the same kind of candidates asked different questions. Both are classifiers.
 
-### Your own view
+## How sources are read
 
-Set `template_path_base: contract_dir` and point `composition.template` at a file beside your contract. A template may use these placeholders; `$$` is a literal dollar sign:
+| Access | Who calls it | For |
+|---|---|---|
+| `connector` | The agent, since only it can call MCP tools | Your own connectors in Claude: Gmail, Parallel, anything you add |
+| `feed` | Python | RSS and Atom |
+| `treg` | Python | Only social media that is hard to read without a custom adapter, such as X |
+| `browser` | The agent | Last resort |
 
-| Placeholder | Content |
+A connector adapter makes sure its connector is the one used:
+
+1. It names the exact tools (`tool_namespace`, `tools`) with `fallback: none`; the run plan tells the agent which tool to call with which arguments.
+2. Pre-flight: before the thread runs, the agent confirms those tools are loaded in the session. Missing tools mark the thread as not checked, visibly; nothing else is used instead.
+3. Proof per item: each item carries the connector's own marker (Parallel's `search_id`, Gmail's `viewUrl` with `authuser`), and the runtime rejects items without it. The decision record keeps `via`, the tool that returned the item.
+4. The scheduled task allows exactly those tools.
+
+The adapter keeps the connector's name next to its id, so a reconnected connector with a new id shows as "Parallel connector not found" rather than an unexplained failure.
+
+Classification never goes through treg. Every decision model is called through OpenRouter's decisions endpoint with one key, `OPENROUTER_API_KEY`.
+
+## Levels
+
+```
+contract                     morning_attention
+  memory                     one store for the whole contract
+  classifiers.{name}         needs-me, agent-builders, off-map, inspiring
+  coverage_threads.{thread}  email, x, web
+    source                   the adapter id: gmail, x-treg, parallel-web
+    account                  only where the adapter checks one (Gmail)
+    lists.{list}             inbox; people, following, agent-search, off-map; inspiring-posts
+      fetch | from + pool    what to read
+      classify               a classifier name, or none
+      keep                   the rule
+```
+
+A classifier is defined once per contract and used by any list in any thread. A view addresses a list as `contract.thread.list`, for example `morning_attention.web.inspiring-posts`.
+
+## Five pieces
+
+| Piece | File | Says | Changes |
+|---|---|---|---|
+| Source adapter | [sources/gmail.json](../sources/gmail.json), [sources/x-treg.json](../sources/x-treg.json), [sources/parallel-web.json](../sources/parallel-web.json), [sources/feed.json](../sources/feed.json) | How a service is read, read-only: access, account check, fetch kinds, item identity, proof of use | Rarely, with the plugin |
+| Contract | `contracts/<id>.json` in your config home | One occasion: its coverage threads with their lists, the classifiers and memory | Often; this is what you tune |
+| Classifier | Inside the contract | The questions, the decision model and when an exclusion counts | Often |
+| View | `views/<id>.json` | Which lists appear, in which sections, in which template | Sometimes |
+| Run | `runs/<id>.json` | Which contracts, which view, the budget, the output file | Rarely; the scheduled task points at it |
+
+A thread references its source by id. A view references lists. A run references contracts and a view. Nothing points back.
+
+## The three threads of `morning_attention`
+
+| Thread | Source | List | Fetch | Classify | Keep |
+|---|---|---|---|---|---|
+| email | gmail | inbox | query `in:inbox newer_than:2d -category:promotions -category:forums` | needs-me | threshold 0.7 |
+| x | x-treg | people | 3 accounts | none | every post |
+| x | x-treg | following | the accounts @Max684229882063 follows | agent-builders | top 20%, min 0.5 |
+| x | x-treg | agent-search | the agent keyword search, min_faves:50 | agent-builders | top 20%, min 0.5 |
+| x | x-treg | off-map | what following and agent-search did not keep | off-map | top 2, min 0.6 |
+| web | parallel-web | inspiring-posts | one search through your Parallel connector, 3 queries, last 7 days | inspiring | top 3, min 0.6 |
+
+Two kinds of serendipity are shown. `x.off-map` asks a different question of what the X lists turned down. `web.inspiring-posts` runs its own open searches and keeps only the best three.
+
+## Classifier
+
+A classifier names its decision model as an OpenRouter id, for example `typesafe/jev-1.13`, `perplexity/pplx-decider-v1.3:free` or `google/gemini-decision-1`. Each classifier can use a different one; the example gives needs-me and agent-builders Jev, off-map Gemini and inspiring Perplexity. It turns its fields into questions for that model, one call per item:
+
+- one question per interest: does the item match it (0 to 1)
+- one question per exclusion: does the item hit it (0 to 1)
+- with `evidence: true`, one more: echo, claim or first-hand
+
+Relevance is the best interest answer. An item is excluded when any exclusion answer reaches `exclude_at`. Private mail sets `evidence: false`.
+
+## List
+
+`fetch` names one fetch kind of the thread's source adapter, with its values and a `max`:
+
+| Source | Fetch kinds |
 |---|---|
-| `$title`, `$overview`, `$meta` | Escaped text |
-| `$content` | The rendered entries, grouped by section |
-| `$notices` | Coverage and continuity notices. Required in every template |
-| `$layout` | `briefing` or `discovery` (HTML) |
-| `$data` | The whole selection as JSON (HTML) |
+| gmail | `query` |
+| x-treg | `accounts`, `following_of`, `query` (one or several) |
+| parallel-web | `query` (one or several), with `objective` and `window_days` |
+| feed | `url` (one or several) |
 
-A plain template needs `$title`, `$overview`, `$content` and `$notices`. A template that uses `$data` draws the entries itself, so it needs only `$title`, `$data` and `$notices`. That is the way to a view shaped around a task: a reading queue, a one-item focus view, a filterable page. Ask the `tune` skill for one; it writes the template, previews it on the fictional example (`briefing.py render --template FILE`) and installs it as a contract revision.
+`from` + `pool: not_kept` builds a list from candidates that other lists of the same thread fetched but did not keep.
 
-`$data` belongs inside `<script type="application/json" id="attention-data">$data</script>` and holds `title`, `overview`, `created_at`, `meta`, `notices`, `sections[].entries[]` (`title`, `summary`, `why`, `caveats`, `url`, `source`, `surprise`) and `coverage[]`. It is encoded so that no source text can close the element. Two rules keep a scripted view safe. Its values are text from the web, so put them on the page with `textContent` and `setAttribute("href", …)`, never `innerHTML`. And the renderer refuses any HTML template, scripted or not, without a Content-Security-Policy meta tag containing `default-src 'none'`, so the page stays offline and even a template bug cannot send your briefing anywhere. `script-src 'unsafe-inline'` and `style-src 'unsafe-inline'` are the only additions a view needs.
+`keep` is one of four rules. Each is applied after exclusions:
 
-Missing files, unknown placeholders and omitted required placeholders are errors, reported before anything is delivered or saved.
+| Rule | Keeps | Model call |
+|---|---|---|
+| `"every_post"` | Every new item | None |
+| `{"threshold": t}` | Items with relevance ≥ t | One per item |
+| `{"top_share": s, "min": m}` | The best ceil(s × judged) items with relevance ≥ m, at least one | One per item |
+| `{"top": n, "min": m}` | The best n items with relevance ≥ m | One per item |
+
+Ranking is relevance plus 0.1 × evidence.
+
+## One run
+
+1. `pipeline.py start --run morning` loads the run: contract morning_attention, view morning, $0.15 and 8 minutes.
+2. Python reads every list it can (X through treg, feeds): fetch, drop items already shown, classify, keep. A list with `from` runs once the lists it draws from are finished.
+3. For each connector list, `start` prints a task: the exact tool call, the proof field and, for Gmail, the account to check. The agent confirms the tools are loaded, makes the call and hands the items over with `pipeline.py ingest`, or reports the list as unavailable. It never uses another tool instead.
+4. Every judged item becomes one decision record:
+
+   ```json
+   { "list": "morning_attention.web.inspiring-posts", "key": "https://…", "author": "example.com",
+     "via": "mcp__e5fbfb1f-…__web_search", "classifier": "inspiring", "model": "perplexity/pplx-decider-v1.3:free",
+     "scores": { "relevance": 0.82, "best_interest": "worth-reading", "excluded_by": [], "evidence": 1.5 },
+     "kept": true, "reason": "In the best 3 of this list: worth-reading (0.82)" }
+   ```
+
+5. `pipeline.py kept` lists the kept items; the agent writes one line for each. `pipeline.py render` shows them in the view's sections and writes the page to the run's `out`.
+6. Memory saves the items that were shown. With a Supermemory mirror, render also prepares one document per item for the agent to save.
+
+The budget is checked before every list. When it runs out, the remaining lists are skipped with a visible alert and the page shows what was read.
+
+## Files and where they live
+
+Your config home is `~/.config/attention-diet` (override with `ATTENTION_DIET_HOME`): `contracts/`, `views/`, `runs/`, your own `sources/`, `history/` (earlier revisions and a changelog per contract) and `.env` for `OPENROUTER_API_KEY`. Run folders, imported following lists and memory live under `~/.local/state/attention-diet` (override with `ATTENTION_DIET_STATE`). A contract changes only through `contract.py prepare` and `apply`; see [commands](commands.md).
+
+## Coming from a 1.3 contract
+
+| 1.3 | 2.0 |
+|---|---|
+| `coverage_threads[]` (array, one source each) | `coverage_threads.{thread}` (named, one source each) |
+| `coverage_threads[].access`, `procedure`, `on_access_failure`, `account_actions`, `treg_calls` (catalog ids, bodies, placeholders, `group_size`, `skip_replies`) | Source adapter |
+| `expected_account` | Thread `account` |
+| `surfaces`, `targets`, `collection`, `handles`, query text | Thread `lists.{list}.fetch` |
+| `intent.interests`, `intent.excluded`, thread `interests`, `selection.exclude` | Classifier `interests`, `exclude` |
+| `curation` (`decision_model`, `exclude_at`, `include_at`, `min_evidence`) | Classifier `model` (an OpenRouter id), `exclude_at`, `evidence`; list `keep` |
+| `treg_calls.{surface}.select` | List `keep` |
+| `serendipity` | A list with its own classifier: `from` + `pool`, or its own searches |
+| `memory_context` | Contract `memory` |
+| `composition` | View |
+| `execution`, `run_limits` | Run |
+| `intent.purpose`, `intent.success` | Contract `note` |
+| `selection.include`, `uncertain_relevance`, `evidence` prose | Dropped: the classifier's questions decide |
+

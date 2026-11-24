@@ -1,0 +1,86 @@
+"""Source adapters: treg calls built from an adapter and a list, feeds, and tasks for the agent. No network."""
+import io
+import unittest
+
+from helpers import NOW, ROOT, Homes, adapters, common, example, post, treg_runner
+
+X = adapters.load('x-treg')
+
+
+class TregTests(Homes):
+    def test_accounts_make_one_call_each_interleaved_and_skip_replies(self):
+        runner = treg_runner({'busy': [post('busy', n) for n in range(4)],
+                              'quiet': [post('quiet', 1, text='@someone thanks'), post('quiet', 2), post('quiet', 3, hours_ago=48)]})
+        got = adapters.fetch(X, {'fetch': {'accounts': ['busy', '@quiet'], 'max': 4}, 'keep': 'every_post'},
+                             runner=runner, now=NOW)
+        self.assertEqual(runner.calls, ['busy', 'quiet'])
+        self.assertEqual([e['author'] for e in got['entries']], ['busy', 'quiet', 'busy', 'busy'])
+        self.assertEqual((got['coverage']['replies_skipped'], got['coverage']['outside_window']), (1, 1))
+        self.assertEqual((got['charged_micro'], got['entries'][0]['via']), (1000, 'treg.x.user.posts'))
+
+    def test_following_of_searches_stored_accounts_in_groups_minus_other_lists(self):
+        common.write_json(adapters.following_path('Me'), {'accounts': [f'a{i}' for i in range(20)] + ['Karpathy']})
+        runner = treg_runner({})
+        adapters.fetch(X, {'fetch': {'following_of': 'Me'}}, read_elsewhere=['karpathy'], runner=runner, now=NOW)
+        self.assertEqual(len(set(runner.calls)), 2)  # 20 accounts in groups of 15; karpathy is read by another list
+        self.assertTrue(runner.calls[0].startswith('(from:a0 OR from:a1'))
+        self.assertIn('since:2027-01-14 -is:retweet -filter:replies', runner.calls[0])
+        self.assertNotIn('Karpathy', ' '.join(runner.calls))
+
+    def test_following_needs_an_import_first(self):
+        with self.assertRaisesRegex(ValueError, 'import_following.py --handle Me'):
+            adapters.fetch(X, {'fetch': {'following_of': 'Me'}}, runner=treg_runner({}), now=NOW)
+
+    def test_queries_seen_items_and_one_retry(self):
+        answers = iter([{'result': {'output': [{'text': 'no id'}]}}, {'result': {'output': [post('a', 1), post('b', 2)]}}])
+        got = adapters.fetch(X, {'fetch': {'query': 'claude code'}}, seen={'x-status:' + post('a', 1)['url'].rsplit('/', 1)[1]},
+                             runner=lambda argv: next(answers), now=NOW)
+        self.assertEqual([e['author'] for e in got['entries']], [None])
+        self.assertEqual(got['coverage']['retried_calls'], 1)
+
+    def test_python_cannot_read_a_connector(self):
+        with self.assertRaisesRegex(ValueError, 'read by the agent'):
+            adapters.fetch(adapters.load('gmail'), {'fetch': {'query': 'in:inbox'}})
+
+
+class FeedTests(unittest.TestCase):
+    class Opener:
+        def __init__(self, body):
+            self.body = body
+
+        def open(self, request, timeout):
+            return io.BytesIO(self.body)
+
+    def test_feed_urls_are_read_bounded_and_deduplicated(self):
+        body = (ROOT / 'tests/fixtures/feed-atom.xml').read_bytes()
+        got = adapters.fetch(adapters.load('feed'), {'fetch': {'url': ['https://a.example/feed', 'https://b.example/feed'], 'max': 50}},
+                             opener=self.Opener(body))
+        identifiers = [e['identifier'] for e in got['entries']]
+        self.assertEqual(len(identifiers), len(set(identifiers)))  # the same feed twice adds nothing
+        self.assertEqual(got['coverage']['calls'], 2)
+        self.assertTrue(all(e['via'] == 'feed' for e in got['entries']))
+
+
+class AgentTaskTests(unittest.TestCase):
+    def test_a_connector_task_names_the_exact_tool_call_and_proof(self):
+        contract = example('contracts/morning_attention.json')
+        thread = contract['coverage_threads']['web']
+        task = adapters.agent_task(adapters.load('parallel-web'), contract, 'web', thread, 'inspiring-posts',
+                                   thread['lists']['inspiring-posts'])
+        self.assertEqual(task['call']['tool'], 'mcp__e5fbfb1f-ffd8-45f4-858f-922a6cade6a9__web_search')
+        self.assertEqual(task['call']['args']['search_queries'], thread['lists']['inspiring-posts']['fetch']['query'])
+        self.assertTrue(task['call']['args']['objective'].endswith('Published in the last 7 days.'))
+        self.assertEqual((task['proof']['field'], task['window_hours']), ('search_id', 168))
+
+    def test_a_mail_task_carries_the_account_to_check(self):
+        contract = example('contracts/morning_attention.json')
+        thread = contract['coverage_threads']['email']
+        task = adapters.agent_task(adapters.load('gmail'), contract, 'email', thread, 'inbox', thread['lists']['inbox'])
+        self.assertEqual(task['account'], thread['account'])
+        self.assertIn('mcp__4dc43b8e-5959-4408-b178-0d3267cac4fc__search_threads', task['tools'])
+        self.assertEqual(task['fetch']['value'], thread['lists']['inbox']['fetch']['query'])
+        self.assertEqual(task['window_hours'], 48)  # the query reads two days; the window must too
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -1,0 +1,153 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "attention-source-2.schema.json",
+  "title": "Attention source adapter 2.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "id",
+    "service",
+    "content",
+    "access",
+    "fetch",
+    "item"
+  ],
+  "properties": {
+    "schema": {
+      "const": "attention-source/2.0"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+    },
+    "service": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+    },
+    "content": {
+      "enum": [
+        "public_posts",
+        "private_communication"
+      ]
+    },
+    "access": {
+      "type": "object",
+      "required": [
+        "type",
+        "account_actions"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "treg",
+            "feed",
+            "connector",
+            "browser"
+          ]
+        },
+        "account_actions": {
+          "const": "none"
+        },
+        "connector": {
+          "type": "string"
+        },
+        "tool_namespace": {
+          "type": "string",
+          "pattern": "^mcp__"
+        },
+        "tools": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "account": {
+          "type": "string"
+        },
+        "account_check": {
+          "type": "string"
+        },
+        "on_failure": {
+          "type": "string"
+        },
+        "fallback": {
+          "const": "none"
+        },
+        "retry": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "connector"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "connector",
+              "tool_namespace",
+              "tools",
+              "fallback"
+            ]
+          }
+        }
+      ]
+    },
+    "reads_by": {
+      "enum": [
+        "python",
+        "agent"
+      ]
+    },
+    "preflight": {
+      "type": "string"
+    },
+    "window_hours": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "window_days": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "fetch": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "object"
+      }
+    },
+    "proof": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "field",
+        "describe"
+      ],
+      "properties": {
+        "field": {
+          "type": "string"
+        },
+        "pattern": {
+          "type": "string"
+        },
+        "describe": {
+          "type": "string"
+        }
+      }
+    },
+    "window": {
+      "type": "string"
+    },
+    "item": {
+      "type": "object"
+    }
+  }
+}

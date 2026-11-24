@@ -1,5 +1,13 @@
 #!/usr/bin/env python3
-"""Attention contract: locate, validate, install and compare revisions. Structural rules come from the bundled JSON schema."""
+"""Contracts, views, runs and source adapters: locate, validate, install, and change contracts through proposals.
+
+Installed files live in the config home (~/.config/attention-diet):
+  contracts/<id>.json   what deserves attention, per coverage thread and list
+  views/<id>.json       how kept items are shown
+  runs/<id>.json        which contracts and view a scheduled run uses, with its budget
+  sources/<id>.json     your own source adapters; the plugin's sources/ folder ships the rest
+A contract changes only through prepare (a proposal you look at) and apply (a new revision).
+"""
 import argparse
 import copy
 from contextlib import contextmanager
@@ -10,253 +18,198 @@ import os
 from pathlib import Path
 import re
 import sys
-import tempfile
 import uuid
-from urllib.parse import urlsplit
-
-ID_PATTERN = r"[a-z0-9][a-z0-9-]{0,63}"
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # sibling helpers, also when loaded by path
-import briefing_memory as memory  # noqa: E402
+from common import PLUGIN, digest, home, nonempty, read_json, require, write_json, write_private  # noqa: E402
+import validation  # noqa: E402
 
-require, nonempty = memory.require, memory.nonempty
-
-
-def validate_thread(thread):
-    """Cross-field relationships; the contract schema has already checked structure."""
-    label = "Thread " + thread["id"]
-    surfaces = set(thread["surfaces"])
-    require(not set(thread.get("excluded_surfaces", [])) & surfaces,
-            label + ": a surface is both included and excluded")
-    target_field = "entry_urls" if thread["access"]["type"] == "browser" else "targets"
-    require(set(thread[target_field]) == surfaces, label + ": " + target_field + " must cover every configured surface")
-    if thread["access"]["type"] == "feed":
-        require(set(thread["feed_urls"]) == surfaces, label + ": feed_urls must cover every configured surface")
-        require(thread.get("content") == "public_posts", label + ": a feed is public; mark content as public_posts")
-    if thread["access"]["type"] == "treg":
-        require(set(thread["treg_calls"]) == surfaces, label + ": treg_calls must cover every configured surface")
-        require(thread.get("content") == "public_posts",
-                label + ": treg collects public posts; mark content as public_posts")
-        for surface, call in thread["treg_calls"].items():
-            text = json.dumps([call.get("body", {}), call.get("query", {})])
-            slots = [m for m in ("{handle}", "{from_handles}") if m in text]
-            require(len(slots) <= 1, label + "/" + surface + ": use {handle} or {from_handles}, not both")
-            require(bool(slots) == bool(call.get("handles")),
-                    label + "/" + surface + ": handles and a {handle} or {from_handles} placeholder go together")
-            require(len(set(h.lower() for h in call.get("handles", []))) == len(call.get("handles", [])),
-                    label + "/" + surface + ": a handle is listed twice")
-    for url in [*thread.get("entry_urls", {}).values(), *thread.get("feed_urls", {}).values()]:
-        parsed = urlsplit(url)
-        require(parsed.scheme == "https" and parsed.hostname and not parsed.username and not parsed.password,
-                label + ": entry and feed URLs must be plain https")
-    require(set(thread.get("collection", {})) <= surfaces, label + ": collection must name configured surfaces")
+KINDS = {'contract': 'contracts', 'view': 'views', 'run': 'runs', 'source': 'sources'}
+ID_PATTERN = r'[a-z0-9][a-z0-9_-]{0,63}'
+FETCH_EXTRAS = {'max', 'window_hours', 'window_days', 'objective'}
 
 
-def validate(contract):
-    memory.schema_validation.validate(contract, "attention-contract.schema.json")
-    memory.validate_contract(contract)  # shared memory-scope relationships, including legacy ids
-    interests = contract["intent"].get("interests", [])
-    require(len({i["id"] for i in interests}) == len(interests), "Duplicate interest ids")
-    threads = contract["coverage_threads"]
-    for thread in threads:
-        validate_thread(thread)
-    require(len({t["id"] for t in threads}) == len(threads), "Duplicate thread ids")
-    services = {t["service"] for t in threads}
-    if "serendipity" in contract:
-        surfaces = {t["id"] + "/" + surface for t in threads for surface in t["surfaces"]}
-        unknown = set(contract["serendipity"]["sources"]) - surfaces
-        require(not unknown, "serendipity cannot read beyond configured surfaces: " + ", ".join(sorted(unknown)))
-    limits = contract["run_limits"]
-    per_service = limits.get("service_minutes", {})
-    require(set(per_service) <= services, "service_minutes must name configured services")
-    # A contract that permits parallel collection may keep overlapping allowances; the overall
-    # ceiling still governs.
-    if contract['execution'].get('parallelism', {}).get('mode') != 'when_independent':
-        require(sum(per_service.values()) <= limits["elapsed_minutes"], "service_minutes exceed elapsed_minutes")
-    composition = contract["composition"]
-    require(set(composition.get("max_items_by_thread", {})) <= {t["id"] for t in threads},
-            "max_items_by_thread must name configured thread ids")
-    formats = {"agent_summary": "markdown", "briefing_html": "html", "discovery_html": "html",
-               "needs_you_html": "html", "front_page_html": "html"}
-    require(composition.get("format", formats[composition["interface"]]) == formats[composition["interface"]],
-            "Output format does not match interface")
+def path_for(kind, ident):
+    require(kind in KINDS, 'Unknown kind: ' + str(kind))
+    require(isinstance(ident, str) and re.fullmatch(ID_PATTERN, ident), f'Invalid {kind} id')
+    return home() / KINDS[kind] / (ident + '.json')
+
+
+def listed(kind):
+    folder = home() / KINDS[kind]
+    found = {p.stem for p in folder.glob('*.json')} if folder.is_dir() else set()
+    if kind == 'source':
+        found |= {p.stem for p in (PLUGIN / 'sources').glob('*.json')}
+    return sorted(i for i in found if re.fullmatch(ID_PATTERN, i))
+
+
+def load(kind, ident):
+    """The installed document; a source falls back to the adapter the plugin ships."""
+    path = path_for(kind, ident)
+    if kind == 'source' and not path.is_file():
+        path = PLUGIN / 'sources' / (ident + '.json')
+    require(path.is_file(), f'{kind.capitalize()} not installed: {ident}')
+    return check(kind, read_json(path))
+
+
+# Validation: the schema for structure, then the references between documents.
+def check(kind, document):
+    validation.validate(document, kind + '.schema.json')
+    return {'contract': check_contract, 'view': check_view, 'run': lambda d: d, 'source': check_source}[kind](document)
+
+
+def check_source(source):
+    for name, spec in source['fetch'].items():
+        require(re.fullmatch(ID_PATTERN, name.replace('_', '-')), f'Invalid fetch kind name {name}')
+        require(source['access']['type'] != 'treg' or 'catalog_id' in spec, f'Fetch kind {name} names no catalog_id')
+    return source
+
+
+def check_contract(contract, sources=None):
+    for thread_id, thread in contract['coverage_threads'].items():
+        source = (sources or {}).get(thread['source']) or load('source', thread['source'])
+        kinds = set(source['fetch'])
+        lists = thread['lists']
+        for name, spec in lists.items():
+            where = f'{thread_id}.{name}'
+            classify = spec.get('classify')
+            require(classify is None or classify in contract['classifiers'], f'{where}: unknown classifier {classify}')
+            require((spec['keep'] == 'every_post') == (classify is None),
+                    f'{where}: every_post needs no classifier; every other keep rule names one')
+            if 'fetch' in spec:
+                named = set(spec['fetch']) - FETCH_EXTRAS
+                require(len(named) == 1 and named <= kinds,
+                        f'{where}: fetch names exactly one of {sorted(kinds)} (plus {sorted(FETCH_EXTRAS)})')
+            else:
+                for other in spec['from']:
+                    require(other in lists and other != name and 'fetch' in lists[other],
+                            f'{where}: from names a fetched list of the same thread, not {other}')
+        if source['access'].get('account_check'):
+            require(nonempty(thread.get('account')), f'{thread_id}: source {source["id"]} checks an account; set account')
     return contract
 
 
-def home():
-    override = os.environ.get("ATTENTION_DIET_HOME")
-    if override:
-        return Path(override).expanduser()
-    return Path(os.environ.get("XDG_CONFIG_HOME") or "~/.config").expanduser() / "attention-diet"
+def check_view(view):
+    names = [s['from'] for s in view['sections']]
+    require(len(names) == len(set(names)), 'A list appears in one section only')
+    return view
 
 
-def contract_path(contract_id):
-    require(re.fullmatch(ID_PATTERN, contract_id), "Invalid contract id")
-    return home() / "contracts" / contract_id / "attention_contract.json"
+def check_view_against(view, contracts):
+    """Every section names a list (or thread.*) of a contract the run loads."""
+    by_id = {c['id']: c for c in contracts}
+    for section in view['sections']:
+        contract_id, thread, name = section['from'].split('.')
+        require(contract_id in by_id, f'View {view["id"]}: {section["from"]} names a contract the run does not load')
+        threads = by_id[contract_id]['coverage_threads']
+        require(thread in threads and (name == '*' or name in threads[thread]['lists']),
+                f'View {view["id"]}: no list {section["from"]}')
 
 
-def available():
-    folder = home() / "contracts"
-    if not folder.is_dir():
-        return []
-    return sorted(p.parent.name for p in folder.glob("*/attention_contract.json")
-                  if re.fullmatch(ID_PATTERN, p.parent.name))
-
-
-def inventory():
-    """Enough context to choose an existing diet without opening every contract."""
-    ids, summaries = available(), []
-    marker = home() / 'default'
-    default = marker.read_text().strip() if marker.is_file() else None
-    for ident in ids:
-        try:
-            document = validate(memory.read_json(contract_path(ident)))
-            summaries.append({'id': ident, 'revision': document['revision'], 'default': ident == default,
-                              'purpose': document['intent']['purpose'],
-                              'sources': [{'service': t['service'], 'surfaces': t['surfaces']}
-                                          for t in document['coverage_threads']]})
-        except (ValueError, OSError, TypeError, KeyError) as error:
-            summaries.append({'id': ident, 'error': str(error)})
-    return {'home': str(home()), 'contracts': ids, 'summaries': summaries}
-
-
-def resolve(contract_id=None):
-    found = available()
-    if contract_id is None:
-        marker = home() / "default"
-        if marker.is_file():
-            contract_id = marker.read_text().strip()
-        elif len(found) == 1:
-            contract_id = found[0]
-        else:
-            require(found, "No contract installed under " + str(home()) + "; run the setup skill")
-            raise ValueError("Several contracts are installed; name one: " + ", ".join(found))
-    require(contract_id in found, "Contract not installed: " + contract_id)
-    return contract_path(contract_id)
-
-
-def write_private(path, text):
-    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-    fd, temporary = tempfile.mkstemp(prefix=".pending-", dir=path.parent)
-    try:
-        with os.fdopen(fd, "w") as stream:
-            stream.write(text)
-        os.chmod(temporary, 0o600)
-        os.replace(temporary, path)
-    finally:
-        Path(temporary).unlink(missing_ok=True)
-
-
+# Installation and history.
 @contextmanager
 def edit_lock():
     """Serialize installs and proposal application, including the stale-base check."""
+    import fcntl
     home().mkdir(parents=True, exist_ok=True, mode=0o700)
     fd = os.open(home() / '.edit.lock', os.O_CREAT | os.O_RDWR, 0o600)
     with os.fdopen(fd, 'r+b') as stream:
         try:
-            if os.name == 'nt':
-                import msvcrt
-                stream.write(b'0')
-                stream.flush()
-                stream.seek(0)
-                msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
-            else:
-                import fcntl
-                fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError:
-            raise ValueError('Another contract edit is in progress; retry after it completes')
+            raise ValueError('Another edit is in progress; retry after it completes')
         try:
             yield
         finally:
-            if os.name == 'nt':
-                stream.seek(0)
-                msvcrt.locking(stream.fileno(), msvcrt.LK_UNLCK, 1)
-            else:
-                fcntl.flock(stream, fcntl.LOCK_UN)
+            fcntl.flock(stream, fcntl.LOCK_UN)
 
 
-def install_document(contract, make_default=False):
-    """Caller holds edit_lock. Validate again at the point of installation."""
-    validate(contract)
-    target = contract_path(contract["id"])
+def history_dir(kind, ident):
+    return home() / 'history' / KINDS[kind] / ident
+
+
+def install_document(kind, document):
+    """Caller holds edit_lock. Keeps the replaced version under history/."""
+    check(kind, document)
+    target = path_for(kind, document['id'])
+    changes = []
     if target.exists():
-        current = memory.read_json(target)
-        changes = diff(current, contract)  # enforces same id and revision + 1
-        write_private(target.parent / "revisions" / ("%d.json" % current["revision"]),
-                      json.dumps(current, ensure_ascii=False, indent=2) + "\n")
-    else:
-        changes = []
-    write_private(target, json.dumps(contract, ensure_ascii=False, indent=2) + "\n")
-    if make_default:
-        write_private(home() / "default", contract["id"] + "\n")
-    return {"path": str(target), "revision": contract["revision"], "changes": changes}
+        current = read_json(target)
+        if kind == 'contract':
+            changes = diff(current, document)
+            name = '%d.json' % current['revision']
+        else:
+            changes = [c for c in differences(current, document)]
+            name = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ') + '.json'
+        write_json(history_dir(kind, document['id']) / name, current)
+    write_json(target, document)
+    return {'kind': kind, 'id': document['id'], 'path': str(target), 'revision': document.get('revision'), 'changes': changes}
 
 
-def log_change(target, revision, reason, changes, marker=''):
-    """Append one dated line per installed revision to the contract's changelog."""
-    changelog = target.parent / 'changelog.md'
+def log_change(kind, ident, revision, reason, changes, marker=''):
+    changelog = history_dir(kind, ident) / 'changelog.md'
     existing = changelog.read_text() if changelog.exists() else ''
     if marker and marker in existing:
         return changelog
     reason = ' '.join(reason.splitlines())
     paths = ', '.join(dict.fromkeys(c['path'] for c in changes))
-    line = f"- {datetime.now(timezone.utc).date().isoformat()} · revision {revision}: {reason} ({paths}) {marker}".rstrip() + '\n'
+    label = f'revision {revision}' if revision else 'update'
+    line = f'- {datetime.now(timezone.utc).date().isoformat()} · {label}: {reason} ({paths}) {marker}'.rstrip() + '\n'
     write_private(changelog, existing + ('\n' if existing and not existing.endswith('\n') else '') + line)
     return changelog
 
 
-def install(source, make_default=False):
-    """File-based installation of a hand-edited copy; skills use prepare/apply instead."""
+def install(kind, source_path):
+    """File-based installation of a document you wrote or edited by hand."""
     with edit_lock():
-        result = install_document(memory.read_json(source), make_default)
-        if result['changes']:  # A new contract has no earlier revision to compare with.
-            log_change(Path(result['path']), result['revision'], 'Manual edit installed from a file',
-                       result['changes'])
+        result = install_document(kind, read_json(source_path))
+        if result['changes']:
+            log_change(kind, result['id'], result['revision'], 'Installed from a file', result['changes'])
         return result
 
 
-def remove(contract_id):
-    """Archive, never delete. Briefing memory is left where it is."""
-    source = resolve(contract_id).parent
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    target = home() / "contracts" / ".removed" / (contract_id + "-" + stamp)
+def remove(kind, ident):
+    """Archive, never delete. Memory is left where it is."""
+    source = path_for(kind, ident)
+    require(source.is_file(), f'{kind.capitalize()} not installed: {ident}')
+    stamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
+    target = home() / KINDS[kind] / '.removed' / f'{ident}-{stamp}.json'
     target.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     source.rename(target)
-    marker = home() / "default"
-    if marker.is_file() and marker.read_text().strip() == contract_id:
-        marker.unlink()
-    return {"archived_to": str(target), "memory": "unchanged"}
+    return {'archived_to': str(target), 'memory': 'unchanged'}
 
 
-def export(contract_id):
-    """A template-shaped copy: no account lists, identities, history links or personal paths."""
-    shared = copy.deepcopy(validate(memory.read_json(resolve(contract_id))))
-    shared.update(id="my-attention", revision=1)
-    shared.pop("previous_ids", None)
-    for thread in shared["coverage_threads"]:
-        thread.pop("expected_account", None)
-        thread["access"].pop("connection_id", None)
-        for field in ("creators", "people", "accounts"):
-            if field in thread:
-                thread[field] = []
-    policy = shared["memory_context"]
-    if policy["provider"] == "local":
-        policy["directory"] = "~/.local/state/attention-diet/my-attention"
-    else:
-        shared["memory_context"] = {"provider": "local", "directory": "~/.local/state/attention-diet/my-attention",
-                                    "purpose": policy["purpose"], "on_unavailable": policy["on_unavailable"]}
-    return validate(shared)
+def inventory():
+    out = {'home': str(home())}
+    for kind in KINDS:
+        rows = []
+        for ident in listed(kind):
+            try:
+                document = load(kind, ident)
+            except (ValueError, OSError) as error:
+                rows.append({'id': ident, 'error': str(error)})
+                continue
+            row = {'id': ident}
+            if kind == 'contract':
+                row.update(revision=document['revision'], note=document.get('note'),
+                           threads={t: {'source': v['source'], 'lists': list(v['lists'])}
+                                    for t, v in document['coverage_threads'].items()})
+            elif kind == 'run':
+                row.update(contracts=document['contracts'], view=document['view'])
+            elif kind == 'source':
+                row.update(access=document['access']['type'], fetch=list(document['fetch']))
+            rows.append(row)
+        out[KINDS[kind]] = rows
+    return out
 
 
-digest = memory.digest
-
-
+# Comparing and patching contracts.
 def pointer_part(value):
     return str(value).replace('~', '~0').replace('/', '~1')
 
 
 def differences(old, new, path=''):
-    """Leaf changes, aligned by stable IDs for object lists and by value for other lists."""
+    """Leaf changes, aligned by value for lists."""
     if type(old) is type(new) and old == new:
         return []
     if isinstance(old, dict) and isinstance(new, dict):
@@ -270,12 +223,10 @@ def differences(old, new, path=''):
                 changes.extend(differences(old[key], new[key], location))
         return changes
     if isinstance(old, list) and isinstance(new, list):
-        keyed = all(isinstance(v, dict) and isinstance(v.get('id'), str) for v in old + new)
-        keyed = keyed and all(len({v['id'] for v in values}) == len(values) for values in (old, new))
-        keys = lambda values: [v['id'] if keyed else json.dumps(v, sort_keys=True) for v in values]
+        keys = lambda values: [json.dumps(v, sort_keys=True) for v in values]
         changes = []
         for tag, i, end_i, j, end_j in SequenceMatcher(None, keys(old), keys(new), autojunk=False).get_opcodes():
-            paired = min(end_i - i, end_j - j) if tag == 'equal' or not keyed and tag == 'replace' else 0
+            paired = min(end_i - i, end_j - j) if tag in ('equal', 'replace') else 0
             for offset in range(paired):
                 changes.extend(differences(old[i + offset], new[j + offset], path + '/' + str(j + offset)))
             changes.extend({'path': path + '/' + str(n), 'op': 'remove', 'before': old[n], 'after': None}
@@ -287,10 +238,10 @@ def differences(old, new, path=''):
 
 
 def diff(old, new):
-    require(old["id"] == new["id"], "A revision keeps its contract id; use previous_ids for a rename")
-    require(new["revision"] == old["revision"] + 1, "A changed contract increments revision by exactly one")
+    require(old['id'] == new['id'], 'A revision keeps its contract id')
+    require(new['revision'] == old['revision'] + 1, 'A changed contract increments revision by exactly one')
     changes = [c for c in differences(old, new) if c['path'] != '/revision']
-    require(changes, "Revision changed without any other difference")
+    require(changes, 'Revision changed without any other difference')
     return changes
 
 
@@ -307,7 +258,7 @@ def apply_patch(document, operations):
         require(isinstance(path, str) and path.startswith('/') and not re.search(r'~(?![01])', path),
                 'Use a JSON Pointer path beginning with /')
         parts = [p.replace('~1', '/').replace('~0', '~') for p in path[1:].split('/')]
-        require(parts[0] not in {'id', 'revision'}, 'The helper owns id and revision')
+        require(parts[0] not in {'id', 'revision', 'schema'}, 'The helper owns id, revision and schema')
         parent = document
         for part in parts[:-1]:
             if isinstance(parent, list):
@@ -337,64 +288,64 @@ def apply_patch(document, operations):
     return document
 
 
+# Proposals: the only way skills change a contract.
 def proposal_path(proposal_id):
     require(isinstance(proposal_id, str) and bool(re.fullmatch('[a-f0-9]{32}', proposal_id)), 'Invalid proposal ID')
     return home() / 'proposals' / (proposal_id + '.json')
 
 
-def prepare(payload, contract_id=None, new=False, expected_digest=None):
+def blank(contract_id):
+    base = read_json(PLUGIN / 'templates' / 'contract.json')
+    base.update(id=contract_id, revision=1)
+    base['memory']['directory'] = '~/.local/state/attention-diet/' + contract_id
+    return base
+
+
+def prepare(payload, contract_id, new=False, expected_digest=None):
     require(isinstance(payload, dict) and set(payload) == {'reason', 'patch'} and nonempty(payload.get('reason')),
             'Supply reason (the user correction) and patch only')
+    require(contract_id, '--id is required')
     if new:
-        require(contract_id is not None, '--new needs --id')
-        require(not contract_path(contract_id).exists(), 'Contract already exists; use tune')
+        require(not path_for('contract', contract_id).exists(), 'Contract already exists; use tune')
         require(expected_digest is None, 'A new contract has no base digest')
-        base = memory.read_json(Path(__file__).resolve().parents[1] / 'templates/attention-contract.json')
-        base.update(id=contract_id, revision=1)
-        base['memory_context']['directory'] = '~/.local/state/attention-diet/' + contract_id
+        base = blank(contract_id)
     else:
-        base = validate(memory.read_json(resolve(contract_id)))
+        base = load('contract', contract_id)
         require(expected_digest is not None and expected_digest == digest(base),
                 'Contract changed or base digest missing; resolve again before preparing')
     document = apply_patch(base, payload['patch'])
     document['revision'] = 1 if new else base['revision'] + 1
-    validate(document)
+    check('contract', document)
     changes = [c for c in differences(base, document) if c['path'] != '/revision'] if new else diff(base, document)
     require(changes, 'No contract change to prepare')
     proposal_id = uuid.uuid4().hex
-    proposal = {'contract': document, 'base_digest': None if new else digest(base),
-                'document_digest': digest(document), 'reason': payload['reason'], 'changes': changes}
-    write_private(proposal_path(proposal_id), json.dumps(proposal, ensure_ascii=False, indent=2) + '\n')
+    write_json(proposal_path(proposal_id), {'contract': document, 'base_digest': None if new else digest(base),
+                                            'document_digest': digest(document), 'reason': payload['reason'],
+                                            'changes': changes})
     return {'proposal': proposal_id, 'id': document['id'], 'revision': document['revision'],
             'changes': changes, 'installed': False}
 
 
-def apply_proposal(proposal_id, make_default=False):
+def apply_proposal(proposal_id):
     with edit_lock():
         path = proposal_path(proposal_id)
         require(not path.is_symlink(), 'Proposal must be a helper-owned file')
-        proposal = memory.read_json(path)
-        document = validate(proposal['contract'])
+        proposal = read_json(path)
+        document = check('contract', proposal['contract'])
         require(digest(document) == proposal['document_digest'], 'Prepared contract changed; prepare again')
-        target = contract_path(document['id'])
-        current = memory.read_json(target) if target.exists() else None
+        target = path_for('contract', document['id'])
+        current = read_json(target) if target.exists() else None
         current_digest = digest(current) if current is not None else None
-        # A previous apply may have installed before a changelog write failed. Complete it on retry.
         recovering = proposal.get('applying') is True and current_digest == proposal['document_digest']
         require(current_digest == proposal['base_digest'] or recovering,
                 'Contract changed since preparation; resolve and prepare again')
-        make_default = make_default or proposal.get('make_default', False)
         if not recovering:
             proposal['applying'] = True
-            proposal['make_default'] = make_default
-            write_private(path, json.dumps(proposal, ensure_ascii=False, indent=2) + '\n')
-            result = install_document(document, make_default)
+            write_json(path, proposal)
+            result = install_document('contract', document)
         else:
-            if make_default:
-                write_private(home() / 'default', document['id'] + '\n')
-            result = {'path': str(target), 'revision': document['revision']}
-        # Stable marker makes recovery idempotent while keeping the actual correction readable.
-        changelog = log_change(target, document['revision'], proposal['reason'], proposal['changes'],
+            result = {'kind': 'contract', 'id': document['id'], 'path': str(target), 'revision': document['revision']}
+        changelog = log_change('contract', document['id'], document['revision'], proposal['reason'], proposal['changes'],
                                '<!-- attention-edit:' + proposal_id + ' -->')
         path.unlink()
         return {**result, 'changes': proposal['changes'], 'changelog': str(changelog), 'proposal_removed': True}
@@ -403,66 +354,52 @@ def apply_proposal(proposal_id, make_default=False):
 def discard_proposal(proposal_id):
     with edit_lock():
         path = proposal_path(proposal_id)
-        proposal = memory.read_json(path)
+        proposal = read_json(path)
         require(not proposal.get('applying'), 'Application started; retry apply to finish, then prepare an undo if needed')
         path.unlink()
     return {'discarded': proposal_id}
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["validate", "resolve", "list", "install", "diff", "remove", "export",
-                                            "prepare", "apply", "discard"])
-    parser.add_argument("--out", help="Where export writes its result")
-    parser.add_argument("--contract", help="Contract JSON path")
-    parser.add_argument("--id", help="Installed contract id")
-    parser.add_argument("--old", help="Current revision, for diff")
-    parser.add_argument("--default", action="store_true", help="Make the installed contract the default")
-    parser.add_argument('--new', action='store_true', help='Prepare from the bundled template; refuse an existing id')
-    parser.add_argument('--input', help='Preparation payload JSON file, or - for stdin')
-    parser.add_argument('--expected-digest', help='Digest returned by resolve; required when preparing a revision')
-    parser.add_argument('--proposal', help='Helper-owned proposal ID returned by prepare')
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('command', choices=['list', 'resolve', 'validate', 'install', 'remove', 'prepare', 'apply', 'discard'])
+    parser.add_argument('--kind', choices=sorted(KINDS), default='contract')
+    parser.add_argument('--id', help='Installed id')
+    parser.add_argument('--file', help='A document to validate or install')
+    parser.add_argument('--new', action='store_true', help='prepare: start from the blank template; refuse an existing id')
+    parser.add_argument('--input', help='prepare: payload JSON file, or - for stdin')
+    parser.add_argument('--expected-digest', help='prepare: digest returned by resolve')
+    parser.add_argument('--proposal', help='apply/discard: the id prepare returned')
     args = parser.parse_args()
     try:
-        if args.command == "list":
+        if args.command == 'list':
             result = inventory()
-        elif args.command == "resolve":
-            path = Path(args.contract).expanduser() if args.contract else resolve(args.id)
-            contract = validate(memory.read_json(path))
-            result = {"path": str(path.resolve()), "id": contract["id"], "revision": contract["revision"],
-                      'contract': contract, 'digest': digest(contract)}
+        elif args.command == 'resolve':
+            document = check(args.kind, read_json(args.file)) if args.file else load(args.kind, args.id)
+            result = {'kind': args.kind, 'id': document['id'], 'document': document, 'digest': digest(document)}
+        elif args.command == 'validate':
+            require(args.file, '--file is required')
+            document = check(args.kind, read_json(args.file))
+            result = {'valid': True, 'kind': args.kind, 'id': document['id']}
+        elif args.command == 'install':
+            require(args.file, '--file is required')
+            result = install(args.kind, args.file)
+        elif args.command == 'remove':
+            result = remove(args.kind, args.id)
         elif args.command == 'prepare':
             require(args.input, '--input is required')
-            payload = json.load(sys.stdin) if args.input == '-' else memory.read_json(args.input)
+            payload = json.load(sys.stdin) if args.input == '-' else read_json(args.input)
             result = prepare(payload, args.id, args.new, args.expected_digest)
         elif args.command == 'apply':
-            result = apply_proposal(args.proposal, args.default)
-        elif args.command == 'discard':
-            result = discard_proposal(args.proposal)
-        elif args.command == "remove":
-            require(args.id, "--id is required")
-            result = remove(args.id)
-        elif args.command == "export":
-            require(args.id and args.out, "--id and --out are required")
-            document = export(args.id)
-            write_private(Path(args.out).expanduser(), json.dumps(document, ensure_ascii=False, indent=2) + "\n")
-            result = {"exported": args.out, "review": "Free-text rules may still contain names; read before sharing"}
+            result = apply_proposal(args.proposal)
         else:
-            require(args.contract, "--contract is required")
-            if args.command == "validate":
-                contract = validate(memory.read_json(args.contract))
-                result = {"valid": True, "id": contract["id"], "revision": contract["revision"]}
-            elif args.command == "install":
-                result = install(args.contract, args.default)
-            else:
-                require(args.old, "--old is required")
-                result = {"changes": diff(memory.read_json(args.old), validate(memory.read_json(args.contract)))}
+            result = discard_proposal(args.proposal)
         print(json.dumps(result, ensure_ascii=False, indent=2))
     except (ValueError, OSError, TypeError, KeyError) as error:
-        print(json.dumps({"error": str(error)}), file=sys.stderr)
+        print(json.dumps({'error': str(error)}), file=sys.stderr)
         return 1
     return 0
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     sys.exit(main())

@@ -1,0 +1,89 @@
+"""Classifiers and keep rules. The decision endpoint is a fake; no network."""
+import os
+from pathlib import Path
+import tempfile
+import unittest
+from unittest import mock
+
+from helpers import classify, decider, example
+
+CLASSIFIERS = example('contracts/morning_attention.json')['classifiers']
+
+
+def judged(*values, excluded=()):
+    return [({'identifier': str(i)}, None if v is None else
+             {'relevance': v, 'best_interest': 'topic', 'excluded_by': ['spam'] if i in excluded else [], 'evidence': None, 'rank': v})
+            for i, v in enumerate(values)]
+
+
+class QuestionTests(unittest.TestCase):
+    def test_interests_exclusions_and_evidence_only_where_asked(self):
+        asked = classify.questions(CLASSIFIERS['agent-builders'], 'public_posts')
+        self.assertEqual([q['name'] for q in asked], ['i1', 'i2', 'x1', 'x2', 'x3', 'ev'])
+        mail = classify.questions(CLASSIFIERS['needs-me'], 'private_communication')
+        self.assertNotIn('ev', [q['name'] for q in mail])
+
+    def test_body_escapes_quoted_text_and_lists_score_levels(self):
+        asked = classify.questions(CLASSIFIERS['agent-builders'], 'public_posts')
+        body = classify.body('typesafe/jev-1.13', {'identifier': 'a', 'text': 'a <b> & c', 'basis': 'hidden'}, asked)
+        self.assertEqual(body['state']['item']['text'], 'a &lt;b&gt; &amp; c')
+        self.assertNotIn('basis', body['state']['item'])
+        self.assertTrue(body['questions']['ev']['criteria'][2].startswith('First-hand: '))
+
+
+class KeepTests(unittest.TestCase):
+    def kept(self, rule, items):
+        return [d['kept'] for d in classify.keep(rule, items)]
+
+    def test_threshold(self):
+        self.assertEqual(self.kept({'threshold': 0.7}, judged(0.9, 0.5, 0.95, None, excluded=(2,))),
+                         [True, False, False, False])
+
+    def test_top_share_with_a_floor(self):
+        items = judged(0.9, 0.4, 0.2, 0.95, 0.1, excluded=(3,))
+        self.assertEqual(self.kept({'top_share': 0.4}, items), [True, True, False, False, False])
+        self.assertEqual(self.kept({'top_share': 0.4, 'min': 0.5}, items), [True, False, False, False, False])
+        reasons = [d['reason'] for d in classify.keep({'top_share': 0.4, 'min': 0.5}, items)]
+        self.assertIn('top 40%', reasons[0])
+        self.assertTrue(reasons[1].startswith('Weak match'))
+        self.assertTrue(reasons[3].startswith('Excluded'))
+
+    def test_top_n_and_every_post(self):
+        self.assertEqual(self.kept({'top': 2, 'min': 0.3}, judged(0.5, 0.9, 0.2, 0.7)), [False, True, False, True])
+        self.assertEqual(self.kept('every_post', judged(None, None)), [True, True])
+
+
+class JudgeTests(unittest.TestCase):
+    def test_any_openrouter_model_one_call_per_item(self):
+        http = decider({'memory': 0.9}, excluded=('Giveaway',), model='google/gemini-decision-1-20261111')
+        classifier = dict(CLASSIFIERS['agent-builders'], model='google/gemini-decision-1')
+        entries = [{'identifier': 'a', 'text': 'agent memory file'}, {'identifier': 'b', 'text': 'Giveaway now'}]
+        result, charged, errors = classify.judge(classifier, 'public_posts', entries, http)
+        self.assertEqual((len(http.sent), charged, errors), (2, 40, []))
+        self.assertEqual(result[0][1]['relevance'], 0.9)
+        self.assertTrue(result[1][1]['excluded_by'])
+
+    def test_another_model_answering_leaves_the_item_unjudged(self):
+        http = decider({}, model='someone/else')
+        result, _, errors = classify.judge(CLASSIFIERS['agent-builders'], 'public_posts', [{'identifier': 'a', 'text': 't'}], http)
+        self.assertIsNone(result[0][1])
+        self.assertIn('someone/else', errors[0])
+
+    def test_free_model_ids_match_their_dated_answer(self):
+        http = decider({'t': 0.8}, model='perplexity/pplx-decider-v1.3-20261112')
+        classifier = dict(CLASSIFIERS['inspiring'], model='perplexity/pplx-decider-v1.3:free')
+        result, _, errors = classify.judge(classifier, 'public_posts', [{'identifier': 'a', 'text': 't'}], http)
+        self.assertEqual((errors, result[0][1]['relevance']), ([], 0.8))
+
+    def test_the_key_comes_from_the_environment_else_the_key_file(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / '.env'
+            path.write_text('# keys\nexport OPENROUTER_API_KEY="sk-file"\n')
+            with mock.patch.dict(os.environ, {}, clear=True):
+                self.assertEqual(classify.api_key('OPENROUTER_API_KEY', path), 'sk-file')
+            with mock.patch.dict(os.environ, {'OPENROUTER_API_KEY': 'sk-env'}):
+                self.assertEqual(classify.api_key('OPENROUTER_API_KEY', path), 'sk-env')
+
+
+if __name__ == '__main__':
+    unittest.main()

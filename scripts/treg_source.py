@@ -1,16 +1,12 @@
 #!/usr/bin/env python3
-"""Collect public posts through treg (treg.to), bounded before any text leaves.
+"""Read public posts through treg (treg.to), bounded before any text leaves.
 
-A surface makes one catalog call, or with `handles` one call per handle (`{handle}`) or per group of
-handles (`{from_handles}`, an X search clause such as `(from:a OR from:b)`).
-
-The catalog id and query come from the contract, never from the caller, so this helper cannot call a
-tool the contract did not name. treg relays each call to a data vendor and bills the treg account
-signed in with the `treg` CLI; this helper holds no credentials. Every row is normalized into the
-same entry shape as the feed helper: a stable identifier, a deterministic comparison basis, and
-engagement counts kept outside the basis so a changing like count never makes a post look new.
+treg is only for sources that are hard to read without a custom adapter, such as X. The calls come
+from a source adapter (sources/x-treg.json) filled with a list's values, never from the caller, so
+this module cannot call a tool the adapter did not name. treg relays each call to a data vendor and
+bills the treg account signed in with the `treg` CLI; this module holds no credentials. Every row is
+normalized into one entry shape: a stable identifier, the text, and engagement counts.
 """
-import argparse
 from datetime import datetime, timezone
 import json
 import os
@@ -23,10 +19,9 @@ import time
 from urllib.parse import urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # sibling helpers, also when loaded by path
-import contract as contract_api  # noqa: E402
+from common import require  # noqa: E402
 import item_identity as identity  # noqa: E402
 
-require = contract_api.require
 ACCOUNT_KEY = 'treg:public'
 TEXT_LIMIT = 1000  # Fixed, so the comparison basis of an unchanged post is identical across runs.
 TIMEOUT_SECONDS = 60
@@ -47,8 +42,7 @@ FIELDS = {
     'views': 'view_count viewCount views play_count statistics.play_count',
 }
 WRAPPERS = ('aweme_info', 'data', 'legacy', 'tweet', 'post')  # vendors that wrap each row once more
-PLACEHOLDER = re.compile(r'\{(since_unix|since_iso|since_date|handle|from_handles)\}')
-DEFAULT_GROUP = 10
+PLACEHOLDER = re.compile(r'\{(since_unix|since_iso|since_date|account|from_accounts|query)\}')
 
 
 def _get(row, path):
@@ -174,29 +168,6 @@ def fill(value, values):
     return value
 
 
-def resolve_query(query, values):
-    return {key: str(fill(value, values)) for key, value in query.items()}
-
-
-def handle_mode(spec):
-    """'handle', 'from_handles' or None: which handle placeholder the call uses."""
-    text = json.dumps([spec.get('body', {}), spec.get('query', {})])
-    return next((m for m in ('from_handles', 'handle') if '{' + m + '}' in text), None)
-
-
-def call_values(spec, now):
-    """One placeholder set per call: the window, plus one handle or one group of handles."""
-    values = window_values(spec['window_hours'], now)
-    handles, mode = spec.get('handles') or [], handle_mode(spec)
-    if mode == 'handle':
-        return [dict(values, handle=h) for h in handles]
-    if mode == 'from_handles':
-        size = spec.get('group_size', DEFAULT_GROUP)
-        groups = [handles[i:i + size] for i in range(0, len(handles), size)]
-        return [dict(values, from_handles='(' + ' OR '.join('from:' + h for h in g) + ')') for g in groups]
-    return [values]
-
-
 def interleave(groups):
     """Round-robin across calls, so the batch limit never cuts every post of a later handle."""
     out = []
@@ -233,27 +204,24 @@ def call_argv(binary, call):
     return argv
 
 
-def fetch(contract, thread_id, surface, max_items, seen=(), runner=None, now=None):
-    """One bounded read: at most max_items unseen entries inside the surface's window, best first as the vendor ranked them."""
-    thread = next((t for t in contract['coverage_threads'] if t['id'] == thread_id), None)
-    require(thread is not None and thread['access']['type'] == 'treg', 'Thread is not a configured treg source')
-    require(surface in thread['surfaces'], 'Surface is not configured for this treg source')
-    require(type(max_items) is int and max_items >= 0, 'max_items must be a nonnegative integer, the window limit')
-    spec = thread['treg_calls'][surface]
+def fetch_calls(spec, value_sets, label, window_hours, max_items, seen=(), runner=None, now=None, retries=1):
+    """One bounded read across several calls of one fetch kind: at most max_items unseen entries inside the window."""
+    require(type(max_items) is int and max_items >= 0, 'max_items must be a nonnegative integer')
     now = time.time() if now is None else now
     binary = treg_binary() if runner is None else 'treg'
-    label = spec.get('label') or thread['service']
     skip_replies = spec.get('skip_replies', False)
-    identified, unidentified, outside, undated, replies, charged = 0, 0, 0, 0, 0, None
-    keys = set(identity.count_key(i) for i in identity.distinct_identifiers(list(seen)))
-    cutoff = now - spec['window_hours'] * 3600
+    identified, unidentified, outside, replies, charged = 0, 0, 0, 0, 0
+    keys = set(seen)
+    cutoff = now - window_hours * 3600
+    window = window_values(window_hours, now)
     per_call, made, failed, retried = [], [], [], 0
-    for values in call_values(spec, now):
+    for extra in value_sets:
+        values = {**window, **extra}
         call = {'catalog_id': spec['catalog_id'], 'method': spec.get('method', 'GET'),
-                'body': fill(spec.get('body', {}), values), 'query': resolve_query(spec.get('query', {}), values)}
+                'body': fill(spec.get('body', {}), values), 'query': {k: str(v) for k, v in fill(spec.get('query', {}), values).items()}}
         made.append(call['query'] or call['body'])
-        payload, error = None, None
-        for attempt in range(2):  # a routed provider sometimes answers with nothing usable; ask once more
+        payload, error, attempt = None, None, 0
+        for attempt in range(retries + 1):  # a routed provider sometimes answers with nothing usable; ask again
             try:
                 answer = (runner or run_treg)(call_argv(binary, call))
             except (ValueError, subprocess.TimeoutExpired) as caught:
@@ -261,7 +229,7 @@ def fetch(contract, thread_id, surface, max_items, seen=(), runner=None, now=Non
                 continue
             cost = (answer.get('_treg') or {}).get('charged_micro') if isinstance(answer, dict) else None
             if isinstance(cost, (int, float)):
-                charged = (charged or 0) + int(cost)
+                charged += int(cost)
             payload, error = (answer.get('result', answer) if isinstance(answer, dict) else answer), None
             if any(entry(row, label, spec['catalog_id']) for row in rows(payload)):
                 break
@@ -271,7 +239,7 @@ def fetch(contract, thread_id, surface, max_items, seen=(), runner=None, now=Non
             continue
         found = []
         for row in rows(payload):
-            item = entry(row, label, spec['catalog_id'], values.get('handle'))
+            item = entry(row, label, spec['catalog_id'], extra.get('account'))
             if item is None:
                 unidentified += 1  # counted, never given a made-up identity
                 continue
@@ -282,7 +250,6 @@ def fetch(contract, thread_id, surface, max_items, seen=(), runner=None, now=Non
             if skip_replies and item['text'].startswith('@'):
                 replies += 1
                 continue
-            undated += item['published'] is None
             key = identity.count_key(item['identifier'])
             if key not in keys:  # also drops a row the vendor listed twice
                 keys.add(key)
@@ -290,39 +257,7 @@ def fetch(contract, thread_id, surface, max_items, seen=(), runner=None, now=Non
         per_call.append(found)
     require(per_call or not made, 'treg call failed: ' + (failed[0]['error'] if failed else 'no call made'))
     entries = interleave(per_call)
-    batch, rest = entries[:max_items], max(0, len(entries) - max_items)
-    return {'account_key': ACCOUNT_KEY, 'thread_id': thread_id, 'surface': surface, 'catalog_id': spec['catalog_id'],
-            'query': made[0] if len(made) == 1 else made, 'window_hours': spec['window_hours'], 'entries': batch,
-            'response_entries': identified, 'remaining_in_response': rest, 'outside_window': outside,
-            'undated_entries': undated, 'unidentified_entries': unidentified, 'replies_skipped': replies,
-            'failed_calls': failed, 'retried_calls': retried, 'charged_micro': charged,
-            # One search call returns one page; whether the service holds more is not known.
-            'more_available': True if rest else None,
-            'evidence': (f'{len(made)} {spec["catalog_id"]} call(s) for the last {spec["window_hours"]} hours '
-                         f'({len(failed)} failed) returned '
-                         f'{identified} identified rows; {outside} were older than the window and '
-                         f'{rest} unseen remain after this batch. Further pages were not requested.'),
-            'exhaustion': None}
-
-
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    sub = parser.add_subparsers(dest='command', required=True)
-    get = sub.add_parser('fetch', help='Run one configured treg surface within a window limit.')
-    get.add_argument('--contract', required=True)
-    get.add_argument('--input', required=True, help='"-" for JSON on stdin: thread_id, surface, max_items, seen_identifiers')
-    args = parser.parse_args()
-    try:
-        contract = contract_api.validate(contract_api.memory.read_json(Path(args.contract).expanduser()))
-        payload = json.load(sys.stdin) if args.input == '-' else json.loads(Path(args.input).read_text())
-        require(isinstance(payload, dict), 'Input must be an object')
-        print(json.dumps(fetch(contract, payload.get('thread_id'), payload.get('surface'), payload.get('max_items'),
-                               payload.get('seen_identifiers', [])), ensure_ascii=False))
-    except (ValueError, OSError, KeyError, TypeError, subprocess.TimeoutExpired) as error:
-        print(json.dumps({'error': str(error)}), file=sys.stderr)
-        return 1
-    return 0
-
-
-if __name__ == '__main__':
-    sys.exit(main())
+    return {'entries': entries[:max_items], 'charged_micro': charged,
+            'coverage': {'calls': len(made), 'failed_calls': failed, 'retried_calls': retried, 'identified': identified,
+                         'unidentified': unidentified, 'outside_window': outside, 'replies_skipped': replies,
+                         'more_available': len(entries) > max_items}}

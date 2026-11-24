@@ -1,0 +1,370 @@
+#!/usr/bin/env python3
+"""One run: every list goes fetch -> already shown? -> classify -> keep, then one view is rendered.
+
+  start   Load a run (or contracts and a view), read every list Python can read (treg, feeds),
+          classify and keep, and print the tasks for lists only the agent can read (connectors,
+          browser). --test reads without memory and writes a preview instead of the view's output.
+  ingest  Hand over the items the agent read for one list, each with the adapter's proof field,
+          or --unavailable with the reason the list could not be read.
+  kept    The kept items, for the agent to write one line each.
+  render  Settle the pooled lists, render the view, save what was shown to memory.
+
+State lives in one run folder (~/.local/state/attention-diet/runs/<run>), printed by start.
+"""
+import argparse
+from datetime import datetime, timezone
+import json
+from pathlib import Path
+import re
+import sys
+import time
+from urllib.parse import unquote
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # sibling helpers, also when loaded by path
+import adapters  # noqa: E402
+import classify  # noqa: E402
+from common import read_json, require, state_home, write_json, write_private  # noqa: E402
+import contract as contract_api  # noqa: E402
+import item_identity as identity  # noqa: E402
+import memory  # noqa: E402
+import treg_source  # noqa: E402
+import views  # noqa: E402
+
+TEXT_LIMIT = 1000
+DONE = {'done', 'unavailable', 'skipped'}
+
+
+# Loading and state.
+def test_view(contracts, only=None):
+    sections = [{'from': f'{c["id"]}.{t}.{n}', 'label': n.replace('-', ' ').capitalize()}
+                for c in contracts for t, thread in c['coverage_threads'].items() for n in thread['lists']]
+    if only:
+        sections = [s for s in sections if s['from'] == only]
+        require(sections, f'No list {only}')
+    return {'schema': 'attention-view/2.0', 'id': 'test-run', 'title': 'Test run', 'template': 'needs-you',
+            'sections': sections, 'empty_section': 'show', 'item': {'line': 'text', 'reasons': 'toggle'}}
+
+
+def new_state(run=None, contract_ids=(), view_id=None, test=False, only=None, now=None):
+    now = time.time() if now is None else now
+    if run:
+        contract_ids, view_id = run['contracts'], run['view']
+    require(contract_ids, 'Name a run, or contracts and a view')
+    contracts = [contract_api.load('contract', c) for c in contract_ids]
+    if test:
+        view = test_view(contracts, only)
+    else:
+        require(view_id, '--view is required without --run')
+        view = contract_api.load('view', view_id)
+        contract_api.check_view_against(view, contracts)
+    sources = {t['source']: adapters.load(t['source']) for c in contracts for t in c['coverage_threads'].values()}
+    stamp = datetime.fromtimestamp(now, timezone.utc).strftime('%Y%m%dT%H%M%SZ')
+    name = f'{stamp}-{run["id"] if run else ("test" if test else view_id)}'
+    folder = state_home() / 'runs' / name
+    out = folder / 'test.html' if test else Path((run or {}).get('out') or folder / 'view.html').expanduser()
+    shown = set() if test else {k for c in contracts for k in memory.seen(c)}
+    wanted = None
+    if only:
+        contract_id, thread_id, list_name = only.split('.')
+        spec = next(c for c in contracts if c['id'] == contract_id)['coverage_threads'][thread_id]['lists'][list_name]
+        wanted = {only} | {f'{contract_id}.{thread_id}.{name}' for name in spec.get('from', [])}
+    lists = {}
+    for c in contracts:
+        for thread_id, thread in c['coverage_threads'].items():
+            for list_name, spec in thread['lists'].items():
+                key = f'{c["id"]}.{thread_id}.{list_name}'
+                if wanted is not None and key not in wanted:
+                    continue
+                source = sources[thread['source']]
+                lists[key] = {'contract': c['id'], 'thread': thread_id, 'list': list_name, 'status': 'pending',
+                              'reads_by': 'pool' if 'from' in spec else adapters.reads_by(source), 'records': []}
+    return {'dir': str(folder), 'run': run, 'test': test, 'view': view, 'out': str(out), 'started': now,
+            'budget': (run or {}).get('budget') or {'usd': 1.0, 'minutes': 10}, 'charged_micro': 0,
+            'contracts': {c['id']: c for c in contracts}, 'sources': sources, 'shown': sorted(shown),
+            'lists': lists, 'notices': [], 'lines': {}}
+
+
+def save(state):
+    write_json(Path(state['dir']) / 'state.json', state)
+
+
+def load_state(folder):
+    return read_json(Path(folder).expanduser() / 'state.json')
+
+
+def spec_of(state, key):
+    entry = state['lists'][key]
+    return state['contracts'][entry['contract']]['coverage_threads'][entry['thread']]['lists'][entry['list']]
+
+
+def thread_of(state, key):
+    entry = state['lists'][key]
+    return state['contracts'][entry['contract']]['coverage_threads'][entry['thread']]
+
+
+def claimed(state):
+    """Items already shown, or already taken by an earlier list of this run, are not fetched again."""
+    keys = set(state['shown'])
+    for entry in state['lists'].values():
+        if entry['reads_by'] != 'pool':
+            keys |= {r['key'] for r in entry['records']}
+    return keys
+
+
+def over_budget(state, now=None):
+    elapsed = (time.time() if now is None else now) - state['started']
+    if elapsed > state['budget']['minutes'] * 60:
+        return 'the time budget was spent'
+    if state['charged_micro'] >= state['budget']['usd'] * 1_000_000:
+        return 'the cost budget was spent'
+    return None
+
+
+# Classify and keep one list's entries.
+def decide(state, key, entries, http=None):
+    spec, entry = spec_of(state, key), state['lists'][key]
+    contract = state['contracts'][entry['contract']]
+    content = state['sources'][thread_of(state, key)['source']]['content']
+    if spec['keep'] == 'every_post':
+        judged, errors, classifier = [(e, None) for e in entries], [], None
+    else:
+        classifier = contract['classifiers'][spec['classify']]
+        judged, charged, errors = classify.judge(classifier, content, entries, http)
+        state['charged_micro'] += charged
+    decisions = classify.keep(spec['keep'], judged)
+    records = []
+    for (item, scores), decision in zip(judged, decisions):
+        records.append({**{k: item.get(k) for k in ('identifier', 'url', 'title', 'author', 'published', 'text', 'via',
+                                                     'engagement', 'proof')},
+                        'key': identity.count_key(item['identifier']), 'list': key,
+                        'classifier': spec.get('classify'), 'model': classifier['model'] if classifier else None,
+                        'scores': {k: v for k, v in (scores or {}).items() if k != 'answers'} or None,
+                        'rank': (scores or {}).get('rank', 1.0 if decision['kept'] else 0.0), **decision})
+    entry['records'] = records
+    entry['errors'] = errors
+    if errors and len(errors) == len(entries):
+        state['notices'].append(f'{key}: the decision model did not answer ({errors[0].split(": ", 1)[-1][:160]})')
+
+
+def read_python_list(state, key, runner=None, opener=None, http=None, now=None):
+    entry, spec = state['lists'][key], spec_of(state, key)
+    source = state['sources'][thread_of(state, key)['source']]
+    elsewhere = [a for name, other in thread_of(state, key)['lists'].items() if name != entry['list']
+                 for a in adapters.as_list((other.get('fetch') or {}).get('accounts'))]
+    try:
+        got = adapters.fetch(source, spec, claimed(state), elsewhere, runner, opener, now)
+    except (ValueError, OSError) as error:
+        entry.update(status='unavailable', reason=str(error))
+        state['notices'].append(f'{key} was not read: {error}')
+        return
+    state['charged_micro'] += got['charged_micro']
+    entry['coverage'] = got['coverage']
+    decide(state, key, got['entries'], http)
+    entry['status'] = 'done'
+
+
+def settle_pools(state, http=None):
+    """A pooled list runs once every list it draws from is finished."""
+    for key, entry in state['lists'].items():
+        if entry['reads_by'] != 'pool' or entry['status'] in DONE:
+            continue
+        spec = spec_of(state, key)
+        sources = [f'{entry["contract"]}.{entry["thread"]}.{name}' for name in spec['from']]
+        if not all(state['lists'].get(s, {}).get('status') in DONE for s in sources):
+            continue
+        kept = {r['key'] for s in sources for r in state['lists'][s]['records'] if r['kept']}
+        pool, keys = [], set()
+        for s in sources:
+            for r in state['lists'][s]['records']:
+                if not r['kept'] and r['key'] not in kept and r['key'] not in keys:
+                    keys.add(r['key'])
+                    pool.append({k: r.get(k) for k in ('identifier', 'url', 'title', 'author', 'published', 'text',
+                                                       'via', 'engagement', 'proof')})
+        reason = over_budget(state)
+        if reason:
+            entry.update(status='skipped', reason=reason)
+            state['notices'].append(f'{key} was not judged: {reason}')
+            continue
+        decide(state, key, pool, http)
+        entry['status'] = 'done'
+
+
+def collect(state, runner=None, opener=None, http=None, now=None):
+    for key, entry in state['lists'].items():
+        if entry['reads_by'] != 'python' or entry['status'] != 'pending':
+            continue
+        reason = over_budget(state, now)
+        if reason:
+            entry.update(status='skipped', reason=reason)
+            state['notices'].append(f'{key} was not read: {reason}')
+            continue
+        read_python_list(state, key, runner, opener, http, now)
+    for key, entry in state['lists'].items():
+        if entry['reads_by'] == 'agent' and entry['status'] == 'pending':
+            spec, thread = spec_of(state, key), thread_of(state, key)
+            entry['task'] = adapters.agent_task(state['sources'][thread['source']], state['contracts'][entry['contract']],
+                                                entry['thread'], thread, entry['list'], spec)
+            entry['status'] = 'agent'
+    settle_pools(state, http)
+
+
+def summary(state):
+    return {'dir': state['dir'], 'test': state['test'],
+            'agent_tasks': [e['task'] for e in state['lists'].values() if e['status'] == 'agent'],
+            'lists': {k: {'status': e['status'], 'looked_at': len(e['records']),
+                          'kept': sum(r['kept'] for r in e['records']), **({'reason': e['reason']} if e.get('reason') else {})}
+                      for k, e in state['lists'].items()},
+            'charged_usd': round(state['charged_micro'] / 1_000_000, 6), 'notices': state['notices']}
+
+
+# Items the agent read.
+def normalize(item, proof, account, via):
+    require(isinstance(item, dict), 'Each item must be an object')
+    identifier = item.get('identifier') or item.get('url')
+    require(isinstance(identifier, str) and identifier.strip(), 'Each item needs an identifier or url')
+    if proof:
+        value = item.get(proof['field'])
+        require(isinstance(value, str) and re.search(proof.get('pattern', '.'), value),
+                f'{identifier}: missing proof field {proof["field"]} ({proof["describe"]})')
+        if account:
+            require(f'authuser={account.lower()}' in unquote(value).lower(),
+                    f'{identifier}: {proof["field"]} names another account than {account}')
+    text = ' '.join(str(item.get('text') or '').split())
+    published = treg_source.moment(item.get('published'))
+    return {'identifier': identity.canonical_identifier(identifier), 'url': treg_source._https(item.get('url')),
+            'title': ' '.join(str(item.get('title') or '').split())[:300] or None, 'author': item.get('author'),
+            'published': published.isoformat() if published else None,
+            'text': text[:TEXT_LIMIT] + ('…' if len(text) > TEXT_LIMIT else ''), 'via': via,
+            'proof': item.get(proof['field']) if proof else None}
+
+
+def ingest(state, key, payload=None, unavailable=None, http=None, now=None):
+    require(key in state['lists'], f'No list {key} in this run')
+    entry = state['lists'][key]
+    require(entry['status'] == 'agent', f'{key} is not waiting for the agent (status {entry["status"]})')
+    task = entry['task']
+    if unavailable:
+        entry.update(status='unavailable', reason=unavailable)
+        state['notices'].append(f'{task.get("connector") or task["source"]} not checked: {unavailable}')
+        settle_pools(state, http)
+        return
+    require(isinstance(payload, dict) and isinstance(payload.get('items'), list), 'Supply {"via": tool, "items": [...]}')
+    via = payload.get('via')
+    require(not task.get('tools') or via in task['tools'], f'via must be one of {task.get("tools")}')
+    cutoff = (time.time() if now is None else now) - task['window_hours'] * 3600
+    taken, entries, older = claimed(state), [], 0
+    for raw in payload['items']:
+        item = normalize(raw, task.get('proof'), task.get('account'), via)
+        if item['published'] and datetime.fromisoformat(item['published']).timestamp() < cutoff:
+            older += 1
+            continue
+        key_ = identity.count_key(item['identifier'])
+        if key_ not in taken:
+            taken.add(key_)
+            entries.append(item)
+    entry['coverage'] = {'handed_over': len(payload['items']), 'outside_window': older,
+                         'more_available': len(entries) > task['fetch']['max']}
+    decide(state, key, entries[:task['fetch']['max']], http)
+    entry['status'] = 'done'
+    settle_pools(state, http)
+
+
+# Lines and rendering.
+def kept_records(state):
+    """Each kept item once, from the first list that kept it."""
+    out, keys = [], set()
+    for entry in state['lists'].values():
+        for r in entry['records']:
+            if r['kept'] and r['key'] not in keys:
+                keys.add(r['key'])
+                out.append(dict(r, line=state['lines'].get(r['key'])))
+    return out
+
+
+def held_counts(state):
+    kept = {r['key'] for r in kept_records(state)}
+    counts, keys = {}, set()
+    for entry in state['lists'].values():
+        for r in entry['records']:
+            if not r['kept'] and r['key'] not in kept and r['key'] not in keys:
+                keys.add(r['key'])
+                counts[r.get('held') or 'Held back'] = counts.get(r.get('held') or 'Held back', 0) + 1
+    return [{'reason': k, 'count': v} for k, v in counts.items()]
+
+
+def render(state, lines=None, http=None, now=None):
+    settle_pools(state, http)
+    for key, entry in state['lists'].items():
+        if entry['status'] == 'agent':
+            entry.update(status='unavailable', reason='the agent did not hand over its items')
+            state['notices'].append(f'{key} not checked: the agent did not hand over its items')
+        elif entry['status'] == 'pending':
+            entry.update(status='skipped', reason='its lists were not finished')
+    settle_pools(state, http)
+    state['lines'].update({k: ' '.join(str(v).split())[:200] for k, v in (lines or {}).items() if isinstance(v, str)})
+    records = kept_records(state)
+    html = views.render(state['view'], records, held_counts(state), state['notices'],
+                        datetime.fromtimestamp(now).astimezone() if now else None)
+    write_private(state['out'], html)
+    result = {'out': state['out'], 'kept': len(records), 'notices': state['notices']}
+    if not state['test']:
+        for contract_id, contract in state['contracts'].items():
+            mine = [r for r in records if r['list'].startswith(contract_id + '.')]
+            result.setdefault('memory', {})[contract_id] = memory.save(contract, mine)
+            documents = memory.mirror_documents(contract, mine)
+            if documents:
+                path = Path(state['dir']) / f'mirror-{contract_id}.json'
+                write_json(path, documents)
+                result.setdefault('mirror', []).append(str(path))
+    state['rendered'] = True
+    return result
+
+
+def read_input(value):
+    return json.load(sys.stdin) if value == '-' else read_json(value)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('command', choices=['start', 'ingest', 'kept', 'render'])
+    parser.add_argument('--run', help='start: an installed run id')
+    parser.add_argument('--contract', action='append', default=[], help='start: a contract id (repeatable)')
+    parser.add_argument('--view', help='start: a view id, with --contract')
+    parser.add_argument('--test', action='store_true', help='start: preview without memory')
+    parser.add_argument('--only', help='start --test: one list, as contract.thread.list')
+    parser.add_argument('--dir', help='The run folder start printed')
+    parser.add_argument('--list', help='ingest: contract.thread.list')
+    parser.add_argument('--input', help='ingest: {"via": tool, "items": [...]}; render: {"lines": {key: line}}; - for stdin')
+    parser.add_argument('--unavailable', help='ingest: why the list could not be read')
+    args = parser.parse_args()
+    try:
+        if args.command == 'start':
+            run = contract_api.load('run', args.run) if args.run else None
+            state = new_state(run, args.contract, args.view, args.test, args.only)
+            collect(state)
+            save(state)
+            result = summary(state)
+        else:
+            require(args.dir, '--dir is required')
+            state = load_state(args.dir)
+            if args.command == 'ingest':
+                require(args.list, '--list is required')
+                ingest(state, args.list, read_input(args.input) if args.input else None, args.unavailable)
+                save(state)
+                result = summary(state)
+            elif args.command == 'kept':
+                result = {'items': [{'key': r['key'], 'list': r['list'], 'title': r.get('title'), 'url': r.get('url'),
+                                     'text': (r.get('text') or '')[:400], 'reason': r['reason']} for r in kept_records(state)]}
+            else:
+                lines = read_input(args.input).get('lines') if args.input else None
+                result = render(state, lines)
+                save(state)
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+    except (ValueError, OSError, KeyError, TypeError) as error:
+        print(json.dumps({'error': str(error)}), file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

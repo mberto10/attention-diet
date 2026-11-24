@@ -1,0 +1,61 @@
+{
+  "schema": "attention-source/2.0",
+  "id": "x-treg",
+  "service": "x",
+  "content": "public_posts",
+  "access": {
+    "type": "treg",
+    "account": "treg:public",
+    "account_actions": "none",
+    "on_failure": "skip_list_with_notice",
+    "retry": 1
+  },
+  "reads_by": "python",
+  "window_hours": 24,
+  "fetch": {
+    "accounts": {
+      "does": "One call per account: every recent post of that account.",
+      "catalog_id": "treg.x.user.posts",
+      "method": "POST",
+      "body": {
+        "username": "{account}"
+      },
+      "per": "account",
+      "skip_replies": true
+    },
+    "following_of": {
+      "does": "The accounts a handle follows, searched in groups with from: clauses. Accounts other lists of the thread read are left out.",
+      "resolve": {
+        "script": "import_following.py",
+        "stored_at": "sources/x-treg/following-{handle}.json"
+      },
+      "catalog_id": "treg.x.search.posts",
+      "method": "POST",
+      "body": {
+        "q": "{from_accounts} since:{since_date} -is:retweet -filter:replies"
+      },
+      "per": "group",
+      "group_size": 15
+    },
+    "query": {
+      "does": "One search per query; a list takes one query or several. X search operators are allowed.",
+      "catalog_id": "treg.x.search.posts",
+      "method": "POST",
+      "body": {
+        "q": "{query} since:{since_date} -is:retweet"
+      },
+      "per": "query"
+    }
+  },
+  "item": {
+    "identity": "The post link, else the vendor's post id.",
+    "author": "The handle the call was made for, else the post's author field.",
+    "fields": [
+      "text",
+      "author",
+      "published",
+      "url",
+      "engagement"
+    ]
+  }
+}

@@ -1,6 +1,16 @@
 # Changelog
 
-Contracts stay on `attention-diet-contract/1.3` and memory records on `attention-summary/1.0` throughout; no migration is needed. 0.7 adds an optional access type, so a contract that uses `feed` needs 0.7 or later, and one that uses `treg` or `curation` needs 0.8 or later.
+## 2.0.0 · Unreleased
+
+A rebuild around a leaner, modular contract. 1.x contracts are not migrated; the [contract guide](docs/contract-guide.md#coming-from-a-13-contract) maps every 1.3 field.
+
+- **Contract 2.0**: coverage threads (one source each) with named lists; classifiers and memory per contract. Views and runs are their own files; execution, budgets and composition left the contract.
+- **Source adapters** (`sources/`): `x-treg`, `gmail`, `parallel-web`, `feed`, behind one interface. treg only for social media such as X; Gmail and Parallel through your connectors, read by the agent with pre-flight, exact tools and a proof field per item.
+- **One pipeline** (`pipeline.py start | ingest | kept | render`) replaces the twelve runtime commands and the separate test run. Every list: fetch, drop shown, classify, keep. Pooled lists (`from` + `pool: not_kept`) replace the old serendipity block.
+- **Keep rules**: `every_post`, `threshold`, `top_share` (with `min`), `top`.
+- **One view renderer** for the needs-you and front-page templates; alerts stay visible, nothing else is reported on the page.
+- **Memory**: a local store of shown items per contract; Supermemory as an optional mirror the agent saves to.
+- **Removed**: Codex support, the 1.3 runtime (`runtime.py`, `run_plan.py`, `run_budget.py`, `surface_coverage.py`, `briefing.py`, `briefing_memory.py`, `test_run.py`, `benchmark_run.py`, `decide.py`), the selection and memory-record schemas, the briefing, discovery and agent-summary interfaces, and the functional evals that tested them.
 
 ## 0.11.0 · Unreleased
 

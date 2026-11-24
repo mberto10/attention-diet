@@ -1,0 +1,29 @@
+{
+  "schema": "attention-source/2.0",
+  "id": "feed",
+  "service": "feed",
+  "content": "public_posts",
+  "access": {
+    "type": "feed",
+    "account": "feed:public",
+    "account_actions": "none",
+    "on_failure": "skip_list_with_notice"
+  },
+  "reads_by": "python",
+  "fetch": {
+    "url": {
+      "does": "Read one RSS or Atom feed, or several; https only, no sign-in."
+    }
+  },
+  "item": {
+    "identity": "The entry's id or link.",
+    "author": "The entry's author, else the feed's title.",
+    "fields": [
+      "title",
+      "text",
+      "author",
+      "published",
+      "url"
+    ]
+  }
+}

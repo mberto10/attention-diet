@@ -1,30 +1,24 @@
-# Connected tools
+# Connectors
 
-Read when the plan lists a thread with `access.type: connector`. The host supplies authenticated tools; this plugin supplies a procedure, not an API client. The [run skill](../skills/attention-diet/SKILL.md) holds the shared rules, and the [contract guide](../docs/contract-guide.md#describing-a-source) covers configuring a connector thread.
+A connector source is read by the agent, because only the agent can call MCP tools. The plugin ships two adapters: [gmail](../sources/gmail.json) and [parallel-web](../sources/parallel-web.json).
 
-## On every run
+## Making sure the connector is the one used
 
-1. Resolve the exact `tool_namespace` and, when set, `connection_id`. Re-read the current tool signatures. Establish the account from connection metadata: a display name such as "personal" is not a stable account key, and a connection reference is not one either. Never search across connected services to find the account.
-2. Identify the documented read operations for the configured `targets.<surface>.scope`. `account_actions: none` rules out sending, reacting, accepting, archiving, moving and changing labels or read state, even where the connector offers them. A tool name containing "read" says nothing about its effects. If safe previews are the only option, use them and disclose their limits.
-3. Establish whether retrieval is a complete listing, a ranked search or an indexed subset, and inspect pagination and result caps. A query is a retrieval scope, not a substitute for the user's relevance rules. Never quietly narrow an inbox scan to unread items, add a date cutoff, or present a topic search as a check of the whole inbox.
-4. Keep the thread's service, account and item identity conventions. Keep message and conversation IDs distinct. Use native incoming-event IDs or a documented, comparable source-text basis. An editable record needs a verified change basis; a stable record ID does not detect edits.
+1. **Exact tools.** The adapter names `tool_namespace` and `tools`, with `fallback: none`. The task `start` prints names the exact call and arguments.
+2. **Pre-flight.** Before reading, the agent confirms those tools are loaded in the session (for a deferred tool, `ToolSearch` with `select:<name>`). Missing tools: `ingest --unavailable "<Connector> connector not found"`, which shows as an alert on the page. No other tool is used instead: not the built-in web search, not treg.
+3. **Proof per item.** `ingest` rejects an item without the adapter's proof field (`search_id` for Parallel, `view_url` for Gmail) or with another tool in `via`. For Gmail, the `authuser` in `view_url` must name the thread's `account`.
+4. **Permissions.** A scheduled task allows exactly these tools, read-only.
 
-Fetch detail only inside the configured scope and limits, and label snippets and truncated bodies. An operation that necessarily returns private content outside the permitted scope is unsuitable: do not run it and filter afterwards. Linked pages and attachments need configured access and budget; their presence grants no browser fallback.
-
-Interpret continuation tokens and result caps by the connector's documented semantics. An empty page that carries a token may need another page, and a missing token does not prove full coverage. For caps and restricted indexes, pass concrete `retrieval_limit` evidence and leave availability unknown when it is unknown.
-
-Permission failures, expired connections and rate limits are access limits. Retry only a documented transient read failure while budget remains, and never repeat an identical failing call.
-
-## Changing routes
-
-When a source moves between a browser and a connector, keep its account keys and item identifiers, using evidence that they are equivalent. The runtime cannot discover aliases between browser links and connector IDs. If earlier inclusions might overlap and identity cannot be reconciled, hold those candidates out of the selection with one continuity notice. Never reset memory or resurface old content to seed a new format.
-
-Do not disconnect the user's app, change its authorization or clear its authentication as cleanup.
-
-For `more_available: false`, submit structured `exhaustion` of kind `documented_connector_end` with concrete evidence of the observed result and documented end semantics. A stopped or repeated page without that evidence is unknown availability; describe observed no-progress with `retrieval_stalled`.
+The adapter keeps the connector's name next to its namespace. When a connector is removed and added again in Claude, its namespace changes: update `tool_namespace` in your own copy of the adapter (`~/.config/attention-diet/sources/<id>.json`).
 
 ## Gmail
 
-`examples/gmail-contract.json` is a complete inbox thread for the Gmail connector. List with `search_threads` (`view: THREAD_VIEW_SUMMARY`, `pageSize: 50`) and the scope's query; it only lists, and changes no read state. Judge from the latest message's sender, subject and snippet; open a thread with `get_thread` (`MINIMAL`) only when the snippet is cut before the request. Never call send, reply, forward, label, spam or trash tools, even when the connector offers them.
+`search_threads` with the list's query, view `THREAD_VIEW_SUMMARY`, `pageSize` 50, following `pageToken` up to the list's `max`. One item per thread, its latest message: `identifier` (the message id), `title` (subject), `author` (sender), `published`, `text` (snippet), `url` and `view_url` exactly as returned. Check the account in the first result before reading subjects or snippets. `get_thread` with `MINIMAL` only when a snippet is cut before the request. Never send, reply, forward, label, archive, mark read, mark spam or trash.
 
-With `curation`, pass each message to `decide.py score` as `identifier` = message id, `author` = sender, `published` = date, `url` = viewUrl and `text` = `Subject: …` plus the snippet. The thread's own `interests` (reply, someone waiting, deadline) replace the contract's reading interests in the questions, and private messages are not asked the evidence rubric. The message text goes to the configured decision model's provider.
+## Parallel
+
+One `web_search` call per list with the task's `objective` and `search_queries`. Each result becomes an item: `identifier` and `url` (the page URL), `title`, `published` (`publish_date`), `text` (the excerpts, joined) and `search_id` from the call. `web_fetch` only when the excerpts do not show what the page argues. The tool has no date filter; the pipeline drops items older than the list's window.
+
+## Writing a connector adapter
+
+Copy one of the shipped adapters to `~/.config/attention-diet/sources/<id>.json` and change `access` (connector name, namespace, tools), `fetch` (one kind per way of reading, with `does` and the tool and arguments), `proof` (a field every result carries, with a pattern) and `item` (the fields the agent hands over). Validate it with `contract.py validate --kind source --file …`.

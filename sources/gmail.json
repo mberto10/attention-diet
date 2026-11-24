@@ -1,0 +1,47 @@
+{
+  "schema": "attention-source/2.0",
+  "id": "gmail",
+  "service": "gmail",
+  "content": "private_communication",
+  "access": {
+    "type": "connector",
+    "connector": "Gmail",
+    "tool_namespace": "mcp__4dc43b8e-5959-4408-b178-0d3267cac4fc",
+    "tools": [
+      "search_threads",
+      "get_thread"
+    ],
+    "account_check": "The authuser parameter of every result's viewUrl must name the thread's account before any subject or snippet is read.",
+    "account_actions": "none",
+    "on_failure": "skip_list_with_notice",
+    "fallback": "none"
+  },
+  "reads_by": "agent",
+  "preflight": "Confirm search_threads and get_thread of this namespace are loaded in the session. If not, ingest the list as unavailable with the reason; use no other mail tool.",
+  "window_hours": 48,
+  "fetch": {
+    "query": {
+      "does": "search_threads with the query, view THREAD_VIEW_SUMMARY, pageSize 50, following pageToken up to the list's max. One item per thread: its latest message.",
+      "tool": "search_threads",
+      "open_thread": "get_thread with MINIMAL only when the snippet is cut before the request."
+    }
+  },
+  "proof": {
+    "field": "view_url",
+    "pattern": "[?&]authuser=",
+    "describe": "The thread's viewUrl exactly as search_threads returned it."
+  },
+  "item": {
+    "identity": "The id of the latest message in the thread; a new reply in a known thread is a new item.",
+    "author": "Sender of the latest message.",
+    "fields": [
+      "identifier",
+      "title (the subject)",
+      "author",
+      "published",
+      "text (the snippet)",
+      "url",
+      "view_url"
+    ]
+  }
+}

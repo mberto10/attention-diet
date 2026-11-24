@@ -1,0 +1,115 @@
+"""One run end to end: Python lists, agent lists with proof, pooled lists, the view and memory. No network."""
+import json
+from pathlib import Path
+import unittest
+
+from helpers import NOW, Homes, common, decider, example, pipeline, post, treg_runner
+
+SEARCH = '("AI agent"'
+
+
+def items_from_web(n=2, proof='search_abc'):
+    return {'via': 'mcp__e5fbfb1f-ffd8-45f4-858f-922a6cade6a9__web_search', 'items': [
+        {'identifier': f'https://blog{i}.example/post', 'url': f'https://blog{i}.example/post', 'title': f'Essay {i} on craft',
+         'text': 'A long essay about craft and inspiring lessons', 'published': '2027-01-14T10:00:00Z', 'search_id': proof}
+        for i in range(n)]}
+
+
+class RunTests(Homes):
+    def setUp(self):
+        super().setUp()
+        self.contract = self.install('contract', example('contracts/morning_attention.json'))
+        self.install('view', example('views/morning.json'))
+        run = example('runs/morning.json')
+        run['out'] = str(self.state / 'latest' / 'morning.html')
+        self.install('run', run)
+        common.write_json(pipeline.adapters.following_path('Max684229882063'), {'accounts': ['friend1', 'friend2']})
+        self.runner = treg_runner({
+            'mattshumer_': [post('mattshumer_', 1)], 'claude_code': [post('claude_code', 1)],
+            '(from:friend1': [post('friend1', 1, text='agent memory trick with numbers'), post('friend2', 2, text='sourdough at home'),
+                              post('friend2', 3, text='a surprising essay on cities')],
+            SEARCH: [post('dev', n, text=f'agent memory workflow {n}') for n in range(5)] + [post('spam', 9, text='Giveaway course')]})
+        self.http = decider({'memory workflow 0': 0.95, 'memory trick': 0.9, 'memory workflow': 0.6, 'cities': 0.8,
+                             'craft': 0.85, 'reply': 0.9}, excluded=('Giveaway',))
+
+    def start(self, **kw):
+        state = pipeline.new_state(pipeline.contract_api.load('run', 'morning'), now=NOW, **kw)
+        pipeline.collect(state, runner=self.runner, http=self.http, now=NOW)
+        return state
+
+    def test_python_lists_are_judged_and_agent_lists_wait_with_their_tasks(self):
+        state = self.start()
+        lists = pipeline.summary(state)['lists']
+        self.assertEqual(lists['morning_attention.x.people'], {'status': 'done', 'looked_at': 2, 'kept': 2})
+        self.assertEqual(lists['morning_attention.x.agent-search']['kept'], 1)  # top 20% of the 5 not excluded
+        self.assertEqual(lists['morning_attention.x.off-map']['status'], 'done')
+        tasks = {t['list']: t for t in pipeline.summary(state)['agent_tasks']}
+        self.assertEqual(set(tasks), {'morning_attention.email.inbox', 'morning_attention.web.inspiring-posts'})
+        off_map = [r for r in state['lists']['morning_attention.x.off-map']['records'] if r['kept']]
+        self.assertIn('a surprising essay on cities', [r['text'] for r in off_map])  # what following did not keep
+        kept_before = {r['key'] for k in ('following', 'agent-search')
+                       for r in state['lists'][f'morning_attention.x.{k}']['records'] if r['kept']}
+        self.assertFalse(kept_before & {r['key'] for r in off_map})  # the pool holds only what was not kept
+
+    def test_agent_items_need_the_adapter_proof_and_the_right_account(self):
+        state = self.start()
+        with self.assertRaisesRegex(ValueError, 'missing proof field search_id'):
+            pipeline.ingest(state, 'morning_attention.web.inspiring-posts', items_from_web(proof=None), http=self.http, now=NOW)
+        with self.assertRaisesRegex(ValueError, 'via must be one of'):
+            pipeline.ingest(state, 'morning_attention.web.inspiring-posts', dict(items_from_web(), via='WebSearch'), http=self.http, now=NOW)
+        mail = {'via': 'mcp__4dc43b8e-5959-4408-b178-0d3267cac4fc__search_threads', 'items': [
+            {'identifier': 'msg1', 'title': 'Can you reply?', 'author': 'Anna', 'text': 'please reply by Friday',
+             'view_url': 'https://mail.google.com/mail/?authuser=someone@else.com#all/1'}]}
+        with self.assertRaisesRegex(ValueError, 'another account'):
+            pipeline.ingest(state, 'morning_attention.email.inbox', mail, http=self.http, now=NOW)
+        mail['items'][0]['view_url'] = 'https://mail.google.com/mail/?authuser=maximilianbruhn1%40gmail.com#all/1'
+        pipeline.ingest(state, 'morning_attention.email.inbox', mail, http=self.http, now=NOW)
+        self.assertEqual(sum(r['kept'] for r in state['lists']['morning_attention.email.inbox']['records']), 1)
+
+    def test_render_shows_sections_alerts_lines_and_remembers_what_was_shown(self):
+        state = self.start()
+        pipeline.ingest(state, 'morning_attention.web.inspiring-posts', items_from_web(), http=self.http, now=NOW)
+        pipeline.ingest(state, 'morning_attention.email.inbox', unavailable='Gmail connector not found', http=self.http, now=NOW)
+        key = pipeline.kept_records(state)[0]['key']
+        result = pipeline.render(state, {key: 'Matt on <agents>'}, http=self.http, now=NOW)
+        html = Path(result['out']).read_text()
+        for label in ('People', 'Agent search', 'Following', 'Worth reading', 'Off your map'):
+            self.assertIn(label, html)
+        self.assertIn('Gmail not checked: Gmail connector not found', html)
+        self.assertIn('Matt on &lt;agents&gt;', html)
+        self.assertNotIn('Matt on <agents>', html)
+        self.assertEqual(result['memory']['morning_attention']['added'], result['kept'])
+        again = self.start()  # the next run skips what was shown
+        self.assertEqual(again['lists']['morning_attention.x.people']['records'], [])
+
+    def test_a_test_run_reads_without_memory_and_previews_every_list(self):
+        state = self.start()
+        pipeline.render(state, http=self.http, now=NOW)
+        preview = pipeline.new_state(contract_ids=['morning_attention'], test=True, now=NOW)
+        pipeline.collect(preview, runner=self.runner, http=self.http, now=NOW)
+        self.assertEqual(len(preview['lists']['morning_attention.x.people']['records']), 2)
+        result = pipeline.render(preview, http=self.http, now=NOW)
+        self.assertNotIn('memory', result)
+        self.assertTrue(result['out'].endswith('test.html'))
+        only = pipeline.new_state(contract_ids=['morning_attention'], test=True, only='morning_attention.x.off-map', now=NOW)
+        self.assertEqual(set(only['lists']), {'morning_attention.x.off-map', 'morning_attention.x.following',
+                                              'morning_attention.x.agent-search'})
+
+    def test_a_spent_budget_skips_the_remaining_lists_visibly(self):
+        run = example('runs/morning.json')
+        run.update(budget={'usd': 0.0005, 'minutes': 8}, out=str(self.state / 'out.html'))
+        self.install('run', run)
+        state = self.start()
+        skipped = [k for k, e in state['lists'].items() if e['status'] == 'skipped']
+        self.assertTrue(skipped)
+        self.assertTrue(any('cost budget' in n for n in state['notices']))
+
+    def test_state_survives_a_round_trip_through_the_run_folder(self):
+        state = self.start()
+        pipeline.save(state)
+        again = pipeline.load_state(state['dir'])
+        self.assertEqual(json.dumps(again, sort_keys=True), json.dumps(state, sort_keys=True))
+
+
+if __name__ == '__main__':
+    unittest.main()

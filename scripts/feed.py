@@ -6,7 +6,6 @@ arbitrary address. It returns at most the requested number of unseen entries in 
 each with a stable identifier and a deterministic comparison basis, and says whether the document
 holds more. No sign-in, cookies or credentials are used; a feed is public by definition here.
 """
-import argparse
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
@@ -18,14 +17,13 @@ import urllib.request
 import xml.etree.ElementTree as ET
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # sibling helpers, also when loaded by path
-import contract as contract_api  # noqa: E402
+from common import require  # noqa: E402
 import item_identity as identity  # noqa: E402
 
-require = contract_api.require
 MAX_BYTES = 5 * 1024 * 1024
 TIMEOUT_SECONDS = 20
 TEXT_LIMIT = 1000  # Fixed, so the comparison basis of an unchanged entry is identical across runs.
-USER_AGENT = 'AttentionDiet/0.7 (+https://github.com/mberto10/applied-systems)'
+USER_AGENT = 'AttentionDiet/2 (+https://github.com/mberto10/mberto-compound)'
 ACCOUNT_KEY = 'feed:public'
 
 ATOM = '{http://www.w3.org/2005/Atom}'
@@ -177,54 +175,20 @@ def download(url, opener=None):
     return body
 
 
-def fetch(contract, thread_id, surface, max_items, seen=(), opener=None):
-    """One bounded read: at most max_items unseen entries, in the order the feed lists them."""
-    thread = next((t for t in contract['coverage_threads'] if t['id'] == thread_id), None)
-    require(thread is not None and thread['access']['type'] == 'feed', 'Thread is not a configured feed source')
-    require(surface in thread['surfaces'], 'Surface is not configured for this feed')
-    require(type(max_items) is int and max_items >= 0, 'max_items must be a nonnegative integer, the window limit')
-    url = thread['feed_urls'][surface]
+def fetch_url(url, max_items, seen=(), window_hours=None, now=None, opener=None):
+    """One bounded read of one feed: at most max_items unseen entries, in the order the feed lists them."""
+    require(type(max_items) is int and max_items >= 0, 'max_items must be a nonnegative integer')
     parsed = parse(download(url, opener))
-    seen = set(identity.distinct_identifiers(list(seen)))
-    unseen, keys = [], set(seen)
-    for entry in parsed['entries']:  # A feed that lists one entry twice still counts it once.
-        key = identity.count_key(entry['identifier'])
+    keys, unseen, outside = set(seen), [], 0
+    cutoff = (now or datetime.now(timezone.utc).timestamp()) - window_hours * 3600 if window_hours else None
+    for item in parsed['entries']:  # a feed that lists one entry twice still counts it once
+        if cutoff and item['published'] and datetime.fromisoformat(item['published']).timestamp() < cutoff:
+            outside += 1
+            continue
+        key = identity.count_key(item['identifier'])
         if key not in keys:
             keys.add(key)
-            unseen.append(entry)
-    batch, rest = unseen[:max_items], len(unseen) - min(len(unseen), max_items)
-    result = {'account_key': ACCOUNT_KEY, 'thread_id': thread_id, 'surface': surface, 'feed_url': url,
-              'format': parsed['format'], 'feed': parsed['feed'], 'entries': batch,
-              'document_entries': len(parsed['entries']), 'remaining_in_document': rest,
-              'unidentified_entries': parsed['unidentified_entries'], 'more_available': rest > 0,
-              'evidence': f'The feed document lists {len(parsed["entries"])} identified entries; '
-                          f'{rest} unseen remain after this batch.',
-              'exhaustion': None}
-    if rest == 0:
-        result['evidence'] = (f'The feed document lists {len(parsed["entries"])} identified entries and every one '
-                              'has been returned; a feed only offers the entries it currently lists.')
-        result['exhaustion'] = {'kind': 'documented_connector_end', 'evidence': result['evidence']}
-    return result
-
-
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    sub = parser.add_subparsers(dest='command', required=True)
-    get = sub.add_parser('fetch', help='Read one configured feed surface within a window limit.')
-    get.add_argument('--contract', required=True)
-    get.add_argument('--input', required=True, help='"-" for JSON on stdin: thread_id, surface, max_items, seen_identifiers')
-    args = parser.parse_args()
-    try:
-        contract = contract_api.validate(contract_api.memory.read_json(Path(args.contract).expanduser()))
-        payload = json.load(sys.stdin) if args.input == '-' else json.loads(Path(args.input).read_text())
-        require(isinstance(payload, dict), 'Input must be an object')
-        print(json.dumps(fetch(contract, payload.get('thread_id'), payload.get('surface'), payload.get('max_items'),
-                               payload.get('seen_identifiers', [])), ensure_ascii=False))
-    except (ValueError, OSError, KeyError, TypeError) as error:
-        print(json.dumps({'error': str(error)}), file=sys.stderr)
-        return 1
-    return 0
-
-
-if __name__ == '__main__':
-    sys.exit(main())
+            unseen.append(dict(item, source_title=parsed['feed']['title']))
+    return {'entries': unseen[:max_items], 'charged_micro': 0,
+            'coverage': {'calls': 1, 'identified': len(parsed['entries']), 'outside_window': outside,
+                         'unidentified': parsed['unidentified_entries'], 'more_available': len(unseen) > max_items}}

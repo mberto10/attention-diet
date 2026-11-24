@@ -1,41 +1,41 @@
 ---
 name: setup
-description: Create and install a personal attention contract from the user's sources, interests and limits. Use for a first or additional diet; reuse existing answers and defaults.
+description: Create an attention contract, its view and its run from the user's funnels, lists and interests. Use for a first or an additional contract (for example "set up a morning attention check").
 ---
 
-# Set up an attention contract
+# Setup
 
-Configure one contract without collecting source content or starting a briefing. Reuse the user's answers and established source procedures. Tool documentation and non-content connection metadata may be inspected.
+`PYTHON` and `SCRIPTS` as in the [run skill](../attention-diet/SKILL.md). The [contract guide](../../docs/contract-guide.md) explains every field; [morning_attention](../../examples/contracts/morning_attention.json) is a complete example.
 
-`SCRIPTS` is [../../scripts](../../scripts), relative to this installed skill. `PYTHON` is the absolute path to `~/.cache/attention-diet-venv/bin/python`. Try the helper directly; read [runtime setup](../../README.md#runtime-setup) only if the environment or dependencies are missing.
+## 1. Ask, in one round
 
-## Establish what is missing
+- The occasion and its id (`morning_attention`, lowercase, hyphens or underscores).
+- The funnels (coverage threads) and, per funnel, its lists: accounts to read in full, searches, a mailbox query, feeds. `PYTHON SCRIPTS/contract.py list` shows the source adapters available (`x-treg`, `gmail`, `parallel-web`, `feed` and any of the user's own).
+- What deserves attention per kind of list: interests and exclusions, which become classifiers. Default model `typesafe/jev-1.13`.
+- How much to keep per list: every post, a threshold, a top share, or a fixed top.
 
-1. Run `PYTHON SCRIPTS/contract.py list`. Its purpose/source summaries identify existing diets without extra file reads. If an existing contract covers this request, use [tune](../tune/SKILL.md); create a separate diet only when requested.
-2. Ask only for unresolved sources/surfaces, interests/exclusions, and reading or collection limits that matter to this request. Reuse prior answers. Group at most three questions; never ask for JSON, technical IDs or a fixed number of interests.
-3. Use the [template](../../templates/attention-contract.json) defaults unless the user specifies otherwise: local memory, conversation output, a two-minute read, a ten-minute check, thirty inspected items per surface, five selected per thread, sequential collection and no surprise slot. Summarize defaults briefly; do not present them as confirmed preferences or turn each into a question. Split service allowances within the overall ceiling. Preserve an explicit browser choice; otherwise `host_default` resolves to Codex's in-app browser or the Claude Browser pane. Other hosts need a supported explicit provider.
-4. Before keeping a browser route, check that its tools exist in this session: `mcp__Claude_Browser__*` for the Claude Browser pane, the in-app browser tools for Codex, the `agent-browser` command for `agent_browser`. A terminal-only Claude Code session has no Browser pane. If the resolved browser is missing, say so and ask whether to use `agent_browser`, a connector, or keep the choice for a host that has it. Never substitute a route silently.
+Fill sensible defaults from the example; do not ask what the user already said.
 
-## Configure the sources
+## 2. Write the contract through a proposal
 
-Read only [describing a source](../../docs/contract-guide.md#describing-a-source) when adding sources. Replace the placeholder source with confirmed services, surfaces, actual entry URLs or connector targets, selection rules and source procedures. Update dependent service budgets and output caps together. Mark public material explicitly; private communication remains the default. Record `expected_account` when the user specifies a sign-in.
-
-Use source documentation or previously established observations. Put live checks for account identity, navigation and read-state effects in the procedure as conditions to verify before dependent reads on the first run; do not claim setup verified a live interface. Unknown entry URLs, unavailable tool capabilities or an unspecified retrieval scope are gaps to resolve, never guesses.
-
-Load only the requested branch: [connector configuration](../../integrations/connectors.md) for connectors, [feeds](../../integrations/feeds.md) for RSS or Atom feeds, [treg](../../integrations/treg.md) for public posts through treg, [decision models](../../integrations/decision-models.md) for `curation`, [Supermemory setup](../../integrations/memory/supermemory-setup.md) for that memory provider, or [specialized changes](../tune/references/specialized-changes.md) for other output, parallelism or surprise settings. Local memory needs no provider guide. Keep isolation, read-only access and no fallback; never retain credentials or placeholder instructions.
-
-## Prepare and install
-
-Send only changes from the template to `PYTHON SCRIPTS/contract.py prepare --new --id ID --input -`. The helper sets revision 1 and the matching local-memory directory. Input uses JSON Patch (`add`, `replace`, `remove`):
-
-```json
-{"reason":"The user's requested diet","patch":[
-  {"op":"replace","path":"/intent/purpose","value":"The confirmed purpose"}
-]}
+```sh
+PYTHON SCRIPTS/contract.py prepare --id ID --new --input - <<'JSON'
+{"reason": "First contract", "patch": [{"op": "replace", "path": "/note", "value": "..."},
+  {"op": "replace", "path": "/classifiers", "value": {...}},
+  {"op": "replace", "path": "/coverage_threads", "value": {...}}]}
+JSON
 ```
 
-This is the input shape, not a complete setup: also replace the template's placeholder interests and source configuration. Use array indices from the template; `/-` appends. Preparation validates the complete result and stores one private proposal. Correct errors in the patch; do not weaken validation or manually copy files and increment revisions.
+Show the user the changes in plain words, then `contract.py apply --proposal P` after they agree. A Gmail thread needs `account`; a `following_of` list needs `import_following.py --handle H` once.
 
-Inspect the returned changes against the request. If creating this contract is already authorized and no substantive choice is unresolved, run `PYTHON SCRIPTS/contract.py apply --proposal TOKEN`, adding `--default` for the first diet or when requested. For a proposal-only request, show the choices and await approval before applying. `apply` rechecks validity, refuses an existing contract that appeared meanwhile, writes the changelog and removes the proposal. `discard --proposal TOKEN` removes a declined proposal.
+## 3. View and run
 
-Prefer a feed for writers, newsletters, channels and podcasts that publish one; it needs no browser or sign-in. Return the installed path and a short description of the configured scope and defaults. Mention any unresolved limitation. Start a briefing only if the user asked for it.
+Write a view (`template` needs-you or front-page, one section per list as `contract.thread.list`) and a run (`contracts`, `view`, `budget` in dollars and minutes, `out` as an absolute `.html` path), validate each with `contract.py validate --kind view|run --file F`, and install with `contract.py install --kind view|run --file F`.
+
+## 4. Check what is needed
+
+- `OPENROUTER_API_KEY` in `~/.config/attention-diet/.env` or the environment. Never ask the user to paste a key into the chat; tell them where it goes.
+- The connectors the adapters name are added in Claude; `treg` is signed in for X.
+- Offer a test run: `pipeline.py start --contract ID --test`.
+
+Setup never runs a check by itself and never schedules one; offer to schedule the run skill with the run id if the user wants it daily.

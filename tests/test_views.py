@@ -1,123 +1,41 @@
-"""Needs-you and front-page views, and the test run that previews them. No network."""
-import importlib.util
-import json
-from pathlib import Path
-import sys
-import tempfile
+"""The one view renderer: sections, order, limits, escaping, alerts."""
 import unittest
 
-ROOT = Path(__file__).parents[1]
-sys.path.insert(0, str(Path(__file__).parent))
+from helpers import example, views
+
+VIEW = example('views/morning.json')
 
 
-def load(name):
-    spec = importlib.util.spec_from_file_location(name, ROOT / 'scripts' / (name + '.py'))
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-views = load('views')
-briefing = load('briefing')
-test_run = load('test_run')
-contract_api = briefing.contract_api
-
-
-def data(entries, held=None):
-    return {'title': 'T', 'overview': 'O', 'meta': 'M', 'notices': [],
-            'sections': [{'name': 'Agent workflows', 'entries': entries}], 'held_back': held or []}
-
-
-def entry(title, url, source='treg · agent posts'):
-    return {'title': title, 'summary': 'S', 'why': 'W', 'caveats': [], 'url': url, 'source': source, 'surprise': False}
+def record(list_key, n, rank=0.5, **extra):
+    return {'key': f'k{list_key}{n}', 'list': list_key, 'url': f'https://e.example/{n}', 'title': f'Item {n}',
+            'reason': 'Matches topic (0.90)', 'rank': rank, **extra}
 
 
 class ViewTests(unittest.TestCase):
-    def test_kind_comes_from_the_link(self):
-        self.assertEqual([views.kind({'url': u}) for u in ('https://www.youtube.com/watch?v=1', 'https://x.com/a/status/1',
-                                                           'https://example.org/post', None)],
-                         ['video', 'post', 'article', 'article'])
+    def test_sections_follow_the_view_and_rank_inside(self):
+        records = [record('morning_attention.x.people', 1, 0.2), record('morning_attention.email.inbox', 2),
+                   record('morning_attention.x.people', 3, 0.9)]
+        data = views.page_data(VIEW, records, [])
+        self.assertEqual([s['name'] for s in data['sections']], ['Inbox', 'People'])
+        self.assertEqual([e['title'] for e in data['sections'][1]['entries']], ['Item 3', 'Item 1'])
 
-    def test_needs_you_filters_without_script_and_escapes_text(self):
-        html = views.needs_you(data([entry('<b>x</b>', 'https://x.com/a/status/1'), entry('Two', None, 'feeds · writer')],
-                                    [{'reason': 'Weak match', 'count': 2}]))
-        self.assertIn('&lt;b&gt;x&lt;/b&gt;', html)
-        self.assertNotIn('<script', html)
-        self.assertNotIn('id="f-s-agent-workflows"', html)  # one section needs no filter
-        self.assertIn('id="f-o-feeds-writer"', html)  # a source filter appears once there are two sources
-        self.assertIn('#f-o-feeds-writer:checked~.list article:not(.o-feeds-writer){display:none}', html)
-        self.assertIn('<summary>Held back</summary>', html)
-        self.assertIn('for="why" class="why-toggle">Reasons<', html)
-        self.assertNotIn('passed', html)
+    def test_lines_escaping_alerts_and_the_front_page(self):
+        records = [record('morning_attention.x.people', 1, line='<b>Agent</b> line'), record('morning_attention.web.inspiring-posts', 2)]
+        html = views.render(VIEW, records, [{'reason': 'Weak match', 'count': 3}], ['Parallel not checked: tool missing'])
+        self.assertIn('&lt;b&gt;Agent&lt;/b&gt; line', html)
+        self.assertIn('<p class="alert">Parallel not checked: tool missing</p>', html)
+        self.assertIn('Held back', html)
+        front = views.render(dict(VIEW, template='front-page'), records)
+        self.assertIn('class="lead', front)
 
-    def test_front_page_puts_videos_in_their_own_row(self):
-        items = [entry('Lead', 'https://example.org/1'), entry('Second', 'https://example.org/2'),
-                 entry('Third', 'https://example.org/3'), entry('Clip', 'https://youtu.be/abc')]
-        html = views.front_page(data(items))
-        self.assertIn('class="lead article"', html)
-        self.assertIn('<h2>Watch</h2>', html)
-        self.assertLess(html.index('Lead'), html.index('Clip'))
-        self.assertIn('Nothing new worth your time.', views.front_page(data([])))
+    def test_max_items_and_a_wildcard_section(self):
+        view = dict(VIEW, max_items=2, sections=[{'from': 'morning_attention.x.*', 'label': 'X'}])
+        records = [record('morning_attention.x.people', n, n / 10) for n in range(5)]
+        data = views.page_data(view, records, [])
+        self.assertEqual(len(data['sections'][0]['entries']), 2)
 
-    def test_both_interfaces_render_a_saved_selection_offline(self):
-        contract = contract_api.validate(json.loads((ROOT / 'templates/attention-contract.json').read_text()))
-        record = json.loads((ROOT / 'examples/selection.json').read_text())
-        for interface in ('needs_you_html', 'front_page_html'):
-            html = briefing.render(contract, record, interface)
-            self.assertIn("default-src 'none'", html)
-            self.assertNotIn('$content', html)
-
-    def test_diagnostics_fold_behind_details_and_alerts_stay_visible(self):
-        html = briefing.notices_html(['Gmail was unavailable.', 'X — agent posts: 20 posts sampled.', 'treg cost: $0.01.'])
-        self.assertTrue(html.startswith('<p>Gmail was unavailable.</p><details class="diag"><summary>Details</summary>'))
-        self.assertIn('treg cost', html.split('<details')[1])
-        self.assertEqual(briefing.notices_html([]), '')
-
-    def test_saved_selection_shows_only_the_date_above_the_list(self):
-        contract = contract_api.validate(json.loads((ROOT / 'templates/attention-contract.json').read_text()))
-        record = json.loads((ROOT / 'examples/selection.json').read_text())
-        html = briefing.render(contract, record, 'needs_you_html')
-        self.assertNotIn('selected item', html)
-        self.assertNotIn('source area', html)
-
-    def test_contract_accepts_the_new_interfaces(self):
-        contract = json.loads((ROOT / 'examples/treg-contract.json').read_text())
-        contract['composition'].update({'interface': 'front_page_html', 'format': 'html',
-                                        'template': './interfaces/front-page/template.html'})
-        contract_api.validate(contract)
-
-
-class TestRunTests(unittest.TestCase):
-    def test_collects_curates_and_writes_a_preview_without_memory(self):
-        from test_treg_source import NOW, x_answer
-        treg_source = test_run.treg_source
-        contract = contract_api.validate(json.loads((ROOT / 'examples/treg-contract.json').read_text()))
-        fetchers = {'treg': lambda c, t, s, n: treg_source.fetch(c, t, s, n, runner=lambda argv: x_answer(), now=NOW)}
-
-        def http(_url, _key_env, body):
-            strong = 'memory' in body['state']['item']['text']
-            answers = {q: {'type': 'noul', 'noul': 0.9 if strong and q == 'i1' else 0.05} for q in body['questions'] if q != 'ev'}
-            answers['ev'] = {'type': 'score', 'score': 1.6}
-            return {'model': 'typesafe/jev-1.13-20260917', 'answers': answers, 'usage': {'cost': 0.00002}}
-
-        with tempfile.TemporaryDirectory() as out:
-            summary = test_run.run(contract, out, fetchers=fetchers, transport={'http': http})
-            html = (Path(out) / 'test-run.html').read_text()
-            saved = json.loads((Path(out) / 'test-run.json').read_text())
-        self.assertEqual(summary['counts'], {'looked_at': 2, 'passed': 1})
-        self.assertEqual(summary['cost_micro'], {'collect': 2100, 'decide': 40})
-        self.assertEqual(summary['interface'], 'needs_you_html')
-        self.assertNotIn('class="src"', html)  # one source and one section need no label
-        self.assertIn('Weak match with your interests', html)
-        self.assertNotIn('Cost of this test run', html)
-        self.assertEqual({e['decision'] for e in saved['entries']}, {'include', 'drop'})
-
-    def test_browser_threads_are_skipped_and_named(self):
-        contract = contract_api.validate(json.loads((ROOT / 'templates/attention-contract.json').read_text()))
-        with tempfile.TemporaryDirectory() as out:
-            summary = test_run.run(contract, out, fetchers={'feed': None, 'treg': None})
-        self.assertEqual(summary['counts']['looked_at'], 0)
-        self.assertTrue(summary['skipped'][0].startswith('source-1 (browser access'))
+    def test_an_empty_page_says_so(self):
+        self.assertIn('Nothing new worth your time.', views.render(VIEW, []))
 
 
 if __name__ == '__main__':

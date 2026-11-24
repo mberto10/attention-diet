@@ -1,0 +1,311 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "attention-contract-2.schema.json",
+  "title": "Attention contract 2.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "id",
+    "revision",
+    "memory",
+    "classifiers",
+    "coverage_threads"
+  ],
+  "properties": {
+    "schema": {
+      "const": "attention-contract/2.0"
+    },
+    "id": {
+      "$ref": "#/$defs/slug"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "note": {
+      "$ref": "#/$defs/text"
+    },
+    "memory": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "directory"
+      ],
+      "description": "Local store of what was shown. mirror optionally copies shown items to Supermemory through the agent.",
+      "properties": {
+        "directory": {
+          "type": "string",
+          "pattern": "^(/|~/)"
+        },
+        "mirror": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "provider",
+            "space"
+          ],
+          "properties": {
+            "provider": {
+              "const": "supermemory"
+            },
+            "space": {
+              "$ref": "#/$defs/text"
+            }
+          }
+        }
+      }
+    },
+    "classifiers": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "$ref": "#/$defs/slug"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/classifier"
+      }
+    },
+    "coverage_threads": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "$ref": "#/$defs/slug"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/thread"
+      }
+    }
+  },
+  "$defs": {
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000,
+      "pattern": "\\S"
+    },
+    "classifier": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "model",
+        "interests"
+      ],
+      "properties": {
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "An OpenRouter decision model id, for example typesafe/jev-1.13."
+        },
+        "interests": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 12,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "focus"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/slug"
+              },
+              "focus": {
+                "$ref": "#/$defs/text"
+              }
+            }
+          }
+        },
+        "exclude": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "exclude_at": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "evidence": {
+          "type": "boolean"
+        }
+      }
+    },
+    "thread": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "lists"
+      ],
+      "properties": {
+        "source": {
+          "$ref": "#/$defs/slug"
+        },
+        "account": {
+          "$ref": "#/$defs/text"
+        },
+        "lists": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "$ref": "#/$defs/slug"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/list"
+          }
+        }
+      }
+    },
+    "keep": {
+      "oneOf": [
+        {
+          "const": "every_post"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "threshold"
+          ],
+          "properties": {
+            "threshold": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "top_share"
+          ],
+          "properties": {
+            "top_share": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1
+            },
+            "min": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "top"
+          ],
+          "properties": {
+            "top": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "min": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          }
+        }
+      ]
+    },
+    "list": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "keep"
+      ],
+      "properties": {
+        "fetch": {
+          "type": "object",
+          "minProperties": 1,
+          "description": "One fetch kind of the thread's source with its values, plus max, window_hours, window_days or objective.",
+          "properties": {
+            "max": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500
+            },
+            "window_hours": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 720
+            },
+            "window_days": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 60
+            },
+            "objective": {
+              "$ref": "#/$defs/text"
+            }
+          }
+        },
+        "from": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/slug"
+          }
+        },
+        "pool": {
+          "const": "not_kept"
+        },
+        "classify": {
+          "$ref": "#/$defs/slug"
+        },
+        "keep": {
+          "$ref": "#/$defs/keep"
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "fetch"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "from"
+                ]
+              },
+              {
+                "required": [
+                  "pool"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "required": [
+            "from",
+            "pool"
+          ],
+          "not": {
+            "required": [
+              "fetch"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

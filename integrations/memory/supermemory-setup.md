@@ -1,6 +1,6 @@
 # Supermemory setup
 
-Used by the `setup` and `tune` skills, not during a run. See [briefing memory](README.md) for what is stored and the [run procedure](supermemory.md) for retrieval and saving.
+Used by the `setup` and `tune` skills, not during a run. See [memory](README.md) for what is mirrored and the [run procedure](supermemory.md) for saving.
 
 ## Required operations
 
@@ -9,28 +9,22 @@ Discover tool names in the exact provider namespace first, then inspect only the
 | Operation | Tool |
 |---|---|
 | Resolve an accessible space | `list_spaces` |
-| List original documents with pagination | `list_documents` |
-| Retrieve an original document with its processing status | `get_document` |
 | Save an exact artifact | `add_memory` with `action: "save"` |
 
 Map equivalent tools only when their documented capabilities match. A successful connection alone does not show that records can be stored and retrieved. Where account inspection is available, use it to confirm identity and write access.
 
-## Configure the contract
+## Configure the cont## Configure the contract
 
-Resolve the user's chosen space with `list_spaces` and store its returned key, not its display name:
+Resolve the user's chosen space with `list_spaces` and store its returned key, not its display name, as the mirror of the contract's memory:
 
 ```json
-"memory_context": {
-  "provider": "supermemory",
-  "space": "<returned-space-key>",
-  "purpose": "avoid_repeating_previously_briefed_items",
-  "on_unavailable": "continue_with_notice"
-}
+"memory": {"directory": "~/.local/state/attention-diet/<contract-id>",
+           "mirror": {"provider": "supermemory", "space": "<returned-space-key>"}}
 ```
 
-Remove the local `directory` field, keep the contract ID and install the change as a normal revision. A dedicated space keeps retrieval small. Use a space the user selected; never invent a key or assume the connector can create one. If the setup cannot be verified, report what is missing instead of installing a guess or choosing local storage.
+Keep the local `directory`: it stays the only source for what was already shown. Install the change as a normal revision through tune. Use a space the user selected; never invent a key or assume the connector can create one.
 
-## Testing and removal
+l
 
 Test a save and retrieve round trip with a clearly labelled synthetic record under its own contract ID and account key, outside real briefing history. Do not upload source content to test access.
 
