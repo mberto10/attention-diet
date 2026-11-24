@@ -1,0 +1,950 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Attention Diet contract",
+  "description": "Runtime and editor schema for attention contracts. Python adds relationships such as surface scope, service budgets and revision steps.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "revision",
+    "intent",
+    "coverage_threads",
+    "memory_context",
+    "run_limits",
+    "composition",
+    "execution"
+  ],
+  "$defs": {
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+    },
+    "text": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "positive": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "count": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "memoryContext": {
+      "type": "object",
+      "properties": {
+        "provider": {
+          "enum": [
+            "local",
+            "supermemory"
+          ]
+        },
+        "purpose": {
+          "const": "avoid_repeating_previously_briefed_items"
+        },
+        "on_unavailable": {
+          "const": "continue_with_notice"
+        },
+        "directory": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(\\/|~/)"
+        },
+        "space": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "provider",
+        "purpose",
+        "on_unavailable"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "provider": {
+                "const": "local"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "directory"
+            ],
+            "not": {
+              "required": [
+                "space"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "provider": {
+                "const": "supermemory"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "space"
+            ],
+            "not": {
+              "required": [
+                "directory"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "memoryScope": {
+      "description": "Contract fields required to read historical memory, including older contract schema revisions.",
+      "type": "object",
+      "required": [
+        "id",
+        "revision",
+        "memory_context"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/text"
+        },
+        "revision": {
+          "$ref": "#/$defs/count"
+        },
+        "previous_ids": {
+          "$ref": "#/properties/previous_ids"
+        },
+        "memory_context": {
+          "$ref": "#/$defs/memoryContext"
+        }
+      }
+    },
+    "browserAccess": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "provider",
+        "session",
+        "external_session_reuse",
+        "fallback"
+      ],
+      "properties": {
+        "type": {
+          "const": "browser"
+        },
+        "provider": {
+          "enum": [
+            "host_default",
+            "codex_in_app",
+            "claude_browser",
+            "agent_browser"
+          ]
+        },
+        "session": {
+          "const": "isolated"
+        },
+        "external_session_reuse": {
+          "const": false
+        },
+        "fallback": {
+          "const": "none"
+        }
+      }
+    },
+    "connectorAccess": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "tool_namespace",
+        "fallback"
+      ],
+      "properties": {
+        "type": {
+          "const": "connector"
+        },
+        "tool_namespace": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/-]*$"
+        },
+        "connection_id": {
+          "$ref": "#/$defs/text"
+        },
+        "fallback": {
+          "const": "none"
+        }
+      }
+    },
+    "feedAccess": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "fallback"
+      ],
+      "description": "An RSS or Atom feed read by the bundled feed helper, without a browser or sign-in.",
+      "properties": {
+        "type": {
+          "const": "feed"
+        },
+        "fallback": {
+          "const": "none"
+        }
+      }
+    },
+    "tregAccess": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "fallback"
+      ],
+      "description": "Public posts collected through treg (treg.to) catalog calls named in treg_calls, billed to the signed-in treg account.",
+      "properties": {
+        "type": {
+          "const": "treg"
+        },
+        "fallback": {
+          "const": "none"
+        }
+      }
+    }
+  },
+  "properties": {
+    "schema_version": {
+      "const": "attention-diet-contract/1.3"
+    },
+    "id": {
+      "$ref": "#/$defs/slug"
+    },
+    "previous_ids": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/text"
+      },
+      "description": "Earlier ids whose briefing history this contract continues."
+    },
+    "revision": {
+      "$ref": "#/$defs/count"
+    },
+    "intent": {
+      "type": "object",
+      "required": [
+        "purpose",
+        "success"
+      ],
+      "properties": {
+        "purpose": {
+          "$ref": "#/$defs/text"
+        },
+        "success": {
+          "$ref": "#/$defs/text"
+        },
+        "excluded": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "interests": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "focus"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/text"
+              },
+              "focus": {
+                "$ref": "#/$defs/text"
+              }
+            }
+          }
+        }
+      }
+    },
+    "coverage_threads": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "service",
+          "access",
+          "account_actions",
+          "surfaces",
+          "selection",
+          "on_access_failure",
+          "procedure"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/slug"
+          },
+          "service": {
+            "$ref": "#/$defs/slug"
+          },
+          "access": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/browserAccess"
+              },
+              {
+                "$ref": "#/$defs/connectorAccess"
+              },
+              {
+                "$ref": "#/$defs/feedAccess"
+              },
+              {
+                "$ref": "#/$defs/tregAccess"
+              }
+            ]
+          },
+          "external_session_reuse": false,
+          "account_actions": {
+            "enum": [
+              "none"
+            ],
+            "description": "Hard limit: read-only."
+          },
+          "surfaces": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "$ref": "#/$defs/text"
+            }
+          },
+          "excluded_surfaces": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "$ref": "#/$defs/text"
+            }
+          },
+          "entry_urls": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "pattern": "^https://",
+              "format": "uri"
+            }
+          },
+          "feed_urls": {
+            "type": "object",
+            "description": "One RSS or Atom feed URL per surface, for feed access.",
+            "additionalProperties": {
+              "type": "string",
+              "pattern": "^https://",
+              "format": "uri"
+            }
+          },
+          "selection": {
+            "type": "object",
+            "minProperties": 1
+          },
+          "limits": {
+            "type": "object",
+            "properties": {
+              "policy": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": {
+              "$ref": "#/$defs/positive"
+            }
+          },
+          "on_access_failure": {
+            "$ref": "#/$defs/text"
+          },
+          "content": {
+            "enum": [
+              "private_communication",
+              "public_posts"
+            ],
+            "description": "Unmarked threads count as private. Only public_posts entries may be shown without an identified account."
+          },
+          "expected_account": {
+            "$ref": "#/$defs/text",
+            "description": "The sign-in this contract expects for the service. A different observed account makes the source unavailable."
+          },
+          "procedure": {
+            "type": "object",
+            "required": [
+              "account_identity",
+              "read_state",
+              "item_identity",
+              "pagination"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "navigation": {
+                "$ref": "#/$defs/text"
+              },
+              "account_identity": {
+                "$ref": "#/$defs/text"
+              },
+              "read_state": {
+                "$ref": "#/$defs/text"
+              },
+              "item_identity": {
+                "$ref": "#/$defs/text"
+              },
+              "pagination": {
+                "$ref": "#/$defs/text"
+              },
+              "retrieval": {
+                "$ref": "#/$defs/text"
+              }
+            },
+            "description": "Source instructions for identity, state effects, item identity, pagination, and either browser navigation or connector retrieval."
+          },
+          "collection": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "required": [
+                "mode"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "mode": {
+                  "enum": [
+                    "scan",
+                    "sample"
+                  ]
+                },
+                "max_items": {
+                  "$ref": "#/$defs/count"
+                }
+              },
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "mode": {
+                        "const": "sample"
+                      }
+                    }
+                  },
+                  "then": {
+                    "required": [
+                      "max_items"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "targets": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "scope"
+              ],
+              "properties": {
+                "scope": {
+                  "$ref": "#/$defs/text"
+                }
+              }
+            }
+          },
+          "treg_calls": {
+            "type": "object",
+            "description": "One treg catalog call per surface, for treg access, or one per handle or handle group when handles are set. Query and body values may use {since_unix}, {since_iso} or {since_date} for the start of the window, and {handle} or {from_handles} with handles.",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "catalog_id",
+                "window_hours"
+              ],
+              "properties": {
+                "catalog_id": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9._-]{1,120}$"
+                },
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "method": {
+                  "enum": [
+                    "GET",
+                    "POST"
+                  ]
+                },
+                "query": {
+                  "type": "object",
+                  "propertyNames": {
+                    "pattern": "^[A-Za-z0-9_.-]{1,64}$"
+                  },
+                  "additionalProperties": {
+                    "type": [
+                      "string",
+                      "number",
+                      "boolean"
+                    ]
+                  }
+                },
+                "body": {
+                  "type": "object"
+                },
+                "window_hours": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 168
+                },
+                "handles": {
+                  "type": "array",
+                  "description": "Accounts this surface checks: one call per handle with {handle}, or grouped X search clauses with {from_handles}.",
+                  "minItems": 1,
+                  "maxItems": 500,
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_]{1,15}$"
+                  }
+                },
+                "group_size": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 20,
+                  "description": "Handles per {from_handles} search; default 10."
+                },
+                "skip_replies": {
+                  "type": "boolean",
+                  "description": "Drop posts that start with @, i.e. replies."
+                },
+                "select": {
+                  "description": "How this list is chosen. every_post: every new post, no decision-model call. top_share: the decision model ranks the list and the best share is shown. Without select, the contract curation bar decides.",
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "mode"
+                      ],
+                      "properties": {
+                        "mode": {
+                          "const": "every_post"
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "mode",
+                        "share"
+                      ],
+                      "properties": {
+                        "mode": {
+                          "const": "top_share"
+                        },
+                        "share": {
+                          "type": "number",
+                          "exclusiveMinimum": 0,
+                          "maximum": 1
+                        },
+                        "min_relevance": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1,
+                          "description": "Entries below this relevance never count, so a quiet day shows fewer than the share."
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "interests": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "focus"
+              ],
+              "properties": {
+                "id": {
+                  "$ref": "#/$defs/text"
+                },
+                "focus": {
+                  "$ref": "#/$defs/text"
+                }
+              }
+            },
+            "description": "Replaces intent.interests in the decision model's questions for this thread, e.g. what in an inbox needs the user. Section names come from these ids."
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "access": {
+                  "properties": {
+                    "type": {
+                      "const": "browser"
+                    }
+                  }
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "entry_urls"
+              ],
+              "properties": {
+                "targets": false,
+                "procedure": {
+                  "required": [
+                    "navigation"
+                  ],
+                  "properties": {
+                    "retrieval": false
+                  }
+                }
+              }
+            },
+            "else": {
+              "required": [
+                "targets"
+              ],
+              "properties": {
+                "entry_urls": false,
+                "procedure": {
+                  "required": [
+                    "retrieval"
+                  ],
+                  "properties": {
+                    "navigation": false
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "access": {
+                  "properties": {
+                    "type": {
+                      "const": "feed"
+                    }
+                  }
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "feed_urls"
+              ]
+            },
+            "else": {
+              "properties": {
+                "feed_urls": false
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "access": {
+                  "properties": {
+                    "type": {
+                      "const": "treg"
+                    }
+                  }
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "treg_calls"
+              ]
+            },
+            "else": {
+              "properties": {
+                "treg_calls": false
+              }
+            }
+          }
+        ]
+      }
+    },
+    "memory_context": {
+      "$ref": "#/$defs/memoryContext"
+    },
+    "run_limits": {
+      "type": "object",
+      "required": [
+        "elapsed_minutes"
+      ],
+      "properties": {
+        "elapsed_minutes": {
+          "$ref": "#/$defs/positive"
+        },
+        "items_per_surface": {
+          "$ref": "#/$defs/count"
+        },
+        "service_minutes": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/positive"
+          }
+        },
+        "policy": {
+          "type": "string"
+        }
+      }
+    },
+    "composition": {
+      "type": "object",
+      "required": [
+        "interface",
+        "delivery",
+        "template",
+        "template_path_base",
+        "sections",
+        "target_reading_minutes"
+      ],
+      "properties": {
+        "interface": {
+          "enum": [
+            "agent_summary",
+            "briefing_html",
+            "discovery_html",
+            "needs_you_html",
+            "front_page_html"
+          ]
+        },
+        "delivery": {
+          "enum": [
+            "current_agent_conversation"
+          ]
+        },
+        "template": {
+          "$ref": "#/$defs/text"
+        },
+        "template_path_base": {
+          "enum": [
+            "plugin_root",
+            "contract_dir"
+          ]
+        },
+        "sections": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "target_reading_minutes": {
+          "$ref": "#/$defs/positive"
+        },
+        "max_items_by_thread": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/count"
+          }
+        },
+        "format": {
+          "$ref": "#/$defs/text"
+        },
+        "counts": {
+          "$ref": "#/$defs/text"
+        },
+        "overflow": {
+          "$ref": "#/$defs/text"
+        },
+        "no_new_items": {
+          "$ref": "#/$defs/text"
+        },
+        "item_format": {
+          "$ref": "#/$defs/text"
+        }
+      },
+      "additionalProperties": false
+    },
+    "execution": {
+      "type": "object",
+      "required": [
+        "mode",
+        "schedule_enabled"
+      ],
+      "properties": {
+        "mode": {
+          "enum": [
+            "one_off_on_invocation"
+          ]
+        },
+        "schedule_enabled": {
+          "const": false,
+          "description": "Hard limit until scheduling is designed."
+        },
+        "daily_time": {
+          "const": null,
+          "description": "Reserved; scheduling is disabled."
+        },
+        "parallelism": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "mode",
+            "max_workers"
+          ],
+          "properties": {
+            "mode": {
+              "enum": [
+                "off",
+                "when_independent"
+              ]
+            },
+            "max_workers": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2
+            }
+          },
+          "description": "Permission for parallel collection. With when_independent, a host that can start subagents may read one source service per collector at the same time, all capturing into one run. Omission or off keeps sequential collection, which is also the fallback."
+        }
+      },
+      "additionalProperties": false
+    },
+    "serendipity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "max_items",
+        "sources"
+      ],
+      "description": "A capped, labelled slot for one substantive item outside every listed interest. Grants no extra access.",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "max_items": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "sources": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+/\\S+$"
+          },
+          "description": "thread-id/surface pairs already configured in coverage_threads."
+        },
+        "share_of_discovery_sample": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 0.5
+        },
+        "test": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/text"
+          },
+          "uniqueItems": true
+        },
+        "avoid_repeating_topics_for_runs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 50
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "enabled": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "sources": {
+                "minItems": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "curation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "decision_model"
+      ],
+      "description": "Optional. A decision model scores each collected entry against this contract; thresholds decide in code.",
+      "properties": {
+        "decision_model": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "provider"
+          ],
+          "properties": {
+            "provider": {
+              "enum": [
+                "jev",
+                "perplexity",
+                "openai",
+                "claude"
+              ]
+            },
+            "model": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            }
+          }
+        },
+        "include_at": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "exclude_at": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "min_evidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2
+        }
+      }
+    }
+  }
+}

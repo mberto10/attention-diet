@@ -1,0 +1,206 @@
+<mxfile host="localhost" pages="2">
+  <diagram id="structure" name="Plugin structure">
+    <mxGraphModel dx="834" dy="920" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="contract" parent="1" style="swimlane;startSize=26;rounded=1;arcSize=6;fillColor=#f5f5f5;strokeColor=#666666;fontStyle=1;fontSize=13;html=1;whiteSpace=wrap;" value="Contract" vertex="1">
+          <mxGeometry height="180" width="245" x="10" y="10" as="geometry" />
+        </mxCell>
+        <mxCell id="contract_b" parent="contract" style="text;align=left;verticalAlign=top;spacingLeft=6;fontSize=11;html=1;whiteSpace=wrap;" value="&lt;b&gt;schemas/&lt;/b&gt; contract, selection, memory record&lt;br&gt;&lt;b&gt;templates/&lt;/b&gt; blank contract&lt;br&gt;&lt;b&gt;examples/&lt;/b&gt; feeds, treg, gmail, inbox&lt;br&gt;&lt;b&gt;contract.py&lt;/b&gt; validate, install, propose / apply&lt;br&gt;&lt;b&gt;contract_view.py&lt;/b&gt; readable view&lt;br&gt;&lt;br&gt;Installed in ~/.config/attention-diet/contracts/:&lt;br&gt;inbox · ai-builders · max-personal" vertex="1">
+          <mxGeometry height="154" width="245" y="26" as="geometry" />
+        </mxCell>
+        <mxCell id="skills" parent="1" style="swimlane;startSize=26;rounded=1;arcSize=6;fillColor=#f5f5f5;strokeColor=#666666;fontStyle=1;fontSize=13;html=1;whiteSpace=wrap;" value="Skills" vertex="1">
+          <mxGeometry height="180" width="245" x="290" y="10" as="geometry" />
+        </mxCell>
+        <mxCell id="skills_b" parent="skills" style="text;align=left;verticalAlign=top;spacingLeft=6;fontSize=11;html=1;whiteSpace=wrap;" value="&lt;b&gt;attention-diet&lt;/b&gt; the run: plan, collect, judge, select, deliver&lt;br&gt;&lt;b&gt;setup&lt;/b&gt; write a first contract&lt;br&gt;&lt;b&gt;tune&lt;/b&gt; change a contract from feedback&lt;br&gt;&lt;b&gt;view-contract&lt;/b&gt; show the contract&lt;br&gt;&lt;br&gt;references/: collection, evidence, parallel, surprise, browser extraction" vertex="1">
+          <mxGeometry height="154" width="245" y="26" as="geometry" />
+        </mxCell>
+        <mxCell id="ext" parent="1" style="swimlane;startSize=26;rounded=1;arcSize=6;fillColor=#fff2cc;strokeColor=#d6b656;fontStyle=1;fontSize=13;dashed=1;html=1;whiteSpace=wrap;" value="Outside the plugin" vertex="1">
+          <mxGeometry height="180" width="220" x="570" y="10" as="geometry" />
+        </mxCell>
+        <mxCell id="ext_b" parent="ext" style="text;align=left;verticalAlign=top;spacingLeft=6;fontSize=11;html=1;whiteSpace=wrap;" value="&lt;b&gt;Scheduled task&lt;/b&gt; 13:00 daily: inbox, then ai-builders&lt;br&gt;&lt;b&gt;Pane mod&lt;/b&gt; /diet: contract, bar, view, Test run, Open&lt;br&gt;&lt;b&gt;treg CLI&lt;/b&gt; catalog calls, billed per call&lt;br&gt;&lt;b&gt;Gmail connector&lt;/b&gt; search_threads, get_thread&lt;br&gt;&lt;b&gt;Venv&lt;/b&gt; ~/.cache/attention-diet-venv" vertex="1">
+          <mxGeometry height="154" width="220" y="26" as="geometry" />
+        </mxCell>
+        <mxCell id="collect" parent="1" style="swimlane;startSize=26;rounded=1;arcSize=6;fillColor=#f5f5f5;strokeColor=#666666;fontStyle=1;fontSize=13;html=1;whiteSpace=wrap;" value="Collection adapters" vertex="1">
+          <mxGeometry height="170" width="245" x="10" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="collect_b" parent="collect" style="text;align=left;verticalAlign=top;spacingLeft=6;fontSize=11;html=1;whiteSpace=wrap;" value="&lt;b&gt;feed.py&lt;/b&gt; RSS / Atom&lt;br&gt;&lt;b&gt;treg_source.py&lt;/b&gt; treg calls, handles, groups&lt;br&gt;&lt;b&gt;import_following.py&lt;/b&gt; X following → handles&lt;br&gt;&lt;b&gt;browser_extract.js&lt;/b&gt; bounded browser reads&lt;br&gt;&lt;b&gt;connectors&lt;/b&gt; procedure only (Gmail)&lt;br&gt;&lt;br&gt;Guides: integrations/feeds, treg, connectors, browsers/" vertex="1">
+          <mxGeometry height="144" width="245" y="26" as="geometry" />
+        </mxCell>
+        <mxCell id="runtime" parent="1" style="swimlane;startSize=26;rounded=1;arcSize=6;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;fontSize=13;html=1;whiteSpace=wrap;" value="Runtime (core)" vertex="1">
+          <mxGeometry height="170" width="245" x="290" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="runtime_b" parent="runtime" style="text;align=left;verticalAlign=top;spacingLeft=6;fontSize=11;html=1;whiteSpace=wrap;" value="&lt;b&gt;runtime.py&lt;/b&gt; plan · start · history · window · capture-window · finalize · finish&lt;br&gt;&lt;b&gt;run_plan.py&lt;/b&gt; routes and guides per source&lt;br&gt;&lt;b&gt;run_budget.py&lt;/b&gt; clock and item limits&lt;br&gt;&lt;b&gt;surface_coverage.py&lt;/b&gt; what was checked&lt;br&gt;&lt;b&gt;item_identity.py&lt;/b&gt; stable ids, novelty&lt;br&gt;&lt;b&gt;validation.py&lt;/b&gt; schema checks" vertex="1">
+          <mxGeometry height="144" width="245" y="26" as="geometry" />
+        </mxCell>
+        <mxCell id="curate" parent="1" style="swimlane;startSize=26;rounded=1;arcSize=6;fillColor=#f5f5f5;strokeColor=#666666;fontStyle=1;fontSize=13;html=1;whiteSpace=wrap;" value="Curation" vertex="1">
+          <mxGeometry height="170" width="220" x="570" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="curate_b" parent="curate" style="text;align=left;verticalAlign=top;spacingLeft=6;fontSize=11;html=1;whiteSpace=wrap;" value="&lt;b&gt;decide.py&lt;/b&gt; questions from the contract, answers from a decision model, include / drop decided in code&lt;br&gt;&lt;br&gt;Models: Jev (via treg), Perplexity, OpenAI, Claude&lt;br&gt;&lt;br&gt;Guide: integrations/decision-models.md" vertex="1">
+          <mxGeometry height="144" width="220" y="26" as="geometry" />
+        </mxCell>
+        <mxCell id="memory" parent="1" style="swimlane;startSize=26;rounded=1;arcSize=6;fillColor=#f5f5f5;strokeColor=#666666;fontStyle=1;fontSize=13;html=1;whiteSpace=wrap;" value="Memory" vertex="1">
+          <mxGeometry height="135" width="245" x="10" y="455" as="geometry" />
+        </mxCell>
+        <mxCell id="memory_b" parent="memory" style="text;align=left;verticalAlign=top;spacingLeft=6;fontSize=11;html=1;whiteSpace=wrap;" value="&lt;b&gt;briefing_memory.py&lt;/b&gt; what was already shown&lt;br&gt;Local: ~/.local/state/attention-diet/&amp;lt;id&amp;gt;/&lt;br&gt;Remote: Supermemory adapter&lt;br&gt;&lt;br&gt;Guide: integrations/memory/" vertex="1">
+          <mxGeometry height="109" width="245" y="26" as="geometry" />
+        </mxCell>
+        <mxCell id="deliver" parent="1" style="swimlane;startSize=26;rounded=1;arcSize=6;fillColor=#f5f5f5;strokeColor=#666666;fontStyle=1;fontSize=13;html=1;whiteSpace=wrap;" value="Delivery" vertex="1">
+          <mxGeometry height="135" width="245" x="290" y="455" as="geometry" />
+        </mxCell>
+        <mxCell id="deliver_b" parent="deliver" style="text;align=left;verticalAlign=top;spacingLeft=6;fontSize=11;html=1;whiteSpace=wrap;" value="&lt;b&gt;briefing.py&lt;/b&gt; validate the selection, render&lt;br&gt;&lt;b&gt;views.py&lt;/b&gt; short list, front page&lt;br&gt;&lt;b&gt;interfaces/&lt;/b&gt; needs-you · front-page · html · agent-summary&lt;br&gt;Output: ~/.local/state/attention-diet/latest/&amp;lt;id&amp;gt;.html" vertex="1">
+          <mxGeometry height="109" width="245" y="26" as="geometry" />
+        </mxCell>
+        <mxCell id="checks" parent="1" style="swimlane;startSize=26;rounded=1;arcSize=6;fillColor=#f5f5f5;strokeColor=#666666;fontStyle=1;fontSize=13;html=1;whiteSpace=wrap;" value="Checks" vertex="1">
+          <mxGeometry height="135" width="220" x="570" y="455" as="geometry" />
+        </mxCell>
+        <mxCell id="checks_b" parent="checks" style="text;align=left;verticalAlign=top;spacingLeft=6;fontSize=11;html=1;whiteSpace=wrap;" value="&lt;b&gt;test_run.py&lt;/b&gt; collect + judge + preview, no memory (pane&#39;s Test run)&lt;br&gt;&lt;b&gt;benchmark_run.py&lt;/b&gt; replay runs&lt;br&gt;&lt;b&gt;tests/&lt;/b&gt; 229 unit tests&lt;br&gt;&lt;b&gt;evals/&lt;/b&gt; routing and guard evals" vertex="1">
+          <mxGeometry height="109" width="220" y="26" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" edge="1" parent="1" source="skills" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#6c8ebf;strokeWidth=2;endArrow=block;fontSize=10;html=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="runtime" value="follows">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" edge="1" parent="1" source="contract" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#6c8ebf;strokeWidth=2;endArrow=block;fontSize=10;html=1;exitX=0.5;exitY=1;entryX=0.2;entryY=0;" target="runtime" value="reads">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="132" y="215" />
+              <mxPoint x="339" y="215" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e3" edge="1" parent="1" source="runtime" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#6c8ebf;strokeWidth=2;endArrow=block;fontSize=10;html=1;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" target="collect" value="collect">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" edge="1" parent="1" source="runtime" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#6c8ebf;strokeWidth=2;endArrow=block;fontSize=10;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="curate" value="judge">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" edge="1" parent="1" source="runtime" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#6c8ebf;strokeWidth=2;endArrow=block;fontSize=10;html=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="deliver" value="render">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" edge="1" parent="1" source="deliver" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#6c8ebf;strokeWidth=2;endArrow=block;fontSize=10;html=1;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" target="memory" value="save">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e7" edge="1" parent="1" source="ext" style="edgeStyle=orthogonalEdgeStyle;rounded=0;dashed=1;strokeColor=#d6b656;endArrow=block;fontSize=10;html=1;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" target="skills" value="starts">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="rg38hfbm-r092" name="Current flow">
+    <mxGraphModel dx="779" dy="859" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="t1" parent="1" style="text;fontSize=12;fontStyle=1;whiteSpace=wrap;html=1;" value="① Running a check" vertex="1">
+          <mxGeometry height="22" width="300" x="10" y="5" as="geometry" />
+        </mxCell>
+        <mxCell id="s1" parent="1" style="rounded=1;arcSize=10;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;whiteSpace=wrap;html=1;" value="&lt;b&gt;Scheduled task&lt;/b&gt;&lt;br&gt;13:00 daily, new Claude session" vertex="1">
+          <mxGeometry height="66" width="140" x="10" y="32" as="geometry" />
+        </mxCell>
+        <mxCell id="s2" parent="1" style="rounded=1;arcSize=10;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;whiteSpace=wrap;html=1;" value="&lt;b&gt;runtime.py plan&lt;/b&gt;&lt;br&gt;contract, routes, guides" vertex="1">
+          <mxGeometry height="66" width="140" x="172" y="32" as="geometry" />
+        </mxCell>
+        <mxCell id="s3" parent="1" style="rounded=1;arcSize=10;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;whiteSpace=wrap;html=1;" value="&lt;b&gt;Check access&lt;/b&gt;&lt;br&gt;Gmail: authuser in viewUrl&lt;br&gt;X: treg CLI present" vertex="1">
+          <mxGeometry height="66" width="140" x="334" y="32" as="geometry" />
+        </mxCell>
+        <mxCell id="s4" parent="1" style="rounded=1;arcSize=10;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;whiteSpace=wrap;html=1;" value="&lt;b&gt;start · history&lt;/b&gt;&lt;br&gt;clock starts; items shown before" vertex="1">
+          <mxGeometry height="66" width="140" x="496" y="32" as="geometry" />
+        </mxCell>
+        <mxCell id="s5" parent="1" style="rounded=1;arcSize=10;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;whiteSpace=wrap;html=1;" value="&lt;b&gt;window&lt;/b&gt;&lt;br&gt;allowance per source, seen ids" vertex="1">
+          <mxGeometry height="66" width="132" x="658" y="32" as="geometry" />
+        </mxCell>
+        <mxCell id="t2" parent="1" style="text;fontSize=12;fontStyle=1;whiteSpace=wrap;html=1;" value="② Per source: collect, then judge" vertex="1">
+          <mxGeometry height="22" width="300" x="10" y="122" as="geometry" />
+        </mxCell>
+        <mxCell id="c1" parent="1" style="rounded=1;arcSize=10;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;whiteSpace=wrap;html=1;" value="&lt;b&gt;Gmail (inbox)&lt;/b&gt;&lt;br&gt;search_threads: in:inbox newer_than:2d -promotions -forums&lt;br&gt;latest message: sender, subject, snippet" vertex="1">
+          <mxGeometry height="62" width="294" x="496" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="c2" parent="1" style="rounded=1;arcSize=10;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;whiteSpace=wrap;html=1;" value="&lt;b&gt;treg → X (ai-builders)&lt;/b&gt;&lt;br&gt;search: keywords, min_faves 50 · following: 297 accounts, 15 per search" vertex="1">
+          <mxGeometry height="62" width="294" x="496" y="226" as="geometry" />
+        </mxCell>
+        <mxCell id="d1" parent="1" style="rounded=1;arcSize=10;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;whiteSpace=wrap;html=1;" value="&lt;b&gt;decide.py score&lt;/b&gt;&lt;br&gt;Jev via treg, one call per item&lt;br&gt;include / drop decided in code" vertex="1">
+          <mxGeometry height="70" width="190" x="252" y="185" as="geometry" />
+        </mxCell>
+        <mxCell id="d2" parent="1" style="rounded=1;arcSize=10;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;whiteSpace=wrap;html=1;" value="&lt;b&gt;capture-window&lt;/b&gt;&lt;br&gt;new / already shown / uncertain" vertex="1">
+          <mxGeometry height="70" width="190" x="10" y="185" as="geometry" />
+        </mxCell>
+        <mxCell id="t3" parent="1" style="text;fontSize=12;fontStyle=1;whiteSpace=wrap;html=1;" value="③ Select and deliver" vertex="1">
+          <mxGeometry height="22" width="300" x="10" y="312" as="geometry" />
+        </mxCell>
+        <mxCell id="f1" parent="1" style="rounded=1;arcSize=10;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;whiteSpace=wrap;html=1;" value="&lt;b&gt;Select&lt;/b&gt;&lt;br&gt;Claude writes title, overview, one entry per kept item" vertex="1">
+          <mxGeometry height="70" width="140" x="10" y="340" as="geometry" />
+        </mxCell>
+        <mxCell id="f2" parent="1" style="rounded=1;arcSize=10;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;whiteSpace=wrap;html=1;" value="&lt;b&gt;finalize&lt;/b&gt;&lt;br&gt;validate, render, save memory" vertex="1">
+          <mxGeometry height="70" width="140" x="172" y="340" as="geometry" />
+        </mxCell>
+        <mxCell id="f3" parent="1" style="rounded=1;arcSize=10;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;whiteSpace=wrap;html=1;" value="&lt;b&gt;finish --out&lt;/b&gt;&lt;br&gt;latest/&amp;lt;id&amp;gt;.html" vertex="1">
+          <mxGeometry height="70" width="140" x="334" y="340" as="geometry" />
+        </mxCell>
+        <mxCell id="f4" parent="1" style="rounded=1;arcSize=10;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;whiteSpace=wrap;html=1;" value="&lt;b&gt;Short list&lt;/b&gt;&lt;br&gt;date · list · Reasons · Held back · Details" vertex="1">
+          <mxGeometry height="70" width="140" x="496" y="340" as="geometry" />
+        </mxCell>
+        <mxCell id="f5" parent="1" style="rounded=1;arcSize=10;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;whiteSpace=wrap;html=1;" value="&lt;b&gt;Next contract&lt;/b&gt;&lt;br&gt;inbox → ai-builders, then a two-line reply" vertex="1">
+          <mxGeometry height="70" width="132" x="658" y="340" as="geometry" />
+        </mxCell>
+        <mxCell id="n1" parent="1" style="text;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontSize=10;rounded=1;fillColor=#f5f5f5;strokeColor=#999999;whiteSpace=wrap;html=1;" value="&lt;b&gt;What Jev is asked&lt;/b&gt;&lt;br&gt;inbox: needs a reply? someone waiting? deadline? + each exclusion&lt;br&gt;ai-builders: each interest + each exclusion + evidence (echo / claim / first-hand)&lt;br&gt;Kept when best answer ≥ 0.70, no exclusion ≥ 0.60, evidence ≥ minimum" vertex="1">
+          <mxGeometry height="100" width="300" x="10" y="440" as="geometry" />
+        </mxCell>
+        <mxCell id="n2" parent="1" style="text;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontSize=10;rounded=1;fillColor=#f5f5f5;strokeColor=#999999;whiteSpace=wrap;html=1;" value="&lt;b&gt;Never done&lt;/b&gt;&lt;br&gt;send, reply, label, archive, mark read, trash&lt;br&gt;change a contract during a run&lt;br&gt;learn from clicks" vertex="1">
+          <mxGeometry height="100" width="210" x="326" y="440" as="geometry" />
+        </mxCell>
+        <mxCell id="n3" parent="1" style="text;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontSize=10;rounded=1;fillColor=#f5f5f5;strokeColor=#999999;whiteSpace=wrap;html=1;" value="&lt;b&gt;Pane: Test run&lt;/b&gt;&lt;br&gt;test_run.py: collect + Jev + preview in the chosen view; no memory, Gmail skipped (needs the agent)" vertex="1">
+          <mxGeometry height="100" width="238" x="552" y="440" as="geometry" />
+        </mxCell>
+        <mxCell id="g1" edge="1" parent="1" source="s1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#555555;strokeWidth=1.5;endArrow=block;exitX=1;exitY=0.5;entryX=0;entryY=0.5;html=1;" target="s2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="g2" edge="1" parent="1" source="s2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#555555;strokeWidth=1.5;endArrow=block;exitX=1;exitY=0.5;entryX=0;entryY=0.5;html=1;" target="s3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="g3" edge="1" parent="1" source="s3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#555555;strokeWidth=1.5;endArrow=block;exitX=1;exitY=0.5;entryX=0;entryY=0.5;html=1;" target="s4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="g4" edge="1" parent="1" source="s4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#555555;strokeWidth=1.5;endArrow=block;exitX=1;exitY=0.5;entryX=0;entryY=0.5;html=1;" target="s5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="g5" edge="1" parent="1" source="s5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#555555;strokeWidth=1.5;endArrow=block;fontSize=10;exitX=0.5;exitY=1;entryX=0.9;entryY=0;html=1;" target="c1" value="each source">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="g6" edge="1" parent="1" source="c1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#555555;strokeWidth=1.5;endArrow=block;fontSize=10;exitX=0;exitY=0.5;entryX=1;entryY=0.3;html=1;" target="d1" value="entries">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="g7" edge="1" parent="1" source="c2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#555555;strokeWidth=1.5;endArrow=block;exitX=0;exitY=0.5;entryX=1;entryY=0.7;html=1;" target="d1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="g8" edge="1" parent="1" source="d1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#555555;strokeWidth=1.5;endArrow=block;fontSize=10;exitX=0;exitY=0.5;entryX=1;entryY=0.5;html=1;" target="d2" value="kept + dropped">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="g9" edge="1" parent="1" source="d2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#555555;strokeWidth=1.5;endArrow=block;exitX=0.5;exitY=1;entryX=0.5;entryY=0;html=1;" target="f1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="g10" edge="1" parent="1" source="f1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#555555;strokeWidth=1.5;endArrow=block;exitX=1;exitY=0.5;entryX=0;entryY=0.5;html=1;" target="f2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="g11" edge="1" parent="1" source="f2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#555555;strokeWidth=1.5;endArrow=block;exitX=1;exitY=0.5;entryX=0;entryY=0.5;html=1;" target="f3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="g12" edge="1" parent="1" source="f3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#555555;strokeWidth=1.5;endArrow=block;exitX=1;exitY=0.5;entryX=0;entryY=0.5;html=1;" target="f4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="g13" edge="1" parent="1" source="f4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#555555;strokeWidth=1.5;endArrow=block;exitX=1;exitY=0.5;entryX=0;entryY=0.5;html=1;" target="f5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="g14" edge="1" parent="1" source="f5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#555555;strokeWidth=1.5;endArrow=block;dashed=1;fontSize=10;exitX=1;exitY=0.5;entryX=0.5;entryY=1;html=1;" target="s2" value="next contract">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="805" y="375" />
+              <mxPoint x="805" y="112" />
+              <mxPoint x="242" y="112" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
