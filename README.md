@@ -85,7 +85,7 @@ The agent reads sources and judges relevance. The Python helpers do what a model
 
 - An agent host that can run the local Python helpers and the selected integrations.
 - For browser sources, one supported [browser integration](integrations/browsers/README.md): Codex's in-app browser, the Claude Browser pane, or the local agent-browser CLI. Each is a dedicated environment with its own sign-in; your everyday browser session is never used.
-- For treg sources, the `treg` CLI signed in to an account with credit. For `curation`, the chosen decision provider: `OPENROUTER_API_KEY` for Jev, `PERPLEXITY_API_KEY`, `OPENAI_API_KEY`, or the `claude` CLI. A key can sit in the environment or in `~/.config/attention-diet/.env`.
+- For treg sources, the `treg` CLI signed in to an account with credit. For `curation`, `OPENROUTER_API_KEY` for any decision model, or the `claude` CLI. A key can sit in the environment or in `~/.config/attention-diet/.env`.
 - For connector sources, authenticated tools with verifiable identity, scoped retrieval and known read-state behaviour. The plugin bundles no connectors and manages no credentials.
 - Python 3.10 or later with `requirements.txt`.
 - A writable local memory directory, or a Supermemory connector that can list, retrieve and save original documents.

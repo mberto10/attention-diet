@@ -913,12 +913,12 @@
           "required": [
             "provider"
           ],
+          "description": "openrouter: any decision model OpenRouter serves, named in model (for example typesafe/jev-1.13, perplexity/pplx-decider-v1.3, google/gemini-decision-1). jev: OpenRouter with typesafe/jev-1.13 unless model says otherwise. claude: the local claude CLI with prompted probabilities.",
           "properties": {
             "provider": {
               "enum": [
+                "openrouter",
                 "jev",
-                "perplexity",
-                "openai",
                 "claude"
               ]
             },
@@ -927,6 +927,18 @@
               "minLength": 1,
               "maxLength": 120
             }
+          },
+          "if": {
+            "properties": {
+              "provider": {
+                "const": "openrouter"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "model"
+            ]
           }
         },
         "include_at": {

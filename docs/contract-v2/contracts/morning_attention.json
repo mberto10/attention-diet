@@ -7,7 +7,7 @@
 
   "classifiers": {
     "needs-me": {
-      "model": "jev",
+      "model": "typesafe/jev-1.13",
       "interests": [
         { "id": "reply", "focus": "A person wrote to me personally and expects an answer or a decision." },
         { "id": "someone_waiting", "focus": "A platform tells me a specific person is waiting for me: a new direct message, an invitation, a review or comment request, a mention." },
@@ -23,7 +23,7 @@
       "evidence": false
     },
     "agent-builders": {
-      "model": "jev",
+      "model": "typesafe/jev-1.13",
       "interests": [
         { "id": "agent-workflows", "focus": "Concrete methods, tools or results from building or using AI agents and agent harnesses." },
         { "id": "agent-memory", "focus": "How agents keep memory, context or preferences across sessions." }
@@ -37,7 +37,7 @@
       "evidence": true
     },
     "off-map": {
-      "model": "jev",
+      "model": "google/gemini-decision-1",
       "interests": [
         { "id": "surprising", "focus": "A clear, well-argued idea or first-hand result from a field other than AI agents." }
       ],
@@ -49,7 +49,7 @@
       "evidence": true
     },
     "inspiring": {
-      "model": "jev",
+      "model": "perplexity/pplx-decider-v1.3:free",
       "interests": [
         { "id": "worth-reading", "focus": "A first-person blog post or essay with an idea, method or lesson worth reading in full." }
       ],
@@ -114,8 +114,7 @@
               "engineering blog lessons learned craft",
               "essay attention focus deep work"
             ],
-            "objective": "First-person blog posts and essays from the last week that are worth reading in full.",
-            "per_query": 10,
+            "objective": "First-person blog posts and essays that are worth reading in full.",
             "window_days": 7,
             "max": 30
           },

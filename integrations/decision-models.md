@@ -31,16 +31,17 @@ Included entries are ranked by relevance plus a small evidence bonus. Ceilings s
 
 ## Providers
 
-The contract names the provider and, optionally, the model. Providers are called directly or through OpenRouter, never through treg; treg is only for reading sources. Keys come from the environment, else from the `KEY=value` file `~/.config/attention-diet/.env`, never from the contract. HTTPS calls use certifi's CA bundle, which `requirements.txt` installs.
+Every decision model is reached through OpenRouter's decisions endpoint, `POST https://openrouter.ai/api/alpha/decisions`, with one request format and one key, `OPENROUTER_API_KEY`. Never through treg: treg is only for reading sources. The key comes from the environment, else from the `KEY=value` file `~/.config/attention-diet/.env`, never from the contract. HTTPS calls use certifi's CA bundle, which `requirements.txt` installs.
 
-| `provider` | Default model | Transport | Needs |
-|---|---|---|---|
-| `jev` | `typesafe/jev-1.13` | `POST https://openrouter.ai/api/alpha/decisions` | `OPENROUTER_API_KEY` |
-| `perplexity` | `pplx-decider-latest` | `POST https://api.perplexity.ai/v1/decisions` | `PERPLEXITY_API_KEY` |
-| `openai` | `gpt-6-luna` | `POST https://api.openai.com/v1/decisions` | `OPENAI_API_KEY` |
-| `claude` | `haiku` | The local `claude` CLI, all entries in one prompt | A signed-in Claude Code CLI |
+| `provider` | `model` | Needs |
+|---|---|---|
+| `openrouter` | Required: any decision model OpenRouter serves, for example `typesafe/jev-1.13`, `perplexity/pplx-decider-v1.3:free`, `google/gemini-decision-1` | `OPENROUTER_API_KEY` |
+| `jev` | Optional, default `typesafe/jev-1.13` | `OPENROUTER_API_KEY` |
+| `claude` | Optional, default `haiku`; the local `claude` CLI, all entries in one prompt | A signed-in Claude Code CLI |
 
-`jev`, `perplexity` and `openai` are native decision endpoints that return probabilities. `claude` has no decision endpoint: its numbers are the model's own estimates and are less calibrated, but it needs no extra account.
+OpenRouter does not list decision models in its `/models` catalog, so the plugin keeps no list: name the model as OpenRouter's page for it does. The reply's `model` must start with the requested id (a `:free` suffix aside), else the entry stays undecided. The charge comes from the reply's `usage.cost`.
+
+`claude` has no decision endpoint: its numbers are the model's own estimates and are less calibrated, but it needs no key.
 
 ## On every run
 

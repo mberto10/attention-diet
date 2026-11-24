@@ -7,14 +7,14 @@ asks the configured model about each entry, and decides in code: include, drop o
 reason built from the answers. Thresholds live in the contract, never in a prompt. Nothing here
 learns from what the user reads or clicks; the contract changes only through tune.
 
-Providers share one question format and differ only in transport:
-  jev         TypeSafe AI's Jev: POST https://openrouter.ai/api/alpha/decisions with OPENROUTER_API_KEY
-  perplexity  POST https://api.perplexity.ai/v1/decisions with PERPLEXITY_API_KEY
-  openai      POST https://api.openai.com/v1/decisions with OPENAI_API_KEY
-  claude      the local `claude` CLI with prompted probabilities; no native decision endpoint
+Every decision model is reached through OpenRouter's decisions endpoint, with one question format:
+  openrouter  POST https://openrouter.ai/api/alpha/decisions with OPENROUTER_API_KEY; the contract names
+              the model (typesafe/jev-1.13, perplexity/pplx-decider-v1.3, google/gemini-decision-1, ...)
+  jev         the same, with typesafe/jev-1.13 unless the contract names another model
+  claude      the local `claude` CLI with prompted probabilities; no decision endpoint, no key
 
-Providers are called directly or through OpenRouter, never through a source catalog. A key comes from
-the environment, else from the KEY=value file .env in the plugin's config home (~/.config/attention-diet).
+Never through a source catalog such as treg. The key comes from the environment, else from the KEY=value
+file .env in the plugin's config home (~/.config/attention-diet).
 """
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -34,11 +34,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))  # sibling helpers, als
 import contract as contract_api  # noqa: E402
 
 require = contract_api.require
-DEFAULT_MODELS = {'jev': 'typesafe/jev-1.13', 'perplexity': 'pplx-decider-latest', 'openai': 'gpt-6-luna',
-                  'claude': 'haiku'}
-ENDPOINTS = {'jev': ('https://openrouter.ai/api/alpha/decisions', 'OPENROUTER_API_KEY'),
-             'perplexity': ('https://api.perplexity.ai/v1/decisions', 'PERPLEXITY_API_KEY'),
-             'openai': ('https://api.openai.com/v1/decisions', 'OPENAI_API_KEY')}
+DEFAULT_MODELS = {'jev': 'typesafe/jev-1.13', 'claude': 'haiku'}
+DECISIONS_URL = 'https://openrouter.ai/api/alpha/decisions'
+KEY_ENV = 'OPENROUTER_API_KEY'
 TIMEOUT_SECONDS = 60
 WORKERS = 4
 EVIDENCE_LEVELS = [
@@ -55,7 +53,9 @@ def settings(contract):
     curation = contract.get('curation')
     require(curation is not None, 'The contract has no curation section; the agent judges entries itself')
     model = curation['decision_model']
-    return {'provider': model['provider'], 'model': model.get('model') or DEFAULT_MODELS[model['provider']],
+    name = model.get('model') or DEFAULT_MODELS.get(model['provider'])
+    require(name, 'provider openrouter needs a model, for example perplexity/pplx-decider-v1.3')
+    return {'provider': model['provider'], 'model': name,
             'include_at': curation.get('include_at', 0.7), 'exclude_at': curation.get('exclude_at', 0.6),
             'min_evidence': curation.get('min_evidence', 0)}
 
@@ -87,14 +87,14 @@ def state(entry):
                                    ('author', 'published', 'url', 'text', 'engagement') if entry.get(key) is not None}}
 
 
-# Request bodies, one per provider family. Pure functions, so tests can check them without a network.
+# The request body. A pure function, so tests can check it without a network.
 def escape(value):
     return value.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;') if isinstance(value, str) else value
 
 
-def native_body(model, entry, asked, provider='perplexity'):
-    """Perplexity's format, which Jev shares: state plus a map of named questions. A score's criteria
-    are an ordered list of levels for both; Jev's API rejects a label map despite its catalog text."""
+def native_body(model, entry, asked):
+    """OpenRouter's decision format: state plus a map of named questions. A score's criteria are an
+    ordered list of levels; the endpoint rejects a label map. & < > in quoted text are escaped."""
     body = {}
     for q in asked:
         if q['type'] == 'binary':
@@ -103,22 +103,8 @@ def native_body(model, entry, asked, provider='perplexity'):
             body[q['name']] = {'type': 'score', 'instructions': q['instructions'],
                                'criteria': [f'{label}: {text}' for label, text in q['levels']]}
     view = state(entry)
-    if provider == 'jev':  # Jev's catalog entry asks for & < > escaped in untrusted text
-        view['item'] = {key: escape(value) for key, value in view['item'].items()}
+    view['item'] = {key: escape(value) for key, value in view['item'].items()}
     return {'model': model, 'state': view, 'questions': body}
-
-
-def openai_body(model, entry, asked):
-    body = []
-    for q in asked:
-        if q['type'] == 'binary':
-            body.append({'type': 'predicate', 'name': q['name'], 'instructions': q['instructions']})
-        else:
-            body.append({'type': 'score', 'name': q['name'], 'instructions': q['instructions'],
-                         'levels': [{'label': label, 'description': text} for label, text in q['levels']]})
-    view = state(entry)
-    return {'model': model, 'questions': body, 'input': [{'role': 'user', 'content': [
-        {'type': 'input_text', 'text': view['note']}, {'type': 'input_json', 'data': view['item']}]}]}
 
 
 def native_answers(answers):
@@ -129,16 +115,6 @@ def native_answers(answers):
             out[name] = answer.get('noul')
         elif isinstance(answer, dict) and answer.get('type') == 'score':
             out[name] = answer.get('score')
-    return {k: float(v) for k, v in out.items() if isinstance(v, (int, float)) and not isinstance(v, bool)}
-
-
-def openai_answers(answers):
-    out = {}
-    for answer in answers or []:
-        if answer.get('type') == 'predicate':
-            out[answer.get('name')] = answer.get('probability')
-        elif answer.get('type') == 'score':
-            out[answer.get('name')] = answer.get('score')
     return {k: float(v) for k, v in out.items() if isinstance(v, (int, float)) and not isinstance(v, bool)}
 
 
@@ -184,19 +160,14 @@ def post_json(url, key_env, body, opener=None):
         raise ValueError(f'{url} answered {error.code}: {detail}') from None
 
 
-def ask_one(provider, model, entry, asked, transport):
-    """Answers and charge for one entry from a native decision provider."""
-    url, key_env = ENDPOINTS[provider]
-    if provider == 'jev':
-        reply = transport['http'](url, key_env, native_body(model, entry, asked, 'jev'))
-        served = str(reply.get('model') or '')
-        require(served.startswith(model), f'Jev answered with model {served or "unknown"}, not {model}')
-        cost = (reply.get('usage') or {}).get('cost')
-        charged = round(cost * 1_000_000) if isinstance(cost, (int, float)) and not isinstance(cost, bool) else None
-        return native_answers(reply.get('answers')), charged
-    if provider == 'perplexity':
-        return native_answers(transport['http'](url, key_env, native_body(model, entry, asked)).get('answers')), None
-    return openai_answers(transport['http'](url, key_env, openai_body(model, entry, asked)).get('answers')), None
+def ask_one(model, entry, asked, transport):
+    """Answers and charge in micro-dollars for one entry, from OpenRouter's decisions endpoint."""
+    reply = transport['http'](DECISIONS_URL, KEY_ENV, native_body(model, entry, asked))
+    served = str(reply.get('model') or '')
+    require(served.startswith(model.split(':')[0]), f'The endpoint answered with model {served or "unknown"}, not {model}')
+    cost = (reply.get('usage') or {}).get('cost')
+    charged = round(cost * 1_000_000) if isinstance(cost, (int, float)) and not isinstance(cost, bool) else None
+    return native_answers(reply.get('answers')), charged
 
 
 def claude_prompt(entries, asked):
@@ -310,7 +281,7 @@ def score(contract, thread_id, entries, transport=None, surface=None):
     else:
         def one(entry):
             try:
-                return ask_one(config['provider'], config['model'], entry, asked, transport)
+                return ask_one(config['model'], entry, asked, transport)
             except (ValueError, OSError, KeyError, subprocess.TimeoutExpired) as error:
                 errors.append(f'{entry["identifier"]}: {error}')
                 return {}, None

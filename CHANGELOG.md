@@ -4,6 +4,7 @@ Contracts stay on `attention-diet-contract/1.3` and memory records on `attention
 
 ## 0.11.0 · Unreleased
 
+- Every decision model goes through OpenRouter's decisions endpoint with one key. New provider `openrouter` takes any decision model id (`perplexity/pplx-decider-v1.3:free`, `google/gemini-decision-1`, …); `jev` stays as its shortcut. The direct `perplexity` and `openai` providers are removed: a contract that names them no longer validates. The `& < >` escaping now applies to every model.
 - Jev is called through OpenRouter directly (`POST https://openrouter.ai/api/alpha/decisions` with `OPENROUTER_API_KEY`) instead of through treg. treg is only for reading sources. The charge comes from the reply's `usage.cost`.
 - A decision provider's key can also sit in `~/.config/attention-diet/.env`, so scheduled runs find it without a shell profile.
 - HTTPS calls to decision providers use certifi's CA bundle; python.org builds on macOS have no system roots. `certifi` joins `requirements.txt`.

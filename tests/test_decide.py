@@ -22,9 +22,9 @@ decide = load('decide')
 contract_api = decide.contract_api
 
 
-def contract(provider='jev', **curation):
+def contract(provider='jev', model=None, **curation):
     data = json.loads((ROOT / 'examples/treg-contract.json').read_text())
-    data['curation'] = {'decision_model': {'provider': provider}, **curation}
+    data['curation'] = {'decision_model': {'provider': provider, **({'model': model} if model else {})}, **curation}
     return contract_api.validate(data)
 
 
@@ -50,8 +50,13 @@ class QuestionTests(unittest.TestCase):
         self.assertNotIn('identifier', view['item'])
 
     def test_defaults_and_thresholds(self):
-        self.assertEqual(decide.settings(contract('perplexity'))['model'], 'pplx-decider-latest')
-        self.assertEqual(decide.settings(contract('openai', include_at=0.5))['include_at'], 0.5)
+        self.assertEqual(decide.settings(contract())['model'], 'typesafe/jev-1.13')
+        self.assertEqual(decide.settings(contract('openrouter', 'google/gemini-decision-1'))['model'], 'google/gemini-decision-1')
+        self.assertEqual(decide.settings(contract(include_at=0.5))['include_at'], 0.5)
+        with self.assertRaises(ValueError):  # openrouter names its model
+            contract('openrouter')
+        with self.assertRaises(ValueError):  # direct provider endpoints are gone
+            contract('perplexity')
         plain = json.loads((ROOT / 'examples/feeds-contract.json').read_text())
         with self.assertRaises(ValueError):
             decide.settings(plain)
@@ -66,33 +71,22 @@ class ProviderShapeTests(unittest.TestCase):
         c = contract()
         self.asked = decide.questions(c, c['coverage_threads'][0])
 
-    def test_native_body_for_jev_and_perplexity(self):
-        body = decide.native_body('pplx-decider-latest', ENTRY, self.asked)
+    def test_one_body_for_every_decision_model(self):
+        body = decide.native_body('perplexity/pplx-decider-v1.3', ENTRY, self.asked)
         self.assertEqual(body['questions']['i1']['type'], 'noul')
         self.assertEqual(body['questions']['ev']['type'], 'score')
         self.assertEqual(len(body['questions']['ev']['criteria']), 3)
         self.assertEqual(body['state']['item']['text'], ENTRY['text'])
 
-    def test_jev_body_lists_score_levels_and_escapes_quoted_text(self):
-        body = decide.native_body('typesafe/jev-1.13', dict(ENTRY, text='a <b> & c'), self.asked, 'jev')
+    def test_body_lists_score_levels_and_escapes_quoted_text(self):
+        body = decide.native_body('typesafe/jev-1.13', dict(ENTRY, text='a <b> & c'), self.asked)
         self.assertTrue(body['questions']['ev']['criteria'][2].startswith('First-hand: '))
         self.assertEqual(body['state']['item']['text'], 'a &lt;b&gt; &amp; c')
-
-    def test_openai_body(self):
-        body = decide.openai_body('gpt-6-luna', ENTRY, self.asked)
-        self.assertEqual([q['type'] for q in body['questions']][:2], ['predicate', 'predicate'])
-        self.assertEqual(body['questions'][-1]['levels'][2]['label'], 'First-hand')
-        parts = body['input'][0]['content']
-        self.assertEqual([p['type'] for p in parts], ['input_text', 'input_json'])
 
     def test_answer_parsing_drops_refusals_and_non_numbers(self):
         self.assertEqual(decide.native_answers({'i1': {'type': 'noul', 'noul': 0.9}, 'ev': {'type': 'score', 'score': 1.6},
                                                 'x1': {'type': 'refusal'}, 'x2': {'type': 'noul', 'noul': True}}),
                          {'i1': 0.9, 'ev': 1.6})
-        self.assertEqual(decide.openai_answers([{'type': 'predicate', 'name': 'i1', 'probability': 0.2},
-                                                {'type': 'refusal', 'name': 'i2'},
-                                                {'type': 'score', 'name': 'ev', 'score': 0.4}]),
-                         {'i1': 0.2, 'ev': 0.4})
 
 
 class JudgeTests(unittest.TestCase):
@@ -158,12 +152,14 @@ class ScoreTests(unittest.TestCase):
         self.assertEqual(result['decisions'][0]['decision'], 'undecided')
         self.assertIn('someone/else', result['errors'][0])
 
-    def test_http_providers_and_errors_leave_entries_undecided(self):
-        def http(url, key_env, _body):
-            self.assertEqual((url, key_env), ('https://api.openai.com/v1/decisions', 'OPENAI_API_KEY'))
+    def test_any_openrouter_model_and_errors_leave_entries_undecided(self):
+        def http(url, key_env, body):
+            self.assertEqual((url, key_env, body['model']), ('https://openrouter.ai/api/alpha/decisions', 'OPENROUTER_API_KEY',
+                                                              'perplexity/pplx-decider-v1.3:free'))
             raise ValueError('answered 429')
 
-        result = decide.score(contract('openai'), 'x-agents', [ENTRY], transport={'http': http})
+        result = decide.score(contract('openrouter', 'perplexity/pplx-decider-v1.3:free'), 'x-agents', [ENTRY],
+                              transport={'http': http})
         self.assertEqual(result['decisions'][0]['decision'], 'undecided')
         self.assertIn('429', result['errors'][0])
 
