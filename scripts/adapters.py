@@ -113,7 +113,8 @@ def agent_task(source, contract, thread_id, thread, name, spec):
     task = {'list': f'{contract["id"]}.{thread_id}.{name}', 'source': source['id'], 'access': access['type'],
             'fetch': {'kind': kind, 'value': value, 'max': max_items(spec), 'how': template.get('does')},
             'window_hours': window_hours(source, spec), 'preflight': source.get('preflight'),
-            'proof': source.get('proof'), 'fields': source['item'].get('fields')}
+            'proof': source.get('proof'), 'fields': source['item'].get('fields'),
+            'author': source['item'].get('author')}
     if access['type'] == 'connector':
         task['tools'] = [f'{access["tool_namespace"]}__{tool}' for tool in access['tools']]
         task['connector'] = access['connector']

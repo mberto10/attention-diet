@@ -4,10 +4,10 @@ A contract names one occasion, such as the morning, and says what deserves your 
 
 ## The model
 
-Your attention is pulled in many directions. A contract names one occasion, such as the morning, and says what deserves attention there. It has coverage threads, one per source. Each thread has lists: accounts to read, searches to run, a mailbox query. Every list does the same four steps:
+Your attention is pulled in many directions. A contract names one occasion, such as the morning, and says what deserves attention there. It has coverage threads, one per source. Each thread has lists: accounts to read, searches to run, a mailbox query. Every list does the same steps:
 
 ```
-fetch (source adapter) → drop what was already shown (memory) → classify (decision model) → keep (rule)
+fetch (source adapter) → drop what was already shown (memory) → sort (rules, optional) → classify (decision model) → keep (rule)
 ```
 
 Access is not a judgement. It decides which candidates exist, so it lives in a source adapter written once per service. Curation and serendipity are judgements: the same kind of candidates asked different questions. Both are classifiers.
@@ -43,6 +43,7 @@ contract                     morning_attention
     account                  only where the adapter checks one (Gmail)
     lists.{list}             inbox; people, following, agent-search, off-map; inspiring-posts
       fetch | from + pool    what to read
+      sort                   rules that keep or drop by sender, subject, text or link
       classify               a classifier name, or none
       keep                   the rule
 ```
@@ -97,6 +98,22 @@ Relevance is the best interest answer. An item is excluded when any exclusion an
 
 `from` + `pool: not_kept` builds a list from candidates that other lists of the same thread fetched but did not keep.
 
+`sort` decides items by what they say, before and without the decision model. Rules are tried in order and the first whose `match` fits decides: `keep` shows the item, `drop` holds it back. Items no rule matches go on to `classify` and `keep`. A match names one or more of `from` (sender or author, name and address), `subject` (title), `text` and `url`; each named field must contain one of its words, compared without case.
+
+```json
+"inbox": {
+  "fetch": { "query": "in:inbox newer_than:2d", "max": 100 },
+  "sort": [
+    { "name": "linkedin", "match": { "from": ["linkedin.com"] }, "then": "keep" },
+    { "name": "receipts", "match": { "subject": ["Rechnung", "receipt"] }, "then": "drop" }
+  ],
+  "classify": "needs-me",
+  "keep": { "threshold": 0.7 }
+}
+```
+
+A sorted item's reason names the rule and the words that matched. Dropped items do not reach pooled lists. Traces record the rule, and calibrate leaves sorted items out, since the model did not decide them.
+
 `keep` is one of four rules. Each is applied after exclusions; every rule except `every_post` also takes `min_evidence` (0 to 2), which drops items whose evidence answer is lower before ranking:
 
 | Rule | Keeps | Model call |
@@ -111,7 +128,7 @@ Ranking is relevance plus 0.1 × evidence.
 ## One run
 
 1. `pipeline.py start --run morning` loads the run: contract morning_attention, view morning, $0.15 and 8 minutes.
-2. Python reads every list it can (X through treg, feeds): fetch, drop items already shown, classify, keep. A list with `from` runs once the lists it draws from are finished.
+2. Python reads every list it can (X through treg, feeds): fetch, drop items already shown, sort, classify, keep. A list with `from` runs once the lists it draws from are finished.
 3. For each connector list, `start` prints a task: the exact tool call, the proof field and, for Gmail, the account to check. The agent confirms the tools are loaded, makes the call and hands the items over with `pipeline.py ingest`, or reports the list as unavailable. It never uses another tool instead.
 4. Every judged item becomes one decision record:
 

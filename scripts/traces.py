@@ -3,7 +3,7 @@
 With `memory.traces: true`, every run appends one trace per judged item to
 <memory dir>/traces/traces.jsonl: the item, the list, the contract revision, the classifier as it
 was asked (stored once per version in classifiers.json, keyed by digest), the model's answers, the
-scores and the decision. Traces are never rewritten.
+scores and the decision, or the sort rule that decided it. Traces are never rewritten.
 
 Labels live beside them in labels.jsonl: like or dislike, an optional comment, and the item and run
 they refer to. The latest label for an item in a list wins. Labels are explicit judgements; nothing
@@ -64,7 +64,7 @@ def write(contract, sources, run_id, records, offered=(), now=None):
                      'text': r.get('text'), 'via': r.get('via'), 'classifier': r.get('classifier'),
                      'classifier_version': snapshot_id, 'model': r.get('model'), 'answers': r.get('answers'),
                      'scores': r.get('scores'), 'kept': r['kept'], 'reason': r['reason'], 'held': r.get('held'),
-                     'rank': r.get('rank'), 'shown': r['key'] in offered})
+                     'rank': r.get('rank'), 'sorted': r.get('sorted'), 'shown': r['key'] in offered})
     if rows:
         _append(base / 'traces.jsonl', rows)
         write_json(snapshots_path, snapshots)

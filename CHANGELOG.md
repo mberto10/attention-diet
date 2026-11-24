@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.2.0 · Unreleased
+
+- **Sort rules**: a list's `sort` keeps or drops items by sender, subject, text or link before any model is asked. The first matching rule decides; the rest go on to `classify` and `keep`. Dropped items stay out of pooled lists, traces record the rule, and calibrate leaves sorted items out.
+- The Gmail adapter asks for the sender's name and address, so rules can match the address.
+
 ## 2.1.0 · Unreleased
 
 - **Traces**: with `memory.traces: true`, every run saves one trace per judged item (item, classifier version, answers, decision) under `<memory dir>/traces`.

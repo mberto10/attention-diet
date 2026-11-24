@@ -1,6 +1,6 @@
 ---
 name: tune
-description: Make a lasting change to an attention contract, view or run that the user asked for — add or drop accounts and searches, change what a list keeps, add an exclusion, switch a classifier's model, add a list or a funnel — or list which contracts exist. Use for "show every post from …", "add a search for …", "fewer following posts", "use Gemini for …". To read a whole contract, use view-contract.
+description: Make a lasting change to an attention contract, view or run that the user asked for — add or drop accounts and searches, change what a list keeps, add a sort rule that always keeps or drops mail from a sender, add an exclusion, switch a classifier's model, add a list or a funnel — or list which contracts exist. Use for "show every post from …", "add a search for …", "fewer following posts", "use Gemini for …". To read a whole contract, use view-contract.
 ---
 
 # Tune

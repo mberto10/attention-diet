@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""One run: every list goes fetch -> already shown? -> classify -> keep, then one view is rendered.
+"""One run: every list goes fetch -> already shown? -> sort rules -> classify -> keep, then one view is rendered.
 
   start   Load a run (or contracts and a view), read every list Python can read (treg, feeds),
-          classify and keep, and print the tasks for lists only the agent can read (connectors,
+          sort, classify and keep, and print the tasks for lists only the agent can read (connectors,
           browser). --test reads without memory and writes a preview instead of the view's output.
   ingest  Hand over the items the agent read for one list, each with the adapter's proof field,
           or --unavailable with the reason the list could not be read.
@@ -29,6 +29,7 @@ from common import read_json, require, state_home, write_json, write_private  # 
 import contract as contract_api  # noqa: E402
 import item_identity as identity  # noqa: E402
 import memory  # noqa: E402
+import sorting  # noqa: E402
 import traces  # noqa: E402
 import treg_source  # noqa: E402
 import views  # noqa: E402
@@ -123,30 +124,39 @@ def over_budget(state, now=None):
     return None
 
 
-# Classify and keep one list's entries.
+# Sort, classify and keep one list's entries.
+ITEM_FIELDS = ('identifier', 'url', 'title', 'author', 'published', 'text', 'via', 'engagement', 'proof')
+
+
 def decide(state, key, entries, http=None):
     spec, entry = spec_of(state, key), state['lists'][key]
     contract = state['contracts'][entry['contract']]
     content = state['sources'][thread_of(state, key)['source']]['content']
-    if spec['keep'] == 'every_post':
-        judged, errors, classifier = [(e, None) for e in entries], [], None
+    sorted_ = sorting.apply(spec.get('sort'), entries)
+    rest = [e for e, s in zip(entries, sorted_) if s is None]
+    if spec['keep'] == 'every_post' or not rest:
+        judged, errors = [(e, None) for e in rest], []
+        classifier = None if spec['keep'] == 'every_post' else contract['classifiers'][spec['classify']]
     else:
         classifier = contract['classifiers'][spec['classify']]
-        judged, charged, errors = classify.judge(classifier, content, entries, http)
+        judged, charged, errors = classify.judge(classifier, content, rest, http)
         state['charged_micro'] += charged
-    decisions = classify.keep(spec['keep'], judged)
+    decided = iter(zip(judged, classify.keep(spec['keep'], judged)))
     records = []
-    for (item, scores), decision in zip(judged, decisions):
-        records.append({**{k: item.get(k) for k in ('identifier', 'url', 'title', 'author', 'published', 'text', 'via',
-                                                     'engagement', 'proof')},
-                        'key': identity.count_key(item['identifier']), 'list': key,
-                        'classifier': spec.get('classify'), 'model': classifier['model'] if classifier else None,
+    for item, by_rule in zip(entries, sorted_):
+        base = {**{k: item.get(k) for k in ITEM_FIELDS}, 'key': identity.count_key(item['identifier']), 'list': key}
+        if by_rule:
+            records.append({**base, 'classifier': None, 'model': None, 'scores': None, 'answers': None,
+                            'rank': 1.0 if by_rule['kept'] else 0.0, **by_rule})
+            continue
+        (_, scores), decision = next(decided)
+        records.append({**base, 'classifier': spec.get('classify'), 'model': classifier['model'] if classifier else None,
                         'scores': {k: v for k, v in (scores or {}).items() if k != 'answers'} or None,
                         'answers': (scores or {}).get('answers'),
                         'rank': (scores or {}).get('rank', 1.0 if decision['kept'] else 0.0), **decision})
     entry['records'] = records
     entry['errors'] = errors
-    if errors and len(errors) == len(entries):
+    if errors and len(errors) == len(rest):
         state['notices'].append(f'{key}: the decision model did not answer ({errors[0].split(": ", 1)[-1][:160]})')
 
 
@@ -183,10 +193,9 @@ def settle_pools(state, http=None):
         pool, keys = [], set()
         for s in sources:
             for r in state['lists'][s]['records']:
-                if not r['kept'] and r['key'] not in kept and r['key'] not in keys:
+                if not r['kept'] and not r.get('sorted') and r['key'] not in kept and r['key'] not in keys:
                     keys.add(r['key'])
-                    pool.append({k: r.get(k) for k in ('identifier', 'url', 'title', 'author', 'published', 'text',
-                                                       'via', 'engagement', 'proof')})
+                    pool.append({k: r.get(k) for k in ITEM_FIELDS})
         reason = over_budget(state)
         if reason:
             entry.update(status='skipped', reason=reason)

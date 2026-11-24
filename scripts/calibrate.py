@@ -27,6 +27,11 @@ import traces  # noqa: E402
 FEW_LABELS = 20
 
 
+def judged_rows(contract, list_key):
+    """Traces the decision model decided; items a sort rule decided are not the model's to answer for."""
+    return [r for r in traces.load(contract, list_key) if not r.get('sorted')]
+
+
 def list_spec(contract, list_key):
     contract_id, thread, name = list_key.split('.')
     require(contract_id == contract['id'] and thread in contract['coverage_threads']
@@ -86,7 +91,7 @@ def candidates(rule):
 
 def report(contract, list_key):
     spec = list_spec(contract, list_key)
-    rows = traces.load(contract, list_key)
+    rows = judged_rows(contract, list_key)
     labelled = list(traces.labels(contract, list_key).values())
     versions = traces.classifier_versions(contract)
     stored = {(r['run'], r['key']): r['kept'] for r in rows}
@@ -135,7 +140,7 @@ def rejudge(contract, list_key, proposed=None, all_items=False, limit=100, http=
     target = proposed or contract
     spec = list_spec(target, list_key)
     require(spec.get('classify'), 'This list keeps every post; there is nothing to judge')
-    rows = traces.load(contract, list_key)
+    rows = judged_rows(contract, list_key)
     labelled = list(traces.labels(contract, list_key).values())
     runs = sorted({r['run'] for r in rows} if all_items else {label_run(label, rows) for label in labelled} - {None},
                   reverse=True)

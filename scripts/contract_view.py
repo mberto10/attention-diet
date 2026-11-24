@@ -22,6 +22,11 @@ def keep_words(rule):
     return f'the best {rule["top"]}{floor}'
 
 
+def sort_words(rule):
+    return 'items whose ' + ' and '.join(f'{field} has ' + ' or '.join(f'"{w}"' for w in words)
+                                         for field, words in rule['match'].items())
+
+
 def fetch_words(spec):
     if 'from' in spec:
         return 'what ' + ' and '.join(spec['from']) + ' fetched but did not keep'
@@ -42,7 +47,9 @@ def describe(contract):
         lines += ['', f'## {thread_id} · {source["id"]}, {reader}']
         for name, spec in thread['lists'].items():
             judge = f', judged by {spec["classify"]}' if spec.get('classify') else ''
-            lines.append(f'- **{name}**: {fetch_words(spec)}{judge}; keeps {keep_words(spec["keep"])}')
+            sort = ''.join(f'; {rule["then"]}s {sort_words(rule)} ({rule["name"]})' for rule in spec.get('sort', []))
+            rest = ', the rest' if sort else ''
+            lines.append(f'- **{name}**: {fetch_words(spec)}{sort}{rest}{judge}; keeps {keep_words(spec["keep"])}')
     lines += ['', '## Classifiers']
     for name, c in contract['classifiers'].items():
         lines.append(f'- **{name}** ({c["model"]}): ' + '; '.join(i['focus'] for i in c['interests'])

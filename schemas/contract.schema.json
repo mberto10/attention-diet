@@ -286,6 +286,14 @@
         "pool": {
           "const": "not_kept"
         },
+        "sort": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 50,
+          "items": {
+            "$ref": "#/$defs/sort_rule"
+          }
+        },
         "classify": {
           "$ref": "#/$defs/slug"
         },
@@ -325,6 +333,80 @@
           }
         }
       ]
+    },
+    "sort_rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "match",
+        "then"
+      ],
+      "description": "Sort an item without a decision model. The first rule whose match fits decides; items no rule matches go on to classify and keep.",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/slug"
+        },
+        "match": {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "description": "Each named field must contain one of its words or phrases (case-insensitive).",
+          "properties": {
+            "from": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 50,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "description": "The sender or author, name and address or handle."
+            },
+            "subject": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 50,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "description": "The title or mail subject."
+            },
+            "text": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 50,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "description": "The text or snippet."
+            },
+            "url": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 50,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "description": "The item's link."
+            }
+          }
+        },
+        "then": {
+          "enum": [
+            "keep",
+            "drop"
+          ],
+          "description": "keep: shown without asking a model. drop: held back, and not passed to pooled lists."
+        }
+      }
     }
   }
 }

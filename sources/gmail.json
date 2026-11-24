@@ -33,7 +33,7 @@
   },
   "item": {
     "identity": "The id of the latest message in the thread; a new reply in a known thread is a new item.",
-    "author": "Sender of the latest message.",
+    "author": "Sender of the latest message as Name <address>: the first addressDisplayNames entry's displayName and the message's sender, so sort rules can match both.",
     "fields": [
       "identifier",
       "title (the subject)",

@@ -76,6 +76,8 @@ def check_contract(contract, sources=None):
             require(classify is None or classify in contract['classifiers'], f'{where}: unknown classifier {classify}')
             require((spec['keep'] == 'every_post') == (classify is None),
                     f'{where}: every_post needs no classifier; every other keep rule names one')
+            rules = [r['name'] for r in spec.get('sort', [])]
+            require(len(rules) == len(set(rules)), f'{where}: sort rule names must be unique')
             if 'fetch' in spec:
                 named = set(spec['fetch']) - FETCH_EXTRAS
                 require(len(named) == 1 and named <= kinds,

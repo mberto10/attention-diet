@@ -7,6 +7,8 @@ Paths use JSON Pointer; `~1` stands for `/` inside a key. `T` is a thread, `L` a
 | "Show every post from @a" | add `a` to a list with `fetch.accounts` and `keep: "every_post"`: `{"op": "add", "path": "/coverage_threads/x/lists/people/fetch/accounts/-", "value": "a"}`. No such list: add one. |
 | "Add a search for …" | a new list `{"fetch": {"query": "…", "max": 30}, "classify": C, "keep": {"top_share": 0.2, "min": 0.5}}` at `/coverage_threads/T/lists/<name>` |
 | "Fewer / more from L" | replace `/coverage_threads/T/lists/L/keep/top_share`, `/top`, `/threshold` or `/min` |
+| "Always show mail from X" / "X is always relevant" | a sort rule, no model asked: `{"op": "add", "path": "/coverage_threads/T/lists/L/sort/-", "value": {"name": "x", "match": {"from": ["x.com"]}, "then": "keep"}}` (no `sort` yet: add `/coverage_threads/T/lists/L/sort` as a list). Order matters: the first matching rule decides. |
+| "Never show mail with … in the subject" | the same with `"match": {"subject": ["…"]}, "then": "drop"` |
 | "Leave out …" | add to `/classifiers/C/exclude/-` (only the classifier the user means; ask if several judge that list) |
 | "I care about …" | add `{"id": "...", "focus": "..."}` to `/classifiers/C/interests/-` |
 | "Use Gemini for C" | replace `/classifiers/C/model` with `google/gemini-decision-1` (or the OpenRouter id the user names) |
