@@ -133,7 +133,11 @@ A sorted item's reason names the rule and the words that matched. Dropped items 
 | `{"top_share": s, "min": m}` | The best ceil(s × judged) items with relevance ≥ m, at least one | One per item |
 | `{"top": n, "min": m}` | The best n items with relevance ≥ m | One per item |
 
-Ranking is relevance plus 0.1 × evidence.
+Ranking is relevance plus 0.1 × evidence. `top` and `top_share` also take `"rank_by": "upvotes"`: the items that pass the classifier (and `min`) are ordered by the community's votes the source reports instead, Reddit score, Hugging Face upvotes, X likes or GitHub stars, with relevance breaking ties. Use it where the classifier rates nearly everything alike, such as a subreddit that is all on topic:
+
+```json
+"keep": { "top": 5, "min": 0.7, "rank_by": "upvotes" }
+```
 
 ## One run
 

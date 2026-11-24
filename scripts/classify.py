@@ -142,6 +142,14 @@ def scores(answers, asked, exclude_at):
             'rank': round(relevance + 0.1 * (evidence or 0), 3), 'answers': answers}
 
 
+def upvotes(entry):
+    """The community's votes the source reports: Reddit score, Hugging Face upvotes, X likes, else GitHub stars."""
+    engagement = entry.get('engagement') or {}
+    value = engagement.get('likes')
+    value = engagement.get('stars') if value is None else value
+    return value if isinstance(value, (int, float)) and not isinstance(value, bool) else 0
+
+
 def keep(rule, judged):
     """Apply a list's keep rule to judged entries: [(entry, scores or None)] -> decisions in input order."""
     if rule == 'every_post':
@@ -168,17 +176,23 @@ def keep(rule, judged):
     for i in weak:
         s = judged[i][1]
         out[i] = {'kept': False, 'reason': f'Weak match: {s["best_interest"]} at {s["relevance"]:.2f}', 'held': 'Weak match'}
-    ranked = sorted((i for i in eligible if i not in weak), key=lambda i: -judged[i][1]['rank'])
+    by_votes = rule != 'every_post' and rule.get('rank_by') == 'upvotes'
+    order = (lambda i: (-upvotes(judged[i][0]), -judged[i][1]['rank'])) if by_votes else (lambda i: -judged[i][1]['rank'])
+    ranked = sorted((i for i in eligible if i not in weak), key=order)
     if 'threshold' in rule:
         count, label = len(ranked), None
     elif 'top_share' in rule:
         count, label = (max(1, math.ceil(rule['top_share'] * len(ranked))) if ranked else 0), f'top {round(rule["top_share"] * 100)}%'
     else:
         count, label = rule['top'], f'best {rule["top"]}'
+    if by_votes and label:
+        label += ' by upvotes'
     for position, i in enumerate(ranked):
         s = judged[i][1]
         if position < count:
             reason = (f'In the {label} of this list: ' if label else 'Matches ') + f'{s["best_interest"]} ({s["relevance"]:.2f})'
+            if by_votes and label:
+                reason += f', {upvotes(judged[i][0])} upvotes'
             out[i] = {'kept': True, 'reason': reason}
         else:
             out[i] = {'kept': False, 'reason': f'Below the {label} of this list', 'held': 'Below the cut of its list'}

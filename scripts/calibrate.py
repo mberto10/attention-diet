@@ -86,7 +86,8 @@ def candidates(rule):
         base = [{'top_share': s, **({'min': m} if m else {})} for s in (0.1, 0.15, 0.2, 0.3, 0.4, 0.5) for m in (0, 0.4, 0.5, 0.6, 0.7)]
     else:
         base = [{'top': n, **({'min': m} if m else {})} for n in range(1, 11) for m in (0, 0.4, 0.5, 0.6, 0.7)]
-    return [{**b, **({'min_evidence': e} if e is not None else {})} for b in base for e in evidence]
+    by = {'rank_by': rule['rank_by']} if rule.get('rank_by') else {}  # keep how the list ranks
+    return [{**b, **by, **({'min_evidence': e} if e is not None else {})} for b in base for e in evidence]
 
 
 def report(contract, list_key):

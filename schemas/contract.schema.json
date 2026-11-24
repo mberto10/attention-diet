@@ -215,6 +215,13 @@
               "type": "number",
               "minimum": 0,
               "maximum": 2
+            },
+            "rank_by": {
+              "enum": [
+                "relevance",
+                "upvotes"
+              ],
+              "description": "relevance (default): the classifier's ranking. upvotes: among the items that pass the classifier, the most upvoted first (Reddit score, Hugging Face upvotes, X likes, GitHub stars)."
             }
           }
         },
@@ -239,6 +246,13 @@
               "type": "number",
               "minimum": 0,
               "maximum": 2
+            },
+            "rank_by": {
+              "enum": [
+                "relevance",
+                "upvotes"
+              ],
+              "description": "relevance (default): the classifier's ranking. upvotes: among the items that pass the classifier, the most upvoted first (Reddit score, Hugging Face upvotes, X likes, GitHub stars)."
             }
           }
         }

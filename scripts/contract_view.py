@@ -17,9 +17,10 @@ def keep_words(rule):
     if 'threshold' in rule:
         return f'items scoring at least {rule["threshold"]:g}'
     floor = f', none below {rule["min"]:g}' if rule.get('min') else ''
+    by = ' by upvotes' if rule.get('rank_by') == 'upvotes' else ''
     if 'top_share' in rule:
-        return f'the best {round(rule["top_share"] * 100)}%{floor}'
-    return f'the best {rule["top"]}{floor}'
+        return f'the best {round(rule["top_share"] * 100)}%{by}{floor}'
+    return f'the best {rule["top"]}{by}{floor}'
 
 
 def sort_words(rule):

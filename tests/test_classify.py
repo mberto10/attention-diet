@@ -87,3 +87,30 @@ class JudgeTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class RankByUpvotesTests(unittest.TestCase):
+    def test_the_most_upvoted_of_the_items_that_pass_come_first(self):
+        import classify
+
+        def scored(relevance):
+            return {'relevance': relevance, 'best_interest': 'ai', 'excluded_by': [], 'evidence': None, 'rank': relevance}
+
+        judged = [({'engagement': {'likes': 10}}, scored(0.97)), ({'engagement': {'likes': 900}}, scored(0.93)),
+                  ({'engagement': {'likes': 5000}}, scored(0.40)), ({'engagement': {'stars': 300}}, scored(0.95)),
+                  ({}, scored(0.99))]
+        decisions = classify.keep({'top': 2, 'min': 0.7, 'rank_by': 'upvotes'}, judged)
+        self.assertEqual([d['kept'] for d in decisions], [False, True, False, True, False])  # 5000 is below min
+        self.assertEqual(decisions[1]['reason'], 'In the best 2 by upvotes of this list: ai (0.93), 900 upvotes')
+        relevance_first = classify.keep({'top': 2, 'min': 0.7}, judged)
+        self.assertEqual([d['kept'] for d in relevance_first], [True, False, False, False, True])
+
+    def test_the_rule_is_described_and_validated(self):
+        import contract_view
+        self.assertEqual(contract_view.keep_words({'top': 5, 'min': 0.7, 'rank_by': 'upvotes'}),
+                         'the best 5 by upvotes, none below 0.7')
+        contract = example('contracts/morning_attention.json')
+        contract['coverage_threads']['x']['lists']['agent-search']['keep'] = {'threshold': 0.7, 'rank_by': 'upvotes'}
+        import contract as contract_api
+        with self.assertRaises(ValueError):  # a threshold keeps everything above it; there is nothing to order
+            contract_api.check('contract', contract)

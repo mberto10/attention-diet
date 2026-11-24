@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.6.0 · Unreleased
+
+- Keep rules `top` and `top_share` take `"rank_by": "upvotes"`: among the items that pass the classifier and `min`, the most upvoted come first (Reddit score, Hugging Face upvotes, X likes, GitHub stars). Traces keep each item's engagement, so calibrate can replay such rules.
+
 ## 2.5.0 · Unreleased
 
 - **YouTube** (`sources/youtube.json`): new videos of named channels from their public feeds. Handles and channel URLs are looked up once and remembered (`youtube_channels.py`).

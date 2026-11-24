@@ -61,7 +61,7 @@ def write(contract, sources, run_id, records, offered=(), now=None):
         rows.append({'run': run_id, 'at': stamp, 'contract': contract['id'], 'revision': contract['revision'],
                      'list': r['list'], 'key': r['key'], 'identifier': r.get('identifier'), 'url': r.get('url'),
                      'title': r.get('title'), 'author': r.get('author'), 'published': r.get('published'),
-                     'text': r.get('text'), 'via': r.get('via'), 'classifier': r.get('classifier'),
+                     'text': r.get('text'), 'via': r.get('via'), 'engagement': r.get('engagement'), 'classifier': r.get('classifier'),
                      'classifier_version': snapshot_id, 'model': r.get('model'), 'answers': r.get('answers'),
                      'scores': r.get('scores'), 'kept': r['kept'], 'reason': r['reason'], 'held': r.get('held'),
                      'rank': r.get('rank'), 'sorted': r.get('sorted'), 'shown': r['key'] in offered})
