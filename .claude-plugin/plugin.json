@@ -1,6 +1,6 @@
 {
   "name": "attention-diet",
-  "version": "2.4.0",
+  "version": "2.4.1",
   "description": "An attention contract per occasion: coverage threads with lists (accounts, searches, mailbox queries, feeds), each read through a source adapter, judged by an OpenRouter decision model and kept by a rule, shown on one offline page.",
   "author": {
     "name": "Maximilian Bruhn"

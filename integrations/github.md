@@ -24,4 +24,6 @@ A list of the three most relevant new repositories:
 }
 ```
 
+A call that fails for a transient reason (a dropped connection, a timeout, a 5xx) is tried again after a short pause, once by default (`access.retry` in the adapter, up to 2); a 4xx such as a missing README or a rate limit is not. If the search still fails, the list is shown as not read with the reason.
+
 Search allows 30 requests a minute and README reads count against the 5,000 an hour of a signed-in user; one such list costs one search and up to `max` README reads.

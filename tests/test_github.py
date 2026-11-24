@@ -61,6 +61,36 @@ class GithubSourceTests(unittest.TestCase):
         self.assertEqual(got['entries'][1]['text'], 'A game')  # no README: the description alone
         self.assertEqual(got['coverage']['identified'], 2)
 
+    def test_a_dropped_connection_is_tried_again_but_a_404_is_not(self):
+        pauses = []
+        github_source.sleep = pauses.append
+        self.addCleanup(setattr, github_source, 'sleep', __import__('time').sleep)
+        inner = gh_runner([repo('a/kit', 900, 'Memory for agents')])
+        failures = ['gh call failed: dial tcp 140.82.121.6:443: connect: software caused connection abort']
+
+        def flaky(argv):
+            if failures and 'search/repositories' in argv:
+                raise ValueError(failures.pop())
+            return inner(argv)
+
+        got = github_source.fetch('new_repos', '', 24, 3, runner=flaky, now=NOW)
+        self.assertEqual([e['title'] for e in got['entries']], ['a/kit'])
+        self.assertEqual(pauses, [github_source.RETRY_DELAY_SECONDS])  # one pause, for the search only
+        self.assertEqual(sum('readme' in a[-1] for a in inner.calls), 1)  # the README 404 was not retried
+
+    def test_a_search_failing_every_time_raises_after_the_retries(self):
+        github_source.sleep = lambda seconds: None
+        self.addCleanup(setattr, github_source, 'sleep', __import__('time').sleep)
+
+        def down(argv):
+            down.calls += 1
+            raise ValueError('gh call failed: HTTP 502: Bad Gateway')
+
+        down.calls = 0
+        with self.assertRaisesRegex(ValueError, '502'):
+            github_source.fetch('new_repos', '', 24, 3, runner=down, now=NOW, retries=2)
+        self.assertEqual(down.calls, 3)
+
     def test_query_runs_as_written_and_reports_more_available(self):
         runner = gh_runner([repo('a/kit', 900)], total=40)
         got = github_source.fetch('query', ['topic:mcp stars:>200'], 24, 5, runner=runner, now=NOW)

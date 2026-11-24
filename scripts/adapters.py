@@ -88,7 +88,7 @@ def fetch(source, spec, seen=(), read_elsewhere=(), runner=None, opener=None, no
                                       source['service'].upper() if len(source['service']) <= 2 else source['service'].title(),
                                       hours, limit, seen, runner, now, source['access'].get('retry', 1))
     elif source['access']['type'] == 'github':
-        got = github_source.fetch(kind, value, hours, limit, seen, runner, now)
+        got = github_source.fetch(kind, value, hours, limit, seen, runner, now, source['access'].get('retry', 1))
     else:
         got = {'entries': [], 'charged_micro': 0, 'coverage': {'calls': 0, 'identified': 0, 'outside_window': 0,
                                                                 'unidentified': 0, 'more_available': False}}

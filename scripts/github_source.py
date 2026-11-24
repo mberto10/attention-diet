@@ -5,9 +5,12 @@ Two fetch kinds:
              ("stars:>50", "language:python topic:agents"), or "" for none.
   query      repository search with the qualifiers as written.
 
-Both sort by stars. For every unseen candidate, up to the list's max, the README is read and its
-opening (badges, images and markup stripped) joins the description as the item's text, so a
-classifier judges what the repository says about itself. Read-only: only GET requests through gh.
+Both sort by stars. A call that fails for a transient reason (a dropped connection, a timeout, a
+server error) is tried again after a pause, `access.retry` times (default 1); 4xx answers are not.
+
+For every unseen candidate, up to the list's max, the README is read and its opening (badges, images
+and markup stripped) joins the description as the item's text, so a classifier judges what the
+repository says about itself. Read-only: only GET requests through gh.
 """
 from datetime import datetime, timedelta, timezone
 import json
@@ -16,6 +19,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # sibling helpers, also when loaded by path
 from common import require  # noqa: E402
@@ -24,6 +28,8 @@ import item_identity as identity  # noqa: E402
 TIMEOUT_SECONDS = 30
 MAX_OUTPUT_BYTES = 8 * 1024 * 1024
 README_CHARS = 700
+RETRY_DELAY_SECONDS = 3
+sleep = time.sleep  # replaced in tests
 TEXT_LIMIT = 1000
 
 
@@ -35,12 +41,31 @@ def gh_binary():
 
 def run_gh(argv):
     """Run gh without a shell; return its stdout as text."""
-    done = subprocess.run(argv, capture_output=True, timeout=TIMEOUT_SECONDS, check=False)
+    try:
+        done = subprocess.run(argv, capture_output=True, timeout=TIMEOUT_SECONDS, check=False)
+    except subprocess.TimeoutExpired:
+        raise ValueError(f'gh call failed: no answer within {TIMEOUT_SECONDS} seconds') from None
     require(len(done.stdout) <= MAX_OUTPUT_BYTES, 'gh answer exceeds 8 MB; not read')
     if done.returncode != 0:
         message = (done.stderr or done.stdout).decode('utf-8', 'replace').strip().splitlines()
         raise ValueError('gh call failed: ' + (message[-1] if message else f'exit {done.returncode}'))
     return done.stdout.decode('utf-8', 'replace')
+
+
+def transient(error):
+    """A dropped connection, a timeout or a server error; not a 4xx such as a missing README or a rate limit."""
+    return not re.search(r'HTTP 4[0-9][0-9]', str(error))
+
+
+def call(run, argv, retries):
+    """One gh call, tried again after a short pause when it failed for a transient reason."""
+    for attempt in range(retries + 1):
+        try:
+            return run(argv)
+        except ValueError as error:
+            if attempt == retries or not transient(error):
+                raise
+            sleep(RETRY_DELAY_SECONDS * (attempt + 1))
 
 
 def search_argv(binary, q, per_page):
@@ -88,7 +113,7 @@ def entry(repo, readme):
                            'topics': topics[:10] or None}}
 
 
-def fetch(kind, value, window_hours, max_items, seen=(), runner=None, now=None):
+def fetch(kind, value, window_hours, max_items, seen=(), runner=None, now=None, retries=1):
     """Search, drop what was shown, read the READMEs of the best unseen candidates."""
     binary = gh_binary() if runner is None else 'gh'
     run = runner or run_gh
@@ -97,7 +122,7 @@ def fetch(kind, value, window_hours, max_items, seen=(), runner=None, now=None):
     coverage = {'calls': 0, 'identified': 0, 'outside_window': 0, 'unidentified': 0, 'more_available': False}
     keys, picked = set(seen), []
     for q in queries(kind, value, since):
-        answer = json.loads(run(search_argv(binary, q, min(100, max_items * 2))))
+        answer = json.loads(call(run, search_argv(binary, q, min(100, max_items * 2)), retries))
         coverage['calls'] += 1
         items = answer.get('items') or []
         coverage['more_available'] |= (answer.get('total_count') or 0) > len(items)
@@ -115,7 +140,7 @@ def fetch(kind, value, window_hours, max_items, seen=(), runner=None, now=None):
     entries = []
     for repo in picked[:max_items]:
         try:
-            readme = run(readme_argv(binary, repo['full_name']))
+            readme = call(run, readme_argv(binary, repo['full_name']), retries)
         except ValueError:
             readme = ''  # no README: the description alone
         coverage['calls'] += 1

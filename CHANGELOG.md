@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.4.1 · Unreleased
+
+- GitHub calls that fail for a transient reason (dropped connection, timeout, 5xx) are tried again after a pause, `access.retry` times (default 1); 4xx answers are not. A gh call that times out now marks the list as not read instead of stopping the run.
+
 ## 2.4.0 · Unreleased
 
 - **GitHub source adapter** (`sources/github.json`, `github_source.py`): repository search through the signed-in `gh` CLI, read by Python. `new_repos` finds repositories created inside the window (plus your qualifiers, such as `stars:>50`), `query` runs a search as written; both sort by stars. Each unseen candidate's README opening joins its description as the text the classifier judges; stars, language and topics travel as engagement. Read-only, no cost.
