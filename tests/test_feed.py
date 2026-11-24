@@ -20,3 +20,23 @@ class FeedParseTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class FeedDownloadTests(unittest.TestCase):
+    def test_default_opener_uses_the_shared_tls_context(self):
+        """python.org builds on macOS have no system roots; feeds use certifi like the decision calls."""
+        import ssl
+        from unittest import mock
+        context = ssl.create_default_context()
+        seen = []
+
+        def build_opener(*handlers):
+            seen.extend(handlers)
+            raise OSError('stop before the network')
+
+        with mock.patch.object(feed, 'tls_context', return_value=context), \
+                mock.patch.object(feed.urllib.request, 'build_opener', side_effect=build_opener):
+            with self.assertRaises(OSError):
+                feed.download('https://example.com/feed')
+        https = [h for h in seen if isinstance(h, feed.urllib.request.HTTPSHandler)]
+        self.assertEqual([h._context for h in https], [context])

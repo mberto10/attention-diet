@@ -17,7 +17,7 @@ import urllib.request
 import xml.etree.ElementTree as ET
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # sibling helpers, also when loaded by path
-from common import require  # noqa: E402
+from common import require, tls_context  # noqa: E402
 import item_identity as identity  # noqa: E402
 
 MAX_BYTES = 5 * 1024 * 1024
@@ -166,7 +166,7 @@ class _HttpsOnly(urllib.request.HTTPRedirectHandler):
 
 def download(url, opener=None):
     require(_https(url), 'Feed URLs must be plain https')
-    opener = opener or urllib.request.build_opener(_HttpsOnly())
+    opener = opener or urllib.request.build_opener(_HttpsOnly(), urllib.request.HTTPSHandler(context=tls_context()))
     request = urllib.request.Request(url, headers={'User-Agent': USER_AGENT,
         'Accept': 'application/atom+xml, application/rss+xml, application/xml;q=0.9, text/xml;q=0.8'})
     with opener.open(request, timeout=TIMEOUT_SECONDS) as response:

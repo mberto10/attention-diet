@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.3.1 · Unreleased
+
+- Feeds are downloaded with certifi's CA bundle, like decision calls; on python.org builds of Python for macOS every feed failed certificate verification.
+
 ## 2.3.0 · Unreleased
 
 - **Pools of sorted-out items**: `pool: "sorted_out"` builds a list from what the `from` lists' sort rules dropped, optionally only the rules named in `by`. A mailbox read once can feed an inbox list and a newsletters list with its own rules and classifier.

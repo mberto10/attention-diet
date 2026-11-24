@@ -3,9 +3,19 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import ssl
 import tempfile
 
 PLUGIN = Path(__file__).resolve().parents[1]
+
+
+def tls_context():
+    """certifi's CA bundle when installed: python.org builds on macOS ship without system roots."""
+    try:
+        import certifi
+    except ImportError:
+        return ssl.create_default_context()
+    return ssl.create_default_context(cafile=certifi.where())
 
 
 def require(condition, message):

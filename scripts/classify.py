@@ -11,13 +11,12 @@ import json
 import math
 import os
 from pathlib import Path
-import ssl
 import sys
 import urllib.error
 import urllib.request
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # sibling helpers, also when loaded by path
-from common import home, require  # noqa: E402
+from common import home, require, tls_context  # noqa: E402
 
 DECISIONS_URL = 'https://openrouter.ai/api/alpha/decisions'
 KEY_ENV = 'OPENROUTER_API_KEY'
@@ -104,13 +103,6 @@ def api_key(name, path=None):
     return None
 
 
-def tls_context():
-    """certifi's CA bundle when installed: python.org builds on macOS ship without system roots."""
-    try:
-        import certifi
-    except ImportError:
-        return ssl.create_default_context()
-    return ssl.create_default_context(cafile=certifi.where())
 
 
 def post_json(url, key_env, payload, opener=None):
