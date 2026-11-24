@@ -147,11 +147,25 @@ def headline(record, line_mode):
     return text if len(text) <= 140 else text[:139].rstrip() + '…'
 
 
+TEXT_CHARS = 280
+
+
 def item(record, line_mode, run, n):
+    scores = record.get('scores') or {}
+    engagement = record.get('engagement') or {}
+    text = ' '.join(str(record.get('text') or '').split())
+    if len(text) > TEXT_CHARS:
+        text = text[:TEXT_CHARS].rsplit(' ', 1)[0].rstrip(',;:') + '…'  # end on a whole word
+    proof = record.get('proof')
+    url = record.get('url') or (proof if isinstance(proof, str) and proof.startswith('https://') else None)  # a mail opens its thread
     return {'n': n, 'key': record['key'], 'list': record['list'], 'run': run, 'title': headline(record, line_mode),
-            'url': record.get('url'), 'why': record['reason'], 'reason': record['reason'],
+            'url': url, 'why': record['reason'], 'reason': record['reason'],
             'source': record['list'].split('.')[1].title(), 'author': record.get('author'),
-            'published': record.get('published'), 'caveats': record.get('caveats', []), 'summary': ''}
+            'published': record.get('published'), 'caveats': record.get('caveats', []), 'summary': '',
+            'text': text,
+            'score': scores.get('relevance'), 'tag': record.get('sorted') or scores.get('best_interest'),
+            'likes': engagement.get('likes') or None, 'stars': engagement.get('stars') or None,
+            'comments': engagement.get('comments') or None}
 
 
 def page_data(view, records, held, run=None, borderline=()):
@@ -159,6 +173,7 @@ def page_data(view, records, held, run=None, borderline=()):
     Every item gets a page number n, the held-back items for labelling continue the numbering."""
     line_mode = (view.get('item') or {}).get('line', 'agent')
     by_label = {s['label']: [] for s in view['sections']}
+    layouts = {s['label']: s.get('layout', 'list') for s in view['sections']}
     for r in records:
         label = section_of(view, r)
         if label is not None:
@@ -176,7 +191,7 @@ def page_data(view, records, held, run=None, borderline=()):
             for r in rows:
                 n += 1
                 entries.append(item(r, line_mode, run, n))
-            sections.append({'name': label, 'entries': entries})
+            sections.append({'name': label, 'entries': entries, 'layout': layouts.get(label, 'list')})
     held_items = []
     for r in borderline:
         n += 1
@@ -214,15 +229,18 @@ def check_template(view, text=None):
     return missing
 
 
+ITEM_KEYS = ('n', 'key', 'list', 'run', 'title', 'url', 'reason', 'source', 'author', 'published', 'text', 'score', 'tag',
+             'likes', 'stars', 'comments')
+
+
 def data_block(view, data, notices, now, run):
     feedback = (view.get('feedback') or {}).get('enabled', False)
     block = {'schema': 'attention-page/1', 'view': {'id': view['id'], 'title': view.get('title'),
                                                     'target': view.get('target', 'html'), 'feedback': feedback},
              'run': run, 'generated': now.isoformat(timespec='seconds'),
-             'sections': [{'label': s['name'], 'items': [{k: e[k] for k in ('n', 'key', 'list', 'run', 'title', 'url', 'reason',
-                                                                            'source', 'author', 'published')} for e in s['entries']]}
-                          for s in data['sections']],
-             'held_back': [{k: e[k] for k in ('n', 'key', 'list', 'run', 'title', 'url', 'reason', 'source')} for e in data['held_items']],
+             'sections': [{'label': s['name'], 'layout': s.get('layout', 'list'),
+                           'items': [{k: e[k] for k in ITEM_KEYS} for e in s['entries']]} for s in data['sections']],
+             'held_back': [{k: e[k] for k in ITEM_KEYS} for e in data['held_items']],
              'held_counts': data['held_back'], 'notices': list(notices)}
     return json.dumps(block, ensure_ascii=False).replace('<', '\\u003c').replace('>', '\\u003e').replace('&', '\\u0026')
 

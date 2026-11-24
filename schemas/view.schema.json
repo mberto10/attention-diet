@@ -48,6 +48,15 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 60
+          },
+          "layout": {
+            "enum": [
+              "list",
+              "box",
+              "lead",
+              "half"
+            ],
+            "description": "For templates that use it, such as plugin:morning-paper. list (default): rows. box: a tinted box at the top, for what needs you. lead: the first item large with its text. half: half width; two half sections in a row sit side by side."
           }
         }
       }

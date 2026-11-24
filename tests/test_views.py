@@ -34,6 +34,25 @@ class ViewTests(unittest.TestCase):
         data = views.page_data(view, records, [])
         self.assertEqual(len(data['sections'][0]['entries']), 2)
 
+    def test_the_morning_paper_gets_layouts_and_item_details(self):
+        import json
+        import re
+        paper = example('views/morning-paper.json')
+        self.assertFalse(views.check_template(paper))  # data block and every feedback hook are in place
+        records = [record('morning_attention.email.inbox', 1, sorted='linkedin', reason='Sorted by linkedin'),
+                   record('morning_attention.x.people', 2, 0.9, text='A long post </script><b>', engagement={'likes': 900},
+                          scores={'relevance': 0.93, 'best_interest': 'agents'}),
+                   record('morning_attention.x.following', 3, engagement={'stars': 40})]
+        html = views.build(paper, records, run='r1')['html']
+        block = json.loads(re.search(r'id="attention-data">(.*?)</script>', html, re.S).group(1))
+        self.assertEqual([(s['label'], s['layout']) for s in block['sections']],
+                         [('Needs you', 'box'), ('People', 'lead'), ('Following', 'half')])
+        inbox, people, following = (s['items'][0] for s in block['sections'])
+        self.assertEqual((inbox['tag'], inbox['score']), ('linkedin', None))
+        self.assertEqual((people['tag'], people['score'], people['likes'], people['text']), ('agents', 0.93, 900, 'A long post </script><b>'))
+        self.assertEqual(following['stars'], 40)
+        self.assertNotIn('</script><b>', html.split('id="attention-data">')[1].split('</script>')[0])  # escaped inside the block
+
     def test_an_empty_page_says_so(self):
         self.assertIn('Nothing new worth your time.', views.render(VIEW, []))
 

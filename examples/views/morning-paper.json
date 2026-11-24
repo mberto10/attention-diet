@@ -1,0 +1,48 @@
+{
+  "schema": "attention-view/2.0",
+  "id": "morning-paper",
+  "title": "Standard Updates",
+  "template": "custom",
+  "template_path": "plugin:morning-paper",
+  "target": "html",
+  "feedback": {
+    "enabled": true,
+    "held_per_list": 1
+  },
+  "item": {
+    "line": "agent",
+    "reasons": "toggle"
+  },
+  "empty_section": "hide",
+  "max_items": 60,
+  "sections": [
+    {
+      "from": "morning_attention.email.inbox",
+      "label": "Needs you",
+      "layout": "box"
+    },
+    {
+      "from": "morning_attention.x.people",
+      "label": "People",
+      "layout": "lead"
+    },
+    {
+      "from": "morning_attention.x.agent-search",
+      "label": "Agent search",
+      "layout": "half"
+    },
+    {
+      "from": "morning_attention.x.following",
+      "label": "Following",
+      "layout": "half"
+    },
+    {
+      "from": "morning_attention.web.inspiring-posts",
+      "label": "Worth reading"
+    },
+    {
+      "from": "morning_attention.x.off-map",
+      "label": "Off your map"
+    }
+  ]
+}

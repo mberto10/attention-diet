@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.7.0 · Unreleased
+
+- **Morning paper** (`plugin:morning-paper`): a salmon, phone-first page with a box for what needs you, a lead story, half-width sections side by side, stars, upvotes or score per item with the reason on click, and like, dislike and comment.
+- View sections take `layout` (`list`, `box`, `lead`, `half`) for templates that use it.
+- The page data gives each item its text (cut at a whole word), score, tag (the sort rule or best interest), likes, stars and comments; held-back items carry the same. A mail item links to its thread.
+
 ## 2.6.0 · Unreleased
 
 - Keep rules `top` and `top_share` take `"rank_by": "upvotes"`: among the items that pass the classifier and `min`, the most upvoted come first (Reddit score, Hugging Face upvotes, X likes, GitHub stars). Traces keep each item's engagement, so calibrate can replay such rules.
