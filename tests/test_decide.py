@@ -2,8 +2,11 @@
 decision in code. Transports are fakes; no network."""
 import importlib.util
 import json
+import os
 from pathlib import Path
+import tempfile
 import unittest
+from unittest import mock
 
 ROOT = Path(__file__).parents[1]
 
@@ -117,33 +120,41 @@ class JudgeTests(unittest.TestCase):
 
 
 class ScoreTests(unittest.TestCase):
-    def test_jev_goes_through_treg_and_sums_charges(self):
+    def test_a_key_comes_from_the_environment_else_from_the_key_file(self):
+        with tempfile.TemporaryDirectory() as home:
+            path = Path(home) / '.env'
+            path.write_text('# keys\nexport OPENROUTER_API_KEY="sk-file"\nOTHER=x\n')
+            with mock.patch.dict(os.environ, {}, clear=True):
+                self.assertEqual(decide.api_key('OPENROUTER_API_KEY', path), 'sk-file')
+                self.assertIsNone(decide.api_key('OPENAI_API_KEY', path))
+            with mock.patch.dict(os.environ, {'OPENROUTER_API_KEY': 'sk-env'}):
+                self.assertEqual(decide.api_key('OPENROUTER_API_KEY', path), 'sk-env')
+
+    def test_jev_goes_to_openrouter_and_sums_charges(self):
         sent = []
 
-        def treg(argv):
-            sent.append(argv)
-            body = json.loads(argv[argv.index('--data') + 1])
+        def http(url, key_env, body):
+            sent.append((url, key_env))
             self.assertEqual(body['model'], 'typesafe/jev-1.13')
             strong = 'memory' in body['state']['item']['text']
             answers = {name: {'type': 'noul', 'noul': 0.9 if strong and name == 'i2' else 0.05}
                        for name in body['questions'] if name != 'ev'}
             answers['ev'] = {'type': 'score', 'score': 1.8}
-            return {'result': {'model': 'typesafe/jev-1.13-20260917', 'answers': answers},
-                    '_treg': {'charged_micro': 20}}
+            return {'model': 'typesafe/jev-1.13-20260917', 'answers': answers, 'usage': {'cost': 0.00002}}
 
         entries = [dict(ENTRY, identifier='a', text='A memory file for agents, with numbers.'),
                    dict(ENTRY, identifier='b', text='Sourdough at 24 degrees.')]
-        result = decide.score(contract(), 'x-agents', entries, transport={'treg': treg})
-        self.assertEqual(sent[0][:3], ['--json', 'call', 'openrouter.ai-judge.decide'])
+        result = decide.score(contract(), 'x-agents', entries, transport={'http': http})
+        self.assertEqual(sent[0], ('https://openrouter.ai/api/alpha/decisions', 'OPENROUTER_API_KEY'))
         self.assertEqual([(d['identifier'], d['decision']) for d in result['decisions']], [('a', 'include'), ('b', 'drop')])
         self.assertEqual(result['charged_micro'], 40)
         self.assertEqual(result['errors'], [])
 
     def test_jev_answer_from_another_model_is_not_used(self):
-        def treg(argv):
-            return {'result': {'model': 'someone/else', 'answers': {'i1': {'type': 'noul', 'noul': 0.99}}}}
+        def http(_url, _key_env, _body):
+            return {'model': 'someone/else', 'answers': {'i1': {'type': 'noul', 'noul': 0.99}}}
 
-        result = decide.score(contract(), 'x-agents', [ENTRY], transport={'treg': treg})
+        result = decide.score(contract(), 'x-agents', [ENTRY], transport={'http': http})
         self.assertEqual(result['decisions'][0]['decision'], 'undecided')
         self.assertIn('someone/else', result['errors'][0])
 

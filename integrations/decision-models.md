@@ -31,11 +31,11 @@ Included entries are ranked by relevance plus a small evidence bonus. Ceilings s
 
 ## Providers
 
-The contract names the provider and, optionally, the model. Keys come from the environment, never from the contract.
+The contract names the provider and, optionally, the model. Providers are called directly or through OpenRouter, never through treg; treg is only for reading sources. Keys come from the environment, else from the `KEY=value` file `~/.config/attention-diet/.env`, never from the contract. HTTPS calls use certifi's CA bundle, which `requirements.txt` installs.
 
 | `provider` | Default model | Transport | Needs |
 |---|---|---|---|
-| `jev` | `typesafe/jev-1.13` | `treg call openrouter.ai-judge.decide` | The treg CLI, signed in, with credit |
+| `jev` | `typesafe/jev-1.13` | `POST https://openrouter.ai/api/alpha/decisions` | `OPENROUTER_API_KEY` |
 | `perplexity` | `pplx-decider-latest` | `POST https://api.perplexity.ai/v1/decisions` | `PERPLEXITY_API_KEY` |
 | `openai` | `gpt-6-luna` | `POST https://api.openai.com/v1/decisions` | `OPENAI_API_KEY` |
 | `claude` | `haiku` | The local `claude` CLI, all entries in one prompt | A signed-in Claude Code CLI |

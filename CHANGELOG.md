@@ -2,6 +2,12 @@
 
 Contracts stay on `attention-diet-contract/1.3` and memory records on `attention-summary/1.0` throughout; no migration is needed. 0.7 adds an optional access type, so a contract that uses `feed` needs 0.7 or later, and one that uses `treg` or `curation` needs 0.8 or later.
 
+## 0.11.0 · Unreleased
+
+- Jev is called through OpenRouter directly (`POST https://openrouter.ai/api/alpha/decisions` with `OPENROUTER_API_KEY`) instead of through treg. treg is only for reading sources. The charge comes from the reply's `usage.cost`.
+- A decision provider's key can also sit in `~/.config/attention-diet/.env`, so scheduled runs find it without a shell profile.
+- HTTPS calls to decision providers use certifi's CA bundle; python.org builds on macOS have no system roots. `certifi` joins `requirements.txt`.
+
 ## 0.10.0 · Unreleased
 
 - treg lists can set `select`: `every_post` shows every new post with no decision-model call, `top_share` shows the best-ranked share of what the decision model scored. `decide.py score` takes the `surface` and applies its rule; test runs score per list.

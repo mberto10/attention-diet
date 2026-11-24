@@ -137,30 +137,29 @@ class ListRuleTests(unittest.TestCase):
         return contract_api.validate(contract)
 
     def test_every_post_includes_all_without_calling_the_model(self):
-        def boom(argv):
+        def boom(*_args):
             raise AssertionError('no model call expected')
         got = decide.score(self.contract({'mode': 'every_post'}), 'x-agents', [{'identifier': 'a'}, {'identifier': 'b'}],
-                           {'treg': boom}, 'agent_posts')
+                           {'http': boom}, 'agent_posts')
         self.assertEqual([d['decision'] for d in got['decisions']], ['include', 'include'])
 
     def test_top_share_keeps_the_best_ranked_share_and_respects_exclusions(self):
         scores = {'a': 0.9, 'b': 0.4, 'c': 0.2, 'd': 0.95, 'e': 0.1}
 
-        def treg(argv):
-            body = json.loads(argv[argv.index('--data') + 1])
+        def http(_url, _key_env, body):
             text = body['state']['item']['text']
             answers = {q: {'type': 'noul', 'noul': scores[text] if q.startswith('i') else (0.9 if text == 'd' else 0.0)}
                        for q in body['questions'] if q != 'ev'}
             answers['ev'] = {'type': 'score', 'score': 1.0}
-            return {'result': {'model': 'typesafe/jev-1.13-x', 'answers': answers}}
+            return {'model': 'typesafe/jev-1.13-x', 'answers': answers}
 
         entries = [{'identifier': k, 'text': k} for k in scores]
-        got = decide.score(self.contract({'mode': 'top_share', 'share': 0.4}), 'x-agents', entries, {'treg': treg}, 'agent_posts')
+        got = decide.score(self.contract({'mode': 'top_share', 'share': 0.4}), 'x-agents', entries, {'http': http}, 'agent_posts')
         kept = [d['identifier'] for d in got['decisions'] if d['decision'] == 'include']
         self.assertEqual(kept, ['a', 'b'])  # d is excluded; 40% of the four judged is two
         self.assertIn('top 40%', got['decisions'][0]['reason'])
         floored = decide.score(self.contract({'mode': 'top_share', 'share': 0.4, 'min_relevance': 0.5}), 'x-agents',
-                               entries, {'treg': treg}, 'agent_posts')
+                               entries, {'http': http}, 'agent_posts')
         self.assertEqual([d['identifier'] for d in floored['decisions'] if d['decision'] == 'include'], ['a'])
         self.assertIn('below the list minimum', next(d for d in floored['decisions'] if d['identifier'] == 'b')['reason'])
 

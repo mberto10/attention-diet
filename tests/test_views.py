@@ -94,15 +94,14 @@ class TestRunTests(unittest.TestCase):
         contract = contract_api.validate(json.loads((ROOT / 'examples/treg-contract.json').read_text()))
         fetchers = {'treg': lambda c, t, s, n: treg_source.fetch(c, t, s, n, runner=lambda argv: x_answer(), now=NOW)}
 
-        def treg(argv):
-            body = json.loads(argv[argv.index('--data') + 1])
+        def http(_url, _key_env, body):
             strong = 'memory' in body['state']['item']['text']
             answers = {q: {'type': 'noul', 'noul': 0.9 if strong and q == 'i1' else 0.05} for q in body['questions'] if q != 'ev'}
             answers['ev'] = {'type': 'score', 'score': 1.6}
-            return {'result': {'model': 'typesafe/jev-1.13-20260917', 'answers': answers}, '_treg': {'charged_micro': 20}}
+            return {'model': 'typesafe/jev-1.13-20260917', 'answers': answers, 'usage': {'cost': 0.00002}}
 
         with tempfile.TemporaryDirectory() as out:
-            summary = test_run.run(contract, out, fetchers=fetchers, transport={'treg': treg})
+            summary = test_run.run(contract, out, fetchers=fetchers, transport={'http': http})
             html = (Path(out) / 'test-run.html').read_text()
             saved = json.loads((Path(out) / 'test-run.json').read_text())
         self.assertEqual(summary['counts'], {'looked_at': 2, 'passed': 1})

@@ -8,10 +8,13 @@ reason built from the answers. Thresholds live in the contract, never in a promp
 learns from what the user reads or clicks; the contract changes only through tune.
 
 Providers share one question format and differ only in transport:
-  jev         TypeSafe AI's Jev through treg (`treg call openrouter.ai-judge.decide`), billed to treg
+  jev         TypeSafe AI's Jev: POST https://openrouter.ai/api/alpha/decisions with OPENROUTER_API_KEY
   perplexity  POST https://api.perplexity.ai/v1/decisions with PERPLEXITY_API_KEY
   openai      POST https://api.openai.com/v1/decisions with OPENAI_API_KEY
   claude      the local `claude` CLI with prompted probabilities; no native decision endpoint
+
+Providers are called directly or through OpenRouter, never through a source catalog. A key comes from
+the environment, else from the KEY=value file .env in the plugin's config home (~/.config/attention-diet).
 """
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -21,6 +24,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import ssl
 import subprocess
 import sys
 import urllib.error
@@ -28,14 +32,13 @@ import urllib.request
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # sibling helpers, also when loaded by path
 import contract as contract_api  # noqa: E402
-import treg_source  # noqa: E402
 
 require = contract_api.require
 DEFAULT_MODELS = {'jev': 'typesafe/jev-1.13', 'perplexity': 'pplx-decider-latest', 'openai': 'gpt-6-luna',
                   'claude': 'haiku'}
-ENDPOINTS = {'perplexity': ('https://api.perplexity.ai/v1/decisions', 'PERPLEXITY_API_KEY'),
+ENDPOINTS = {'jev': ('https://openrouter.ai/api/alpha/decisions', 'OPENROUTER_API_KEY'),
+             'perplexity': ('https://api.perplexity.ai/v1/decisions', 'PERPLEXITY_API_KEY'),
              'openai': ('https://api.openai.com/v1/decisions', 'OPENAI_API_KEY')}
-JEV_CATALOG_ID = 'openrouter.ai-judge.decide'
 TIMEOUT_SECONDS = 60
 WORKERS = 4
 EVIDENCE_LEVELS = [
@@ -139,13 +142,42 @@ def openai_answers(answers):
     return {k: float(v) for k, v in out.items() if isinstance(v, (int, float)) and not isinstance(v, bool)}
 
 
+def key_file():
+    return contract_api.home() / '.env'
+
+
+def api_key(name, path=None):
+    """The key from the environment, else from the plugin's KEY=value file; never from a contract."""
+    if os.environ.get(name):
+        return os.environ[name]
+    try:
+        lines = (path or key_file()).read_text().splitlines()
+    except OSError:
+        return None
+    for line in lines:
+        key, sep, value = line.strip().removeprefix('export ').partition('=')
+        if sep and key.strip() == name:
+            return value.strip().strip('\'"') or None
+    return None
+
+
+def tls_context():
+    """certifi's CA bundle when installed: python.org builds on macOS ship without system roots."""
+    try:
+        import certifi
+    except ImportError:
+        return ssl.create_default_context()
+    return ssl.create_default_context(cafile=certifi.where())
+
+
 def post_json(url, key_env, body, opener=None):
-    key = os.environ.get(key_env)
-    require(key, f'{key_env} is not set')
+    key = api_key(key_env)
+    require(key, f'{key_env} is not set (environment or {key_file()})')
     request = urllib.request.Request(url, data=json.dumps(body).encode(), method='POST', headers={
         'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json'})
+    opener = opener or urllib.request.build_opener(urllib.request.HTTPSHandler(context=tls_context()))
     try:
-        with (opener or urllib.request.build_opener()).open(request, timeout=TIMEOUT_SECONDS) as response:
+        with opener.open(request, timeout=TIMEOUT_SECONDS) as response:
             return json.loads(response.read())
     except urllib.error.HTTPError as error:
         detail = error.read(2000).decode('utf-8', 'replace')
@@ -154,15 +186,14 @@ def post_json(url, key_env, body, opener=None):
 
 def ask_one(provider, model, entry, asked, transport):
     """Answers and charge for one entry from a native decision provider."""
-    if provider == 'jev':
-        argv = ['--json', 'call', JEV_CATALOG_ID, '--method', 'POST', '--data',
-                json.dumps(native_body(model, entry, asked, 'jev'), ensure_ascii=False)]
-        reply = transport['treg'](argv)
-        payload = reply.get('result', reply)
-        served = str(payload.get('model') or '')
-        require(served.startswith(model), f'Jev answered with model {served or "unknown"}, not {model}')
-        return native_answers(payload.get('answers')), (reply.get('_treg') or {}).get('charged_micro')
     url, key_env = ENDPOINTS[provider]
+    if provider == 'jev':
+        reply = transport['http'](url, key_env, native_body(model, entry, asked, 'jev'))
+        served = str(reply.get('model') or '')
+        require(served.startswith(model), f'Jev answered with model {served or "unknown"}, not {model}')
+        cost = (reply.get('usage') or {}).get('cost')
+        charged = round(cost * 1_000_000) if isinstance(cost, (int, float)) and not isinstance(cost, bool) else None
+        return native_answers(reply.get('answers')), charged
     if provider == 'perplexity':
         return native_answers(transport['http'](url, key_env, native_body(model, entry, asked)).get('answers')), None
     return openai_answers(transport['http'](url, key_env, openai_body(model, entry, asked)).get('answers')), None
@@ -217,9 +248,6 @@ def judge(answers, asked, config):
 
 
 def default_transport():
-    def treg(argv):
-        return treg_source.run_treg([treg_source.treg_binary(), *argv])
-
     def claude(argv):
         binary = os.environ.get('CLAUDE_BIN') or shutil.which('claude')
         require(binary, 'The claude CLI is not installed')
@@ -227,7 +255,7 @@ def default_transport():
         require(done.returncode == 0, 'claude CLI failed: ' + done.stderr.decode('utf-8', 'replace')[-500:])
         return json.loads(done.stdout)
 
-    return {'treg': treg, 'http': post_json, 'claude': claude}
+    return {'http': post_json, 'claude': claude}
 
 
 def list_rule(thread, surface):
