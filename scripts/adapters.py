@@ -131,6 +131,11 @@ def read_feeds(template, value, limit, seen, hours, opener=None, now=None):
             got['coverage']['failed'].append(f'{one_value}: {error}')
             continue
         keys |= {identity.count_key(e['identifier']) for e in one['entries']}
+        if template.get('resolve') == 'youtube_channel':
+            for entry in one['entries']:
+                video = entry['identifier'].removeprefix('yt:video:')
+                if video != entry['identifier']:
+                    entry['image'] = f'https://i.ytimg.com/vi/{quote(video, safe="")}/hqdefault.jpg'
         got['entries'] += one['entries']
         for name in ('calls', 'identified', 'outside_window', 'unidentified'):
             got['coverage'][name] += one['coverage'][name]

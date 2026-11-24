@@ -125,13 +125,14 @@ def over_budget(state, now=None):
 
 
 # Sort, classify and keep one list's entries.
-ITEM_FIELDS = ('identifier', 'url', 'title', 'author', 'published', 'text', 'via', 'engagement', 'proof')
+ITEM_FIELDS = ('identifier', 'url', 'title', 'author', 'published', 'text', 'via', 'engagement', 'proof', 'image')
 
 
 def decide(state, key, entries, http=None):
     spec, entry = spec_of(state, key), state['lists'][key]
     contract = state['contracts'][entry['contract']]
     content = state['sources'][thread_of(state, key)['source']]['content']
+    service = state['sources'][thread_of(state, key)['source']]['service']
     sorted_ = sorting.apply(spec.get('sort'), entries)
     rest = [e for e, s in zip(entries, sorted_) if s is None]
     if spec['keep'] == 'every_post' or not rest:
@@ -144,7 +145,8 @@ def decide(state, key, entries, http=None):
     decided = iter(zip(judged, classify.keep(spec['keep'], judged)))
     records = []
     for item, by_rule in zip(entries, sorted_):
-        base = {**{k: item.get(k) for k in ITEM_FIELDS}, 'key': identity.count_key(item['identifier']), 'list': key}
+        base = {**{k: item.get(k) for k in ITEM_FIELDS}, 'key': identity.count_key(item['identifier']), 'list': key,
+                'service': service}
         if by_rule:
             records.append({**base, 'classifier': None, 'model': None, 'scores': None, 'answers': None,
                             'rank': 1.0 if by_rule['kept'] else 0.0, **by_rule})

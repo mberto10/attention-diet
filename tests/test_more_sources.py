@@ -48,6 +48,7 @@ class YoutubeTests(Homes):
         spec = {'fetch': {'channels': ['@good', '@missing'], 'max': 10}}
         got = adapters.fetch(adapters.load('youtube'), spec, opener=opener, now=NOW)
         self.assertEqual([e['title'] for e in got['entries']], ['Good channel one'])  # the old video is outside 2 days
+        self.assertEqual(got['entries'][0]['image'], 'https://i.ytimg.com/vi/1/hqdefault.jpg')
         self.assertEqual(len(got['coverage']['failed']), 1)
         self.assertIn('@missing: YouTube channel @missing not found (HTTP 404)', got['coverage']['failed'][0])
         adapters.fetch(adapters.load('youtube'), {'fetch': {'channels': ['@good'], 'max': 10}}, opener=opener, now=NOW)
@@ -103,6 +104,13 @@ class HuggingFaceTests(Homes):
         self.assertEqual((tools['url'], tools['author'], tools['text']),
                          ('https://huggingface.co/papers/2701.3', 'Ada et al.', 'Abstract of Tools.'))
         self.assertEqual(tools['engagement']['likes'], 90)
+        self.assertIsNone(tools['image'])  # this fake answer has no thumbnail
+
+    def test_a_paper_brings_its_preview_image(self):
+        row = {'thumbnail': 'https://cdn-thumbnails.huggingface.co/social-thumbnails/papers/2701.3.png',
+               'paper': {'id': '2701.3', 'title': 'Tools', 'summary': 'x', 'upvotes': 1}}
+        self.assertEqual(hf_papers.entry(row)['image'], row['thumbnail'])
+        self.assertIsNone(hf_papers.entry(dict(row, thumbnail='http://insecure.example/a.png'))['image'])
 
     def test_the_adapter_routes_huggingface_to_python(self):
         source = adapters.load('huggingface-papers')
@@ -132,6 +140,7 @@ class RedditTests(Homes):
         self.assertEqual(one['url'], 'https://www.reddit.com/r/LocalLLaMA/comments/abc/new_open_model')
         self.assertEqual((one['title'], one['text']), ('New open model', 'New open model — Weights are out.'))
         self.assertEqual(one['engagement']['likes'], 900)
+        self.assertEqual(one['image'], 'https://i.redd.it/x.jpeg')  # an image post brings its picture
         self.assertEqual(got['charged_micro'], 1880)
 
     def test_a_week_long_window_asks_for_top_of_week(self):

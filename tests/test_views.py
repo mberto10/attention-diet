@@ -60,8 +60,9 @@ class ViewTests(unittest.TestCase):
                    record('morning_attention.x.people', 2, 0.9, title='Lead <story>', text='Its opening text.',
                           scores={'relevance': 0.93, 'best_interest': 'agents'}),
                    record('morning_attention.x.people', 3, 0.5, text='Second story teaser.'),
-                   record('morning_attention.x.agent-search', 4, engagement={'stars': 1200}, text='A tool.'),
-                   record('morning_attention.x.following', 5, engagement={'likes': 42})]
+                   record('morning_attention.x.agent-search', 4, engagement={'stars': 1200}, text='A tool.', service='github',
+                          image='https://opengraph.githubassets.com/1/o/tool'),
+                   record('morning_attention.x.following', 5, engagement={'likes': 42}, image='https://evil.example/pixel.gif')]
         html = views.build(paper, records, [{'reason': 'Weak match', 'count': 7}], run='r1')['html']
         page = html.split('<script')[0]  # what a viewer without JavaScript sees
         self.assertEqual(len(re.findall(r'<div class="row', page)), 5)
@@ -78,6 +79,9 @@ class ViewTests(unittest.TestCase):
         self.assertIn('Held back today: 7', page)
         self.assertIn('data-feedback="comment" data-key="kmorning_attention.x.people2"', page)
         self.assertNotIn('$paper', html)
+        self.assertIn('<img class="thumb" src="https://opengraph.githubassets.com/1/o/tool"', page)
+        self.assertNotIn('evil.example', page)  # only hosts the page policy allows
+        self.assertIn('<svg class="icon"', page)  # the GitHub section's icon
 
     def test_an_empty_page_says_so(self):
         self.assertIn('Nothing new worth your time.', views.render(VIEW, []))

@@ -149,7 +149,10 @@ def entry(row, source_label, catalog_id, default_author=None):
     if created:
         basis['occurred_at'] = created.isoformat()
     engagement = {name: count(first(row, name)) for name in ('likes', 'comments', 'shares', 'views')}
+    linked = row.get('url') if isinstance(row.get('url'), str) else ''
+    image = linked if re.match(r'https://(i|preview)\.redd\.it/\S+\.(jpe?g|png|webp|gif)(\?\S*)?$', linked) else None
     return {'identifier': identifier, 'url': url, 'title': ' '.join(title.split())[:300] if title else None, 'author': author,
+            'image': image,
             'published': created.isoformat() if created else None,
             'text': clipped, 'text_truncated': len(text) > TEXT_LIMIT, 'engagement': engagement, 'basis': basis}
 

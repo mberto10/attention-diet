@@ -49,6 +49,7 @@ def entry(row):
             'author': organization or (authors[0] + (' et al.' if len(authors) > 1 else '') if authors else None),
             'published': paper.get('submittedOnDailyAt') or row.get('publishedAt'),
             'text': text[:TEXT_LIMIT] + ('…' if len(text) > TEXT_LIMIT else ''),
+            'image': next((u for u in (row.get('thumbnail'), paper.get('thumbnail')) if isinstance(u, str) and u.startswith('https://')), None),
             'engagement': {'likes': paper.get('upvotes'), 'comments': row.get('numComments'),
                            'github_stars': paper.get('githubStars')}}
 

@@ -148,6 +148,16 @@ def headline(record, line_mode):
 
 
 TEXT_CHARS = 280
+IMAGE_HOSTS = ('opengraph.githubassets.com', 'cdn-thumbnails.huggingface.co', 'i.ytimg.com', 'i.redd.it', 'preview.redd.it')
+
+
+def image_of(record):
+    """A picture the page may load: https, and only from the hosts its Content-Security-Policy allows."""
+    url = record.get('image')
+    if not isinstance(url, str):
+        return None
+    parts = urlsplit(url)
+    return url if parts.scheme == 'https' and parts.hostname in IMAGE_HOSTS and not parts.username else None
 
 
 def item(record, line_mode, run, n):
@@ -165,7 +175,7 @@ def item(record, line_mode, run, n):
             'text': text,
             'score': scores.get('relevance'), 'tag': record.get('sorted') or scores.get('best_interest'),
             'likes': engagement.get('likes') or None, 'stars': engagement.get('stars') or None,
-            'comments': engagement.get('comments') or None}
+            'comments': engagement.get('comments') or None, 'image': image_of(record), 'service': record.get('service')}
 
 
 def page_data(view, records, held, run=None, borderline=()):
@@ -212,6 +222,24 @@ def short(text, limit):
     return text if len(text) <= limit else text[:limit].rsplit(' ', 1)[0].rstrip(',;:') + '…'
 
 
+ICONS = {  # line icons drawn into the page, one per kind of source: no request, no tracking
+    'gmail': '<path d="M3 6h18v12H3z"/><path d="m3 7 9 6 9-6"/>',
+    'feed': '<path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v8a2 2 0 0 1-2 2"/><path d="M7 9h7M7 12h7M7 15h4"/>',
+    'web': '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+    'github': '<path d="m8 8-4 4 4 4M16 8l4 4-4 4M14 5l-4 14"/>',
+    'huggingface': '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h7M9 15h7M9 18h4"/>',
+    'arxiv': '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h7M9 15h7M9 18h4"/>',
+    'reddit': '<path d="M4 5h16v10H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
+    'youtube': '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/>',
+    'x': '<path d="m4 4 16 16M20 4 4 20"/>',
+}
+
+
+def icon(service):
+    path = ICONS.get(service or '')
+    return (f'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">{path}</svg>' if path else '')
+
+
 def paper_row(entry, layout, first, feedback):
     """One row of the morning paper, readable without scripts; the script only adds feedback."""
     key, run, lst = escape(entry['key'], quote=True), escape(entry['run'] or '', quote=True), escape(entry['list'], quote=True)
@@ -229,7 +257,13 @@ def paper_row(entry, layout, first, feedback):
                if feedback else '')
     comment = (f'<input data-feedback="comment" data-key="{key}" data-run="{run}" placeholder="Why? (optional)" hidden>' if feedback else '')
     cls = 'row first' if layout == 'lead' and first else 'row'
-    return (f'<div class="{cls}" data-key="{key}" data-run="{run}" data-list="{lst}">{tag}<div>{title}{body}</div>'
+    picture = ''
+    if entry.get('image') and layout != 'box':
+        wide = entry.get('service') == 'youtube'  # a video gets its frame at full width
+        cls += ' wide' if wide else ' pic'
+        picture = (f'<img class="{"frame" if wide else "thumb"}" src="{escape(entry["image"], quote=True)}" alt="" '
+                   'loading="lazy" referrerpolicy="no-referrer">')
+    return (f'<div class="{cls}" data-key="{key}" data-run="{run}" data-list="{lst}">{tag}{picture}<div>{title}{body}</div>'
             f'<div class="side"><button type="button" class="mark" title="{escape(entry["reason"], quote=True)}">{escape(mark(entry))}</button>'
             f'{buttons}</div><p class="why" hidden>{escape(entry["reason"])}</p>{comment}</div>')
 
@@ -250,9 +284,11 @@ def paper(data, feedback):
         rows = ''.join(paper_row(e, layout, i == 0, feedback) for i, e in enumerate(s['entries']))
         if layout == 'box':
             close_pair()
-            parts.append(f'<section class="box"><div class="t">{escape(s["name"])}</div>{rows}</section>')
+            parts.append(f'<section class="box"><div class="t">{icon(s["entries"][0].get("service"))}{escape(s["name"])}</div>{rows}</section>')
             continue
-        node = (f'<section class="sec {layout}"><div class="t">{escape(s["name"])}<span>{len(s["entries"])}</span></div>{rows}</section>')
+        mark_ = icon(s['entries'][0].get('service'))
+        node = (f'<section class="sec {layout}"><div class="t"><b>{mark_}{escape(s["name"])}</b><span>{len(s["entries"])}</span></div>'
+                f'{rows}</section>')
         if layout == 'half':
             pair.append(node)
             if len(pair) == 2:
@@ -302,7 +338,7 @@ def check_template(view, text=None):
 
 
 ITEM_KEYS = ('n', 'key', 'list', 'run', 'title', 'url', 'reason', 'source', 'author', 'published', 'text', 'score', 'tag',
-             'likes', 'stars', 'comments')
+             'likes', 'stars', 'comments', 'image', 'service')
 
 
 def data_block(view, data, notices, now, run):

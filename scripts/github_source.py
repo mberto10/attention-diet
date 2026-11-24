@@ -109,6 +109,7 @@ def entry(repo, readme):
     return {'identifier': identity.canonical_identifier(url), 'url': url, 'title': repo.get('full_name'),
             'author': (repo.get('owner') or {}).get('login'), 'published': repo.get('created_at'),
             'text': text[:TEXT_LIMIT] + ('…' if len(text) > TEXT_LIMIT else ''),
+            'image': f'https://opengraph.githubassets.com/1/{repo["full_name"]}' if repo.get('full_name') else None,
             'engagement': {'stars': repo.get('stargazers_count'), 'language': repo.get('language'),
                            'topics': topics[:10] or None}}
 

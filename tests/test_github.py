@@ -58,6 +58,7 @@ class GithubSourceTests(unittest.TestCase):
         self.assertEqual(kit['text'], 'Memory for coding agents — Agent Kit Agent Kit gives your coding agent a memory. '
                                       'See the docs.')
         self.assertEqual(kit['engagement'], {'stars': 900, 'language': 'Python', 'topics': ['agents']})
+        self.assertEqual(kit['image'], 'https://opengraph.githubassets.com/1/a/kit')
         self.assertEqual(got['entries'][1]['text'], 'A game')  # no README: the description alone
         self.assertEqual(got['coverage']['identified'], 2)
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.8.0 · Unreleased
+
+- **Pictures in the morning paper**: GitHub's preview card per repository, the Hugging Face preview image per paper, the YouTube thumbnail per video (full width) and the picture of Reddit image posts. Adapters attach `image`; the page loads only from those hosts. Every section gets a line icon for its kind of source, drawn into the page.
+- Records keep the source's `service`, so a view can tell where an item came from.
+
 ## 2.7.2 · Unreleased
 
 - Morning paper: links open in a new tab, so Gmail and GitHub, which refuse to be shown inside another page, open from previews too. Every item of a `lead` section shows its teaser, the first one in full.
