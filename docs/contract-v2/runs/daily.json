@@ -1,0 +1,8 @@
+{
+  "schema": "attention-run/2.0",
+  "id": "daily",
+  "contracts": ["inbox", "x"],
+  "view": "daily",
+  "budget": { "usd": 0.10, "minutes": 6 },
+  "out": "~/.local/state/attention-diet/latest/daily.html"
+}

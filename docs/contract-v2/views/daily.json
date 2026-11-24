@@ -1,0 +1,16 @@
+{
+  "schema": "attention-view/2.0",
+  "id": "daily",
+  "template": "needs-you",
+  "sections": [
+    { "from": "inbox.inbox", "label": "Inbox" },
+    { "from": "x.people", "label": "People" },
+    { "from": "x.agent-search", "label": "Agent search" },
+    { "from": "x.following", "label": "Following" },
+    { "from": "x.off-map", "label": "Off your map" }
+  ],
+  "order_in_section": "score",
+  "max_items": 40,
+  "empty_section": "hide",
+  "item": { "line": "agent", "reasons": "toggle" }
+}

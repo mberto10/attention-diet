@@ -1,0 +1,26 @@
+{
+  "schema": "attention-source/2.0",
+  "id": "gmail",
+  "service": "gmail",
+  "content": "private_communication",
+  "access": {
+    "type": "connector",
+    "tool_namespace": "mcp__4dc43b8e-5959-4408-b178-0d3267cac4fc",
+    "allowed_tools": ["search_threads", "get_thread"],
+    "account_check": "The authuser parameter in the first result's viewUrl must equal the contract's account before any subject or snippet is read.",
+    "account_actions": "none",
+    "on_failure": "skip_list_with_notice"
+  },
+  "fetch": {
+    "query": {
+      "does": "search_threads with the query, view THREAD_VIEW_SUMMARY, pageSize 50, following pageToken until the list's max.",
+      "open_thread": "get_thread MINIMAL only when the snippet is cut before the request."
+    }
+  },
+  "item": {
+    "identity": "The id of the latest message in the thread; a new reply in a known thread is a new item.",
+    "author": "Sender of the latest message.",
+    "fields": ["sender", "subject", "snippet", "received_at", "thread_url"]
+  },
+  "reads_by": "agent"
+}
