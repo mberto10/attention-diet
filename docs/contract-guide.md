@@ -154,7 +154,7 @@ Ranking is relevance plus 0.1 × evidence. `top` and `top_share` also take `"ran
    ```
 
 5. `pipeline.py kept` lists the kept items; the agent writes one line for each. `pipeline.py render` shows them in the view's sections and writes the page to the run's `out`.
-6. Memory saves the items that were shown. With a Supermemory mirror, render also prepares one document per item for the agent to save.
+6. Memory saves the items that were shown, including those offered below the cut for labelling. With a Supermemory mirror, render also prepares one document per item for the agent to save.
 
 The budget is checked before every list. When it runs out, the remaining lists are skipped with a visible alert and the page shows what was read.
 

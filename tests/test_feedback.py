@@ -54,6 +54,16 @@ class TraceTests(FeedbackRun):
         self.assertTrue(all(r['answers'] for r in rows))
         self.assertEqual(sum(r['shown'] for r in rows), 4)  # two kept and two held back for labelling
 
+    def test_items_shown_below_the_cut_are_remembered_and_not_shown_again(self):
+        state, result = self.run_once()
+        below = {r['key'] for r in pipeline.borderline_records(state, 2)}
+        self.assertEqual(len(below), 2)
+        self.assertEqual(result['memory']['xonly']['added'], 4)
+        again = pipeline.new_state(contract_ids=['xonly'], view_id=FEEDBACK_VIEW['id'], now=NOW)
+        pipeline.collect(again, runner=self.runner, http=self.http, now=NOW)
+        offered = {r['key'] for r in pipeline.kept_records(again)} | {r['key'] for r in pipeline.borderline_records(again, 2)}
+        self.assertFalse(offered & below)
+
     def test_no_traces_without_the_flag_or_in_a_test_run(self):
         self.contract = self.install('contract', xonly(traced=False))
         _, result = self.run_once()

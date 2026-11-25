@@ -7,7 +7,7 @@
   ingest  Hand over the items the agent read for one list, each with the adapter's proof field,
           or --unavailable with the reason the list could not be read.
   kept    The kept items, for the agent to write one line each.
-  render  Settle the pooled lists, render the view, save what was shown to memory and, with
+  render  Settle the pooled lists, render the view, save what was shown (kept and below the cut) to memory and, with
           memory.traces, every judged item to the traces.
   published  Remember the Artifact url a view was published to.
 
@@ -366,7 +366,8 @@ def render(state, lines=None, http=None, now=None):
         offered = {r['key'] for r in records} | {r['key'] for r in borderline}
         for contract_id, contract in state['contracts'].items():
             mine = [r for r in records if r['list'].startswith(contract_id + '.')]
-            result.setdefault('memory', {})[contract_id] = memory.save(contract, mine)
+            below = [r for r in borderline if r['list'].startswith(contract_id + '.')]  # on the page too
+            result.setdefault('memory', {})[contract_id] = memory.save(contract, mine + below)
             documents = memory.mirror_documents(contract, mine)
             if documents:
                 path = Path(state['dir']) / f'mirror-{contract_id}.json'

@@ -1,9 +1,10 @@
 """What was shown before, so an item appears once.
 
-Each contract keeps a local store, shown.json in its memory directory: one row per shown item, keyed
-by its stable identity. Supermemory is optional: with `memory.mirror`, the pipeline prepares one
-document per shown item for the agent to save with its Supermemory tools. The local store stays the
-only source for "already shown".
+Each contract keeps a local store, shown.json in its memory directory: one row per shown item (kept,
+or offered below the cut for labelling), keyed by its stable identity. Test runs neither read nor save it.
+Supermemory is optional: with `memory.mirror`, the pipeline prepares one document per kept item
+for the agent to save with its Supermemory tools. The local store stays the only source for
+"already shown".
 """
 from datetime import datetime, timezone
 from pathlib import Path

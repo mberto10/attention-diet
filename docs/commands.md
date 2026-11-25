@@ -25,7 +25,7 @@ PYTHON SCRIPTS/pipeline.py render --dir DIR --input - <<'JSON'
 JSON
 ```
 
-`render` writes the page, saves shown items to memory (not in a test run) and, with a Supermemory mirror, writes `mirror-<contract>.json` in the run folder for the agent to save.
+`render` writes the page, saves shown items to memory, kept and below the cut (not in a test run) and, with a Supermemory mirror, writes `mirror-<contract>.json` in the run folder for the agent to save.
 
 ## Feedback
 

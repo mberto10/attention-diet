@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.8.1 · Unreleased
+
+- Items offered below the cut for labelling are remembered as shown, so they do not come back in the next run. Test runs still neither read nor save memory: an item first seen in a test preview can show again in the first real run.
+
 ## 2.8.0 · Unreleased
 
 - **Pictures in the morning paper**: GitHub's preview card per repository, the Hugging Face preview image per paper, the YouTube thumbnail per video (full width) and the picture of Reddit image posts. Adapters attach `image`; the page loads only from those hosts. Every section gets a line icon for its kind of source, drawn into the page.
