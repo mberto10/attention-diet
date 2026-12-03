@@ -44,6 +44,7 @@
             "feed",
             "github",
             "huggingface",
+            "exa",
             "connector",
             "browser"
           ]

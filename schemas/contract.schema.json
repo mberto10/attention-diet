@@ -261,14 +261,12 @@
     "list": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "keep"
-      ],
+      "required": [],
       "properties": {
         "fetch": {
           "type": "object",
           "minProperties": 1,
-          "description": "One fetch kind of the thread's source with its values, plus max, window_hours, window_days or objective.",
+          "description": "One fetch kind of the thread's source with its values, plus max, window_hours, window_days or objective; exa sources also take domains, exclude_domains and search_type.",
           "properties": {
             "max": {
               "type": "integer",
@@ -287,6 +285,38 @@
             },
             "objective": {
               "$ref": "#/$defs/text"
+            },
+            "domains": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 100,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "^[A-Za-z0-9.-]+(/[^\\s]*)?$"
+              },
+              "description": "exa: only pages from these domains."
+            },
+            "exclude_domains": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 100,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "^[A-Za-z0-9.-]+(/[^\\s]*)?$"
+              },
+              "description": "exa: no pages from these domains."
+            },
+            "search_type": {
+              "enum": [
+                "lite",
+                "auto",
+                "deep"
+              ],
+              "description": "exa: the search type; auto by default."
             }
           }
         },
@@ -325,6 +355,9 @@
         },
         "keep": {
           "$ref": "#/$defs/keep"
+        },
+        "watch": {
+          "$ref": "#/$defs/watch"
         }
       },
       "oneOf": [
@@ -433,6 +466,137 @@
           "description": "keep: shown without asking a model. drop: held back, and not passed to pooled lists."
         }
       }
+    },
+    "watch": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "questions",
+        "show_when",
+        "show_at"
+      ],
+      "description": "A watch list (exa source, fetch kind watch): Exa answers the questions once from its search, and the list shows one line when show_when reaches show_at and the search found a page not shown before.",
+      "properties": {
+        "questions": {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 100,
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/watch_question"
+          }
+        },
+        "show_when": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$",
+          "description": "The noul question (or choice question with show_on) that decides whether the watch shows."
+        },
+        "show_on": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "description": "With a choice question in show_when: the options that show the watch."
+        },
+        "show_at": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "The probability show_when must reach."
+        },
+        "decision_prompt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 5000,
+          "description": "How Exa judges every question, for example what counts as out of date."
+        }
+      }
+    },
+    "watch_question": {
+      "type": "object",
+      "required": [
+        "type",
+        "instructions"
+      ],
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "noul"
+            },
+            "instructions": {
+              "$ref": "#/$defs/text"
+            },
+            "criteria": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "true",
+                "false"
+              ],
+              "properties": {
+                "true": {
+                  "$ref": "#/$defs/text"
+                },
+                "false": {
+                  "$ref": "#/$defs/text"
+                }
+              }
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "criteria"
+          ],
+          "properties": {
+            "type": {
+              "const": "choice"
+            },
+            "instructions": {
+              "$ref": "#/$defs/text"
+            },
+            "criteria": {
+              "type": "object",
+              "minProperties": 2,
+              "maxProperties": 255,
+              "additionalProperties": {
+                "$ref": "#/$defs/text"
+              }
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "criteria"
+          ],
+          "properties": {
+            "type": {
+              "const": "score"
+            },
+            "instructions": {
+              "$ref": "#/$defs/text"
+            },
+            "criteria": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 10,
+              "items": {
+                "$ref": "#/$defs/text"
+              }
+            }
+          }
+        }
+      ]
     }
   }
 }

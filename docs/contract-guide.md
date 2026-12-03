@@ -23,6 +23,7 @@ Access is not a judgement. It decides which candidates exist, so it lives in a s
 | `arxiv` | Python (arXiv API, Atom) | New papers matching an arXiv search |
 | `huggingface-papers` | Python (Hugging Face API) | The community's daily papers, by upvotes |
 | `reddit-treg` | Python through treg (ScrapeCreators) | Top posts of the subreddits you name |
+| `exa` | Python (Exa Search API) | Web pages published in the window; watch lists answered by Exa Decisions |
 | `treg` | Python | Only social media that is hard to read without a custom adapter, such as X |
 | `browser` | The agent | Last resort |
 
@@ -59,7 +60,7 @@ A classifier is defined once per contract and used by any list in any thread. A 
 
 | Piece | File | Says | Changes |
 |---|---|---|---|
-| Source adapter | [sources/gmail.json](../sources/gmail.json), [sources/x-treg.json](../sources/x-treg.json), [sources/parallel-web.json](../sources/parallel-web.json), [sources/feed.json](../sources/feed.json), [sources/github.json](../sources/github.json), [youtube](../sources/youtube.json), [arxiv](../sources/arxiv.json), [huggingface-papers](../sources/huggingface-papers.json), [reddit-treg](../sources/reddit-treg.json) | How a service is read, read-only: access, account check, fetch kinds, item identity, proof of use | Rarely, with the plugin |
+| Source adapter | [sources/gmail.json](../sources/gmail.json), [sources/x-treg.json](../sources/x-treg.json), [sources/parallel-web.json](../sources/parallel-web.json), [sources/feed.json](../sources/feed.json), [sources/github.json](../sources/github.json), [youtube](../sources/youtube.json), [arxiv](../sources/arxiv.json), [huggingface-papers](../sources/huggingface-papers.json), [reddit-treg](../sources/reddit-treg.json), [exa](../sources/exa.json) | How a service is read, read-only: access, account check, fetch kinds, item identity, proof of use | Rarely, with the plugin |
 | Contract | `contracts/<id>.json` in your config home | One occasion: its coverage threads with their lists, the classifiers and memory | Often; this is what you tune |
 | Classifier | Inside the contract | The questions, the decision model and when an exclusion counts | Often |
 | View | `views/<id>.json` | Which lists appear, in which sections, in which template | Sometimes |
@@ -105,6 +106,7 @@ Relevance is the best interest answer. An item is excluded when any exclusion an
 | arxiv | `query`: arXiv API searches such as `cat:cs.CL AND abs:agent` |
 | huggingface-papers | `daily`: the minimum of upvotes (0 for all) |
 | reddit-treg | `subreddits`: names or `r/name` |
+| exa | `query` (one or several) or `watch` (one query), each with optional `domains`, `exclude_domains` and `search_type` |
 
 `from` + `pool: not_kept` builds a list from candidates that other lists of the same thread fetched but did not keep. `pool: "sorted_out"` takes what their sort rules dropped instead, with `by` naming the drop rules to take from (all of them when left out). One fetch can so feed two lists: the inbox drops newsletters by rule, and a newsletters list judges just those.
 
@@ -123,6 +125,8 @@ Relevance is the best interest answer. An item is excluded when any exclusion an
 ```
 
 A sorted item's reason names the rule and the words that matched. Dropped items reach only `sorted_out` pools, never `not_kept` ones. Traces record the rule, and calibrate leaves sorted items out, since the model did not decide them.
+
+A **watch list** (exa source, fetch kind `watch`) takes `watch` instead of `classify`, `keep` and `sort`: questions Exa answers once from its search, the question to show on, and the probability it must reach. It shows one line when the answer is settled and the search found a page you were not shown before. See [Exa](../integrations/exa.md).
 
 `keep` is one of four rules. Each is applied after exclusions; every rule except `every_post` also takes `min_evidence` (0 to 2), which drops items whose evidence answer is lower before ranking:
 

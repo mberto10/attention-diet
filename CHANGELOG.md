@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.9.0 · Unreleased
+
+- **Exa** (`sources/exa.json`, `exa_source.py`): web pages through Exa's Search API, read by Python with `EXA_API_KEY`. The window is Exa's published-date floor; lists take `domains`, `exclude_domains` and `search_type`. Search costs count against the run budget.
+- **Watch lists**: an exa list with `fetch.watch` and `watch` asks questions about the world through Exa Decisions (noul, choice, score). It shows one line, the newest unseen page with every answer in its reason, when `show_when` reaches `show_at`; otherwise it is held back as not settled, no answer, or nothing new. The pages a shown watch found are remembered, so the same news shows once.
+- A list needs `keep` unless it is a watch list; `contract_view` describes watch lists.
+
 ## 2.8.1 · Unreleased
 
 - Items offered below the cut for labelling are remembered as shown, so they do not come back in the next run. Test runs still neither read nor save memory: an item first seen in a test preview can show again in the first real run.

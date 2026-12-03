@@ -1,7 +1,7 @@
 """Source adapters behind one interface: fetch(list) -> entries.
 
 An adapter (sources/<id>.json) says how one service is read. Python reads `treg`, `feed` (also YouTube
-and arXiv), `github` and `huggingface` sources itself. `connector` and `browser` sources are read by the agent, which only it can do, and handed
+and arXiv), `github`, `huggingface` and `exa` sources itself. `connector` and `browser` sources are read by the agent, which only it can do, and handed
 back through `pipeline.py ingest` with the adapter's proof field on every item.
 """
 from pathlib import Path
@@ -12,6 +12,7 @@ from urllib.parse import quote
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # sibling helpers, also when loaded by path
 from common import read_json, require, state_home  # noqa: E402
 import contract as contract_api  # noqa: E402
+import exa_source  # noqa: E402
 import feed  # noqa: E402
 import github_source  # noqa: E402
 import hf_papers  # noqa: E402
@@ -19,7 +20,7 @@ import item_identity as identity  # noqa: E402
 import treg_source  # noqa: E402
 import youtube_channels  # noqa: E402
 
-PYTHON_ACCESS = {'treg', 'feed', 'github', 'huggingface'}
+PYTHON_ACCESS = {'treg', 'feed', 'github', 'huggingface', 'exa'}
 DEFAULT_MAX = 30
 sleep = time.sleep  # replaced in tests
 
@@ -84,8 +85,9 @@ def value_sets(kind, template, value, read_elsewhere=()):
     return [{'query': q} for q in as_list(value)]
 
 
-def fetch(source, spec, seen=(), read_elsewhere=(), runner=None, opener=None, now=None):
-    """Read one list. Returns entries (unseen, inside the window, at most the list's max), coverage and charge."""
+def fetch(source, spec, seen=(), read_elsewhere=(), runner=None, opener=None, now=None, http=None):
+    """Read one list. Returns entries (unseen, inside the window, at most the list's max), coverage and charge.
+    A watch list returns no entries but its search's pages and Exa's answers."""
     require(reads_by(source) == 'python', f'{source["id"]} is read by the agent; hand its items over with ingest')
     kind, value = fetch_kind(spec)
     require(kind in source['fetch'], f'{source["id"]} has no fetch kind {kind}')
@@ -98,11 +100,15 @@ def fetch(source, spec, seen=(), read_elsewhere=(), runner=None, opener=None, no
         got = github_source.fetch(kind, value, hours, limit, seen, runner, now, source['access'].get('retry', 1))
     elif source['access']['type'] == 'huggingface':
         got = hf_papers.fetch(value, hours, limit, seen, opener, now)
+    elif source['access']['type'] == 'exa':
+        options = {k: spec['fetch'][k] for k in contract_api.EXA_EXTRAS if k in spec['fetch']}
+        got = exa_source.fetch(kind, value, hours, limit, options, seen, spec.get('watch'), opener, now,
+                               (lambda payload: http(exa_source.SEARCH_URL, exa_source.KEY_ENV, payload)) if http else None)
     else:
         windowed = any(spec['fetch'].get(k) for k in ('window_hours', 'window_days')) or \
             any(source.get(k) for k in ('window_hours', 'window_days'))
         got = read_feeds(template, value, limit, seen, hours if windowed else None, opener, now)
-    for entry in got['entries']:
+    for entry in got['entries'] + got.get('pages', []):
         entry['via'] = template.get('catalog_id') or source['access']['type']
     return got
 

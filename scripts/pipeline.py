@@ -27,6 +27,7 @@ import adapters  # noqa: E402
 import classify  # noqa: E402
 from common import read_json, require, state_home, write_json, write_private  # noqa: E402
 import contract as contract_api  # noqa: E402
+import exa_source  # noqa: E402
 import item_identity as identity  # noqa: E402
 import memory  # noqa: E402
 import sorting  # noqa: E402
@@ -168,7 +169,7 @@ def read_python_list(state, key, runner=None, opener=None, http=None, now=None):
     elsewhere = [a for name, other in thread_of(state, key)['lists'].items() if name != entry['list']
                  for a in adapters.as_list((other.get('fetch') or {}).get('accounts'))]
     try:
-        got = adapters.fetch(source, spec, claimed(state), elsewhere, runner, opener, now)
+        got = adapters.fetch(source, spec, claimed(state), elsewhere, runner, opener, now, http)
     except (ValueError, OSError) as error:
         entry.update(status='unavailable', reason=str(error))
         state['notices'].append(f'{key} was not read: {error}')
@@ -180,8 +181,38 @@ def read_python_list(state, key, runner=None, opener=None, http=None, now=None):
         state['notices'].append(f'{key}: {failure}')
     if not coverage.get('identified') and coverage.get('unidentified'):
         state['notices'].append(f'{key}: the source answered, but with no readable items')
-    decide(state, key, got['entries'], http)
+    if 'watch' in spec:
+        entry['records'] = [watch_record(state, key, spec, got)]
+    else:
+        decide(state, key, got['entries'], http)
     entry['status'] = 'done'
+
+
+def watch_record(state, key, spec, got):
+    """One record for a watch list: shown when show_when reaches show_at and a page is new to you."""
+    watch, answers = spec['watch'], got['answers']
+    gate = answers.get(watch['show_when'])
+    p = exa_source.settled(gate)
+    new = [page for page in got['pages'] if not page.get('already_shown')]
+    lead = (new or got['pages'] or [{}])[0]
+    if p is None:
+        kept, held = False, 'No answer'
+    elif p < watch['show_at'] or (watch.get('show_on') and gate.get('choice') not in watch['show_on']):
+        kept, held = False, 'Watch not settled'
+    elif not new:
+        kept, held = False, 'Nothing new'
+    else:
+        kept, held = True, None
+    others = [exa_source.words(name, answer) for name, answer in answers.items() if name != watch['show_when']]
+    reason = '; '.join([exa_source.words(watch['show_when'], gate)] + others
+                       + ([f'{len(new)} new of {len(got["pages"])} pages'] if got['pages'] else ['no pages']))
+    return {**{k: lead.get(k) for k in ITEM_FIELDS}, 'identifier': f'watch:{key}', 'key': f'watch:{key}', 'list': key,
+            'service': state['sources'][thread_of(state, key)['source']]['service'], 'classifier': None, 'model': None,
+            'scores': None, 'answers': answers, 'rank': p or 0.0, 'kept': kept, 'reason': reason,
+            **({'held': held} if held else {}), 'proof': got.get('request_id'),
+            'watch': {'show_when': watch['show_when'], 'probability': p,
+                      'pages': [{k: page.get(k) for k in ('identifier', 'url', 'title', 'published')} | {
+                          'key': identity.count_key(page['identifier']), 'list': key} for page in new]}}
 
 
 def pooled(spec, record):
@@ -365,16 +396,18 @@ def render(state, lines=None, http=None, now=None):
     if not state['test']:
         offered = {r['key'] for r in records} | {r['key'] for r in borderline}
         for contract_id, contract in state['contracts'].items():
-            mine = [r for r in records if r['list'].startswith(contract_id + '.')]
+            mine = [p for r in records if r['list'].startswith(contract_id + '.')
+                    for p in (r['watch']['pages'] if r.get('watch') else [r])]
             below = [r for r in borderline if r['list'].startswith(contract_id + '.')]  # on the page too
             result.setdefault('memory', {})[contract_id] = memory.save(contract, mine + below)
-            documents = memory.mirror_documents(contract, mine)
+            documents = memory.mirror_documents(contract, [r for r in records if r['list'].startswith(contract_id + '.')])
             if documents:
                 path = Path(state['dir']) / f'mirror-{contract_id}.json'
                 write_json(path, documents)
                 result.setdefault('mirror', []).append(str(path))
             if traces.enabled(contract):
-                judged = [r for e in state['lists'].values() if e['contract'] == contract_id for r in e['records']]
+                judged = [r for e in state['lists'].values() if e['contract'] == contract_id for r in e['records']
+                          if not r.get('watch')]
                 result.setdefault('traces', {})[contract_id] = traces.write(contract, state['sources'], run_id, judged, offered)
     state['rendered'] = True
     return result

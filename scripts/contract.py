@@ -26,7 +26,8 @@ import validation  # noqa: E402
 
 KINDS = {'contract': 'contracts', 'view': 'views', 'run': 'runs', 'source': 'sources'}
 ID_PATTERN = r'[a-z0-9][a-z0-9_-]{0,63}'
-FETCH_EXTRAS = {'max', 'window_hours', 'window_days', 'objective'}
+EXA_EXTRAS = ('domains', 'exclude_domains', 'search_type')
+FETCH_EXTRAS = {'max', 'window_hours', 'window_days', 'objective', *EXA_EXTRAS}
 
 
 def path_for(kind, ident):
@@ -72,6 +73,12 @@ def check_contract(contract, sources=None):
         lists = thread['lists']
         for name, spec in lists.items():
             where = f'{thread_id}.{name}'
+            if 'fetch' in spec and set(spec['fetch']) & set(EXA_EXTRAS):
+                require(source['access']['type'] == 'exa', f'{where}: {", ".join(EXA_EXTRAS)} go with an exa source only')
+            if 'watch' in spec or 'watch' in spec.get('fetch', {}):
+                check_watch(where, spec, source)
+                continue
+            require('keep' in spec, f'{where}: every list except a watch list has a keep rule')
             classify = spec.get('classify')
             require(classify is None or classify in contract['classifiers'], f'{where}: unknown classifier {classify}')
             require((spec['keep'] == 'every_post') == (classify is None),
@@ -94,6 +101,23 @@ def check_contract(contract, sources=None):
         if source['access'].get('account_check'):
             require(nonempty(thread.get('account')), f'{thread_id}: source {source["id"]} checks an account; set account')
     return contract
+
+
+def check_watch(where, spec, source):
+    """A watch list: an exa source, fetch kind watch, its questions and a noul or choice question to show on."""
+    require(source['access']['type'] == 'exa', f'{where}: watch lists read an exa source')
+    require('watch' in spec and 'watch' in spec.get('fetch', {}), f'{where}: a watch list has fetch.watch and watch')
+    require(not set(spec) & {'keep', 'classify', 'sort'}, f'{where}: a watch list has no keep, classify or sort; it shows on show_at')
+    watch = spec['watch']
+    gate = watch['questions'].get(watch['show_when'])
+    require(gate is not None, f'{where}: show_when names one of its questions, not {watch["show_when"]}')
+    require(gate['type'] == 'noul' or (gate['type'] == 'choice' and watch.get('show_on')),
+            f'{where}: show_when names a noul question, or a choice question with show_on')
+    if watch.get('show_on'):
+        require(gate['type'] == 'choice' and set(watch['show_on']) <= set(gate['criteria']),
+                f'{where}: show_on names options of the show_when choice')
+    size = sum(len(n) + len(json.dumps(q)) for n, q in watch['questions'].items())
+    require(size <= 15000, f'{where}: the watch questions are longer than Exa takes (15,000 characters)')
 
 
 def check_view(view):

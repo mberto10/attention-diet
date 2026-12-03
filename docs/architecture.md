@@ -7,6 +7,7 @@ One pipeline, small modules, each with one job. The agent does only what Python 
 | `scripts/pipeline.py` | One run: `start`, `ingest`, `kept`, `render`. Holds the run state in one folder. |
 | `scripts/adapters.py` | One interface for every source: `fetch(list) → entries` for Python-read sources, `agent_task(list)` for the rest. |
 | `scripts/treg_source.py` | treg calls built from an adapter and a list's values; rows normalized into entries; one retry. |
+| `scripts/exa_source.py` | Exa searches; Exa Decisions for watch lists, and the words of their answers. |
 | `scripts/feed.py` | RSS, RSS 1.0 and Atom, https only, bounded. |
 | `scripts/classify.py` | Classifier questions, the OpenRouter decisions call, and the keep rules. |
 | `scripts/memory.py` | The local store of shown items; documents for an optional Supermemory mirror. |
@@ -27,6 +28,7 @@ adapter.fetch or the agent's items ─► drop shown and already taken ─► cl
 
 - **Shown** comes from the contract's memory store. **Taken** means an earlier list of the same run already holds the item, so one post shows once even when two lists find it.
 - A list with `from` and `pool: not_kept` waits until its source lists are finished, then judges what they did not keep.
+- A **watch list** skips judging: Exa answers its questions with the search, and `pipeline.watch_record` turns the answers into one record, kept when `show_when` reaches `show_at` and a page is new. Memory stores the pages it showed, not the watch.
 - A record keeps the item, the classifier, the model, the scores, `kept` and the reason. The view reads kept records only.
 
 ## What the agent does

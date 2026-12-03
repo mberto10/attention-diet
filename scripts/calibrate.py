@@ -128,7 +128,7 @@ def report(contract, list_key):
         best.sort(key=lambda c: (-c['agreement'], len(json.dumps(c['keep']))))
         best = best[:3]
     likes = sum(1 for label in labelled if label['label'] == 'like')
-    return {'list': list_key, 'keep': spec['keep'], 'classifier': spec.get('classify'),
+    return {'list': list_key, 'keep': spec.get('keep'), 'classifier': spec.get('classify'),
             'traced_items': len({r['key'] for r in rows}), 'runs': len({r['run'] for r in rows}),
             'labels': {'like': likes, 'dislike': len(labelled) - likes}, 'few_labels': len(labelled) < FEW_LABELS,
             'agreement_now': current, 'wrong': wrong, 'question_means': question_means,

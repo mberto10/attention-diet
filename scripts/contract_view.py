@@ -50,6 +50,12 @@ def describe(contract):
             if adapters.reads_by(source) == 'agent' else f'read through {source["access"]["type"]}'
         lines += ['', f'## {thread_id} · {source["id"]}, {reader}']
         for name, spec in thread['lists'].items():
+            if 'watch' in spec:
+                watch = spec['watch']
+                on = f' on {" or ".join(watch["show_on"])}' if watch.get('show_on') else ''
+                lines.append(f'- **{name}**: watches "{spec["fetch"]["watch"]}" with {len(watch["questions"])} question(s); '
+                             f'shows one line when {watch["show_when"]}{on} reaches {watch["show_at"]:g} and a page is new')
+                continue
             judge = f', judged by {spec["classify"]}' if spec.get('classify') else ''
             sort = ''.join(f'; {rule["then"]}s {sort_words(rule)} ({rule["name"]})' for rule in spec.get('sort', []))
             rest = ', the rest' if sort else ''

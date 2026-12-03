@@ -33,10 +33,13 @@ The [contract guide](docs/contract-guide.md) explains every field with the examp
 | `arxiv` | Python (arXiv API, Atom) | New papers matching an arXiv search |
 | `huggingface-papers` | Python (Hugging Face API) | The community's daily papers, by upvotes |
 | `reddit-treg` | Python through treg (ScrapeCreators) | Top posts of the subreddits you name |
+| `exa` | Python (Exa Search API) | Web pages published in the window, and watch lists that Exa Decisions answers |
 | `treg` | Python | Only social media that is hard to read without a custom adapter, such as X |
 | `browser` | The agent, in an isolated browser | Last resort |
 
 A connector list is read only through the tools its adapter names: the agent checks they are loaded first, every item carries the connector's own proof (Parallel's `search_id`, Gmail's `viewUrl` with the account), and a missing tool shows on the page as "not checked" instead of being replaced by another search. See [connectors](integrations/connectors.md).
+
+A **watch list** asks a question about the world instead of judging items: one Exa search with its questions attached as Exa Decisions, shown as one line when the answer is settled and the news is new. See [Exa](integrations/exa.md).
 
 Every decision model is called through OpenRouter's decisions endpoint with one key, for example `typesafe/jev-1.13`, `perplexity/pplx-decider-v1.3:free` or `google/gemini-decision-1`. See [decision models](integrations/decision-models.md).
 
@@ -58,7 +61,7 @@ python3 -m venv ~/.cache/attention-diet-venv
 ~/.cache/attention-diet-venv/bin/python -m pip install -r requirements.txt
 ```
 
-Put your OpenRouter key in `~/.config/attention-diet/.env` as `OPENROUTER_API_KEY=…`, or in the environment. For X, sign in to the `treg` CLI; for Gmail and Parallel, add those connectors in Claude. Run the tests with `~/.cache/attention-diet-venv/bin/python -m unittest discover -s tests`.
+Put your OpenRouter key in `~/.config/attention-diet/.env` as `OPENROUTER_API_KEY=…`, or in the environment. For X, sign in to the `treg` CLI; for exa lists, add `EXA_API_KEY=…` to the same file; for Gmail and Parallel, add those connectors in Claude. Run the tests with `~/.cache/attention-diet-venv/bin/python -m unittest discover -s tests`.
 
 ## Safety
 

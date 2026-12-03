@@ -1,0 +1,38 @@
+{
+  "schema": "attention-source/2.0",
+  "id": "exa",
+  "service": "web",
+  "content": "public_posts",
+  "access": {
+    "type": "exa",
+    "account": "exa:api-key",
+    "account_actions": "none",
+    "on_failure": "skip_list_with_notice"
+  },
+  "reads_by": "python",
+  "preflight": "EXA_API_KEY is set in the environment or in ~/.config/attention-diet/.env. Only POST /search on Exa's default endpoint is called.",
+  "window_days": 7,
+  "fetch": {
+    "query": {
+      "does": "One Exa search per query (one string, or several), only pages published inside the window, with the page's highlights as text. The list's classifier judges every page."
+    },
+    "watch": {
+      "does": "One Exa search for the query, with the list's watch questions attached as Exa Decisions. Exa answers each question once, from the search's top results; the list shows one line when its show_when question reaches show_at and the search found a page not shown before."
+    }
+  },
+  "window": "Exa filters by published date: pages published before the window are not returned. Pages without a date may still be returned.",
+  "item": {
+    "identity": "The page URL without tracking parameters.",
+    "author": "The page's author, else the site's domain.",
+    "fields": [
+      "identifier (the URL)",
+      "url",
+      "title",
+      "author",
+      "published (publishedDate)",
+      "text (the highlights, joined)",
+      "image",
+      "proof (Exa's requestId)"
+    ]
+  }
+}
