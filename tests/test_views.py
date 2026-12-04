@@ -83,6 +83,47 @@ class ViewTests(unittest.TestCase):
         self.assertNotIn('evil.example', page)  # only hosts the page policy allows
         self.assertIn('<svg class="icon"', page)  # the GitHub section's icon
 
+    def test_the_newspaper_reads_without_scripts(self):
+        import re
+        from datetime import datetime, timezone
+        paper = example('views/newspaper.json')
+        self.assertFalse(views.check_template(paper))
+        now = datetime(2026, 12, 4, 9, 15, tzinfo=timezone.utc)
+        records = [record('morning_attention.email.inbox', 1, sorted='landlord', reason='Sorted by landlord',
+                          author='Thorsten Schick <t@landlord.example>', service='gmail'),
+                   record('morning_attention.x.people', 2, 0.9, title='Lead <story>', text='Its opening text.',
+                          published='2026-12-04T06:15:00+00:00', scores={'relevance': 0.93, 'best_interest': 'ai_strategy'}),
+                   record('morning_attention.x.people', 3, 0.5, text='Second story teaser.', published='2026-12-03T08:00:00Z'),
+                   record('morning_attention.x.agent-search', 4, engagement={'stars': 1200}, text='A tool.', service='github',
+                          title='o/tool', image='https://opengraph.githubassets.com/1/o/tool'),
+                   record('morning_attention.x.following', 5, engagement={'likes': 42}, service='youtube',
+                          image='https://i.ytimg.com/vi/x/hq.jpg'),
+                   record('morning_attention.web.inspiring-posts', 6, text='A brief.')]
+        html = views.build(paper, records, [{'reason': 'Weak match', 'count': 7}], now=now, run='r1')['html']
+        page = html.split('<script')[0]
+        self.assertEqual(len(re.findall(r'<article class="story', page)), 6)
+        self.assertIn('<aside class="rail attention"', page)  # what needs you sits beside the lead
+        self.assertIn('Landlord</p>', page)
+        self.assertIn('<p class="byline">Thorsten Schick</p>', page)  # the sender without the address
+        self.assertNotIn('t@landlord.example', page)
+        self.assertIn('<article class="story lead"', page)
+        self.assertIn('Lead &lt;story&gt;', page)
+        self.assertIn('AI Strategy', page)
+        self.assertIn('<p class="dek">Its opening text.</p>', page)
+        self.assertIn('People · 3 h ago', page)
+        self.assertIn('Yesterday', page)
+        self.assertIn('GitHub · o/tool · 1,200 stars', page)
+        self.assertNotIn('opengraph.githubassets.com', page)  # text cards are left out; video frames stay
+        self.assertIn('<img class="frame" src="https://i.ytimg.com/vi/x/hq.jpg"', page)
+        self.assertIn('<div class="pair">', page)
+        self.assertIn('<div class="briefs">', page)
+        self.assertIn('held back today: 7', page)
+        self.assertIn('Morning edition', page)
+        self.assertIn('data-feedback="comment" data-key="kmorning_attention.x.people2"', page)
+        self.assertIn('@font-face{font-family:"Newsreader"', html)
+        for name in ('$edition', '$fonts', '$edition_name'):
+            self.assertNotIn(name, html)
+
     def test_an_empty_page_says_so(self):
         self.assertIn('Nothing new worth your time.', views.render(VIEW, []))
 

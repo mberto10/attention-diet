@@ -16,7 +16,7 @@ description: Build or change how an attention run is shown — a view's sections
 
 ## 2. A custom template
 
-Start from `plugin:feedback-html`, `plugin:feedback-artifact` or `plugin:morning-paper` (sections take `layout`: `box`, `lead`, `half`, `list`) ([html](../../interfaces/feedback-html/template.html), [artifact](../../interfaces/feedback-artifact/template.html)); they work as they are. For a creative page, write your own to `~/.config/attention-diet/views/<view-id>.template.html` and set `template_path` to that file name. For an Artifact, load the `artifact-design` skill first and follow its page contract (tokens, dark mode, phone width).
+Start from `plugin:feedback-html`, `plugin:feedback-artifact` `plugin:morning-paper` or `plugin:newspaper` (sections take `layout`: `box`, `lead`, `half`, `list`) ([html](../../interfaces/feedback-html/template.html), [artifact](../../interfaces/feedback-artifact/template.html)); they work as they are. For a creative page, write your own to `~/.config/attention-diet/views/<view-id>.template.html` and set `template_path` to that file name. For an Artifact, load the `artifact-design` skill first and follow its page contract (tokens, dark mode, phone width).
 
 The page contract, checked when the view is validated:
 

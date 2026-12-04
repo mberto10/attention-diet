@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.10.0 · Unreleased
+
+- **Newspaper** (`plugin:newspaper`): a digital newspaper edition. Masthead, section index, a front page with the lead story and "For your attention" beside it, sections in pairs with column rules, briefs in columns, kickers, bylines with source, author, age and stars or upvotes, the reason behind a Why toggle, and like and dislike on hover. Rendered in Python (`$edition`), so it reads without scripts; Newsreader and IBM Plex Sans are embedded (`$fonts`, `font-src data:`). Only video frames are shown as pictures.
+- Page items carry the source's own title (`original`) for templates that show it.
+
 ## 2.9.0 · Unreleased
 
 - **Exa** (`sources/exa.json`, `exa_source.py`): web pages through Exa's Search API, read by Python with `EXA_API_KEY`. The window is Exa's published-date floor; lists take `domains`, `exclude_domains` and `search_type`. Search costs count against the run budget.

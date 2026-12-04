@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src data:; img-src data: https://cdn-thumbnails.huggingface.co https://i.ytimg.com https://i.redd.it https://preview.redd.it">
+<title>$title</title>
+<style>
+$fonts
+:root{--paper:#F6F3EC;--card:#EFEADF;--ink:#141312;--ink2:#3B3834;--muted:#6E685F;--rule:#D6CFC1;--strong:#141312;--accent:#A5122A;--like:#1B6B5A;
+--serif:"Newsreader","Iowan Old Style","Charter",Georgia,serif;--sans:"Plex Sans","Avenir Next","Helvetica Neue",system-ui,sans-serif;--gut:32px}
+@media (prefers-color-scheme:dark){:root{--paper:#121110;--card:#1C1A18;--ink:#EEE8DE;--ink2:#CFC8BC;--muted:#968E82;--rule:#34302B;--strong:#EEE8DE;--accent:#F0806F;--like:#6FCBB4}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.5 var(--serif);font-optical-sizing:auto;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased}
+main{max-width:1200px;margin:0 auto;padding:0 28px 72px}
+a{color:inherit;text-decoration:none}
+.hed a:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.14em;text-decoration-color:var(--accent)}
+
+/* masthead */
+.masthead{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:16px;padding:30px 0 16px;border-bottom:1px solid var(--strong)}
+.ear{font:500 11px/1.6 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.ear.right{text-align:right}
+.nameplate{margin:0;font:600 clamp(40px,7.4vw,84px)/.92 var(--serif);letter-spacing:-.03em;color:var(--strong);text-align:center;white-space:nowrap}
+.masthead+.double{height:4px;border-bottom:3px solid var(--strong)}
+.alert{margin:12px 0 0;padding:8px 12px;border-left:3px solid var(--accent);font:14px/1.45 var(--sans);background:var(--card)}
+
+/* section index */
+.index{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 26px;padding:11px 0;border-bottom:1px solid var(--rule);font:500 12px/1.4 var(--sans);letter-spacing:.1em;text-transform:uppercase}
+.index a{color:var(--ink2)}.index a:hover{color:var(--accent)}
+
+/* shared story parts */
+.story{position:relative}
+.kickrow{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 6px;min-height:24px}
+.kicker{margin:0;font:600 11px/1.3 var(--sans);letter-spacing:.13em;text-transform:uppercase;color:var(--accent)}
+.kicker .n{display:inline-block;min-width:1.6em;margin-right:6px;color:var(--muted);font-weight:500;letter-spacing:0;font-variant-numeric:tabular-nums}
+.hed{margin:0;font-weight:500;color:var(--strong);letter-spacing:-.01em;text-wrap:balance}
+.dek{margin:8px 0 0;color:var(--ink2);text-wrap:pretty}
+.byline{margin:9px 0 0;font:400 12px/1.45 var(--sans);color:var(--muted)}
+.tools{display:flex;align-items:center;gap:10px;flex:none}
+.why-toggle{font:500 11px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:none;border:0;padding:2px 0;cursor:pointer}
+.why-toggle:hover,.why-toggle[aria-expanded=true]{color:var(--accent)}
+.why{margin:6px 0 0;font:italic 14px/1.45 var(--serif);color:var(--muted)}
+.why[hidden],input[hidden]{display:none}
+.fb{display:inline-flex;gap:4px}
+.fb button{width:24px;height:24px;border-radius:50%;border:1px solid var(--rule);background:transparent;color:var(--muted);font:500 14px/1 var(--sans);cursor:pointer;padding:0}
+.fb button:hover{border-color:var(--ink2);color:var(--ink)}
+.fb button[aria-pressed=true][data-feedback=like]{background:var(--like);border-color:var(--like);color:var(--paper)}
+.fb button[aria-pressed=true][data-feedback=dislike]{background:var(--accent);border-color:var(--accent);color:var(--paper)}
+@media (hover:hover){.story .tools{opacity:0;transition:opacity .15s}.story:hover .tools,.story:focus-within .tools,.story.labelled .tools,.cut .story .tools{opacity:1}}
+.story input{width:100%;margin-top:8px;font:13px var(--sans);padding:7px 10px;border:1px solid var(--rule);background:var(--paper);color:var(--ink)}
+
+/* section heads */
+.sechead{margin:0 0 16px;padding-top:8px;border-top:2px solid var(--strong);font:700 13px/1.2 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--strong)}
+
+/* front page */
+.front{display:grid;grid-template-columns:minmax(0,2.05fr) minmax(0,1fr);margin-top:26px}
+.front.solo{grid-template-columns:1fr}
+.main-col{padding-right:var(--gut)}
+.front:not(.solo) .rail{padding-left:var(--gut);border-left:1px solid var(--rule)}
+.story.lead .kicker{font-size:12px}
+.story.lead .hed{font-size:clamp(30px,4.3vw,54px);line-height:1.03;letter-spacing:-.022em;font-weight:500}
+.story.lead .dek{font-size:20px;line-height:1.45;font-style:italic;max-width:36em;margin-top:14px}
+.story.lead .byline{font-size:13px}
+.seconds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:24px;border-top:1px solid var(--rule)}
+.seconds .story{padding:18px var(--gut) 4px 0}
+.seconds .story+.story{padding-left:var(--gut);padding-right:0;border-left:1px solid var(--rule)}
+.seconds .story:nth-child(2n+3){padding-left:0;padding-right:var(--gut);border-left:0;border-top:1px solid var(--rule)}
+.seconds .story:nth-child(2n+4){border-top:1px solid var(--rule)}
+.story.second .hed{font-size:23px;line-height:1.16}
+.story.second .dek{font-size:15px;line-height:1.5}
+
+/* rail: what needs you, or the briefs */
+.rail .story{padding:14px 0;border-bottom:1px solid var(--rule)}
+.rail .story:first-of-type{padding-top:2px}
+.rail .story:last-child{border-bottom:0}
+.attention{background:var(--card);padding:16px 20px 6px!important;border-left:0!important;margin-left:var(--gut);align-self:start}
+.attention .sechead{border-top-color:var(--accent);color:var(--accent)}
+.story.box .hed,.story.brief .hed{font-size:18px;line-height:1.26}
+
+/* sections */
+.sec{margin-top:44px}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:44px}
+.pair>.sec{margin-top:0}
+.pair>.sec:first-child{padding-right:var(--gut)}
+.pair>.sec+.sec{padding-left:var(--gut);border-left:1px solid var(--rule)}
+.half .story{display:grid;grid-template-columns:minmax(0,1fr);gap:0 18px;padding:16px 0;border-bottom:1px solid var(--rule)}
+.half .story:first-of-type{padding-top:0}
+.half .story:last-child{border-bottom:0}
+.story.half .hed{font-size:21px;line-height:1.2}
+.story.half .dek{font-size:15px;line-height:1.5}
+.story.has-thumb{grid-template-columns:minmax(0,1fr) 128px}
+.story.has-thumb .thumb{grid-column:2;grid-row:1;width:128px;aspect-ratio:1200/630;object-fit:cover;border:1px solid var(--rule);background:var(--card);margin-top:22px}
+.story.has-frame .frame{width:100%;aspect-ratio:16/9;object-fit:cover;background:var(--card);margin-bottom:12px}
+.briefs{columns:3 260px;column-gap:calc(var(--gut)*2);column-rule:1px solid var(--rule)}
+.briefs .story{break-inside:avoid;padding:0 0 16px;margin-bottom:16px;border-bottom:1px solid var(--rule)}
+.cut .hint{margin:-8px 0 16px;font:italic 16px var(--serif);color:var(--muted)}
+.cut .story .hed{color:var(--ink2)}
+.empty{font:italic 26px/1.4 var(--serif);color:var(--muted);padding:56px 0;text-align:center}
+
+/* colophon */
+.colophon{margin-top:56px;border-top:3px solid var(--strong);padding-top:3px}
+.colophon div{border-top:1px solid var(--strong);padding-top:10px;display:flex;justify-content:space-between;align-items:center;gap:16px;font:12px/1.5 var(--sans);color:var(--muted)}
+.colophon b{font:600 15px var(--serif);color:var(--strong);letter-spacing:-.01em;margin-right:10px}
+.colophon button{font:500 12px var(--sans);letter-spacing:.04em;border:1px solid var(--accent);color:var(--accent);background:transparent;padding:6px 12px;cursor:pointer}
+.colophon button:hover{background:var(--accent);color:var(--paper)}
+
+@media (max-width:860px){
+  :root{--gut:22px}
+  main{padding:0 16px 56px}
+  .masthead{grid-template-columns:1fr 1fr;gap:6px 12px;padding-top:22px}
+  .nameplate{grid-column:1/-1;grid-row:1;white-space:normal}
+  .ear{grid-row:2}
+  .index{justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:22px}
+  .index::-webkit-scrollbar{display:none}
+  .index a{white-space:nowrap}
+  .front{grid-template-columns:1fr}
+  .main-col{padding-right:0}
+  .front:not(.solo) .rail{padding-left:0;border-left:0;margin-top:36px}
+  .front:not(.solo) .attention.rail{padding:16px 16px 4px!important;order:-1;margin:0 0 28px}
+  .ear{font-size:10px;letter-spacing:.1em}
+  .seconds{grid-template-columns:1fr}
+  .seconds .story,.seconds .story+.story,.seconds .story:nth-child(n){padding:16px 0 4px;border-left:0;border-top:1px solid var(--rule)}
+  .pair{grid-template-columns:1fr;margin-top:0}
+  .pair>.sec{margin-top:40px}
+  .pair>.sec:first-child,.pair>.sec+.sec{padding:0;border-left:0}
+  .story.has-thumb{grid-template-columns:minmax(0,1fr) 92px}
+  .story.has-thumb .thumb{width:92px}
+  .story.lead .dek{font-size:18px}
+  .colophon div{flex-direction:column;align-items:flex-start}
+}
+</style></head>
+<body><main>
+<header class="masthead"><div class="ear">$dateline</div><h1 class="nameplate">$title</h1><div class="ear right">$edition_name<br>$items stories</div></header>
+<div class="double"></div>
+$notices
+$edition
+<footer class="colophon"><div><span><b>$title</b>$dateline · held back today: $held</span><button type="button" data-feedback="export" hidden>Export labels</button></div></footer>
+<script type="application/json" id="attention-data">$data</script>
+<script>
+(function () {
+  var data = JSON.parse(document.getElementById('attention-data').textContent);
+  document.querySelectorAll('img.thumb, img.frame').forEach(function (img) {
+    function drop() { var s = img.closest('.story'); img.remove(); s.classList.remove('has-thumb', 'has-frame'); }
+    if (img.complete && !img.naturalWidth) drop(); else img.addEventListener('error', drop);
+  });
+  document.querySelectorAll('.why-toggle').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var why = b.closest('.story').querySelector('.why'); why.hidden = !why.hidden; b.setAttribute('aria-expanded', String(!why.hidden));
+    });
+  });
+  if (!data.view.feedback) return;
+  var storeKey = 'attention-labels:' + data.run, labels = {};
+  try { labels = JSON.parse(localStorage.getItem(storeKey) || '{}'); } catch (e) { labels = {}; }
+  function save() { try { localStorage.setItem(storeKey, JSON.stringify(labels)); } catch (e) {} }
+  var exportButton = document.querySelector('[data-feedback=export]');
+  function count() { var n = Object.keys(labels).length; exportButton.textContent = n ? 'Export labels (' + n + ')' : 'Export labels'; }
+  document.querySelectorAll('.story[data-key]').forEach(function (s) {
+    var key = s.getAttribute('data-key'), list = s.getAttribute('data-list'), run = s.getAttribute('data-run');
+    var buttons = s.querySelectorAll('.fb button'), comment = s.querySelector('[data-feedback=comment]');
+    if (!comment) return;
+    function paint() {
+      buttons.forEach(function (b) { b.setAttribute('aria-pressed', String(!!labels[key] && labels[key].label === b.getAttribute('data-feedback'))); });
+      comment.hidden = !labels[key]; s.classList.toggle('labelled', !!labels[key]);
+    }
+    comment.value = (labels[key] && labels[key].comment) || '';
+    buttons.forEach(function (b) {
+      b.addEventListener('click', function () {
+        var kind = b.getAttribute('data-feedback'), current = labels[key] || {};
+        if (current.label === kind) delete labels[key];
+        else labels[key] = {key: key, list: list, run: run, label: kind, comment: current.comment || null, at: new Date().toISOString()};
+        save(); paint(); count();
+      });
+    });
+    comment.addEventListener('change', function () { if (labels[key]) { labels[key].comment = comment.value.trim() || null; save(); } });
+    paint();
+  });
+  exportButton.hidden = false; count();
+  exportButton.addEventListener('click', function () {
+    var rows = Object.keys(labels).map(function (k) { return labels[k]; });
+    var blob = new Blob([JSON.stringify({schema: 'attention-labels/1', view: data.view.id, run: data.run, labels: rows}, null, 2)], {type: 'application/json'});
+    var link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = 'labels-' + data.run + '.json';
+    document.body.appendChild(link); link.click(); link.remove();
+  });
+})();
+</script>
+</main></body></html>

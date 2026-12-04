@@ -172,7 +172,7 @@ def item(record, line_mode, run, n):
             'url': url, 'why': record['reason'], 'reason': record['reason'],
             'source': record['list'].split('.')[1].title(), 'author': record.get('author'),
             'published': record.get('published'), 'caveats': record.get('caveats', []), 'summary': '',
-            'text': text,
+            'text': text, 'original': record.get('title'),
             'score': scores.get('relevance'), 'tag': record.get('sorted') or scores.get('best_interest'),
             'likes': engagement.get('likes') or None, 'stars': engagement.get('stars') or None,
             'comments': engagement.get('comments') or None, 'image': image_of(record), 'service': record.get('service')}
@@ -330,7 +330,7 @@ def check_template(view, text=None):
         require_custom = view['template'] == 'custom'
         if not require_custom:
             missing.append('feedback needs a custom template')
-        rows_hooks = () if '$paper' in text else FEEDBACK_HOOKS  # $paper rows carry the item hooks themselves
+        rows_hooks = () if '$paper' in text or '$edition' in text else FEEDBACK_HOOKS  # rendered rows carry the hooks
         missing += [hook for hook in rows_hooks + TARGET_HOOKS[view.get('target', 'html')] if hook not in text]
     if '<script src' in text.replace(' ', '').replace('<scriptsrc', '<script src'):
         missing.append('no external scripts')
@@ -367,12 +367,19 @@ def build(view, records, held=(), notices=(), now=None, run=None, borderline=())
         if (view.get('item') or {}).get('reasons') == 'hidden':
             content = content.replace(REASONS, '')
     title = view.get('title') or view['id'].replace('-', ' ').replace('_', ' ').title()
-    html = Template(template_path(view).read_text()).safe_substitute(
+    text = template_path(view).read_text()
+    feedback = (view.get('feedback') or {}).get('enabled', False)
+    extra = {}
+    if '$edition' in text:  # the newspaper: rendered here, fonts inlined only when the template asks
+        import newspaper  # noqa: E402  (a sibling module)
+        extra = {'edition': newspaper.edition(data, feedback, now), 'edition_name': newspaper.edition_name(now),
+                 'fonts': newspaper.fonts_css() if '$fonts' in text else ''}
+    html = Template(text).safe_substitute(
         title=escape(title), meta=escape(now.strftime('%A %d %B · %H:%M')), overview='', content=content,
         notices=notices_html(notices), data=data_block(view, data, notices, now, run),
         paper=paper(data, (view.get('feedback') or {}).get('enabled', False)),
         dateline=escape(f'{now:%A} {now.day} {now:%B %Y}'), items=str(sum(len(s['entries']) for s in data['sections'])),
-        held=str(sum(h['count'] for h in data['held_back'])))
+        held=str(sum(h['count'] for h in data['held_back'])), **extra)
     rows = [{'n': e['n'], 'key': e['key'], 'list': e['list'], 'run': run}
             for e in [e for s in data['sections'] for e in s['entries']] + data['held_items']]
     return {'html': html, 'page': rows}
