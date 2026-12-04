@@ -95,12 +95,12 @@ class ViewTests(unittest.TestCase):
                           published='2026-12-04T06:15:00+00:00', scores={'relevance': 0.93, 'best_interest': 'ai_strategy'}),
                    record('morning_attention.x.people', 3, 0.5, text='Second story teaser.', published='2026-12-03T08:00:00Z'),
                    record('morning_attention.x.agent-search', 4, engagement={'stars': 1200}, text='A tool.', service='github',
-                          title='o/tool', image='https://opengraph.githubassets.com/1/o/tool'),
+                          title='o/tool', image='https://opengraph.githubassets.com/1/o/tool', url='https://github.com/o/tool'),
                    record('morning_attention.x.following', 5, engagement={'likes': 42}, service='youtube',
                           image='https://i.ytimg.com/vi/x/hq.jpg'),
                    record('morning_attention.web.inspiring-posts', 6, text='A brief.')]
         html = views.build(paper, records, [{'reason': 'Weak match', 'count': 7}], now=now, run='r1')['html']
-        page = html.split('<script')[0]
+        page = html.split('<script type="application/json"')[0]  # the head script only sets the theme
         self.assertEqual(len(re.findall(r'<article class="story', page)), 6)
         self.assertIn('<aside class="rail attention"', page)  # what needs you sits beside the lead
         self.assertIn('Landlord</p>', page)
@@ -113,9 +113,13 @@ class ViewTests(unittest.TestCase):
         self.assertIn('People · 3 h ago', page)
         self.assertIn('Yesterday', page)
         self.assertIn('GitHub · o/tool · 1,200 stars', page)
-        self.assertNotIn('opengraph.githubassets.com', page)  # text cards are left out; video frames stay
-        self.assertIn('<img class="frame" src="https://i.ytimg.com/vi/x/hq.jpg"', page)
-        self.assertIn('<div class="pair">', page)
+        self.assertNotIn('opengraph.githubassets.com', page)  # a repository shows its owner, not a card of its text
+        self.assertIn('<figure class="pic avatar"><img src="https://avatars.githubusercontent.com/o?s=160"', page)
+        self.assertIn('<section class="sec screen"', page)  # the videos become a band of stills
+        self.assertIn('<figure class="pic frame"><img src="https://i.ytimg.com/vi/x/hq.jpg"', page)
+        self.assertLess(page.index('class="sec screen"'), page.index('id="s-agent-search"'))  # high on the page
+        self.assertIn('<div class="pair solo">', page)  # the half section left without a partner
+        self.assertIn('class="theme"', page)
         self.assertIn('<div class="briefs">', page)
         self.assertIn('held back today: 7', page)
         self.assertIn('Morning edition', page)

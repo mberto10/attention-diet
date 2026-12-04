@@ -6,6 +6,7 @@ comment and export. Fonts are embedded (font-src data:), so the page still loads
 pictures its Content-Security-Policy allows.
 """
 import base64
+import re
 from datetime import datetime, timezone
 from html import escape
 from pathlib import Path
@@ -124,9 +125,11 @@ def story(entry, kind, now, feedback, dek_limit=-1, picture=None):
     comment = (f'<input data-feedback="comment" data-key="{key}" data-run="{run}" placeholder="Why? (optional)" hidden>'
                if feedback else '')
     image = ''
-    if picture and entry.get('image'):
-        image = (f'<img class="{picture}" src="{escape(entry["image"], quote=True)}" alt="" loading="lazy" '
-                 'referrerpolicy="no-referrer">')
+    src = picture_src(entry) if picture else None
+    if src:
+        play = '<span class="play" aria-hidden="true"></span>' if picture == 'frame' else ''
+        image = (f'<figure class="pic {picture}"><img src="{escape(src, quote=True)}" alt="" loading="lazy" '
+                 f'referrerpolicy="no-referrer">{play}</figure>')
     has = f' has-{picture}' if image else ''
     return (f'<article class="story {kind}{has}" data-key="{key}" data-run="{run}" '
             f'data-list="{lst}">{image}<div class="body"><div class="kickrow"><p class="kicker"><span class="n">{entry["n"]}</span>'
@@ -139,21 +142,47 @@ def anchor(name):
     return 's-' + ''.join(c if c.isalnum() else '-' for c in name.lower()).strip('-')
 
 
-def picture_for(entry):
-    """Only video frames earn their place: paper previews and GitHub's cards are text too small to read."""
-    return 'frame' if entry.get('service') == 'youtube' else None
+OWNER = re.compile(r'^https://github\.com/([A-Za-z0-9](?:[A-Za-z0-9-]{0,38}))/[^/]+/?$')
+
+
+def picture_src(entry):
+    """The picture an item can show: a video still, a paper's first page, a repository owner's avatar, a Reddit image.
+    GitHub's preview cards repeat the text as an image, so a repository shows its owner instead."""
+    service, image = entry.get('service'), entry.get('image')
+    if service == 'github':
+        match = OWNER.match(entry.get('url') or '')
+        return f'https://avatars.githubusercontent.com/{match.group(1)}?s=160' if match else None
+    if service in ('youtube', 'huggingface', 'reddit'):
+        return image
+    return None
+
+
+def picture_for(entry, first=False):
+    """How a picture sits in its story: frame (video), page or pagethumb (paper), avatar (repository), thumb."""
+    if not picture_src(entry):
+        return None
+    return {'youtube': 'frame', 'github': 'avatar', 'reddit': 'thumb',
+            'huggingface': 'page' if first else 'pagethumb'}.get(entry.get('service'))
+
+
+def is_screen(section):
+    """A section of videos, each with its still: shown as a full-width band of pictures."""
+    return all(e.get('service') == 'youtube' and e.get('image') for e in section['entries'])
 
 
 def section_html(section, now, feedback):
     layout, entries = section.get('layout', 'list'), section['entries']
     head = f'<h2 class="sechead"><span>{escape(section["name"])}</span></h2>'
+    if is_screen(section):
+        body = '<div class="reel">' + ''.join(story(e, 'screen', now, feedback, -1, 'frame') for e in entries) + '</div>'
+        return f'<section class="sec screen" id="{anchor(section["name"])}">{head}{body}</section>'
     if layout == 'half':
-        body = ''.join(story(e, 'half', now, feedback, 150, picture_for(e)) for e in entries)
+        body = ''.join(story(e, 'half', now, feedback, 150, picture_for(e, i == 0)) for i, e in enumerate(entries))
     elif layout == 'lead':
         body = ''.join(story(e, 'second', now, feedback, 170) for e in entries)
         body = f'<div class="seconds">{body}</div>'
     else:
-        body = '<div class="briefs">' + ''.join(story(e, 'brief', now, feedback) for e in entries) + '</div>'
+        body = '<div class="briefs">' + ''.join(story(e, 'brief', now, feedback, -1, picture_for(e)) for e in entries) + '</div>'
     return f'<section class="sec {layout}" id="{anchor(section["name"])}">{head}{body}</section>'
 
 
@@ -172,7 +201,7 @@ def edition(data, feedback, now):
     if lead:
         top, seconds = lead['entries'][0], lead['entries'][1:]
         front.append(f'<div class="main-col" id="{anchor(lead["name"])}"><h2 class="sechead"><span>{escape(lead["name"])}</span></h2>'
-                     + story(top, 'lead', now, feedback, 0)
+                     + story(top, 'lead', now, feedback, 0, picture_for(top, True))
                      + (f'<div class="seconds">{"".join(story(e, "second", now, feedback, 170) for e in seconds)}</div>'
                         if seconds else '') + '</div>')
     if rail:
@@ -180,13 +209,24 @@ def edition(data, feedback, now):
         title = 'For your attention' if rail is box else rail['name']
         front.append(f'<aside class="rail {"attention" if rail is box else "inbrief"}" id="{anchor(rail["name"])}">'
                      f'<h2 class="sechead"><span>{escape(title)}</span></h2>'
-                     + ''.join(story(e, kind, now, feedback) for e in rail['entries']) + '</aside>')
+                     + ''.join(story(e, kind, now, feedback, -1, picture_for(e)) for e in rail['entries']) + '</aside>')
     if front:
         parts.append(f'<div class="front{" solo" if len(front) == 1 else ""}">' + ''.join(front) + '</div>')
 
+    screens = [s for s in rest if is_screen(s)]
+    parts += [section_html(s, now, feedback) for s in screens]  # pictures high on the page
+    rest = [s for s in rest if s not in screens]
+    halves = [s for s in rest if s.get('layout') == 'half']
+    lone = halves[-1] if len(halves) % 2 else None
     pair = []
     for s in rest:
         node = section_html(s, now, feedback)
+        if s is lone:
+            if pair:
+                parts.append('<div class="pair">' + ''.join(pair) + '</div>')
+                pair = []
+            parts.append(f'<div class="pair solo">{node}</div>')
+            continue
         if s.get('layout') == 'half':
             pair.append(node)
             if len(pair) == 2:

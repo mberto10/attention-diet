@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.11.0 · Unreleased
+
+- Newspaper: pictures and a white page. Videos become a full-width band of stills below the front page; the first paper of a section shows its first page, the others a crop; repositories show their owner's avatar; Reddit image posts their picture. A white light theme and a dark theme, with a Dark/Light button that the browser remembers. A half section without a partner spans the page in two columns.
+
 ## 2.10.0 · Unreleased
 
 - **Newspaper** (`plugin:newspaper`): a digital newspaper edition. Masthead, section index, a front page with the lead story and "For your attention" beside it, sections in pairs with column rules, briefs in columns, kickers, bylines with source, author, age and stars or upvotes, the reason behind a Why toggle, and like and dislike on hover. Rendered in Python (`$edition`), so it reads without scripts; Newsreader and IBM Plex Sans are embedded (`$fonts`, `font-src data:`). Only video frames are shown as pictures.
