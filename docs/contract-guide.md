@@ -99,7 +99,7 @@ Relevance is the best interest answer. An item is excluded when any exclusion an
 |---|---|
 | gmail | `query` |
 | x-treg | `accounts`, `following_of`, `query` (one or several) |
-| parallel-web | `query` (one or several), with `objective` and `window_days` |
+| parallel-web | `query` (one to five), with `objective` and `window_days` |
 | feed | `url` (one or several) |
 | github | `new_repos` (extra search qualifiers, `""` for none), `query` (one or several) |
 | youtube | `channels`: handles, channel URLs or ids |

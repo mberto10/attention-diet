@@ -20,7 +20,7 @@
   "window_days": 7,
   "fetch": {
     "query": {
-      "does": "One web_search call per list: the list's queries as search_queries and its objective, which also names the time window.",
+      "does": "One web_search call per list: the list's queries as search_queries (Parallel uses at most 5) and its objective, which also names the time window. When several results report the same event (one funding round, one deal, one announcement), hand over only one of them: the outlet that reported it first or most fully, not a rewrite or a roundup.",
       "tool": "web_search",
       "args": {
         "objective": "{objective} Published in the last {window_days} days.",

@@ -69,6 +69,7 @@ class AgentTaskTests(unittest.TestCase):
                                    thread['lists']['inspiring-posts'])
         self.assertEqual(task['call']['tool'], 'mcp__e5fbfb1f-ffd8-45f4-858f-922a6cade6a9__web_search')
         self.assertEqual(task['call']['args']['search_queries'], thread['lists']['inspiring-posts']['fetch']['query'])
+        self.assertIn('only one of them', task['fetch']['how'])  # one result per story reaches the agent
         self.assertTrue(task['call']['args']['objective'].endswith('Published in the last 7 days.'))
         self.assertEqual((task['proof']['field'], task['window_hours']), ('search_id', 168))
 
