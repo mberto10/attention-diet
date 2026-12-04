@@ -66,6 +66,17 @@ class RunTests(Homes):
         pipeline.ingest(state, 'morning_attention.email.inbox', mail, http=self.http, now=NOW)
         self.assertEqual(sum(r['kept'] for r in state['lists']['morning_attention.email.inbox']['records']), 1)
 
+    def test_a_date_without_a_time_counts_as_that_whole_day(self):
+        state = self.start()
+        web = items_from_web(4)
+        for item, day in zip(web['items'], ('2027-01-14', '2027-01-08', '2027-01-07', 'last week')):
+            item['published'] = day  # Parallel gives publish_date as a bare date
+        pipeline.ingest(state, 'morning_attention.web.inspiring-posts', web, http=self.http, now=NOW)
+        entry = state['lists']['morning_attention.web.inspiring-posts']
+        self.assertEqual(entry['coverage']['outside_window'], 1)  # 7 Jan ended before the 7-day window began
+        dates = sorted(r['published'] or '' for r in entry['records'])
+        self.assertEqual(dates, ['', '2027-01-08T00:00:00+00:00', '2027-01-14T00:00:00+00:00'])  # 8 Jan reaches into it; no date stays undated
+
     def test_render_shows_sections_alerts_lines_and_remembers_what_was_shown(self):
         state = self.start()
         pipeline.ingest(state, 'morning_attention.web.inspiring-posts', items_from_web(), http=self.http, now=NOW)

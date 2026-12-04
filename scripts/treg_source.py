@@ -74,8 +74,12 @@ def count(value):
     return int(number * {'k': 1e3, 'm': 1e6, 'b': 1e9}.get(match.group(2) or '', 1))
 
 
+DAY_ONLY = re.compile(r'^\d{4}-\d{2}-\d{2}$')
+
+
 def moment(value):
-    """An absolute UTC time from epoch seconds or milliseconds, ISO 8601 or Twitter's format; else None."""
+    """An absolute UTC time from epoch seconds or milliseconds, ISO 8601 or Twitter's format; else None.
+    A date without a time of day (2026-11-30, as Parallel gives it) is that day at 00:00 UTC."""
     if value is None or isinstance(value, bool):
         return None
     if isinstance(value, (int, float)) or (isinstance(value, str) and value.strip().isdigit()):
@@ -83,6 +87,8 @@ def moment(value):
         seconds = seconds / 1000 if seconds > 1e12 else seconds
         return datetime.fromtimestamp(seconds, timezone.utc)
     text = str(value).strip()
+    if DAY_ONLY.match(text):
+        return datetime.strptime(text, '%Y-%m-%d').replace(tzinfo=timezone.utc)
     for parse in (lambda v: datetime.fromisoformat(v.replace('Z', '+00:00')),
                   lambda v: datetime.strptime(v, '%a %b %d %H:%M:%S %z %Y')):
         try:

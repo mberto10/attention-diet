@@ -313,7 +313,8 @@ def ingest(state, key, payload=None, unavailable=None, http=None, now=None):
     taken, entries, older = claimed(state), [], 0
     for raw in payload['items']:
         item = normalize(raw, task.get('proof'), task.get('account'), via)
-        if item['published'] and datetime.fromisoformat(item['published']).timestamp() < cutoff:
+        whole_day = isinstance(raw.get('published'), str) and treg_source.DAY_ONLY.match(raw['published'].strip())
+        if item['published'] and datetime.fromisoformat(item['published']).timestamp() + (86399 if whole_day else 0) < cutoff:
             older += 1
             continue
         key_ = identity.count_key(item['identifier'])

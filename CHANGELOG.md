@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.13.1 · Unreleased
+
+- A publish date without a time of day (Parallel's `publish_date`, such as `2026-11-30`) is now read as that day instead of as no date, so a Parallel list's window drops older pages; the whole day counts as inside the window. Before, every such page was kept as undated.
+
 ## 2.13.0 · Unreleased
 
 - **Tune preferences**: the newspaper's export button moves to the top of the page and is named for what it is for. It saves the page's likes, dislikes and comments as `labels-<run>.json`.

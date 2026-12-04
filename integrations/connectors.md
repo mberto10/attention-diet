@@ -17,7 +17,7 @@ The adapter keeps the connector's name next to its namespace. When a connector i
 
 ## Parallel
 
-One `web_search` call per list with the task's `objective` and `search_queries`. Each result becomes an item: `identifier` and `url` (the page URL), `title`, `published` (`publish_date`), `text` (the excerpts, joined) and `search_id` from the call. `web_fetch` only when the excerpts do not show what the page argues. The tool has no date filter; the pipeline drops items older than the list's window.
+One `web_search` call per list with the task's `objective` and `search_queries`. Each result becomes an item: `identifier` and `url` (the page URL), `title`, `published` (`publish_date`), `text` (the excerpts, joined) and `search_id` from the call. `web_fetch` only when the excerpts do not show what the page argues. The tool has no date filter; the pipeline drops items older than the list's window. `publish_date` is a bare date: it counts as that whole day.
 
 ## Writing a connector adapter
 
