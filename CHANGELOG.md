@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.12.0 · Unreleased
+
+- **Label server** (`label_server.py`): a page's likes, dislikes and comments are saved to the traces as they are clicked. `install` previews and `install --yes` adds a login item (launchd) that keeps the server on 127.0.0.1 running; it serves the latest pages and takes labels with a token the page carries. Render returns `open`, the page's address on the server when it answers. The newspaper reads the labels back, withdraws one when its button is clicked again, and falls back to Export when the server is away.
+- Labels take `clear`, which withdraws an earlier label.
+
 ## 2.11.0 · Unreleased
 
 - Newspaper: pictures and a white page. Videos become a full-width band of stills below the front page; the first paper of a section shows its first page, the others a crop; repositories show their owner's avatar; Reddit image posts their picture. A white light theme and a dark theme, with a Dark/Light button that the browser remembers. A half section without a partner spans the page in two columns.

@@ -49,7 +49,7 @@ If `render` returns `publish` (an Artifact view): publish `publish.file` with th
 
 ## 4. Reply
 
-Two lines at most: where the page is (`out`), and any list that was not checked (from `notices`). No counts, costs or scores in the reply unless asked.
+Two lines at most: where the page is (`open`: the label server's address when it runs, so likes and dislikes save as they are clicked, else the file `out`), and any list that was not checked (from `notices`). No counts, costs or scores in the reply unless asked.
 
 ## Rules
 

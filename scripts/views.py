@@ -341,6 +341,15 @@ ITEM_KEYS = ('n', 'key', 'list', 'run', 'title', 'url', 'reason', 'source', 'aut
              'likes', 'stars', 'comments', 'image', 'service')
 
 
+def label_server_of(view):
+    """Where a page saves labels as they are clicked: the local label server, when it is set up."""
+    if not (view.get('feedback') or {}).get('enabled') or view.get('target', 'html') != 'html':
+        return None
+    import label_server  # noqa: E402  (a sibling module)
+    conf = label_server.config()
+    return {'url': label_server.origin(conf), 'token': conf['token']} if conf else None
+
+
 def data_block(view, data, notices, now, run):
     feedback = (view.get('feedback') or {}).get('enabled', False)
     block = {'schema': 'attention-page/1', 'view': {'id': view['id'], 'title': view.get('title'),
@@ -350,6 +359,9 @@ def data_block(view, data, notices, now, run):
                            'items': [{k: e[k] for k in ITEM_KEYS} for e in s['entries']]} for s in data['sections']],
              'held_back': [{k: e[k] for k in ITEM_KEYS} for e in data['held_items']],
              'held_counts': data['held_back'], 'notices': list(notices)}
+    server = label_server_of(view)
+    if server:
+        block['label_server'] = server
     return json.dumps(block, ensure_ascii=False).replace('<', '\\u003c').replace('>', '\\u003e').replace('&', '\\u0026')
 
 
@@ -372,7 +384,9 @@ def build(view, records, held=(), notices=(), now=None, run=None, borderline=())
     extra = {}
     if '$edition' in text:  # the newspaper: rendered here, fonts inlined only when the template asks
         import newspaper  # noqa: E402  (a sibling module)
+        server = label_server_of(view)
         extra = {'edition': newspaper.edition(data, feedback, now), 'edition_name': newspaper.edition_name(now),
+                 'connect': f' connect-src {server["url"]};' if server else '',
                  'fonts': newspaper.fonts_css() if '$fonts' in text else ''}
     html = Template(text).safe_substitute(
         title=escape(title), meta=escape(now.strftime('%A %d %B · %H:%M')), overview='', content=content,

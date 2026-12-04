@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src data:; img-src data: https://avatars.githubusercontent.com https://cdn-thumbnails.huggingface.co https://i.ytimg.com https://i.redd.it https://preview.redd.it">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src data:;$connect img-src data: https://avatars.githubusercontent.com https://cdn-thumbnails.huggingface.co https://i.ytimg.com https://i.redd.it https://preview.redd.it">
 <title>$title</title>
 <script>try{var t=localStorage.getItem('attention-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
 <style>
@@ -184,38 +184,69 @@ $edition
     });
   });
   if (!data.view.feedback) return;
-  var storeKey = 'attention-labels:' + data.run, labels = {};
+  // Labels save to the local label server as they are clicked; without it (or when it does not answer)
+  // they stay in this browser until Export.
+  var server = data.label_server || null, storeKey = 'attention-labels:' + data.run, labels = {};
   try { labels = JSON.parse(localStorage.getItem(storeKey) || '{}'); } catch (e) { labels = {}; }
   function save() { try { localStorage.setItem(storeKey, JSON.stringify(labels)); } catch (e) {} }
-  var exportButton = document.querySelector('[data-feedback=export]');
-  function count() { var n = Object.keys(labels).length; exportButton.textContent = n ? 'Export labels (' + n + ')' : 'Export labels'; }
+  var exportButton = document.querySelector('[data-feedback=export]'), painters = {};
+  function pending() { return Object.keys(labels).filter(function (k) { return !labels[k].saved; }); }
+  function count() {
+    var open = pending().filter(function (k) { return labels[k].label !== 'clear'; }).length;
+    exportButton.hidden = !open; exportButton.textContent = 'Export labels (' + open + ')';
+  }
+  function call(method, path, body) {
+    return fetch(server.url + path, {method: method, headers: {'Content-Type': 'application/json', 'X-Attention-Token': server.token},
+      body: body ? JSON.stringify(body) : undefined}).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
+  }
+  function push(key) {
+    if (!server) return count();
+    var row = labels[key];
+    call('POST', '/labels', {labels: [{key: row.key, list: row.list, run: row.run, label: row.label, comment: row.comment, at: row.at}]})
+      .then(function () { if (labels[key] === row) { row.saved = true; if (row.label === 'clear') delete labels[key]; save(); } count(); },
+            function () { count(); });
+  }
+  function set(key, row) { labels[key] = row; save(); (painters[key] || function () {})(); push(key); }
   document.querySelectorAll('.story[data-key]').forEach(function (s) {
     var key = s.getAttribute('data-key'), list = s.getAttribute('data-list'), run = s.getAttribute('data-run');
     var buttons = s.querySelectorAll('.fb button'), comment = s.querySelector('[data-feedback=comment]');
     if (!comment) return;
+    function live() { return labels[key] && labels[key].label !== 'clear' ? labels[key] : null; }
     function paint() {
-      buttons.forEach(function (b) { b.setAttribute('aria-pressed', String(!!labels[key] && labels[key].label === b.getAttribute('data-feedback'))); });
-      comment.hidden = !labels[key]; s.classList.toggle('labelled', !!labels[key]);
+      var row = live();
+      buttons.forEach(function (b) { b.setAttribute('aria-pressed', String(!!row && row.label === b.getAttribute('data-feedback'))); });
+      comment.hidden = !row; s.classList.toggle('labelled', !!row);
+      if (row && document.activeElement !== comment) comment.value = row.comment || '';
     }
-    comment.value = (labels[key] && labels[key].comment) || '';
+    painters[key] = paint;
     buttons.forEach(function (b) {
       b.addEventListener('click', function () {
-        var kind = b.getAttribute('data-feedback'), current = labels[key] || {};
-        if (current.label === kind) delete labels[key];
-        else labels[key] = {key: key, list: list, run: run, label: kind, comment: current.comment || null, at: new Date().toISOString()};
-        save(); paint(); count();
+        var kind = b.getAttribute('data-feedback'), current = live();
+        var next = current && current.label === kind ? 'clear' : kind;
+        set(key, {key: key, list: list, run: run, label: next, comment: next === 'clear' ? null : (current && current.comment) || null, at: new Date().toISOString()});
       });
     });
-    comment.addEventListener('change', function () { if (labels[key]) { labels[key].comment = comment.value.trim() || null; save(); } });
+    comment.addEventListener('change', function () {
+      var row = live(); if (row) set(key, Object.assign({}, row, {comment: comment.value.trim() || null, at: new Date().toISOString(), saved: false}));
+    });
     paint();
   });
-  exportButton.hidden = false; count();
   exportButton.addEventListener('click', function () {
-    var rows = Object.keys(labels).map(function (k) { return labels[k]; });
+    var rows = pending().map(function (k) { return labels[k]; }).filter(function (r) { return r.label !== 'clear'; });
     var blob = new Blob([JSON.stringify({schema: 'attention-labels/1', view: data.view.id, run: data.run, labels: rows}, null, 2)], {type: 'application/json'});
     var link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = 'labels-' + data.run + '.json';
     document.body.appendChild(link); link.click(); link.remove();
   });
+  count();
+  if (server) {  // the server's labels win; labels made while it was away are sent now
+    call('GET', '/labels?run=' + encodeURIComponent(data.run)).then(function (doc) {
+      var known = {};
+      (doc.labels || []).forEach(function (r) { known[r.key] = true; if (!labels[r.key] || labels[r.key].saved) labels[r.key] = Object.assign({}, r, {saved: true}); });
+      Object.keys(labels).forEach(function (k) { if (labels[k].saved && !known[k]) delete labels[k]; });
+      save(); Object.keys(painters).forEach(function (k) { painters[k](); });
+      pending().forEach(push); count();
+    }, function () { count(); });
+  }
 })();
 </script>
 </main></body></html>

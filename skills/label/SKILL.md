@@ -17,9 +17,13 @@ PYTHON SCRIPTS/labels.py add --dir RUN_DIR --input - <<'JSON'
 JSON
 ```
 
+## From the page, as it is clicked
+
+With the label server running (`PYTHON SCRIPTS/label_server.py status`), a page opened at its address saves each like, dislike and comment to the traces at once; clicking the same button again withdraws it. Nothing to collect. To set it up: `label_server.py install` shows what it adds (a login item that keeps a server on 127.0.0.1 running), and after the user agrees, `install --yes`. Pages rendered before it was set up still need Export.
+
 ## From a local page
 
-The page's Export button saved `labels-<run>.json`, usually in `~/Downloads`:
+Without the server, the page's Export button saved `labels-<run>.json`, usually in `~/Downloads`:
 
 ```sh
 PYTHON SCRIPTS/labels.py import --input ~/Downloads/labels-<run>.json
