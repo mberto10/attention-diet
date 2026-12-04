@@ -29,7 +29,7 @@ The newspaper reads the same layouts as an edition: a masthead and section index
 
 ## Labels
 
-**As you click.** `scripts/label_server.py install` (a preview; `--yes` applies it) adds a login item that keeps a small server on 127.0.0.1 running. Pages rendered after that carry its address and a token, and a run opens the page through it (`open` in the render result): each like, dislike or comment is written to `labels.jsonl` when it is clicked, clicking again writes `clear` and withdraws it, and a page opened in another browser shows the labels already given. The server answers only on 127.0.0.1 or localhost, and writes labels only with the token, so another website cannot. If it is not running, the page keeps labels in the browser, shows Export, and sends them the next time it can reach the server. The newspaper template does this; the other templates still export.
+On the newspaper, + and − are kept in the browser, and a **Tune preferences** button at the top saves them as `labels-<run>.json` to your Downloads. The next run imports every such file at its start (`labels.py collect`), moves it out of Downloads and says how many labels it saved; `/attention-diet:calibrate` imports them too before it measures. No server, nothing running in the background.
 
 `label` adds them from the conversation (by the number the page shows), from an exported file, or from the Artifact's database: `<memory dir>/traces/labels.jsonl`, one row per label, the latest per item winning. A like means "should be kept", a dislike "should not".
 

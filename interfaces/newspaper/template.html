@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src data:;$connect img-src data: https://avatars.githubusercontent.com https://cdn-thumbnails.huggingface.co https://i.ytimg.com https://i.redd.it https://preview.redd.it">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src data:; img-src data: https://avatars.githubusercontent.com https://cdn-thumbnails.huggingface.co https://i.ytimg.com https://i.redd.it https://preview.redd.it">
 <title>$title</title>
 <script>try{var t=localStorage.getItem('attention-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
 <style>
@@ -23,7 +23,9 @@ a{color:inherit;text-decoration:none}
 .ear.right{text-align:right}
 .theme{display:inline-block;margin-top:6px;font:500 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--ink2);background:none;border:1px solid var(--rule);border-radius:99px;padding:6px 10px;cursor:pointer}
 .theme:hover{border-color:var(--ink2)}
-.theme[hidden]{display:none}
+.theme[hidden],.tune[hidden]{display:none}
+.tune{display:inline-block;margin-top:6px;font:600 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--paper);background:var(--accent);border:1px solid var(--accent);border-radius:99px;padding:6px 12px;cursor:pointer}
+.tune:hover{filter:brightness(1.08)}
 .nameplate{margin:0;font:600 clamp(40px,7.4vw,84px)/.92 var(--serif);letter-spacing:-.03em;color:var(--strong);text-align:center;white-space:nowrap}
 .masthead+.double{height:4px;border-bottom:3px solid var(--strong)}
 .alert{margin:12px 0 0;padding:8px 12px;border-left:3px solid var(--accent);font:14px/1.45 var(--sans);background:var(--card)}
@@ -125,8 +127,6 @@ a{color:inherit;text-decoration:none}
 .colophon{margin-top:56px;border-top:3px solid var(--strong);padding-top:3px}
 .colophon div{border-top:1px solid var(--strong);padding-top:10px;display:flex;justify-content:space-between;align-items:center;gap:16px;font:12px/1.5 var(--sans);color:var(--muted)}
 .colophon b{font:600 15px var(--serif);color:var(--strong);letter-spacing:-.01em;margin-right:10px}
-.colophon button{font:500 12px var(--sans);letter-spacing:.04em;border:1px solid var(--accent);color:var(--accent);background:transparent;padding:6px 12px;cursor:pointer}
-.colophon button:hover{background:var(--accent);color:var(--paper)}
 
 @media (max-width:860px){
   :root{--gut:22px}
@@ -155,11 +155,11 @@ a{color:inherit;text-decoration:none}
 }
 </style></head>
 <body><main>
-<header class="masthead"><div class="ear">$dateline<br><button type="button" class="theme" hidden>Dark</button></div><h1 class="nameplate">$title</h1><div class="ear right">$edition_name<br>$items stories</div></header>
+<header class="masthead"><div class="ear">$dateline<br><button type="button" class="theme" hidden>Dark</button></div><h1 class="nameplate">$title</h1><div class="ear right">$edition_name<br>$items stories<br><button type="button" class="tune" data-feedback="export" hidden>Tune preferences</button></div></header>
 <div class="double"></div>
 $notices
 $edition
-<footer class="colophon"><div><span><b>$title</b>$dateline · held back today: $held</span><button type="button" data-feedback="export" hidden>Export labels</button></div></footer>
+<footer class="colophon"><div><span><b>$title</b>$dateline · held back today: $held</span></div></footer>
 <script type="application/json" id="attention-data">$data</script>
 <script>
 (function () {
@@ -184,69 +184,38 @@ $edition
     });
   });
   if (!data.view.feedback) return;
-  // Labels save to the local label server as they are clicked; without it (or when it does not answer)
-  // they stay in this browser until Export.
-  var server = data.label_server || null, storeKey = 'attention-labels:' + data.run, labels = {};
+  var storeKey = 'attention-labels:' + data.run, labels = {};
   try { labels = JSON.parse(localStorage.getItem(storeKey) || '{}'); } catch (e) { labels = {}; }
   function save() { try { localStorage.setItem(storeKey, JSON.stringify(labels)); } catch (e) {} }
-  var exportButton = document.querySelector('[data-feedback=export]'), painters = {};
-  function pending() { return Object.keys(labels).filter(function (k) { return !labels[k].saved; }); }
-  function count() {
-    var open = pending().filter(function (k) { return labels[k].label !== 'clear'; }).length;
-    exportButton.hidden = !open; exportButton.textContent = 'Export labels (' + open + ')';
-  }
-  function call(method, path, body) {
-    return fetch(server.url + path, {method: method, headers: {'Content-Type': 'application/json', 'X-Attention-Token': server.token},
-      body: body ? JSON.stringify(body) : undefined}).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
-  }
-  function push(key) {
-    if (!server) return count();
-    var row = labels[key];
-    call('POST', '/labels', {labels: [{key: row.key, list: row.list, run: row.run, label: row.label, comment: row.comment, at: row.at}]})
-      .then(function () { if (labels[key] === row) { row.saved = true; if (row.label === 'clear') delete labels[key]; save(); } count(); },
-            function () { count(); });
-  }
-  function set(key, row) { labels[key] = row; save(); (painters[key] || function () {})(); push(key); }
+  var exportButton = document.querySelector('[data-feedback=export]');
+  function count() { var n = Object.keys(labels).length; exportButton.hidden = !n; exportButton.textContent = 'Tune preferences (' + n + ')'; }
   document.querySelectorAll('.story[data-key]').forEach(function (s) {
     var key = s.getAttribute('data-key'), list = s.getAttribute('data-list'), run = s.getAttribute('data-run');
     var buttons = s.querySelectorAll('.fb button'), comment = s.querySelector('[data-feedback=comment]');
     if (!comment) return;
-    function live() { return labels[key] && labels[key].label !== 'clear' ? labels[key] : null; }
     function paint() {
-      var row = live();
-      buttons.forEach(function (b) { b.setAttribute('aria-pressed', String(!!row && row.label === b.getAttribute('data-feedback'))); });
-      comment.hidden = !row; s.classList.toggle('labelled', !!row);
-      if (row && document.activeElement !== comment) comment.value = row.comment || '';
+      buttons.forEach(function (b) { b.setAttribute('aria-pressed', String(!!labels[key] && labels[key].label === b.getAttribute('data-feedback'))); });
+      comment.hidden = !labels[key]; s.classList.toggle('labelled', !!labels[key]);
     }
-    painters[key] = paint;
+    comment.value = (labels[key] && labels[key].comment) || '';
     buttons.forEach(function (b) {
       b.addEventListener('click', function () {
-        var kind = b.getAttribute('data-feedback'), current = live();
-        var next = current && current.label === kind ? 'clear' : kind;
-        set(key, {key: key, list: list, run: run, label: next, comment: next === 'clear' ? null : (current && current.comment) || null, at: new Date().toISOString()});
+        var kind = b.getAttribute('data-feedback'), current = labels[key] || {};
+        if (current.label === kind) delete labels[key];
+        else labels[key] = {key: key, list: list, run: run, label: kind, comment: current.comment || null, at: new Date().toISOString()};
+        save(); paint(); count();
       });
     });
-    comment.addEventListener('change', function () {
-      var row = live(); if (row) set(key, Object.assign({}, row, {comment: comment.value.trim() || null, at: new Date().toISOString(), saved: false}));
-    });
+    comment.addEventListener('change', function () { if (labels[key]) { labels[key].comment = comment.value.trim() || null; save(); } });
     paint();
   });
+  count();
   exportButton.addEventListener('click', function () {
-    var rows = pending().map(function (k) { return labels[k]; }).filter(function (r) { return r.label !== 'clear'; });
+    var rows = Object.keys(labels).map(function (k) { return labels[k]; });
     var blob = new Blob([JSON.stringify({schema: 'attention-labels/1', view: data.view.id, run: data.run, labels: rows}, null, 2)], {type: 'application/json'});
     var link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = 'labels-' + data.run + '.json';
     document.body.appendChild(link); link.click(); link.remove();
   });
-  count();
-  if (server) {  // the server's labels win; labels made while it was away are sent now
-    call('GET', '/labels?run=' + encodeURIComponent(data.run)).then(function (doc) {
-      var known = {};
-      (doc.labels || []).forEach(function (r) { known[r.key] = true; if (!labels[r.key] || labels[r.key].saved) labels[r.key] = Object.assign({}, r, {saved: true}); });
-      Object.keys(labels).forEach(function (k) { if (labels[k].saved && !known[k]) delete labels[k]; });
-      save(); Object.keys(painters).forEach(function (k) { painters[k](); });
-      pending().forEach(push); count();
-    }, function () { count(); });
-  }
 })();
 </script>
 </main></body></html>

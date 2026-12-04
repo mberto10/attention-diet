@@ -1,9 +1,9 @@
 # Changelog
 
-## 2.12.0 · Unreleased
+## 2.13.0 · Unreleased
 
-- **Label server** (`label_server.py`): a page's likes, dislikes and comments are saved to the traces as they are clicked. `install` previews and `install --yes` adds a login item (launchd) that keeps the server on 127.0.0.1 running; it serves the latest pages and takes labels with a token the page carries. Render returns `open`, the page's address on the server when it answers. The newspaper reads the labels back, withdraws one when its button is clicked again, and falls back to Export when the server is away.
-- Labels take `clear`, which withdraws an earlier label.
+- **Tune preferences**: the newspaper's export button moves to the top of the page and is named for what it is for. It saves the page's likes, dislikes and comments as `labels-<run>.json`.
+- `labels.py collect` imports every exported `labels-*.json` from `~/Downloads` (or `--folder`) and moves it to the state home; `pipeline.py start` runs it for real runs and returns `labels` when it found any, and calibrate runs it first. No background process: the label server of 2.12.0 is withdrawn.
 
 ## 2.11.0 · Unreleased
 

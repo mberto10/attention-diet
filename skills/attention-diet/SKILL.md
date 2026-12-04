@@ -13,7 +13,7 @@ description: Run an attention check — a run (often scheduled) or a contract wi
 - Otherwise `PYTHON SCRIPTS/contract.py list`; with one run installed use it, else ask which. A contract and view: `start --contract C --view V`. Nothing installed: offer `setup`.
 - "Test", "preview", "try a list": `start --contract C --test [--only C.thread.list]`. No memory is read or saved.
 
-`start` has already read and judged every list Python reads (X through treg, feeds). Keep its `dir`.
+`start` has already read and judged every list Python reads (X through treg, feeds). Keep its `dir`. It also imports the labels pages exported with Tune preferences since the last run; when it returns `labels`, the reply says so (see 4).
 
 ## 2. Read each agent task
 
@@ -49,7 +49,7 @@ If `render` returns `publish` (an Artifact view): publish `publish.file` with th
 
 ## 4. Reply
 
-Two lines at most: where the page is (`open`: the label server's address when it runs, so likes and dislikes save as they are clicked, else the file `out`), and any list that was not checked (from `notices`). No counts, costs or scores in the reply unless asked.
+Two lines at most: where the page is (`out`), and any list that was not checked (from `notices`). When `start` returned `labels`, add one line: how many labels were saved and that `/attention-diet:calibrate` tunes the lists from them, or which export could not be imported. No other counts, costs or scores in the reply unless asked.
 
 ## Rules
 

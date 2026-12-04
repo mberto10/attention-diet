@@ -3,6 +3,8 @@
 
   add     Labels from the conversation: by item key, or by the number the page showed (--dir run folder).
   import  Labels exported from a local page (labels-<run>.json), or rows read from an Artifact's db.
+  collect Labels the pages exported (Tune preferences) into ~/Downloads: imported, then moved out of
+          Downloads into the state home. A run does this at its start.
   show    How many items of each list are labelled.
 
 Each label names an item that was traced (memory.traces: true). A view can show lists of several
@@ -10,11 +12,14 @@ contracts; every label is routed to the contract its list belongs to.
 """
 import argparse
 import json
+import os
 from pathlib import Path
+import shutil
 import sys
+import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # sibling helpers, also when loaded by path
-from common import read_json, require  # noqa: E402
+from common import read_json, require, state_home  # noqa: E402
 import contract as contract_api  # noqa: E402
 import traces  # noqa: E402
 
@@ -62,6 +67,34 @@ def add(labels):
     return result
 
 
+def downloads():
+    return Path(os.environ.get('ATTENTION_DIET_DOWNLOADS') or '~/Downloads').expanduser()
+
+
+def collect(folder=None):
+    """Import every labels-*.json a page exported, and move each imported file out of the folder.
+    A file that cannot be imported stays where it is and is named in errors."""
+    folder = Path(folder).expanduser() if folder else downloads()
+    done = state_home() / 'labels' / 'imported'
+    result = {'labels': 0, 'files': [], 'errors': []}
+    for path in sorted(folder.glob('labels-*.json')) if folder.is_dir() else []:
+        try:
+            document = read_json(path)
+            if not isinstance(document, dict) or document.get('schema') != 'attention-labels/1':
+                continue  # not a page export
+            rows = normalize_rows(document)
+            if rows:
+                add(rows)
+        except (ValueError, OSError, KeyError, TypeError) as error:
+            result['errors'].append({'file': path.name, 'error': str(error)})
+            continue
+        done.mkdir(parents=True, exist_ok=True, mode=0o700)
+        shutil.move(str(path), str(done / f'{path.stem}-{int(time.time())}{path.suffix}'))
+        result['labels'] += len(rows)
+        result['files'].append(path.name)
+    return result
+
+
 def show(contract):
     counts = {}
     for (list_key, _), row in traces.labels(contract).items():
@@ -76,7 +109,8 @@ def show(contract):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('command', choices=['add', 'import', 'show'])
+    parser.add_argument('command', choices=['add', 'import', 'collect', 'show'])
+    parser.add_argument('--folder', help='collect: where the exports are (default ~/Downloads)')
     parser.add_argument('--dir', help='add: the run folder, to resolve page numbers')
     parser.add_argument('--input', help='add/import: JSON file or - for stdin')
     parser.add_argument('--contract', help='show: the contract id')
@@ -84,6 +118,8 @@ def main():
     try:
         if args.command == 'show':
             result = show(contract_api.load('contract', args.contract))
+        elif args.command == 'collect':
+            result = collect(args.folder)
         else:
             require(args.input, '--input is required')
             document = json.load(sys.stdin) if args.input == '-' else read_json(args.input)

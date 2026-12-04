@@ -43,6 +43,33 @@ class FeedbackRun(Homes):
         return state, result
 
 
+class CollectTests(FeedbackRun):
+    def test_exports_in_downloads_are_imported_once_and_moved_out(self):
+        import os
+        view = dict(FEEDBACK_VIEW, id='paper', template_path='plugin:newspaper')
+        state, _ = self.run_once(view)
+        html = Path(state['out']).read_text()
+        self.assertIn('class="tune" data-feedback="export" hidden>Tune preferences</button>', html)
+        self.assertLess(html.index('class="tune"'), html.index('class="nameplate"') + 400)  # in the masthead, at the top
+        downloads = self.state.parent / 'downloads'
+        downloads.mkdir()
+        os.environ['ATTENTION_DIET_DOWNLOADS'] = str(downloads)
+        self.addCleanup(os.environ.pop, 'ATTENTION_DIET_DOWNLOADS', None)
+        row = state['page'][0]
+        export = {'schema': 'attention-labels/1', 'view': 'paper', 'run': row['run'],
+                  'labels': [dict(row, label='dislike', comment='hype')]}
+        (downloads / f'labels-{row["run"]}.json').write_text(json.dumps(export))
+        (downloads / 'labels-other.json').write_text(json.dumps({'something': 'else'}))  # not an export: left alone
+        (downloads / 'labels-broken.json').write_text(json.dumps(dict(export, labels=[{'key': 'nope', 'label': 'like', 'list': 'xonly.x.search'}])))
+        result = labels_cli.collect()
+        self.assertEqual((result['labels'], result['files']), (1, [f'labels-{row["run"]}.json']))
+        self.assertEqual([e['file'] for e in result['errors']], ['labels-broken.json'])
+        self.assertEqual(traces.labels(self.contract)[(row['list'], row['key'])]['comment'], 'hype')
+        self.assertEqual(sorted(p.name for p in downloads.iterdir()), ['labels-broken.json', 'labels-other.json'])
+        self.assertEqual(len(list((common.state_home() / 'labels' / 'imported').iterdir())), 1)
+        self.assertEqual(labels_cli.collect()['labels'], 0)  # nothing imported twice
+
+
 class TraceTests(FeedbackRun):
     def test_render_traces_every_judged_item_with_the_classifier_as_asked(self):
         state, result = self.run_once()
@@ -122,7 +149,7 @@ class LabelTests(FeedbackRun):
         self.assertEqual(labels_cli.show(self.contract)['xonly.x.search'], {'traced': 6, 'like': 0, 'dislike': 3, 'comments': 2})
         with self.assertRaisesRegex(ValueError, 'No trace'):
             traces.add_labels(self.contract, [{'key': 'nope', 'label': 'like'}])
-        with self.assertRaisesRegex(ValueError, 'like, dislike or clear'):
+        with self.assertRaisesRegex(ValueError, 'like or dislike'):
             traces.add_labels(self.contract, [{'key': state['page'][0]['key'], 'label': 'meh'}])
 
 

@@ -389,8 +389,6 @@ def render(state, lines=None, http=None, now=None):
     write_private(state['out'], page['html'])
     state['page'] = page['page']
     result = {'out': state['out'], 'kept': len(records), 'notices': state['notices']}
-    import label_server  # noqa: E402  (a sibling module)
-    result['open'] = label_server.page_url(state['out']) or state['out']  # labels save as they are clicked there
     if view.get('target') == 'artifact':
         known = state_home() / 'views' / f'{view["id"]}.json'
         result['publish'] = {'target': 'artifact', 'file': state['out'], 'capabilities': {'db': {}},
@@ -444,6 +442,11 @@ def main():
             collect(state)
             save(state)
             result = summary(state)
+            if not state['test']:  # labels exported with Tune preferences since the last run
+                import labels as labels_api  # noqa: E402  (a sibling module)
+                exported = labels_api.collect()
+                if exported['files'] or exported['errors']:
+                    result['labels'] = exported
         else:
             require(args.dir, '--dir is required')
             state = load_state(args.dir)

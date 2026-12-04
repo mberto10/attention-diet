@@ -9,6 +9,8 @@ description: Improve a list's classifier or keep rule from the user's labels —
 
 ## 1. Measure
 
+First import labels the page exported with Tune preferences that no run has picked up yet: `PYTHON SCRIPTS/labels.py collect`.
+
 ```sh
 PYTHON SCRIPTS/calibrate.py report --contract C [--list C.thread.list]
 ```
