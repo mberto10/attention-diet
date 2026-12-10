@@ -59,8 +59,9 @@ class Feed:
 
     def data(self):
         now = self.clock()
-        feed = ranking.order(self.run['id'], self.view, now)
-        marks = {key: row for contract in self.contracts().values() for key, row in traces.labels(contract).items()}
+        contracts = self.contracts()
+        feed = ranking.order(self.run['id'], self.view, now, contracts)
+        marks = {key: row for contract in contracts.values() for key, row in traces.labels(contract).items()}
         items = []
         for n, record in enumerate(feed['pinned'] + feed['ranked'], 1):
             entry = views.item(record, 'agent', record['run'], n)

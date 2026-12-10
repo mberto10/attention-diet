@@ -64,6 +64,14 @@ def describe(contract):
     for name, c in contract['classifiers'].items():
         lines.append(f'- **{name}** ({c["model"]}): ' + '; '.join(i['focus'] for i in c['interests'])
                      + (' Not: ' + '; '.join(c['exclude']) if c.get('exclude') else ''))
+    if contract.get('feed'):
+        import ranking  # noqa: E402  (a sibling module)
+        feed = ranking.settings(contract)
+        total = sum(feed['weights'].values())
+        shares = ', '.join(f'{name} {round(100 * value / total)}%' for name, value in feed['weights'].items())
+        lines += ['', '## Feed', f'The feed shows the last {feed["days"]} days and orders by {shares}. Freshness falls to 0 '
+                  f'{feed["freshness_hours"]:g} hours after a run first found the item; each further item of one list found '
+                  f'the same day counts {feed["repeat_decay"]:g} times the one before.']
     mirror = contract['memory'].get('mirror')
     lines += ['', f'Shown items are remembered in {contract["memory"]["directory"]}'
               + (f' and mirrored to Supermemory space {mirror["space"]}.' if mirror else '.')]

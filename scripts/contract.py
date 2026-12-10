@@ -67,6 +67,9 @@ def check_source(source):
 
 
 def check_contract(contract, sources=None):
+    weights = (contract.get('feed') or {}).get('weights')
+    require(weights is None or sum({'relevance': 0.5, 'freshness': 0.3, 'engagement': 0.2, **weights}.values()) > 0,
+            'feed.weights: at least one weight must be above 0')
     for thread_id, thread in contract['coverage_threads'].items():
         source = (sources or {}).get(thread['source']) or load('source', thread['source'])
         kinds = set(source['fetch'])

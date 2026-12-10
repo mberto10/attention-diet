@@ -79,13 +79,25 @@ class RankingTests(Homes):
                             record('a', 'c.web.news', published='2027-01-14T10:00:00Z'),
                             record('newer', 'c.web.news', published='2027-01-15T07:00:00+00:00'),
                             record('undated', 'c.web.news')])
-        self.assertEqual(self.keys(settings={'repeat_decay': 1}), ['newer', 'a', 'b', 'undated'])
+        self.assertEqual(self.keys(contracts={'c': {'feed': {'repeat_decay': 1}}}), ['newer', 'a', 'b', 'undated'])
 
     def test_other_weights_give_another_order(self):
         self.run_folder(60, [record('relevant', 'c.web.news', 0.99)])
         self.run_folder(1, [record('fresh', 'c.web.news', 0.6)])
         self.assertEqual(self.keys(), ['fresh', 'relevant'])
-        self.assertEqual(self.keys(settings={'weights': {'relevance': 1, 'freshness': 0, 'engagement': 0}}), ['relevant', 'fresh'])
+        by_relevance = {'c': {'feed': {'weights': {'relevance': 1, 'freshness': 0, 'engagement': 0}}}}
+        self.assertEqual(self.keys(contracts=by_relevance), ['relevant', 'fresh'])
+
+    def test_each_contract_is_scored_and_windowed_by_its_own_feed_block(self):
+        view = {'id': 'feed', 'sections': [{'from': 'c.web.news', 'label': 'News'}, {'from': 'd.web.news', 'label': 'Other'}]}
+        self.run_folder(5 * 24, [record('c-old', 'c.web.news'), record('d-old', 'd.web.news')])
+        self.run_folder(1, [record('c-new', 'c.web.news', 0.6), record('d-new', 'd.web.news', 0.6)])
+        contracts = {'c': {'id': 'c'}, 'd': {'feed': {'days': 7, 'freshness_hours': 240, 'weights': {'freshness': 0}}}}
+        by_key = {r['key']: r for r in ranking.order('morning', view, NOW, contracts)['ranked']}
+        self.assertEqual(sorted(by_key), ['c-new', 'd-new', 'd-old'])  # c keeps the default three days
+        self.assertEqual(by_key['c-new']['score'], round(0.5 * 0.6 + 0.3 * (1 - 1 / 72) + 0.2 * 0.5, 4))
+        self.assertEqual(by_key['d-new']['score'], round(0.5 * 0.6 + 0.2 * 0.5, 4))
+        self.assertEqual(by_key['d-old']['parts']['freshness'], 0.5)
 
     def test_items_of_a_box_section_are_pinned_newest_first_and_not_ranked(self):
         self.run_folder(30, [record('mail-old', 'c.mail.inbox', 0.99)])

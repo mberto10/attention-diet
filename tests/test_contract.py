@@ -31,6 +31,19 @@ class ValidationTests(unittest.TestCase):
         self.broken(lambda d: d['coverage_threads']['x'].update(source='nowhere'), 'not installed: nowhere')
         self.broken(lambda d: d['classifiers']['needs-me'].update(model=''), 'model')
 
+    def test_the_feed_block_is_optional_and_holds_the_ranking_weights(self):
+        document = example('contracts/morning_attention.json')
+        self.assertNotIn('feed', document)
+        contract_api.check('contract', document)
+        document['feed'] = {'weights': {'relevance': 0.6, 'freshness': 0.4, 'engagement': 0}, 'freshness_hours': 48,
+                            'repeat_decay': 0.9, 'days': 2}
+        contract_api.check('contract', document)
+        contract_api.check('contract', dict(document, feed={'days': 5}))
+        self.broken(lambda d: d.update(feed={'weights': {'novelty': 1}}), 'novelty')
+        self.broken(lambda d: d.update(feed={'days': 0}), 'days')
+        self.broken(lambda d: d.update(feed={'repeat_decay': 1.5}), 'repeat_decay')
+        self.broken(lambda d: d.update(feed={'weights': {'relevance': 0, 'freshness': 0, 'engagement': 0}}), 'at least one weight')
+
     def test_a_list_either_fetches_or_pools(self):
         self.broken(lambda d: d['coverage_threads']['x']['lists']['off-map'].update(fetch={'query': 'x'}), 'off-map')
 
@@ -46,6 +59,15 @@ class ValidationTests(unittest.TestCase):
 
 
 class ProposalTests(Homes):
+    def test_the_feed_block_changes_through_a_proposal(self):
+        self.install('contract', example('contracts/morning_attention.json'))
+        prepared = contract_api.prepare({'reason': 'Newest first in the feed', 'patch': [
+            {'op': 'add', 'path': '/feed', 'value': {'weights': {'freshness': 0.6}}}]}, 'morning_attention',
+            expected_digest=contract_api.digest(contract_api.load('contract', 'morning_attention')))
+        self.assertEqual(prepared['changes'][0]['path'], '/feed')
+        contract_api.apply_proposal(prepared['proposal'])
+        self.assertEqual(contract_api.load('contract', 'morning_attention')['feed'], {'weights': {'freshness': 0.6}})
+
     def test_prepare_apply_keeps_history_and_a_changelog(self):
         self.install('contract', example('contracts/morning_attention.json'))
         resolved = contract_api.load('contract', 'morning_attention')

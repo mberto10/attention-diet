@@ -143,6 +143,18 @@ Ranking is relevance plus 0.1 × evidence. `top` and `top_share` also take `"ran
 "keep": { "top": 5, "min": 0.7, "rank_by": "upvotes" }
 ```
 
+## The feed's order
+
+The feed (`feed_server.py serve`) shows the kept items of the last days as one ranked column. An optional `feed` block in the contract sets how its items are ordered; these are the defaults:
+
+```json
+"feed": { "weights": { "relevance": 0.5, "freshness": 0.3, "engagement": 0.2 }, "freshness_hours": 72, "repeat_decay": 0.85, "days": 3 }
+```
+
+An item's score is the weighted sum of three inputs between 0 and 1. Relevance is the classifier's; an item kept by a sort rule or an `every_post` list counts 1. Freshness is 1 when a run first found the item and falls to 0 at `freshness_hours`. Engagement is the item's place among the kept items of its own list by upvotes or stars: the best gets 1, the worst 1/n, and 0.5 without a figure. The sum is multiplied by `repeat_decay` once for every higher-scored item of the same list found the same day, so one list does not fill the top. `days` is how far back the feed reaches. Items of different contracts are scored with their own contract's block.
+
+Like every other field, the block changes only through `contract.py prepare` and `apply`. Labels and clicks never change the order.
+
 ## One run
 
 1. `pipeline.py start --run morning` loads the run: contract morning_attention, view morning, $0.15 and 8 minutes.

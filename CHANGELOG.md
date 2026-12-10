@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.15.0 · Unreleased
+
+- **The feed's weights live in the contract**: an optional `feed` block (`weights`, `freshness_hours`, `repeat_decay`, `days`) sets how the feed orders a contract's kept items and how many days it shows. It is changed through a proposal like every other field; a contract without it ranks with the defaults. Items of different contracts are scored with their own contract's block. `contract_view` says the block in plain words.
+
 ## 2.14.0 · Unreleased
 
 - **Feed** (`feed_server.py serve --run <run id> --view <view id>`): the kept items of a run's last three days as one ranked column on `http://127.0.0.1:<port>/`, with the items of a `box` section pinned on top. A click on + or − is a row in `labels.jsonl` at once, and the same click again withdraws it: no export. The server binds 127.0.0.1, answers 403 to another host, takes a new token at each start for every write, and runs in the foreground until it is stopped; it installs nothing.
