@@ -41,6 +41,15 @@ PYTHON SCRIPTS/pipeline.py published --dir DIR --url https://claude.ai/…   # a
 PYTHON SCRIPTS/pipeline.py start --contract morning_attention --test --view-file view.json
 ```
 
+## The feed
+
+```sh
+PYTHON SCRIPTS/feed_server.py serve --run morning --view morning          # prints http://127.0.0.1:<port>/, Ctrl-C stops it
+PYTHON SCRIPTS/ranking.py top --run morning --view morning                # the first 20 items of the feed as text
+```
+
+`serve` shows the kept items of the run's last three days as one ranked column and saves + and − as they are clicked. The view names the lists; every contract of the run needs `memory.traces`.
+
 ## Contracts, views, runs, sources
 
 ```sh

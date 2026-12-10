@@ -6,7 +6,7 @@ was asked (stored once per version in classifiers.json, keyed by digest), the mo
 scores and the decision, or the sort rule that decided it. Traces are never rewritten.
 
 Labels live beside them in labels.jsonl: like or dislike, an optional comment, and the item and run
-they refer to. The latest label for an item in a list wins. Labels are explicit judgements; nothing
+they refer to. The latest label for an item in a list wins; clear withdraws it. Labels are explicit judgements; nothing
 here learns from clicks or changes a contract.
 """
 from datetime import datetime, timezone
@@ -17,7 +17,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # sibling helpers, also when loaded by path
 from common import digest, read_json, require, write_json  # noqa: E402
 
-LABELS = {'like', 'dislike'}
+LABELS = {'like', 'dislike', 'clear'}  # clear withdraws an earlier label
 COMMENT_LIMIT = 500
 
 
@@ -88,7 +88,7 @@ def add_labels(contract, labels, now=None):
     stamp = (now or datetime.now(timezone.utc)).isoformat(timespec='seconds')
     rows = []
     for label in labels:
-        require(isinstance(label, dict) and label.get('label') in LABELS, 'Each label needs label: like or dislike')
+        require(isinstance(label, dict) and label.get('label') in LABELS, 'Each label needs label: like, dislike or clear')
         matches = [t for t in traced if t['key'] == label.get('key')
                    and (not label.get('run') or t['run'] == label['run'])
                    and (not label.get('list') or t['list'] == label['list'])]
@@ -102,12 +102,12 @@ def add_labels(contract, labels, now=None):
 
 
 def labels(contract, list_key=None):
-    """The latest label per (list, key)."""
+    """The latest label per (list, key); an item whose latest label is clear has none."""
     latest = {}
     for row in _read_lines(folder(contract) / 'labels.jsonl'):
         if list_key is None or row['list'] == list_key:
             latest[(row['list'], row['key'])] = row
-    return latest
+    return {k: v for k, v in latest.items() if v['label'] != 'clear'}
 
 
 def latest_traces(contract, list_key):

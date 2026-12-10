@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>$title</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #000;
+  --text: #e7e9ea;
+  --muted: #71767b;
+  --line: #2f3336;
+  --hover: rgba(231, 233, 234, 0.03);
+  --chip: rgba(231, 233, 234, 0.1);
+  --accent: #1d9bf0;
+  --accent-soft: rgba(29, 155, 240, 0.12);
+  --plus: #00ba7c;
+  --plus-soft: rgba(0, 186, 124, 0.12);
+  --minus: #f91880;
+  --minus-soft: rgba(249, 24, 128, 0.12);
+  --need: #ffad1f;
+  --need-bg: rgba(255, 173, 31, 0.06);
+  --need-bg-hover: rgba(255, 173, 31, 0.09);
+  --solid: #eff3f4;
+  --solid-text: #0f1419;
+  --gh-bg: #e6edf3;
+  --gh-fg: #0d1117;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+    --bg: #fff;
+    --text: #0f1419;
+    --muted: #536471;
+    --line: #eff3f4;
+    --hover: rgba(15, 20, 25, 0.03);
+    --chip: rgba(15, 20, 25, 0.08);
+    --accent-soft: rgba(29, 155, 240, 0.1);
+    --need: #c27a00;
+    --need-bg: rgba(255, 173, 31, 0.09);
+    --need-bg-hover: rgba(255, 173, 31, 0.14);
+    --solid: #0f1419;
+    --solid-text: #fff;
+    --gh-bg: #24292f;
+    --gh-fg: #fff;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 15px/1.38 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+  overflow-y: scroll;
+}
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+a { color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+svg { display: block; }
+.ic { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.col {
+  width: 100%;
+  max-width: 600px;
+  min-height: 100vh;
+  margin: 0 auto;
+  border-left: 1px solid var(--line);
+  border-right: 1px solid var(--line);
+}
+@media (max-width: 601px) { .col { border-left: 0; border-right: 0; } }
+
+.post {
+  display: flex;
+  gap: 12px;
+  padding: 12px 16px 4px;
+  border-bottom: 1px solid var(--line);
+  transition: background-color 0.15s;
+  overflow: hidden;
+}
+.post:hover { background: var(--hover); }
+.avatar {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-weight: 800;
+  font-size: 15px;
+  letter-spacing: -0.02em;
+  margin-top: 2px;
+}
+.avatar .ic { width: 20px; height: 20px; stroke-width: 2; }
+.av-mail { background: #ea4335; }
+.av-news { background: #7856ff; }
+.av-reddit { background: #ff4500; }
+.av-huggingface { background: #ffd21e; color: #3a2f00; }
+.av-feed { background: #00a3a3; }
+.av-web { background: #17a05d; }
+.av-youtube { background: #f03; }
+.av-github { background: var(--gh-bg); color: var(--gh-fg); }
+.av-github svg { width: 22px; height: 22px; fill: currentColor; stroke: none; }
+.av-youtube svg { fill: currentColor; stroke: none; }
+
+.body { flex: 1; min-width: 0; }
+.head { display: flex; align-items: baseline; gap: 4px; white-space: nowrap; min-width: 0; line-height: 20px; }
+.head .src { font-weight: 700; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; min-width: 0; }
+.head .by { color: var(--muted); overflow: hidden; text-overflow: ellipsis; flex: 0 2 auto; min-width: 2.5em; }
+.head .sep, .head .age { color: var(--muted); flex: none; }
+.head .by.need { color: var(--need); font-weight: 600; flex-shrink: 0; }
+.text { margin: 2px 0 0; font-size: 15px; line-height: 20px; overflow-wrap: anywhere; text-wrap: pretty; }
+.title { margin: 4px 0 0; color: var(--muted); font-size: 13px; line-height: 17px; overflow-wrap: anywhere; }
+.title.repo { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; }
+.text, .title, .avatar { transition: opacity 0.2s; }
+.post.less .text, .post.less .title, .post.less .avatar { opacity: 0.45; }
+
+.actions { display: flex; justify-content: space-between; max-width: 240px; margin: 4px 0 0 -8px; }
+.act {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  transition: background-color 0.15s, color 0.15s, transform 0.1s;
+}
+.act:active { transform: scale(0.86); }
+.act[data-a="plus"]:hover, .act[data-a="plus"][aria-pressed="true"] { color: var(--plus); }
+.act[data-a="plus"]:hover, .act[data-a="plus"][aria-pressed="true"] { background: var(--plus-soft); }
+.act[data-a="minus"]:hover, .act[data-a="minus"][aria-pressed="true"] { color: var(--minus); }
+.act[data-a="minus"]:hover, .act[data-a="minus"][aria-pressed="true"] { background: var(--minus-soft); }
+.act[data-a="open"]:hover { color: var(--accent); background: var(--accent-soft); }
+.act[aria-pressed="true"] .ic { stroke-width: 2.5; }
+.act.failed { color: var(--need); }
+
+.post.needs { background: var(--need-bg); box-shadow: inset 3px 0 0 var(--need); padding-bottom: 14px; }
+.post.needs:hover { background: var(--need-bg-hover); }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.btn {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--solid);
+  background: var(--solid);
+  color: var(--solid-text);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 30px;
+  display: inline-block;
+  transition: opacity 0.15s, transform 0.1s;
+}
+.btn:hover { opacity: 0.9; }
+.btn:active { transform: scale(0.95); }
+
+.end { padding: 28px 16px 96px; }
+.end b { display: block; font-size: 17px; font-weight: 800; letter-spacing: -0.01em; line-height: 22px; }
+.end small { display: block; color: var(--muted); font-size: 13px; line-height: 18px; margin-top: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+</style>
+</head>
+<body>
+<main class="col">
+  <div id="feed"></div>
+  <div class="end"><b>You're all caught up</b><small id="checked"></small></div>
+</main>
+<script type="application/json" id="attention-data">$data</script>
+<script>
+(function () {
+  "use strict";
+  var DATA = JSON.parse(document.getElementById("attention-data").textContent);
+  var HOST = DATA.host || {};
+  var feed = document.getElementById("feed");
+
+  function svg(d) { return '<svg class="ic" viewBox="0 0 24 24">' + d + "</svg>"; }
+  // Fixed drawings from this file. Everything that comes from a source is set with textContent.
+  var ICON = {
+    plus: svg('<path d="M12 5v14M5 12h14"/>'),
+    minus: svg('<path d="M5 12h14"/>'),
+    open: svg('<path d="M14 4h6v6M20 4l-9 9M18 13.5V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4.5"/>'),
+    mail: svg('<rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="m3.5 7.5 8.5 6 8.5-6"/>'),
+    rss: svg('<path d="M5 11a8 8 0 0 1 8 8M5 4.5A14.5 14.5 0 0 1 19.5 19"/><circle cx="6" cy="18" r="1.2" fill="currentColor"/>'),
+    globe: svg('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a13.5 13.5 0 0 1 0 18M12 3a13.5 13.5 0 0 0 0 18"/>'),
+    paper: svg('<path d="M7 3.5h7l4 4v13H7zM14 3.5v4h4M10 12.5h5M10 16h5"/>'),
+    play: svg('<path d="M9 6.5 18.5 12 9 17.5z"/>'),
+    github: '<svg viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>'
+  };
+
+  function site(u) { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return ""; } }
+  function sender(a) { return String(a || "").replace(/\s*<[^>]*>\s*$/, "").trim(); }
+  function source(it) {
+    var h = site(it.url);
+    switch (it.service) {
+      case "gmail":
+        return it.needs_you
+          ? { cls: "av-mail", glyph: ICON.mail, name: sender(it.author), by: it.section, need: true }
+          : { cls: "av-news", glyph: ICON.mail, name: sender(it.author), by: it.section };
+      case "reddit":
+        return { cls: "av-reddit", text: "r/", name: String(it.section || "Reddit").replace(/^From\s+/, ""), by: it.author ? "u/" + it.author : "" };
+      case "huggingface":
+        return { cls: "av-huggingface", glyph: ICON.paper, name: it.section || "Papers", by: it.author };
+      case "github":
+        return { cls: "av-github", glyph: ICON.github, name: "GitHub", by: it.author };
+      case "youtube":
+        return { cls: "av-youtube", glyph: ICON.play, name: it.author || "YouTube", by: "YouTube" };
+      case "feed":
+        return { cls: "av-feed", glyph: ICON.rss, name: h || it.section, by: it.author };
+      default:
+        return { cls: "av-web", glyph: ICON.globe, name: h || it.author || it.section, by: it.section };
+    }
+  }
+  function age(it) {
+    var at = Date.parse(it.published || it.found || "");
+    if (isNaN(at)) return "";
+    var h = (Date.now() - at) / 3600000;
+    if (h < 1) return "now";
+    if (h < 24) return Math.round(h) + "h";
+    return Math.round(h / 24) + "d";
+  }
+  function words(s) {
+    return String(s).toLowerCase().replace(/[^a-z0-9$.\s-]/g, " ").split(/[\s-]+/).filter(function (w) { return w.length > 2; });
+  }
+  // The source's own title is shown only when the line above does not already say it.
+  function titleAdds(it) {
+    if (!it.original || it.original === it.title) return false;
+    if (it.service === "github") return true;
+    var t = words(it.original), l = " " + words(it.title).join(" ") + " ";
+    if (!t.length) return false;
+    return t.filter(function (w) { return l.indexOf(" " + w) !== -1; }).length / t.length < 0.65;
+  }
+  function el(tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text != null) node.textContent = text;
+    return node;
+  }
+  function link(node, url) {
+    if (typeof url === "string" && url.indexOf("https://") === 0) {
+      node.href = url;
+      node.target = "_blank";
+      node.rel = "noopener noreferrer";
+      return true;
+    }
+    return false;
+  }
+  function act(name, label, icon) {
+    var b = el("button", "act");
+    b.dataset.a = name;
+    b.setAttribute("aria-pressed", "false");
+    b.setAttribute("aria-label", label);
+    b.title = label;
+    b.innerHTML = icon;
+    return b;
+  }
+
+  function show(post, it) {
+    post.classList.toggle("less", it.label === "dislike");
+    var plus = post.querySelector('[data-a="plus"]'), minus = post.querySelector('[data-a="minus"]');
+    if (plus) plus.setAttribute("aria-pressed", String(it.label === "like"));
+    if (minus) minus.setAttribute("aria-pressed", String(it.label === "dislike"));
+  }
+
+  function render(it) {
+    var s = source(it), post = el("article", "post" + (it.needs_you ? " needs" : ""));
+    var avatar = el("div", "avatar " + s.cls, s.text);
+    if (s.glyph) avatar.innerHTML = s.glyph;
+    var body = el("div", "body"), head = el("div", "head");
+    head.appendChild(el("span", "src", s.name));
+    head.appendChild(el("span", "by" + (s.need ? " need" : ""), s.by));
+    var when = age(it);
+    if (when) {
+      head.appendChild(el("span", "sep", "·"));
+      var time = el("time", "age", when);
+      time.title = String(it.published || it.found || "").slice(0, 16).replace("T", " ");
+      head.appendChild(time);
+    }
+    body.appendChild(head);
+    body.appendChild(el("p", "text", it.title));
+    if (titleAdds(it)) body.appendChild(el("p", "title" + (it.service === "github" ? " repo" : ""), it.original));
+    if (it.needs_you) {
+      var open = el("a", "btn", "Open");
+      if (link(open, it.url)) { var btns = el("div", "btns"); btns.appendChild(open); body.appendChild(btns); }
+    } else {
+      var actions = el("div", "actions");
+      if (it.labels && HOST.labels === "server") {
+        actions.appendChild(act("plus", "More like this", ICON.plus));
+        actions.appendChild(act("minus", "Less like this", ICON.minus));
+      }
+      var out = el("a", "act");
+      out.dataset.a = "open";
+      out.setAttribute("aria-label", "Open");
+      out.title = "Open";
+      out.innerHTML = ICON.open;
+      if (link(out, it.url)) actions.appendChild(out);
+      body.appendChild(actions);
+    }
+    post.appendChild(avatar);
+    post.appendChild(body);
+    post.item = it;
+    show(post, it);
+    return post;
+  }
+
+  function save(it, label) {
+    return fetch("/labels", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Attention-Token": HOST.token },
+      body: JSON.stringify({ key: it.key, list: it.list, run: it.run, label: label, comment: null })
+    }).then(function (r) { if (!r.ok) throw new Error(String(r.status)); });
+  }
+
+  // A click marks the post; the same click again withdraws the mark. The mark stays only when it was saved.
+  feed.addEventListener("click", function (e) {
+    var b = e.target.closest("button.act");
+    if (!b) return;
+    var post = b.closest(".post"), it = post.item;
+    var wanted = b.dataset.a === "plus" ? "like" : "dislike", before = it.label;
+    it.label = before === wanted ? null : wanted;
+    show(post, it);
+    b.classList.remove("failed");
+    save(it, it.label || "clear").catch(function () {
+      it.label = before;
+      show(post, it);
+      b.classList.add("failed");
+      b.title = "Not saved: is the feed server still running?";
+    });
+  });
+
+  (DATA.feed || []).forEach(function (it) { feed.appendChild(render(it)); });
+  var checked = Date.parse(HOST.last_checked || "");
+  if (!isNaN(checked)) {
+    document.getElementById("checked").textContent = "Sources last checked " +
+      new Date(checked).toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" });
+  }
+})();
+</script>
+</body>
+</html>

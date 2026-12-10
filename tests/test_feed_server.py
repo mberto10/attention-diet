@@ -1,0 +1,139 @@
+"""The feed server: one ranked page on 127.0.0.1, and labels that save as they are clicked. Local socket only."""
+import json
+from pathlib import Path
+import threading
+import unittest
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+
+from helpers import NOW, common, contract_api, pipeline
+import feed_server
+import labels as labels_cli
+import traces
+from test_feedback import FEEDBACK_VIEW, FeedbackRun, xonly
+
+RUN = {'schema': 'attention-run/2.0', 'id': 'daily', 'contracts': ['xonly'], 'view': FEEDBACK_VIEW['id'],
+       'budget': {'usd': 1.0, 'minutes': 10}}
+
+
+class FeedServerTests(FeedbackRun):
+    def setUp(self):
+        super().setUp()
+        common.write_json(contract_api.path_for('view', FEEDBACK_VIEW['id']), FEEDBACK_VIEW)
+        self.run_def = self.install('run', dict(RUN, out=str(self.state / 'latest' / 'daily.html')))
+        self.run_state = self.real_run()
+        self.server = feed_server.make_server('daily', FEEDBACK_VIEW['id'], clock=lambda: NOW + 3600)
+        threading.Thread(target=self.server.serve_forever, kwargs={'poll_interval': 0.02}, daemon=True).start()
+        self.addCleanup(self.server.server_close)
+        self.addCleanup(self.server.shutdown)
+        self.base = f'http://127.0.0.1:{self.server.server_address[1]}'
+        self.token = self.server.feed.token
+
+    def real_run(self, test=False, render=True, now=NOW):
+        state = pipeline.new_state(self.run_def, test=test, now=now)
+        pipeline.collect(state, runner=self.runner, http=self.http, now=now)
+        if render:
+            pipeline.render(state, http=self.http, now=now)
+        pipeline.save(state)
+        return state
+
+    def call(self, method, path, body=None, token=None, host=None):
+        headers = {'Content-Type': 'application/json'}
+        if token is not False:
+            headers['X-Attention-Token'] = token or self.token
+        request = Request(self.base + path, method=method, headers=headers,
+                          data=json.dumps(body).encode() if body is not None else None)
+        if host:
+            request.add_unredirected_header('Host', host)
+        try:
+            with urlopen(request, timeout=5) as response:
+                return response.status, response.read()
+        except HTTPError as error:
+            return error.code, error.read()
+
+    def feed(self):
+        return json.loads(self.call('GET', '/feed')[1])
+
+    def test_the_page_shows_the_kept_items_of_the_run_in_ranked_order(self):
+        status, body = self.call('GET', '/')
+        self.assertEqual(status, 200)
+        html = body.decode()
+        block = json.loads(html.split('id="attention-data">')[1].split('</script>')[0])
+        run = Path(self.run_state['dir']).name
+        self.assertEqual([(i['title'], i['run'], i['section']) for i in block['feed']],
+                         [('agent memory paper with numbers', run, 'Search'), ('ROADMAP hype thread on agents', run, 'Search')])
+        self.assertEqual(block['host'], {'labels': 'server', 'states': False, 'refresh': False, 'token': self.token,
+                                         'last_checked': '2027-01-15T08:00:00+00:00'})
+        self.assertEqual(self.feed()['feed'], block['feed'])
+        self.assertNotIn('<script src', html)
+
+    def test_test_runs_and_unrendered_runs_are_not_in_the_feed(self):
+        before = self.feed()['feed']
+        self.real_run(test=True, now=NOW + 60)
+        self.real_run(render=False, now=NOW + 120)
+        self.assertEqual(len(list((self.state / 'runs').iterdir())), 3)
+        self.assertEqual(self.feed()['feed'], before)
+
+    def test_a_click_is_a_row_in_labels_jsonl_and_the_same_click_again_withdraws_it(self):
+        first = self.feed()['feed'][0]
+        row = {'key': first['key'], 'list': first['list'], 'run': first['run'], 'comment': None}
+        status, body = self.call('POST', '/labels', dict(row, label='like'))
+        self.assertEqual(status, 200, body)
+        self.assertEqual(labels_cli.show(self.contract)['xonly.x.search']['like'], 1)
+        self.assertEqual(len((traces.folder(self.contract) / 'labels.jsonl').read_text().splitlines()), 1)
+        self.assertEqual([i['label'] for i in self.feed()['feed']], ['like', None])
+        self.call('POST', '/labels', dict(row, label='dislike', comment='hype'))
+        marked = self.feed()['feed'][0]
+        self.assertEqual((marked['label'], marked['comment']), ('dislike', 'hype'))
+        self.assertEqual(self.call('POST', '/labels', dict(row, label='clear'))[0], 200)
+        self.assertEqual(labels_cli.show(self.contract)['xonly.x.search'], {'traced': 6, 'like': 0, 'dislike': 0, 'comments': 0})
+        self.assertEqual([i['label'] for i in self.feed()['feed']], [None, None])
+
+    def test_labels_do_not_change_the_order(self):
+        before = [i['key'] for i in self.feed()['feed']]
+        last = self.feed()['feed'][-1]
+        self.call('POST', '/labels', {'key': last['key'], 'list': last['list'], 'run': last['run'], 'label': 'like'})
+        first = self.feed()['feed'][0]
+        self.call('POST', '/labels', {'key': first['key'], 'list': first['list'], 'run': first['run'], 'label': 'dislike'})
+        self.assertEqual([i['key'] for i in self.feed()['feed']], before)
+
+    def test_a_request_for_another_host_gets_403(self):
+        self.assertEqual(self.call('GET', '/', host='evil.example')[0], 403)
+        self.assertEqual(self.call('GET', '/feed', host=f'evil.example:{self.server.server_address[1]}')[0], 403)
+        item = self.feed()['feed'][0]
+        self.assertEqual(self.call('POST', '/labels', dict(item, label='like'), host='evil.example')[0], 403)
+        self.assertEqual(self.call('GET', '/', host=f'localhost:{self.server.server_address[1]}')[0], 200)
+        self.assertEqual(traces.labels(self.contract), {})
+
+    def test_a_write_without_the_token_gets_403(self):
+        item = self.feed()['feed'][0]
+        row = {'key': item['key'], 'list': item['list'], 'run': item['run'], 'label': 'like'}
+        self.assertEqual(self.call('POST', '/labels', row, token=False)[0], 403)
+        self.assertEqual(self.call('POST', '/labels', row, token='guess')[0], 403)
+        self.assertEqual(traces.labels(self.contract), {})
+
+    def test_a_label_must_name_a_traced_item_of_the_run(self):
+        item = self.feed()['feed'][0]
+        self.assertEqual(self.call('POST', '/labels', {'key': 'nope', 'list': item['list'], 'label': 'like'})[0], 400)
+        self.assertEqual(self.call('POST', '/labels', {'key': item['key'], 'list': 'other.x.search', 'label': 'like'})[0], 400)
+        self.assertEqual(self.call('POST', '/labels', {'key': item['key'], 'list': item['list'], 'label': 'meh'})[0], 400)
+        self.assertEqual(self.call('POST', '/state', {'key': item['key'], 'state': 'done'})[0], 404)
+        self.assertEqual(traces.labels(self.contract), {})
+
+    def test_only_https_links_reach_the_page(self):
+        path = Path(self.run_state['dir']) / 'state.json'
+        state = common.read_json(path)
+        kept = [r for r in state['lists']['xonly.x.search']['records'] if r['kept']]
+        kept[0]['url'], kept[0]['proof'] = 'javascript:alert(1)', None
+        kept[1]['url'] = 'http://plain.example/post'
+        common.write_json(path, state)
+        self.assertEqual([i['url'] for i in self.feed()['feed']], [None, None])
+
+    def test_the_server_refuses_to_start_when_a_contract_keeps_no_traces(self):
+        self.install('contract', xonly(traced=False))
+        with self.assertRaisesRegex(ValueError, 'memory.traces off'):
+            feed_server.make_server('daily', FEEDBACK_VIEW['id'])
+
+
+if __name__ == '__main__':
+    unittest.main()

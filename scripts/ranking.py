@@ -1,0 +1,179 @@
+#!/usr/bin/env python3
+"""The feed's order: the kept records of a run definition's last days as one ranked list.
+
+  top   Print the first items of the feed as text, once by the score and once by the plain order
+        "newest run first, lists taking turns", to compare the two.
+
+It reads the run folders that already exist (~/.local/state/attention-diet/runs/*/state.json) and
+counts only finished runs of the named definition that are not test runs. Sections come from the
+installed view. Each record is scored from three inputs between 0 and 1:
+
+  relevance   the classifier's relevance; 1 for a record kept by a sort rule or an every_post list
+  freshness   1 when a run first found the item, falling linearly to 0 at freshness_hours
+  engagement  the record's place among the kept records of its own list by upvotes or stars:
+              the best gets 1, the worst 1/n; 0.5 without a figure or alone in its list
+
+The weighted sum is multiplied by repeat_decay once for every higher-scored item of the same list
+that was first found on the same day. Records of a section with layout "box" are not ranked: they
+are pinned above the ranked posts, newest first. No model call, no network, and nothing here reads
+labels, card states or clicks.
+"""
+import argparse
+from datetime import datetime, timezone
+import json
+from pathlib import Path
+import sys
+import time
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # sibling helpers, also when loaded by path
+from common import read_json, require, state_home  # noqa: E402
+import contract as contract_api  # noqa: E402
+
+DEFAULTS = {'weights': {'relevance': 0.5, 'freshness': 0.3, 'engagement': 0.2},
+            'freshness_hours': 72, 'repeat_decay': 0.85, 'days': 3}
+
+
+def run_states(run_id):
+    """The finished, non-test run folders of one run definition, oldest first."""
+    states = []
+    for path in sorted((state_home() / 'runs').glob('*/state.json')):
+        try:
+            state = read_json(path)
+        except (ValueError, OSError):
+            continue
+        if (state.get('run') or {}).get('id') == run_id and state.get('rendered') and not state.get('test'):
+            states.append(dict(state, name=path.parent.name))
+    return sorted(states, key=lambda s: (s['started'], s['name']))
+
+
+def kept(states, view, since):
+    """Each kept record of the view's lists once: taken from the newest run, first found in the oldest."""
+    sections = {s['from']: s for s in view['sections']}
+    found, records = {}, {}
+    for state in states:
+        for key, entry in state['lists'].items():
+            if key not in sections:
+                continue
+            for record in entry['records']:
+                if record['kept']:
+                    found.setdefault(record['key'], state['started'])
+                    if state['started'] >= since:
+                        records[record['key']] = dict(
+                            record, run=state['name'], line=(state.get('lines') or {}).get(record['key']),
+                            section=sections[key].get('label'), needs_you=sections[key].get('layout') == 'box',
+                            first_found=found[record['key']])
+    return list(records.values())
+
+
+def figure(record):
+    """The votes classify.upvotes reads, or None when the source reports none."""
+    engagement = record.get('engagement') or {}
+    value = engagement.get('likes')
+    value = engagement.get('stars') if value is None else value
+    return value if isinstance(value, (int, float)) and not isinstance(value, bool) else None
+
+
+def moment(record):
+    try:
+        return datetime.fromisoformat(str(record.get('published')).replace('Z', '+00:00')).timestamp()
+    except ValueError:
+        return None
+
+
+def tie(record):
+    """Newer first, undated last, then by key."""
+    published = moment(record)
+    return (published is None, -(published or 0), record['key'])
+
+
+def engagement(records):
+    """{key: 0..1} by each record's place among the records of its own list."""
+    by_list, out = {}, {}
+    for record in records:
+        by_list.setdefault(record['list'], []).append(record)
+    for group in by_list.values():
+        figures = [f for f in map(figure, group) if f is not None]
+        for record in group:
+            mine = figure(record)
+            if mine is None or len(figures) < 2:
+                out[record['key']] = 0.5
+            else:
+                place = 1 + sum(f > mine for f in figures)
+                out[record['key']] = (len(figures) - place + 1) / len(figures)
+    return out
+
+
+def order(run_id, view, now, settings=None):
+    """{'pinned': [...], 'ranked': [...], 'last_checked': start of the newest run}: the feed at `now`.
+    Each item is its record plus run, line, section, needs_you, first_found and, when ranked, score and parts."""
+    settings = {**DEFAULTS, **(settings or {})}
+    weights = {**DEFAULTS['weights'], **settings['weights']}
+    states = run_states(run_id)
+    records = kept(states, view, now - settings['days'] * 86400)
+    pinned = sorted((r for r in records if r['needs_you']), key=lambda r: (-r['first_found'], tie(r)))
+    posts = [r for r in records if not r['needs_you']]
+    places = engagement(posts)
+    for record in posts:
+        age_hours = max(0.0, now - record['first_found']) / 3600
+        parts = {'relevance': (record.get('scores') or {}).get('relevance', 1.0),
+                 'freshness': max(0.0, 1 - age_hours / settings['freshness_hours']),
+                 'engagement': places[record['key']]}
+        record['parts'] = {k: round(v, 3) for k, v in parts.items()}
+        record['score'] = sum(weights[k] * parts[k] for k in parts)
+    repeats = {}
+    for record in sorted(posts, key=lambda r: (-r['score'], tie(r))):
+        day = datetime.fromtimestamp(record['first_found'], timezone.utc).date()
+        seen = repeats.get((record['list'], day), 0)
+        repeats[(record['list'], day)] = seen + 1
+        record['score'] = round(record['score'] * settings['repeat_decay'] ** seen, 4)
+    return {'pinned': pinned, 'ranked': sorted(posts, key=lambda r: (-r['score'], tie(r))),
+            'last_checked': states[-1]['started'] if states else None}
+
+
+def plain(posts, view):
+    """The order to compare against: newest run first, and inside a run the view's lists taking turns."""
+    lists = [s['from'] for s in view['sections']]
+    out = []
+    for run in sorted({r['run'] for r in posts}, reverse=True):
+        queues = [[r for r in posts if r['run'] == run and r['list'] == name] for name in lists]
+        while any(queues):
+            out += [queue.pop(0) for queue in queues if queue]
+    return out
+
+
+def row(n, record, now):
+    age = max(0, now - record['first_found']) / 3600
+    title = record.get('line') or record.get('title') or (record.get('text') or '')[:120]
+    return f'{n:>2}. {record["score"]:.3f}  {(record.get("section") or "")[:16]:<16}  {age:>3.0f}h  {title}'
+
+
+def top(run_id, view_id, count=20, now=None):
+    now = time.time() if now is None else now
+    view = contract_api.load('view', view_id)
+    require(contract_api.load('run', run_id), f'No run {run_id}')
+    feed = order(run_id, view, now)
+    out = [f'{len(feed["ranked"])} posts in the window, {len(feed["pinned"])} pinned on top (not ranked).', '',
+           'By the score:']
+    out += [row(n, r, now) for n, r in enumerate(feed['ranked'][:count], 1)]
+    out += ['', 'Newest run first, lists taking turns:']
+    out += [row(n, r, now) for n, r in enumerate(plain(feed['ranked'], view)[:count], 1)]
+    return '\n'.join(out)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('command', choices=['top'])
+    parser.add_argument('--run', required=True, help='an installed run id')
+    parser.add_argument('--view', required=True, help='an installed view id; its sections name the feed\'s lists')
+    parser.add_argument('--count', type=int, default=20, help='how many items of each order to print')
+    args = parser.parse_args()
+    try:
+        print(top(args.run, args.view, args.count))
+    except (ValueError, OSError, KeyError, TypeError) as error:
+        print(json.dumps({'error': str(error)}), file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

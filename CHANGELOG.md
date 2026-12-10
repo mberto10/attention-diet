@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.14.0 · Unreleased
+
+- **Feed** (`feed_server.py serve --run <run id> --view <view id>`): the kept items of a run's last three days as one ranked column on `http://127.0.0.1:<port>/`, with the items of a `box` section pinned on top. A click on + or − is a row in `labels.jsonl` at once, and the same click again withdraws it: no export. The server binds 127.0.0.1, answers 403 to another host, takes a new token at each start for every write, and runs in the foreground until it is stopped; it installs nothing.
+- `ranking.py` orders the feed: relevance, freshness since a run first found the item, and the item's place in its own list by upvotes or stars, with a decay for further items of the same list found the same day. It counts finished runs of the definition that are not test runs, and reads no labels or clicks. `ranking.py top` prints the order beside "newest run first, lists taking turns".
+- Labels accept `clear`, which withdraws an earlier label.
+
 ## 2.13.2 · Unreleased
 
 - Parallel lists: the agent hands over one result per story (the outlet that reported it first or most fully), since three outlets' pages about one funding round otherwise fill a list. The adapter and guide say Parallel takes at most 5 queries per call.

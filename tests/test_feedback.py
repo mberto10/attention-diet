@@ -149,8 +149,10 @@ class LabelTests(FeedbackRun):
         self.assertEqual(labels_cli.show(self.contract)['xonly.x.search'], {'traced': 6, 'like': 0, 'dislike': 3, 'comments': 2})
         with self.assertRaisesRegex(ValueError, 'No trace'):
             traces.add_labels(self.contract, [{'key': 'nope', 'label': 'like'}])
-        with self.assertRaisesRegex(ValueError, 'like or dislike'):
+        with self.assertRaisesRegex(ValueError, 'like, dislike or clear'):
             traces.add_labels(self.contract, [{'key': state['page'][0]['key'], 'label': 'meh'}])
+        traces.add_labels(self.contract, [dict(state['page'][0], label='clear')])  # withdrawn: the item has no label
+        self.assertEqual(labels_cli.show(self.contract)['xonly.x.search'], {'traced': 6, 'like': 0, 'dislike': 2, 'comments': 2})
 
 
 class CalibrateTests(FeedbackRun):
