@@ -43,6 +43,14 @@ A **watch list** asks a question about the world instead of judging items: one E
 
 Every decision model is called through OpenRouter's decisions endpoint with one key, for example `typesafe/jev-1.13`, `perplexity/pplx-decider-v1.3:free` or `google/gemini-decision-1`. See [decision models](integrations/decision-models.md).
 
+## Install
+
+```text
+/plugin install attention-diet --marketplace mberto10/attention-diet
+```
+
+On Claude Code before 2.1.275, add the marketplace first: see [installation and first run](docs/installation.md).
+
 ## Use it
 
 - **Set up**: ask for a first contract, or use `/attention-diet:setup`. Setup writes the contract through a proposal you look at, plus a view and a run.

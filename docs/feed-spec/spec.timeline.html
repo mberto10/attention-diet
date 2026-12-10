@@ -1,0 +1,701 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feed</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #000;
+  --text: #e7e9ea;
+  --muted: #71767b;
+  --line: #2f3336;
+  --hover: rgba(231, 233, 234, 0.03);
+  --press: rgba(231, 233, 234, 0.07);
+  --chip: rgba(231, 233, 234, 0.1);
+  --accent: #1d9bf0;
+  --accent-soft: rgba(29, 155, 240, 0.12);
+  --plus: #00ba7c;
+  --plus-soft: rgba(0, 186, 124, 0.12);
+  --minus: #f91880;
+  --minus-soft: rgba(249, 24, 128, 0.12);
+  --why: #ffad1f;
+  --why-soft: rgba(255, 173, 31, 0.13);
+  --need: #ffad1f;
+  --need-bg: rgba(255, 173, 31, 0.06);
+  --need-bg-hover: rgba(255, 173, 31, 0.09);
+  --solid: #eff3f4;
+  --solid-text: #0f1419;
+  --gh-bg: #e6edf3;
+  --gh-fg: #0d1117;
+  --shadow: 0 4px 18px rgba(0, 0, 0, 0.5);
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    color-scheme: light;
+    --bg: #fff;
+    --text: #0f1419;
+    --muted: #536471;
+    --line: #eff3f4;
+    --hover: rgba(15, 20, 25, 0.03);
+    --press: rgba(15, 20, 25, 0.07);
+    --chip: rgba(15, 20, 25, 0.08);
+    --accent-soft: rgba(29, 155, 240, 0.1);
+    --why: #c27a00;
+    --need: #c27a00;
+    --need-bg: rgba(255, 173, 31, 0.09);
+    --need-bg-hover: rgba(255, 173, 31, 0.14);
+    --solid: #0f1419;
+    --solid-text: #fff;
+    --gh-bg: #24292f;
+    --gh-fg: #fff;
+    --shadow: 0 4px 18px rgba(15, 20, 25, 0.18);
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 15px/1.38 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+  overflow-y: scroll;
+}
+button, input { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+a { color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+svg { display: block; }
+.ic { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* layout */
+.col {
+  width: 100%;
+  max-width: 600px;
+  min-height: 100vh;
+  margin: 0 auto;
+  border-left: 1px solid var(--line);
+  border-right: 1px solid var(--line);
+  position: relative;
+}
+@media (max-width: 601px) { .col { border-left: 0; border-right: 0; } }
+
+.rail { display: none; }
+@media (min-width: 780px) {
+  .rail {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    position: fixed;
+    top: 0;
+    left: calc(50% - 300px - 76px);
+    width: 76px;
+    height: 100vh;
+    padding-top: 14px;
+  }
+}
+.rail button {
+  position: relative;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--text);
+  transition: background-color 0.15s, transform 0.1s;
+}
+.rail button:hover { background: var(--chip); }
+.rail button:active { transform: scale(0.93); }
+.rail .ic { width: 25px; height: 25px; stroke-width: 1.7; }
+.rail button[aria-pressed="true"] .ic { stroke-width: 2.4; }
+.rail button[aria-pressed="true"] .fillable { fill: currentColor; }
+.rail .dot {
+  position: absolute;
+  top: 11px;
+  right: 12px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--need);
+  box-shadow: 0 0 0 2px var(--bg);
+  transition: transform 0.2s, opacity 0.2s;
+}
+.rail .dot[hidden] { display: block; transform: scale(0); opacity: 0; }
+
+/* new-items pill */
+.pillwrap {
+  position: sticky;
+  top: 0;
+  height: 0;
+  z-index: 5;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.pill {
+  pointer-events: auto;
+  position: absolute;
+  top: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 16px 0 12px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 700;
+  font-size: 14px;
+  box-shadow: var(--shadow);
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s, background-color 0.15s;
+  animation: pill-in 0.45s 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards;
+}
+.pill:hover { background: #1a8cd8; }
+.pill:active { transform: scale(0.95); }
+.pill .ic { width: 16px; height: 16px; stroke-width: 2.4; }
+.pill.gone { transform: translateY(-64px); opacity: 0; pointer-events: none; }
+body:not([data-view="feed"]) .pill { display: none; }
+#feed { transition: padding-top 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+body[data-view="feed"] .col.has-new #feed { padding-top: 60px; }
+@keyframes pill-in { from { transform: translateY(-64px); opacity: 0; } }
+
+/* posts */
+.post {
+  display: flex;
+  gap: 12px;
+  padding: 12px 16px 4px;
+  border-bottom: 1px solid var(--line);
+  transition: background-color 0.15s;
+  overflow: hidden;
+}
+.post:hover { background: var(--hover); }
+.post.flash { animation: flash 1.6s ease-out; }
+@keyframes flash { from { background: var(--accent-soft); } }
+.avatar {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-weight: 800;
+  font-size: 15px;
+  letter-spacing: -0.02em;
+  margin-top: 2px;
+}
+.avatar .ic { width: 20px; height: 20px; stroke-width: 2; }
+.av-mail { background: #ea4335; }
+.av-news { background: #7856ff; }
+.av-reddit { background: #ff4500; }
+.av-huggingface { background: #ffd21e; color: #3a2f00; }
+.av-feed { background: #00a3a3; }
+.av-web { background: #17a05d; }
+.av-youtube { background: #f03; }
+.av-github { background: var(--gh-bg); color: var(--gh-fg); }
+.av-github svg { width: 22px; height: 22px; fill: currentColor; stroke: none; }
+.av-youtube svg { fill: currentColor; stroke: none; }
+
+.body { flex: 1; min-width: 0; }
+.head {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  white-space: nowrap;
+  min-width: 0;
+  line-height: 20px;
+}
+.head .src { font-weight: 700; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; min-width: 0; }
+.head .by { color: var(--muted); overflow: hidden; text-overflow: ellipsis; flex: 0 2 auto; min-width: 2.5em; }
+.head .sep, .head .age { color: var(--muted); flex: none; }
+.head .by.need { color: var(--need); font-weight: 600; flex-shrink: 0; }
+
+.text { margin: 2px 0 0; font-size: 15px; line-height: 20px; overflow-wrap: anywhere; text-wrap: pretty; }
+.title { margin: 4px 0 0; color: var(--muted); font-size: 13px; line-height: 17px; overflow-wrap: anywhere; }
+.title.repo { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; }
+
+.media {
+  display: block;
+  position: relative;
+  margin-top: 12px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  background: var(--chip);
+}
+.media img { width: 100%; height: 100%; object-fit: cover; display: block; transition: filter 0.15s; }
+.media:hover img { filter: brightness(0.93); }
+.media.wide { aspect-ratio: 2 / 1; }
+.media.paper img { object-position: top; }
+.media .play {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.62);
+  color: #fff;
+  display: grid;
+  place-items: center;
+}
+.media .play svg { width: 24px; height: 24px; fill: currentColor; margin-left: 3px; }
+
+.figs { display: flex; gap: 14px; margin-top: 10px; color: var(--muted); font-size: 13px; line-height: 16px; font-variant-numeric: tabular-nums; }
+.figs span { display: inline-flex; align-items: center; gap: 4px; }
+.figs .ic { width: 14px; height: 14px; stroke-width: 2; }
+
+/* icon actions */
+.actions { display: flex; justify-content: space-between; max-width: 400px; margin: 4px 0 0 -8px; }
+.act {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  transition: background-color 0.15s, color 0.15s, transform 0.1s;
+}
+.act:active { transform: scale(0.86); }
+.act[data-a="plus"]:hover, .act[data-a="plus"][aria-pressed="true"] { color: var(--plus); }
+.act[data-a="plus"]:hover { background: var(--plus-soft); }
+.act[data-a="minus"]:hover, .act[data-a="minus"][aria-pressed="true"] { color: var(--minus); }
+.act[data-a="minus"]:hover { background: var(--minus-soft); }
+.act[data-a="comment"]:hover, .act[data-a="comment"][aria-pressed="true"],
+.act[data-a="open"]:hover { color: var(--accent); }
+.act[data-a="comment"]:hover, .act[data-a="open"]:hover { background: var(--accent-soft); }
+.act[data-a="why"]:hover, .act[data-a="why"][aria-pressed="true"] { color: var(--why); }
+.act[data-a="why"]:hover { background: var(--why-soft); }
+.act[data-a="plus"][aria-pressed="true"] { background: var(--plus-soft); }
+.act[data-a="minus"][aria-pressed="true"] { background: var(--minus-soft); }
+.act[data-a="why"][aria-pressed="true"] { background: var(--why-soft); }
+.act[data-a="comment"][aria-pressed="true"] { background: var(--accent-soft); }
+.act[aria-pressed="true"] .ic { stroke-width: 2.5; }
+.act.pop .ic { animation: pop 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.6); }
+@keyframes pop { 40% { transform: scale(1.35); } }
+.post.less .text, .post.less .title, .post.less .media, .post.less .figs, .post.less .avatar { opacity: 0.45; transition: opacity 0.2s; }
+.text, .title, .media, .figs, .avatar { transition: opacity 0.2s; }
+
+/* reveal rows: why + comment */
+.reveal { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.22s ease, opacity 0.22s ease, margin 0.22s ease; opacity: 0; }
+.reveal > div { overflow: hidden; min-height: 0; }
+.reveal.on { grid-template-rows: 1fr; opacity: 1; margin-top: 10px; }
+.whytext {
+  border-left: 2px solid var(--why);
+  padding: 1px 0 1px 10px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+.note {
+  width: 100%;
+  height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: transparent;
+  padding: 0 14px;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;
+}
+.reveal .pad { padding: 1px; }
+.note::placeholder { color: var(--muted); }
+.note:focus { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.note.saved:not(:focus) { background: var(--chip); border-color: transparent; }
+
+/* needs you */
+.post.needs {
+  background: var(--need-bg);
+  box-shadow: inset 3px 0 0 var(--need);
+  padding-bottom: 14px;
+}
+.post.needs:hover { background: var(--need-bg-hover); }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.btn {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--muted) 55%, transparent);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 30px;
+  display: inline-block;
+  transition: background-color 0.15s, transform 0.1s, border-color 0.15s;
+}
+.btn:hover { background: var(--chip); }
+.btn:active { transform: scale(0.95); background: var(--press); }
+.btn.primary { background: var(--solid); color: var(--solid-text); border-color: var(--solid); }
+.btn.primary:hover { opacity: 0.9; background: var(--solid); }
+@media (max-width: 420px) {
+  .btns { gap: 6px; }
+  .btn { padding: 0 11px; font-size: 13px; }
+}
+
+/* views */
+body[data-view="needs"] .post:not(.needs) { display: none; }
+body[data-view="edition"] .post:not(.newest) { display: none; }
+body[data-view="needs"] .more { display: none; }
+
+/* tail */
+.more { display: grid; place-items: center; height: 72px; }
+.spinner {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2.5px solid var(--accent-soft);
+  border-top-color: var(--accent);
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.end {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 28px 16px 96px;
+}
+.end[hidden], .more[hidden] { display: none; }
+.end b { display: block; font-size: 17px; font-weight: 800; letter-spacing: -0.01em; line-height: 22px; }
+.end small { display: block; color: var(--muted); font-size: 13px; line-height: 18px; margin-top: 2px; }
+.refresh {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 15px 0 12px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--muted) 55%, transparent);
+  font-size: 14px;
+  font-weight: 700;
+  transition: background-color 0.15s, transform 0.1s;
+}
+.refresh:hover { background: var(--chip); }
+.refresh:active { transform: scale(0.95); }
+.refresh .ic { width: 16px; height: 16px; stroke-width: 2.2; }
+.refresh.busy .ic { animation: spin 0.6s linear 2; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+</style>
+</head>
+<body data-view="feed">
+
+<nav class="rail" aria-label="Views">
+  <button data-view="feed" aria-pressed="true" aria-label="Feed" title="Feed">
+    <svg class="ic" viewBox="0 0 24 24"><path class="fillable" d="M3.5 10.5 12 3l8.5 7.5V20a1 1 0 0 1-1 1H15v-6H9v6H4.500a1 1 0 0 1-1-1z"/></svg>
+  </button>
+  <button data-view="needs" aria-pressed="false" aria-label="Needs you" title="Needs you">
+    <svg class="ic" viewBox="0 0 24 24"><path class="fillable" d="M18 8.500a6 6 0 1 0-12 0c0 6.500-2.500 8-2.500 8h17s-2.500-1.500-2.500-8z"/><path d="M10.200 20a2 2 0 0 0 3.600 0"/></svg>
+    <span class="dot" id="dot"></span>
+  </button>
+  <button data-view="edition" aria-pressed="false" aria-label="Edition" title="Edition">
+    <svg class="ic" viewBox="0 0 24 24"><path d="M4 4.500h12.500V18a1.750 1.750 0 0 0 3.500 0V9.500h-3.500"/><path d="M18.250 19.750H6A2 2 0 0 1 4 17.750V4.500"/><path d="M7.500 9h5.500M7.500 12.500h5.500M7.500 16h3"/></svg>
+  </button>
+</nav>
+
+<main class="col">
+  <div class="pillwrap">
+    <button class="pill" id="pill" hidden>
+      <svg class="ic" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg><span id="pilltext"></span>
+    </button>
+  </div>
+  <div id="feed"></div>
+  <div class="more" id="more"><div class="spinner"></div></div>
+  <div class="end" id="end" hidden>
+    <div><b>You're all caught up</b><small id="checked"></small></div>
+    <button class="refresh" id="refresh">
+      <svg class="ic" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.300 6.300M20 4.500V11h-6.500"/></svg>Refresh
+    </button>
+  </div>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var DATA = {"last_checked":"2026-12-10T08:13Z","items":[{"section": "Needs you", "service": "gmail", "needs_you": true, "title": "Reminder to verify your contact information", "line": "Reminder: your domain contact email is still unverified.", "url": "https://mail.google.com/", "author": "Domain registrar", "published": "2026-12-08T10:03:38+00:00", "age_hours": 53.4, "image": null, "engagement": null, "why": "Asks something of you.", "run": "20261209T080216Z-standard-updates", "score": 0.627}, {"section": "Needs you", "service": "gmail", "needs_you": true, "title": "You have a new message", "line": "Unanswered message with a short question for you.", "url": "https://mail.google.com/", "author": "A contact via LinkedIn", "published": "2026-12-07T16:06:56+00:00", "age_hours": 71.4, "image": null, "engagement": null, "why": "Asks something of you.", "run": "20261208T081648Z-standard-updates", "score": 0.469}, {"section": "Needs you", "service": "gmail", "needs_you": true, "title": "New class", "line": "Class booked for Thursday, 14:00 to 15:00.", "url": "https://mail.google.com/", "author": "Sports club", "published": "2026-12-07T12:01:23+00:00", "age_hours": 75.5, "image": null, "engagement": null, "why": "Asks something of you.", "run": "20261208T081648Z-standard-updates", "score": 0.379}, {"section": "From r/ClaudeAI", "service": "reddit", "needs_you": false, "title": "\"Claude Profiles\" released for those on Ultra plans", "line": "r/ClaudeAI: \"Claude Profiles\" released for Ultra plan users.", "url": "https://www.reddit.com/r/ClaudeAI/comments/1yh4tp3/claude_profiles_released_for_those_on_ultra_plans", "author": "AKPie", "published": "2026-12-10T00:03:17+00:00", "age_hours": 15.4, "image": null, "engagement": {"likes": 265, "comments": 38, "shares": 0, "views": 0}, "why": "In the best 8 by upvotes of this list: news (0.94), 265 upvotes", "run": "20261210T081359Z-standard-updates", "score": 0.906}, {"section": "Papers", "service": "huggingface", "needs_you": false, "title": "Coding2Anything", "line": "Coding2Anything frames coding agents' spread into media, world building and physical control as one production paradigm.", "url": "https://huggingface.co/papers/2612.11844", "author": "OpenDCAI", "published": "2026-12-10T00:00:00.000Z", "age_hours": 15.5, "image": "https://cdn-thumbnails.huggingface.co/social-thumbnails/papers/2612.11844.png", "engagement": {"likes": 57, "comments": 1, "github_stars": 2}, "why": "In the best 5 by upvotes of this list: agents_coding (0.96), 57 upvotes", "run": "20261210T081359Z-standard-updates", "score": 0.875}, {"section": "Industry", "service": "feed", "needs_you": false, "title": "Chip Designer Cerebras Teases AWS Partnership Expansion", "line": "Cerebras is expanding its deal with AWS, which rents out servers running Cerebras chips to cloud customers.", "url": "https://www.theinformation.com/briefings/chip-designer-cerebras-teases-aws-partnership-expansion", "author": "Kevin McLaughlin", "published": "2026-12-09T21:52:06+00:00", "age_hours": 17.6, "image": null, "engagement": null, "why": "In the best 3 of this list: ai_strategy (0.96)", "run": "20261210T081359Z-standard-updates", "score": 0.807}, {"section": "Newsletters", "service": "gmail", "needs_you": false, "title": "Reminder to verify your contact information", "line": "Reminder: your domain contact email is still unverified.", "url": "https://mail.google.com/", "author": "Domain registrar", "published": "2026-12-09T16:52:29+00:00", "age_hours": 22.6, "image": null, "engagement": null, "why": "Asks something of you.", "run": "20261210T081359Z-standard-updates", "score": 0.786}, {"section": "Tools", "service": "github", "needs_you": false, "title": "erkamyaman/sleepytoken", "line": "sleepytoken spends leftover AI usage overnight: reads your notes and has coding agents build ideas you never got to.", "url": "https://github.com/erkamyaman/sleepytoken", "author": "erkamyaman", "published": "2026-12-08T11:07:44Z", "age_hours": 52.4, "image": "https://opengraph.githubassets.com/1/erkamyaman/sleepytoken", "engagement": {"stars": 320, "language": "Rust", "topics": ["ai", "ai-agents", "automation", "claude-code", "cli", "codex", "coding-agents", "gemini-cli", "grok", "llm"]}, "why": "In the best 5 by upvotes of this list: devtooling (0.96), 320 upvotes", "run": "20261209T080216Z-standard-updates", "score": 0.722}, {"section": "Deals & compute", "service": "web", "needs_you": false, "title": "Nvidia to Supply One Million AI Chips to Amazon in Massive Cloud Deal", "line": "Nvidia to supply Amazon with one million AI chips by end of 2027 for AWS generative AI capacity.", "url": "https://www.techshotsapp.com/business/nvidia-to-supply-one-million-ai-chips-to-amazon-in-massive-cloud-deal", "author": "techshotsapp.com", "published": "2026-12-09T00:00:00+00:00", "age_hours": 39.5, "image": null, "engagement": null, "why": "In the best 4 of this list: compute (0.97)", "run": "20261210T081359Z-standard-updates", "score": 0.72}, {"section": "On screen", "service": "youtube", "needs_you": false, "title": "AI Labs Are Hiding Their Best Models to Build Better Ones", "line": "Short on AI labs keeping their best models internal to train the next generation.", "url": "https://www.youtube.com/shorts/lF3RKmMJhHI", "author": "Dwarkesh Patel", "published": "2026-12-09T16:00:15+00:00", "age_hours": 23.5, "image": "https://i.ytimg.com/vi/lF3RKmMJhHI/hqdefault.jpg", "engagement": null, "why": "Matches generative_ai (0.83)", "run": "20261210T081359Z-standard-updates", "score": 0.717}, {"section": "Papers", "service": "huggingface", "needs_you": false, "title": "OpticsLab: Can LLM Agents Run Laboratory Experiments?", "line": "OpticsLab tests whether LLM agents can run real optics experiments with noisy instruments on a finite budget.", "url": "https://huggingface.co/papers/2612.13082", "author": "Beijing Academy of Artificial Intelligence", "published": "2026-12-10T00:00:00.000Z", "age_hours": 15.5, "image": "https://cdn-thumbnails.huggingface.co/social-thumbnails/papers/2612.13082.png", "engagement": {"likes": 37, "comments": 1, "github_stars": 19}, "why": "In the best 5 by upvotes of this list: llm_methods (0.90), 37 upvotes", "run": "20261210T081359Z-standard-updates", "score": 0.684}, {"section": "From r/ClaudeAI", "service": "reddit", "needs_you": false, "title": "Anthropic Bans Claude From Breaking Encryption Standards", "line": "r/ClaudeAI thread on Anthropic barring Claude from breaking encryption standards.", "url": "https://www.reddit.com/r/ClaudeAI/comments/1ygqawh/anthropic_bans_claude_from_breaking_encryption", "author": "VectorWireAI", "published": "2026-12-09T13:41:37+00:00", "age_hours": 25.8, "image": null, "engagement": {"likes": 260, "comments": 98, "shares": 0, "views": 0}, "why": "In the best 8 by upvotes of this list: news (0.91), 260 upvotes", "run": "20261210T081359Z-standard-updates", "score": 0.677}, {"section": "Industry", "service": "feed", "needs_you": false, "title": "Amazon Diverges From OpenAI, Anthropic on Taming Rogue Agents", "line": "AWS Greenlight aims to keep long-running agents on script, a different bet from OpenAI and Anthropic on taming rogue agents.", "url": "https://www.theinformation.com/articles/amazon-diverges-openai-anthropic-taming-rogue-agents", "author": "Kevin McLaughlin", "published": "2026-12-09T14:00:53+00:00", "age_hours": 25.5, "image": null, "engagement": null, "why": "In the best 3 of this list: generative_ai (0.97)", "run": "20261210T081359Z-standard-updates", "score": 0.662}, {"section": "Deals & compute", "service": "web", "needs_you": false, "title": "The $500B Megadeal Powering the Next AI Supercycle", "line": "Nvidia and SK Group launch a $500B-plus AI data-center and memory push that secures SK Hynix HBM4 for Nvidia chips.", "url": "https://www.techshotsapp.com/business/the-500b-megadeal-powering-the-next-ai-supercycle", "author": "techshotsapp.com", "published": "2026-12-09T00:00:00+00:00", "age_hours": 39.5, "image": null, "engagement": null, "why": "In the best 4 of this list: compute (0.96)", "run": "20261210T081359Z-standard-updates", "score": 0.608}, {"section": "On screen", "service": "youtube", "needs_you": false, "title": "Nano Banana 3: Built for creative work", "line": "Google's Nano Banana 3 lets you isolate, move and resize parts of an image while keeping the rest consistent.", "url": "https://www.youtube.com/watch?v=Np09kWcQXzU", "author": "Google DeepMind", "published": "2026-12-08T16:56:53+00:00", "age_hours": 46.6, "image": "https://i.ytimg.com/vi/Np09kWcQXzU/hqdefault.jpg", "engagement": null, "why": "Matches generative_ai (0.98)", "run": "20261209T080216Z-standard-updates", "score": 0.592}, {"section": "Papers", "service": "huggingface", "needs_you": false, "title": "Armil: Verifiable Recursive Self-Improvement of AI Infrastructure", "line": "Armil: verifiable recursive self-improvement, where models optimize their own kernels and runtimes without silent numerical errors.", "url": "https://huggingface.co/papers/2612.11567", "author": "INTOSYN AI Labs", "published": "2026-12-09T00:00:00.000Z", "age_hours": 39.5, "image": "https://cdn-thumbnails.huggingface.co/social-thumbnails/papers/2612.11567.png", "engagement": {"likes": 74, "comments": 2, "github_stars": 59}, "why": "In the best 5 by upvotes of this list: agents_coding (0.93), 74 upvotes", "run": "20261210T081359Z-standard-updates", "score": 0.578}, {"section": "Tools", "service": "github", "needs_you": false, "title": "sai2fast/zword", "line": "Zword: reverse-engineering engine for agents that decompiles whole binaries, each answer tied to the original bytes.", "url": "https://github.com/sai2fast/zword", "author": "sai2fast", "published": "2026-12-07T06:58:03Z", "age_hours": 80.5, "image": "https://opengraph.githubassets.com/1/sai2fast/zword", "engagement": {"stars": 652, "language": "Rust", "topics": null}, "why": "In the best 5 by upvotes of this list: devtooling (0.94), 652 upvotes", "run": "20261208T081648Z-standard-updates", "score": 0.57}, {"section": "From r/ClaudeAI", "service": "reddit", "needs_you": false, "title": "how do you keep claude.md from turning into a junk drawer on a growing repo?", "line": "r/ClaudeAI thread on keeping a growing CLAUDE.md from turning into an ignored junk drawer.", "url": "https://www.reddit.com/r/ClaudeAI/comments/1yg54gi/how_do_you_keep_claudemd_from_turning_into_a_junk", "author": "-recks", "published": "2026-12-08T18:52:24+00:00", "age_hours": 44.6, "image": null, "engagement": {"likes": 17, "comments": 28, "shares": 0, "views": 0}, "why": "In the best 8 by upvotes of this list: technique (0.93), 17 upvotes", "run": "20261209T080216Z-standard-updates", "score": 0.563}, {"section": "Industry", "service": "feed", "needs_you": false, "title": "AI Companies Still Don’t Agree on What to ‘Pace’", "line": "California bill would slow frontier model development; OpenAI and Anthropic have not lined up behind it despite talk of slowing down.", "url": "https://www.theinformation.com/articles/ai-companies-still-agree-pace", "author": "Rocket Drew", "published": "2026-12-09T15:01:07+00:00", "age_hours": 24.5, "image": null, "engagement": null, "why": "In the best 3 of this list: generative_ai (0.96)", "run": "20261210T081359Z-standard-updates", "score": 0.562}, {"section": "Newsletters", "service": "gmail", "needs_you": false, "title": "You have a new message", "line": "Unanswered message with a short question for you.", "url": "https://mail.google.com/", "author": "A contact via LinkedIn", "published": "2026-12-08T14:31:17+00:00", "age_hours": 49, "image": null, "engagement": null, "why": "Asks something of you.", "run": "20261209T080216Z-standard-updates", "score": 0.549}, {"section": "Papers", "service": "huggingface", "needs_you": false, "title": "Spec2Repo: Benchmarking Coding Agents on Software Generation from Behavioral Specifications", "line": "Spec2Repo benchmarks coding agents building whole repos from behavioral specs, leaving all design decisions to the agent.", "url": "https://huggingface.co/papers/2612.13254", "author": "Chuan Xiao et al.", "published": "2026-12-10T00:00:00.000Z", "age_hours": 15.5, "image": "https://cdn-thumbnails.huggingface.co/social-thumbnails/papers/2612.13254.png", "engagement": {"likes": 23, "comments": 1, "github_stars": null}, "why": "In the best 5 by upvotes of this list: agents_coding (0.97), 23 upvotes", "run": "20261210T081359Z-standard-updates", "score": 0.491}, {"section": "Tools", "service": "github", "needs_you": false, "title": "datawhalechina/how-agentic", "line": "Datawhale's How-Agentic: a Chinese-language course on designing agents, from context organisation to environment interaction.", "url": "https://github.com/datawhalechina/how-agentic", "author": "datawhalechina", "published": "2026-12-04T11:00:47Z", "age_hours": 148.5, "image": "https://opengraph.githubassets.com/1/datawhalechina/how-agentic", "engagement": {"stars": 1257, "language": "Python", "topics": null}, "why": "In the best 5 by upvotes of this list: generative_ai (0.90), 1257 upvotes", "run": "20261209T080216Z-standard-updates", "score": 0.47}, {"section": "On screen", "service": "youtube", "needs_you": false, "title": "⚡️ The State of Agentic Commerce — Jan Čurn, CEO of Apify", "line": "Apify CEO Jan Čurn with swyx on agentic commerce: who builds the small tools agents buy, and how they get paid.", "url": "https://www.youtube.com/watch?v=RgKcyG61-3Y", "author": "Latent Space", "published": "2026-12-08T16:00:27+00:00", "age_hours": 47.5, "image": "https://i.ytimg.com/vi/RgKcyG61-3Y/hqdefault.jpg", "engagement": null, "why": "Matches generative_ai (0.87)", "run": "20261209T080216Z-standard-updates", "score": 0.46}, {"section": "From r/ClaudeAI", "service": "reddit", "needs_you": false, "title": "Running Claude Code natively inside Linux on a tiny keyboard phone (no SSH, replies from Android notifications)", "line": "Claude Code running natively in Linux on a keyboard phone, no SSH, answering via Android notifications.", "url": "https://www.reddit.com/r/ClaudeAI/comments/1ygq8tx/running_claude_code_natively_inside_linux_on_a", "author": "iasnezhkov", "published": "2026-12-09T13:38:49+00:00", "age_hours": 25.9, "image": null, "engagement": {"likes": 90, "comments": 14, "shares": 0, "views": 0}, "why": "In the best 8 by upvotes of this list: technique (0.88), 90 upvotes", "run": "20261210T081359Z-standard-updates", "score": 0.45}, {"section": "Deals & compute", "service": "web", "needs_you": false, "title": "Krafton commits USD 400 million to AI data center and GPU push", "line": "Krafton puts about $400M into AI: a new data-center subsidiary, KRAFTON GRID, plus GPUs for its own models.", "url": "https://datacenters.economictimes.indiatimes.com/news/ai-compute-infrastructure/krafton-commits-usd-400-million-to-ai-data-center-and-gpu-push/136552491", "author": "datacenters.economictimes.indiatimes.com", "published": "2026-12-08T00:00:00+00:00", "age_hours": 63.5, "image": null, "engagement": null, "why": "In the best 4 of this list: compute (0.97)", "run": "20261210T081359Z-standard-updates", "score": 0.448}, {"section": "Newsletters", "service": "gmail", "needs_you": false, "title": "New class", "line": "Class booked for Thursday, 14:00 to 15:00.", "url": "https://mail.google.com/", "author": "Sports club", "published": "2026-12-07T23:07:40+00:00", "age_hours": 64.4, "image": null, "engagement": null, "why": "Asks something of you.", "run": "20261208T081648Z-standard-updates", "score": 0.431}, {"section": "Industry", "service": "feed", "needs_you": false, "title": "ByteDance CEO Takes Direct Control of AI Division Amid Push to Catch Up With Rivals", "line": "ByteDance CEO Liang Rubo takes over the Seed AI unit to catch up with Moonshot AI and DeepSeek, per an internal memo.", "url": "https://www.theinformation.com/articles/bytedance-ceo-takes-direct-control-ai-division-amid-push-catch-rivals", "author": "Claudia Chong", "published": "2026-12-08T16:52:55+00:00", "age_hours": 46.6, "image": null, "engagement": null, "why": "In the best 3 of this list: generative_ai (0.96)", "run": "20261209T080216Z-standard-updates", "score": 0.421}, {"section": "Papers", "service": "huggingface", "needs_you": false, "title": "ZGCM-1.5-27B: A Fully Open Study of the Gains and Limits of Benchmaxxing in Post-Training", "line": "ZGCM-1.5-27B: a fully open study of what benchmark-guided post-training gains and where it stops helping.", "url": "https://huggingface.co/papers/2612.09708", "author": "ZGCAGI", "published": "2026-12-09T00:00:00.000Z", "age_hours": 39.5, "image": "https://cdn-thumbnails.huggingface.co/social-thumbnails/papers/2612.09708.png", "engagement": {"likes": 55, "comments": 3, "github_stars": 8}, "why": "In the best 5 by upvotes of this list: llm_methods (0.96), 55 upvotes", "run": "20261209T080216Z-standard-updates", "score": 0.405}, {"section": "Tools", "service": "github", "needs_you": false, "title": "HKUDS/Game-Anything", "line": "HKUDS Game-Anything: an agent-native platform that turns any topic you want to learn into an interactive game.", "url": "https://github.com/HKUDS/Game-Anything", "author": "HKUDS", "published": "2026-12-06T05:12:35Z", "age_hours": 106.3, "image": "https://opengraph.githubassets.com/1/HKUDS/Game-Anything", "engagement": {"stars": 5311, "language": "JavaScript", "topics": ["agentic-ai", "ai-agents", "browser-games", "edtech", "game-based-learning", "game-development", "game-generation", "llm", "reinforcement-learning", "rl-environment"]}, "why": "In the best 5 by upvotes of this list: generative_ai (0.90), 5311 upvotes", "run": "20261210T081359Z-standard-updates", "score": 0.399}, {"section": "Deals & compute", "service": "web", "needs_you": false, "title": "Chinese smugglers pivot to UK, France, Germany, and Denmark for Nvidia AI chips, FT reports", "line": "FT: Chinese smugglers now source restricted Nvidia GPUs via UK, France, Germany and Denmark after a Southeast Asia crackdown.", "url": "https://mlq.ai/news/chinese-smugglers-pivot-to-uk-france-germany-and-denmark-for-nvidia-ai-chips-ft-reports", "author": "mlq.ai", "published": "2026-12-08T00:00:00+00:00", "age_hours": 63.5, "image": null, "engagement": null, "why": "In the best 4 of this list: compute (0.96)", "run": "20261210T081359Z-standard-updates", "score": 0.378}, {"section": "From r/ClaudeAI", "service": "reddit", "needs_you": false, "title": "Rivian is bringing Claude into the car", "line": "Rivian announced at its Autonomy and AI Day that Claude is coming to its in-car voice and software system.", "url": "https://www.reddit.com/r/ClaudeAI/comments/1ygyjzi/rivian_is_bringing_claude_into_the_car", "author": "adj1984", "published": "2026-12-09T19:25:38+00:00", "age_hours": 20.1, "image": null, "engagement": {"likes": 36, "comments": 12, "shares": 0, "views": 0}, "why": "In the best 8 by upvotes of this list: news (0.87), 36 upvotes", "run": "20261210T081359Z-standard-updates", "score": 0.366}, {"section": "Newsletters", "service": "gmail", "needs_you": false, "title": "Reminder to verify your contact information", "line": "Reminder: your domain contact email is still unverified.", "url": "https://mail.google.com/", "author": "Domain registrar", "published": "2026-12-07T20:22:53+00:00", "age_hours": 67.1, "image": null, "engagement": null, "why": "Asks something of you.", "run": "20261208T081648Z-standard-updates", "score": 0.362}, {"section": "Industry", "service": "feed", "needs_you": false, "title": "NY Times Co. Sues SpaceX’s AI Unit for Copyright Infringement", "line": "The New York Times sues SpaceX's AI unit, alleging Grok was built by copying its copyrighted content.", "url": "https://www.theinformation.com/briefings/ny-times-co-sues-spacexs-ai-unit-copyright-infringement", "author": "Martin Peers", "published": "2026-12-08T14:01:09+00:00", "age_hours": 49.5, "image": null, "engagement": null, "why": "In the best 3 of this list: generative_ai (0.97)", "run": "20261209T080216Z-standard-updates", "score": 0.354}, {"section": "Tools", "service": "github", "needs_you": false, "title": "om-ai-lab/VLX-Decide", "line": "VLX-Decide: one decision model for multimodal agents across digital and physical environments, with self-improvement.", "url": "https://github.com/om-ai-lab/VLX-Decide", "author": "om-ai-lab", "published": "2026-12-06T07:59:15Z", "age_hours": 103.5, "image": "https://opengraph.githubassets.com/1/om-ai-lab/VLX-Decide", "engagement": {"stars": 179, "language": "Python", "topics": ["decison-models", "embodied-ai", "system-one-models", "vision-language-model"]}, "why": "In the best 5 by upvotes of this list: generative_ai (0.95), 179 upvotes", "run": "20261210T081359Z-standard-updates", "score": 0.331}, {"section": "Papers", "service": "huggingface", "needs_you": false, "title": "ClickWise: From Target Presence to Actionability in GUI Grounding", "line": "ClickWise: GUI grounding benchmark that tests when not to click, e.g. visible but blocked targets.", "url": "https://huggingface.co/papers/2612.11116", "author": "KAIST AI", "published": "2026-12-10T00:00:00.000Z", "age_hours": 15.5, "image": "https://cdn-thumbnails.huggingface.co/social-thumbnails/papers/2612.11116.png", "engagement": {"likes": 22, "comments": 1, "github_stars": 0}, "why": "In the best 5 by upvotes of this list: agents_coding (0.93), 22 upvotes", "run": "20261210T081359Z-standard-updates", "score": 0.328}, {"section": "On screen", "service": "youtube", "needs_you": false, "title": "AI Labs Are Hiding How Powerful Their Models Really Are", "line": "Short arguing that AI labs understate how capable their models really are.", "url": "https://www.youtube.com/shorts/2EyvKdkSy0M", "author": "Dwarkesh Patel", "published": "2026-12-07T19:52:08+00:00", "age_hours": 67.6, "image": "https://i.ytimg.com/vi/2EyvKdkSy0M/hqdefault.jpg", "engagement": null, "why": "Matches generative_ai (0.83)", "run": "20261208T081648Z-standard-updates", "score": 0.327}, {"section": "Deals & compute", "service": "web", "needs_you": false, "title": "Crusoe Raises $1.38 Billion for AI Data Centers", "line": "Crusoe raises a $1.38B Series E at about $10B, with Nvidia, Valor and Mubadala among investors.", "url": "https://www.techshotsapp.com/business/crusoe-raises-138-billion-for-ai-data-centers", "author": "techshotsapp.com", "published": "2026-12-07T00:00:00+00:00", "age_hours": 87.5, "image": null, "engagement": null, "why": "In the best 4 of this list: funding (0.98)", "run": "20261209T080216Z-standard-updates", "score": 0.308}, {"section": "From r/ClaudeAI", "service": "reddit", "needs_you": false, "title": "What each Claude plan includes, and what changes this month", "line": "Rundown of what each Claude plan includes and what changes this month, checked against Anthropic's pricing page.", "url": "https://www.reddit.com/r/ClaudeAI/comments/1yfzvh9/what_each_claude_plan_includes_and_what_changes", "author": "InevitableHealth2729", "published": "2026-12-08T15:22:36+00:00", "age_hours": 48.1, "image": null, "engagement": {"likes": 13, "comments": 13, "shares": 0, "views": 0}, "why": "In the best 8 by upvotes of this list: news (0.97), 13 upvotes", "run": "20261209T080216Z-standard-updates", "score": 0.304}, {"section": "Industry", "service": "feed", "needs_you": false, "title": "Why OpenAI Is Giving Away Millions Of Dollars Worth Of Credits To Early Cybersecurity Testers", "line": "Why OpenAI hands early cybersecurity testers millions in credits; plus Microsoft joins the call to slow AI development.", "url": "https://www.theinformation.com/articles/openai-giving-away-millions-dollars-worth-credits-early-cybersecurity-testers", "author": "Stephanie Palazzolo", "published": "2026-12-08T15:01:29+00:00", "age_hours": 48.5, "image": null, "engagement": null, "why": "In the best 3 of this list: generative_ai (0.94)", "run": "20261209T080216Z-standard-updates", "score": 0.296}, {"section": "Tools", "service": "github", "needs_you": false, "title": "liebridunin1973/meshmuse", "line": "Meshmuse: AI assistant and MCP bridge inside Blender that builds objects, materials and lights from plain prompts.", "url": "https://github.com/liebridunin1973/meshmuse", "author": "liebridunin1973", "published": "2026-12-07T01:16:07Z", "age_hours": 86.2, "image": "https://opengraph.githubassets.com/1/liebridunin1973/meshmuse", "engagement": {"stars": 599, "language": null, "topics": ["3d-modeling", "ai-3d", "ai-assistant", "automation", "blender", "blender-addon", "blender-extension", "creative-tools", "lighting", "llm"]}, "why": "In the best 5 by upvotes of this list: generative_ai (0.94), 599 upvotes", "run": "20261208T081648Z-standard-updates", "score": 0.28}, {"section": "Papers", "service": "huggingface", "needs_you": false, "title": "LoopMax: Aggressive Speculative Decoding for Looped Transformers", "line": "LoopMax: aggressive speculative decoding to cut the decoding latency of looped Transformers.", "url": "https://huggingface.co/papers/2612.11533", "author": "National University of Singapore", "published": "2026-12-08T00:00:00.000Z", "age_hours": 63.5, "image": "https://cdn-thumbnails.huggingface.co/social-thumbnails/papers/2612.11533.png", "engagement": {"likes": 67, "comments": 4, "github_stars": 29}, "why": "In the best 5 by upvotes of this list: llm_methods (0.95), 67 upvotes", "run": "20261209T080216Z-standard-updates", "score": 0.268}, {"section": "Deals & compute", "service": "web", "needs_you": false, "title": "Three in four venture dollars went to AI in November. Eleven companies took most of them | Vantage Newsroom", "line": "AI took $37bn of November's $50bn in venture funding, more than half of it to 11 companies; Anthropic's IPO raised $91.6bn.", "url": "https://vantage.fyi/newsroom/few-hands", "author": "vantage.fyi", "published": "2026-12-07T00:00:00+00:00", "age_hours": 87.5, "image": null, "engagement": null, "why": "In the best 4 of this list: funding (0.97)", "run": "20261208T081648Z-standard-updates", "score": 0.26}, {"section": "From r/ClaudeAI", "service": "reddit", "needs_you": false, "title": "I built a free, local chat room so Claude Code can coordinate with Codex, Gemini, and Cursor without me playing human copy-paste (MIT)", "line": "Local MIT chat room where Claude Code, Codex, Gemini and Cursor coordinate without manual copy-paste.", "url": "https://www.reddit.com/r/ClaudeAI/comments/1yez16v/i_built_a_free_local_chat_room_so_claude_code_can", "author": "Tradi3", "published": "2026-12-07T09:31:57+00:00", "age_hours": 78, "image": null, "engagement": {"likes": 422, "comments": 76, "shares": 0, "views": 0}, "why": "In the best 8 by upvotes of this list: tool (0.95), 422 upvotes", "run": "20261208T081648Z-standard-updates", "score": 0.255}, {"section": "Tools", "service": "github", "needs_you": false, "title": "machina-exm/machinas-ugc-studio", "line": "Machina's UGC Studio: local open-source studio and four agent skills for tearing down ads and producing 9:16 UGC clips.", "url": "https://github.com/machina-exm/machinas-ugc-studio", "author": "machina-exm", "published": "2026-12-07T16:15:18Z", "age_hours": 71.2, "image": "https://opengraph.githubassets.com/1/machina-exm/machinas-ugc-studio", "engagement": {"stars": 210, "language": "TypeScript", "topics": ["ai-agents", "ai-ugc", "antigravity", "claude-code", "open-source", "ugc", "vidlab"]}, "why": "In the best 5 by upvotes of this list: generative_ai (0.96), 210 upvotes", "run": "20261209T080216Z-standard-updates", "score": 0.227}, {"section": "Papers", "service": "huggingface", "needs_you": false, "title": "RSI-Exam 1.0: Benchmarking Recursive Self-Improvement through Executable Research", "line": "RSI-Exam 1.0 benchmarks whether agent research loops truly improve methods or just game the metric they observe.", "url": "https://huggingface.co/papers/2612.12838", "author": "University of North Carolina at Chapel Hill", "published": "2026-12-09T00:00:00.000Z", "age_hours": 39.5, "image": "https://cdn-thumbnails.huggingface.co/social-thumbnails/papers/2612.12838.png", "engagement": {"likes": 31, "comments": 2, "github_stars": 217}, "why": "In the best 5 by upvotes of this list: agents_coding (0.96), 31 upvotes", "run": "20261209T080216Z-standard-updates", "score": 0.223}, {"section": "Deals & compute", "service": "web", "needs_you": false, "title": "Nvidia secures AI chip supply chain and partners with Cerebras", "line": "Nvidia funds substrate makers in Taiwan, Korea and Japan and renews a multi-year inference partnership with Cerebras.", "url": "https://pulseaugur.com/cluster/391069-nvidia-secures-ai-chip-supply-chain-and-partners-with-cerebras", "author": "pulseaugur.com", "published": "2026-12-07T00:00:00+00:00", "age_hours": 87.5, "image": null, "engagement": null, "why": "In the best 4 of this list: compute (0.96)", "run": "20261209T080216Z-standard-updates", "score": 0.219}, {"section": "Industry", "service": "feed", "needs_you": false, "title": "California Lawmakers to Unveil Pacing Bills; NSA May Restrict Cryptography Research", "line": "California lawmakers introduce bills to slow AI development for safety ('pacing'); NSA may restrict cryptography research.", "url": "https://www.theinformation.com/articles/california-lawmakers-unveil-pacing-bills-nsa-may-restrict-cryptography-research", "author": "Tiffany Li", "published": "2026-12-07T15:01:11+00:00", "age_hours": 72.5, "image": null, "engagement": null, "why": "In the best 3 of this list: generative_ai (0.95)", "run": "20261208T081648Z-standard-updates", "score": 0.217}, {"section": "From r/ClaudeAI", "service": "reddit", "needs_you": false, "title": "I made a free Claude Code plugin that turns pictures into rigged, animated game characters", "line": "Free Claude Code plugin that turns pictures into rigged, animated game characters.", "url": "https://www.reddit.com/r/ClaudeAI/comments/1yfn7eu/i_made_a_free_claude_code_plugin_that_turns", "author": "Lozerg", "published": "2026-12-08T03:39:49+00:00", "age_hours": 59.8, "image": null, "engagement": {"likes": 140, "comments": 10, "shares": 0, "views": 0}, "why": "In the best 8 by upvotes of this list: tool (0.96), 140 upvotes", "run": "20261208T081648Z-standard-updates", "score": 0.21}, {"section": "Tools", "service": "github", "needs_you": false, "title": "roboterax/Fast-RUA", "line": "Fast-RUA: post-training a real-time robot-use agent; released a 34k-turn simulation action SFT dataset.", "url": "https://github.com/roboterax/Fast-RUA", "author": "roboterax", "published": "2026-12-03T14:48:55Z", "age_hours": 168.7, "image": "https://opengraph.githubassets.com/1/roboterax/Fast-RUA", "engagement": {"stars": 290, "language": "Python", "topics": null}, "why": "In the best 5 by upvotes of this list: generative_ai (0.92), 290 upvotes", "run": "20261208T081648Z-standard-updates", "score": 0.186}, {"section": "Industry", "service": "feed", "needs_you": false, "title": "CoreWeave Sells $3.7 Billion in Equity, Collects $1.5 Billion in Added Customer Prepayments", "line": "CoreWeave covers its parent-level funding through 2027: $3.7bn equity, largely to Jane Street, plus $1.5bn prepayments.", "url": "https://www.theinformation.com/briefings/coreweave-sells-3-7-billion-equity-collects-1-5-billion-added-customer-prepayments-lock-2027-funding-needs", "author": "Dakin Campbell", "published": "2026-12-07T15:57:35+00:00", "age_hours": 71.5, "image": null, "engagement": null, "why": "In the best 3 of this list: ai_strategy (0.94)", "run": "20261208T081648Z-standard-updates", "score": 0.183}, {"section": "Papers", "service": "huggingface", "needs_you": false, "title": "ORGWorld: Benchmarking AI Agents as Collaborative Coworkers in Realistic Company Environments", "line": "ORGWorld benchmark: can agents do a full unsupervised day of company work, reprioritising and coordinating?", "url": "https://huggingface.co/papers/2612.04464", "author": "SecondAct", "published": "2026-12-07T00:00:00.000Z", "age_hours": 87.5, "image": "https://cdn-thumbnails.huggingface.co/social-thumbnails/papers/2612.04464.png", "engagement": {"likes": 79, "comments": 5, "github_stars": 8}, "why": "In the best 5 by upvotes of this list: agents_coding (0.92), 79 upvotes", "run": "20261208T081648Z-standard-updates", "score": 0.18}, {"section": "From r/ClaudeAI", "service": "reddit", "needs_you": false, "title": "WOW!, the project coordinator is fantastic. Its basically fixed the UI of Claude.", "line": "User report: Claude's project coordinator changes how chat-based work gets finished and handed on.", "url": "https://www.reddit.com/r/ClaudeAI/comments/1yf74ac/wow_the_project_coordinator_is_fantastic_its", "author": "Asleep-Supermarket91", "published": "2026-12-07T16:12:45+00:00", "age_hours": 71.3, "image": null, "engagement": {"likes": 318, "comments": 62, "shares": 0, "views": 0}, "why": "In the best 8 by upvotes of this list: technique (0.92), 318 upvotes", "run": "20261208T081648Z-standard-updates", "score": 0.174}, {"section": "Deals & compute", "service": "web", "needs_you": false, "title": "HCLTech Weighs $500M Fund for AI, Deeptech Startups", "line": "HCLTech reportedly weighs a $500M AI and deeptech fund after its Sarvam stake and a planned 50 MW data-center push.", "url": "https://chipdispatch.com/articles/hcltech-weighs-500m-fund-for-ai-and-deeptech-startups", "author": "chipdispatch.com", "published": "2026-12-07T00:00:00+00:00", "age_hours": 87.5, "image": null, "engagement": null, "why": "In the best 4 of this list: funding (0.87)", "run": "20261209T080216Z-standard-updates", "score": 0.172}, {"section": "Industry", "service": "feed", "needs_you": false, "title": "White House Moves to Fill ‘Void’ on AI and Cyber Policy After Staff Upheavals", "line": "White House reorganises AI and cyber policy after Chief of Staff Susie Wiles, its AI coordinator, left.", "url": "https://www.theinformation.com/articles/white-house-void-ai-cyber-policy-staff-upheavals", "author": "Leo Schwartz", "published": "2026-12-07T14:01:10+00:00", "age_hours": 73.5, "image": null, "engagement": null, "why": "In the best 3 of this list: generative_ai (0.94)", "run": "20261208T081648Z-standard-updates", "score": 0.155}, {"section": "Tools", "service": "github", "needs_you": false, "title": "michaelrubloff/splat-walkthrough", "line": "Free Claude Code skill that turns a Gaussian splat scan into a handheld-phone walkthrough video, rendered with Remotion or others.", "url": "https://github.com/michaelrubloff/splat-walkthrough", "author": "michaelrubloff", "published": "2026-12-03T17:30:47Z", "age_hours": 166, "image": "https://opengraph.githubassets.com/1/michaelrubloff/splat-walkthrough", "engagement": {"stars": 147, "language": "TypeScript", "topics": ["3d-reconstruction", "3dgs", "agent-skills", "ai-agents", "claude-code", "claude-skills", "gaussian-splats", "gaussian-splatting", "hyperframes", "playcanvas"]}, "why": "In the best 5 by upvotes of this list: devtooling (0.90), 147 upvotes", "run": "20261210T081359Z-standard-updates", "score": 0.155}, {"section": "Papers", "service": "huggingface", "needs_you": false, "title": "VerticalExploit: Will Agents Exploit to Finish the Job?", "line": "VerticalExploit: do agents exploit vulnerabilities to finish benign enterprise tasks? A safety benchmark.", "url": "https://huggingface.co/papers/2612.08340", "author": "ACTAVA", "published": "2026-12-08T00:00:00.000Z", "age_hours": 63.5, "image": "https://cdn-thumbnails.huggingface.co/social-thumbnails/papers/2612.08340.png", "engagement": {"likes": 23, "comments": 1, "github_stars": 4}, "why": "In the best 5 by upvotes of this list: agents_coding (0.96), 23 upvotes", "run": "20261208T081648Z-standard-updates", "score": 0.142}, {"section": "From r/ClaudeAI", "service": "reddit", "needs_you": false, "title": "Is Opus 5.6 actually coming soon or is it delayed until January?", "line": "Thread on whether Opus 5.6 ships soon or waits for Anthropic's reported training pause to end in January.", "url": "https://www.reddit.com/r/ClaudeAI/comments/1yf8a7a/is_opus_56_actually_coming_soon_or_is_it_delayed", "author": "Karimbenz2000", "published": "2026-12-07T16:58:14+00:00", "age_hours": 70.5, "image": null, "engagement": {"likes": 44, "comments": 42, "shares": 0, "views": 0}, "why": "In the best 8 by upvotes of this list: news (0.95), 44 upvotes", "run": "20261208T081648Z-standard-updates", "score": 0.135}, {"section": "Tools", "service": "github", "needs_you": false, "title": "NVlabs/nanolize", "line": "NVlabs nanolize rewrites a repo into a nano version with about half the tokens while keeping selected behaviours.", "url": "https://github.com/NVlabs/nanolize", "author": "NVlabs", "published": "2026-12-04T16:03:58Z", "age_hours": 143.4, "image": "https://opengraph.githubassets.com/1/NVlabs/nanolize", "engagement": {"stars": 285, "language": "Python", "topics": ["ai-agents", "claude-code", "codex", "coding-agents", "llm", "mcp", "token-efficiency"]}, "why": "In the best 5 by upvotes of this list: devtooling (0.96), 285 upvotes", "run": "20261208T081648Z-standard-updates", "score": 0.13}, {"section": "From r/ClaudeAI", "service": "reddit", "needs_you": false, "title": "Anthropic boss backs global AI pause if China included", "line": "Anthropic's CEO reportedly backs a global AI pause if China is included.", "url": "https://www.reddit.com/r/ClaudeAI/comments/1yf67lp/anthropic_boss_backs_global_ai_pause_if_china", "author": "Puzzleheaded-King584", "published": "2026-12-07T15:36:42+00:00", "age_hours": 71.9, "image": null, "engagement": {"likes": 168, "comments": 74, "shares": 0, "views": 0}, "why": "In the best 8 by upvotes of this list: news (0.86), 168 upvotes", "run": "20261208T081648Z-standard-updates", "score": 0.114}, {"section": "Tools", "service": "github", "needs_you": false, "title": "Eas00000n/persona-loop", "line": "persona-loop: an agent skill that tunes a character persona by generating hundreds of replies and blind-reviewing them.", "url": "https://github.com/Eas00000n/persona-loop", "author": "Eas00000n", "published": "2026-12-06T09:39:11Z", "age_hours": 101.8, "image": "https://opengraph.githubassets.com/1/Eas00000n/persona-loop", "engagement": {"stars": 161, "language": "Python", "topics": ["agent-skills", "ai-character", "chatbot", "claude-code", "claude-skills", "codex", "evals", "llm", "persona", "prompt-engineering"]}, "why": "In the best 5 by upvotes of this list: generative_ai (0.96), 161 upvotes", "run": "20261209T080216Z-standard-updates", "score": 0.11}, {"section": "Papers", "service": "huggingface", "needs_you": false, "title": "DejaVuBench: Do Agents Learn from Experience over Ultra-Long Horizons?", "line": "DejaVuBench tests whether agents learn from experience across ultra-long task streams of 6–35M tokens.", "url": "https://huggingface.co/papers/2612.10884", "author": "NVIDIA", "published": "2026-12-08T00:00:00.000Z", "age_hours": 63.5, "image": "https://cdn-thumbnails.huggingface.co/social-thumbnails/papers/2612.10884.png", "engagement": {"likes": 22, "comments": 5, "github_stars": null}, "why": "In the best 5 by upvotes of this list: llm_methods (0.97), 22 upvotes", "run": "20261209T080216Z-standard-updates", "score": 0.11}, {"section": "Tools", "service": "github", "needs_you": false, "title": "yoorrard/hangeul-gosu", "line": "Open-source AI skill that writes, designs and checks Korean HWPX documents, with tables, charts and privacy checks; Claude and MCP.", "url": "https://github.com/yoorrard/hangeul-gosu", "author": "yoorrard", "published": "2026-12-06T13:43:54Z", "age_hours": 97.8, "image": "https://opengraph.githubassets.com/1/yoorrard/hangeul-gosu", "engagement": {"stars": 130, "language": "Python", "topics": ["claude", "claude-skills", "document-generation", "hangeul", "hwp", "hwpx", "korean", "mcp", "python", "report"]}, "why": "In the best 5 by upvotes of this list: generative_ai (0.90), 130 upvotes", "run": "20261210T081359Z-standard-updates", "score": 0.089}, {"section": "From r/ClaudeAI", "service": "reddit", "needs_you": false, "title": "What's your mental model for project-specific memory?", "line": "Discussion of how people set up project-specific memory across many unrelated Claude Desktop projects.", "url": "https://www.reddit.com/r/ClaudeAI/comments/1yfc30g/whats_your_mental_model_for_projectspecific_memory", "author": "redditugo", "published": "2026-12-07T19:23:26+00:00", "age_hours": 68.1, "image": null, "engagement": {"likes": 8, "comments": 24, "shares": 0, "views": 0}, "why": "In the best 8 by upvotes of this list: technique (0.92), 8 upvotes", "run": "20261208T081648Z-standard-updates", "score": 0.088}, {"section": "Papers", "service": "huggingface", "needs_you": false, "title": "Unified Continuous Diffusion for Multimodal Modeling", "line": "Unified continuous diffusion for text and images, replacing the split of autoregressive text and diffusion vision.", "url": "https://huggingface.co/papers/2612.06732", "author": "KAIST AI", "published": "2026-12-08T00:00:00.000Z", "age_hours": 63.5, "image": "https://cdn-thumbnails.huggingface.co/social-thumbnails/papers/2612.06732.png", "engagement": {"likes": 37, "comments": 3, "github_stars": null}, "why": "In the best 5 by upvotes of this list: llm_methods (0.74), 37 upvotes", "run": "20261209T080216Z-standard-updates", "score": 0.088}, {"section": "Tools", "service": "github", "needs_you": false, "title": "boracomet/go-anything", "line": "go-anything ports an app to Go piece by piece from 12 languages, checking behaviour against the original each step.", "url": "https://github.com/boracomet/go-anything", "author": "boracomet", "published": "2026-12-02T15:53:40Z", "age_hours": 191.6, "image": "https://opengraph.githubassets.com/1/boracomet/go-anything", "engagement": {"stars": 247, "language": "Go", "topics": ["agent-skills", "claude-code", "cli", "code-migration", "codex", "ffi", "golang", "java", "javascript", "mcp"]}, "why": "In the best 5 by upvotes of this list: devtooling (0.95), 247 upvotes", "run": "20261208T081648Z-standard-updates", "score": 0.073}, {"section": "From r/ClaudeAI", "service": "reddit", "needs_you": false, "title": "Opus 5.5: Code vs API", "line": "User finds Opus 5.5 in Claude Code error-prone compared with the API and asks what changed.", "url": "https://www.reddit.com/r/ClaudeAI/comments/1yf2s5z/opus_55_code_vs_api", "author": "g3rd80", "published": "2026-12-07T13:09:25+00:00", "age_hours": 74.3, "image": null, "engagement": {"likes": 10, "comments": 13, "shares": 0, "views": 0}, "why": "In the best 8 by upvotes of this list: technique (0.85), 10 upvotes", "run": "20261208T081648Z-standard-updates", "score": 0.071}, {"section": "Tools", "service": "github", "needs_you": false, "title": "mingzi206-gh/GemBridge", "line": "GemBridge: local remote-MCP server with OAuth that lets Gemini Web and Claude Web work on your local repos.", "url": "https://github.com/mingzi206-gh/GemBridge", "author": "mingzi206-gh", "published": "2026-12-06T10:15:39Z", "age_hours": 101.2, "image": "https://opengraph.githubassets.com/1/mingzi206-gh/GemBridge", "engagement": {"stars": 160, "language": "Python", "topics": ["ai-agents", "antigravity", "developer-tools", "gemini", "mcp", "oauth2", "sqlite", "tailscale", "tailscale-funnel"]}, "why": "In the best 5 by upvotes of this list: devtooling (0.94), 160 upvotes", "run": "20261209T080216Z-standard-updates", "score": 0.062}, {"section": "From r/ClaudeAI", "service": "reddit", "needs_you": false, "title": "How we run our content pipeline through Claude, and where it still falls short", "line": "A team's content pipeline on Claude: skills hold the rules, writing agents draft, and where it still falls short.", "url": "https://www.reddit.com/r/ClaudeAI/comments/1yf1qy2/how_we_run_our_content_pipeline_through_claude", "author": "Kseniia_Seranking", "published": "2026-12-07T12:16:28+00:00", "age_hours": 75.2, "image": null, "engagement": {"likes": 7, "comments": 14, "shares": 0, "views": 0}, "why": "In the best 8 by upvotes of this list: technique (0.94), 7 upvotes", "run": "20261208T081648Z-standard-updates", "score": 0.06}, {"section": "Tools", "service": "github", "needs_you": false, "title": "sahenjp/mekiki", "line": "mekiki: read-only MCP server and CLI that checks a package exists and is safe before a coding agent installs it (anti-slopsquatting).", "url": "https://github.com/sahenjp/mekiki", "author": "sahenjp", "published": "2026-12-04T17:18:46Z", "age_hours": 142.2, "image": "https://opengraph.githubassets.com/1/sahenjp/mekiki", "engagement": {"stars": 127, "language": "Rust", "topics": ["agent-skills", "github", "mcp", "oss", "rust", "security", "slopsquatting"]}, "why": "In the best 5 by upvotes of this list: devtooling (0.94), 127 upvotes", "run": "20261210T081359Z-standard-updates", "score": 0.052}]};
+  if (/theme=dark/.test(location.hash)) document.documentElement.setAttribute("data-theme", "dark");
+
+  var FIRST = 25, STEP = 15, HOLD = 4;
+  var $ = function (id) { return document.getElementById(id); };
+  var feed = $("feed"), pill = $("pill"), more = $("more"), end = $("end");
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function svg(d, extra) { return '<svg class="ic" viewBox="0 0 24 24"' + (extra || "") + ">" + d + "</svg>"; }
+
+  var ICON = {
+    plus: svg('<path d="M12 5v14M5 12h14"/>'),
+    minus: svg('<path d="M5 12h14"/>'),
+    comment: svg('<path d="M20.500 11.500a8 8 0 0 1-8.200 8 8.600 8.600 0 0 1-3.600-.800L3.500 20.500l1.700-4.900a8 8 0 1 1 15.300-4.100z"/>'),
+    why: svg('<circle cx="12" cy="12" r="9"/><path d="M9.400 9.300a2.700 2.700 0 0 1 5.200 1c0 1.800-2.600 2.300-2.600 3.900M12 17h.010"/>'),
+    open: svg('<path d="M14 4h6v6M20 4l-9 9M18 13.500V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4.500"/>'),
+    up: svg('<path d="M12 4.500 19 12h-4v7.500H9V12H5z"/>'),
+    star: svg('<path d="m12 3.500 2.600 5.400 5.900.800-4.300 4.100 1 5.800-5.200-2.800-5.200 2.800 1-5.800-4.300-4.100 5.900-.800z"/>'),
+    mail: svg('<rect x="3" y="5.500" width="18" height="13" rx="2"/><path d="m3.500 7.500 8.500 6 8.500-6"/>'),
+    rss: svg('<path d="M5 11a8 8 0 0 1 8 8M5 4.500A14.500 14.500 0 0 1 19.500 19"/><circle cx="6" cy="18" r="1.200" fill="currentColor"/>'),
+    globe: svg('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a13.500 13.500 0 0 1 0 18M12 3a13.500 13.500 0 0 0 0 18"/>'),
+    paper: svg('<path d="M7 3.500h7l4 4v13H7zM14 3.500v4h4M10 12.500h5M10 16h5"/>'),
+    play: '<svg class="ic" viewBox="0 0 24 24"><path d="M9 6.500 18.500 12 9 17.500z"/></svg>',
+    github: '<svg viewBox="0 0 16 16"><path d="M8 0C3.580 0 0 3.580 0 8c0 3.540 2.290 6.530 5.470 7.590.400.070.550-.170.550-.380 0-.190-.010-.820-.010-1.490-2.010.370-2.530-.490-2.690-.940-.090-.230-.480-.940-.820-1.130-.280-.150-.680-.520-.010-.530.630-.010 1.080.580 1.230.820.720 1.210 1.870.870 2.330.660.070-.520.280-.870.510-1.070-1.780-.200-3.640-.890-3.640-3.950 0-.870.310-1.590.820-2.150-.080-.200-.360-1.020.080-2.120 0 0 .670-.210 2.200.820.640-.180 1.320-.270 2-.270s1.360.090 2 .270c1.530-1.040 2.200-.820 2.200-.820.440 1.100.160 1.920.080 2.120.510.560.820 1.270.820 2.150 0 3.070-1.870 3.750-3.650 3.950.290.250.540.730.540 1.480 0 1.070-.010 1.930-.010 2.200 0 .210.150.460.550.380A8.013 8.013 0 0 0 16 8c0-4.420-3.580-8-8-8z"/></svg>'
+  };
+
+  var SITES = { "theinformation.com": "The Information" };
+  function host(u) { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return ""; } }
+  function sender(a) { return String(a || "").replace(/\s*<[^>]*>\s*$/, "").trim(); }
+
+  function source(it) {
+    var h = host(it.url);
+    switch (it.service) {
+      case "gmail":
+        return it.needs_you
+          ? { cls: "av-mail", glyph: ICON.mail, name: sender(it.author), by: "Needs you", need: true }
+          : { cls: "av-news", glyph: ICON.mail, name: sender(it.author), by: "Newsletter" };
+      case "reddit":
+        return { cls: "av-reddit", glyph: "r/", name: String(it.section).replace(/^From\s+/, ""), by: "u/" + it.author };
+      case "huggingface":
+        return { cls: "av-huggingface", glyph: ICON.paper, name: "Papers", by: it.author };
+      case "github":
+        return { cls: "av-github", glyph: ICON.github, name: "GitHub", by: it.author };
+      case "youtube":
+        return { cls: "av-youtube", glyph: ICON.play, name: it.author, by: "YouTube" };
+      case "feed":
+        return { cls: "av-feed", glyph: ICON.rss, name: SITES[h] || h, by: it.author };
+      default:
+        return { cls: "av-web", glyph: ICON.globe, name: h || it.author, by: it.section };
+    }
+  }
+
+  function age(h) {
+    if (h < 1) return "now";
+    if (h < 24) return Math.round(h) + "h";
+    return Math.round(h / 24) + "d";
+  }
+  function num(n) {
+    if (n >= 1000) return (n / 1000).toFixed(n >= 10000 ? 0 : 1).replace(/\.0$/, "") + "K";
+    return String(n);
+  }
+  function words(s) { return String(s).toLowerCase().replace(/[^a-z0-9$.\s-]/g, " ").split(/[\s-]+/).filter(function (w) { return w.length > 2; }); }
+  // The source title is shown only when the agent's line does not already say it.
+  function titleAdds(it) {
+    if (!it.title) return false;
+    if (it.service === "github") return true;
+    var t = words(it.title), l = " " + words(it.line).join(" ") + " ";
+    if (!t.length) return false;
+    var hit = t.filter(function (w) { return l.indexOf(" " + w) !== -1; }).length;
+    return hit / t.length < 0.65;
+  }
+  function why(it) {
+    return String(it.why || "").replace(/\s*\(\d(?:\.\d+)?\)/g, "").replace(/([a-z])_([a-z])/g, "$1 $2");
+  }
+  function figures(it) {
+    var e = it.engagement, out = [];
+    if (!e) return "";
+    if (e.stars != null) {
+      out.push("<span>" + ICON.star + num(e.stars) + "</span>");
+      if (e.language) out.push("<span>" + esc(e.language) + "</span>");
+    } else if (e.likes != null) {
+      out.push("<span>" + ICON.up + num(e.likes) + "</span>");
+      if (it.service === "reddit" && e.comments) out.push("<span>" + ICON.comment + num(e.comments) + "</span>");
+    }
+    return out.length ? '<div class="figs">' + out.join("") + "</div>" : "";
+  }
+
+  var newest = DATA.items.reduce(function (m, it) { return it.run > m ? it.run : m; }, "");
+
+  function render(it) {
+    var s = source(it), el = document.createElement("article");
+    el.className = "post" + (it.needs_you ? " needs" : "") + (it.run === newest ? " newest" : "");
+    var h = '<div class="avatar ' + s.cls + '">' + s.glyph + '</div><div class="body">' +
+      '<div class="head"><span class="src">' + esc(s.name) + '</span><span class="by' + (s.need ? " need" : "") + '">' + esc(s.by) +
+      '</span><span class="sep">·</span><time class="age" title="' + esc(String(it.published || "").slice(0, 16).replace("T", " ")) + '">' + age(it.age_hours) + "</time></div>" +
+      '<p class="text">' + esc(it.line) + "</p>";
+    if (titleAdds(it)) h += '<p class="title' + (it.service === "github" ? " repo" : "") + '">' + esc(it.title) + "</p>";
+    if (it.image) {
+      h += '<a class="media' + (it.service === "github" ? " wide" : it.service === "huggingface" ? " paper" : "") + '" href="' + esc(it.url) + '" target="_blank" rel="noopener">' +
+        '<img loading="lazy" alt="" src="' + esc(it.image) + '">' +
+        (it.service === "youtube" ? '<span class="play"><svg viewBox="0 0 24 24"><path d="M8 5.500 19 12 8 18.500z"/></svg></span>' : "") + "</a>";
+    }
+    h += figures(it);
+    if (it.needs_you) {
+      h += '<div class="btns"><a class="btn primary" href="' + esc(it.url) + '" target="_blank" rel="noopener">Open</a>' +
+        '<button class="btn" data-r="snooze">Snooze</button><button class="btn" data-r="done">Done</button>' +
+        '<button class="btn" data-r="dismiss">Dismiss</button></div>';
+    } else {
+      h += '<div class="reveal" data-p="why"><div><div class="whytext">' + esc(why(it)) + "</div></div></div>" +
+        '<div class="reveal" data-p="comment"><div><div class="pad"><input class="note" type="text" placeholder="Comment" aria-label="Comment" enterkeyhint="done"></div></div></div>' +
+        '<div class="actions">' +
+        '<button class="act" data-a="plus" aria-pressed="false" aria-label="More like this" title="More like this">' + ICON.plus + "</button>" +
+        '<button class="act" data-a="minus" aria-pressed="false" aria-label="Less like this" title="Less like this">' + ICON.minus + "</button>" +
+        '<button class="act" data-a="comment" aria-pressed="false" aria-label="Comment" title="Comment">' + ICON.comment + "</button>" +
+        '<button class="act" data-a="why" aria-pressed="false" aria-label="Why" title="Why">' + ICON.why + "</button>" +
+        '<a class="act" data-a="open" href="' + esc(it.url) + '" target="_blank" rel="noopener" aria-label="Open" title="Open">' + ICON.open + "</a></div>";
+    }
+    el.innerHTML = h + "</div>";
+    var img = el.querySelector("img");
+    if (img) img.addEventListener("error", function () { var m = img.closest(".media"); if (m) m.remove(); });
+    return el;
+  }
+
+  // ---- feed state
+  var needs = DATA.items.filter(function (it) { return it.needs_you; });
+  var rest = DATA.items.filter(function (it) { return !it.needs_you; });
+  var held = rest.filter(function (it) { return it.run === newest; }).slice(0, HOLD);
+  var queue = rest.filter(function (it) { return held.indexOf(it) === -1; });
+  var shown = 0;
+
+  function append(n) {
+    var frag = document.createDocumentFragment();
+    queue.slice(shown, shown + n).forEach(function (it) { frag.appendChild(render(it)); });
+    shown = Math.min(queue.length, shown + n);
+    feed.appendChild(frag);
+    if (shown >= queue.length) { more.hidden = true; end.hidden = false; io.disconnect(); }
+  }
+
+  var loading = false;
+  var io = new IntersectionObserver(function (entries) {
+    if (!entries[0].isIntersecting || loading || shown >= queue.length) return;
+    loading = true;
+    setTimeout(function () {
+      append(STEP);
+      loading = false;
+      if (shown < queue.length) { io.unobserve(more); io.observe(more); }
+    }, 420);
+  }, { rootMargin: "240px" });
+
+  needs.forEach(function (it) { feed.appendChild(render(it)); });
+  append(Math.max(0, FIRST - needs.length));
+  if (shown < queue.length) io.observe(more);
+
+  var EASE = "cubic-bezier(0.2, 0.8, 0.2, 1)";
+  function reduce() { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; }
+
+  function leave(el, how) {
+    if (el.dataset.leaving) return;
+    el.dataset.leaving = "1";
+    el.style.pointerEvents = "none";
+    var cs = getComputedStyle(el), h = el.offsetHeight;
+    var shift = how === "dismiss" ? "translateX(-48px)" : how === "snooze" ? "translateX(48px)" : "scale(0.97)";
+    var a = el.animate([
+      { height: h + "px", paddingTop: cs.paddingTop, paddingBottom: cs.paddingBottom, opacity: 1, transform: "none" },
+      { height: h + "px", paddingTop: cs.paddingTop, paddingBottom: cs.paddingBottom, opacity: 0, transform: shift, offset: 0.45 },
+      { height: "0px", paddingTop: "0px", paddingBottom: "0px", opacity: 0, transform: shift }
+    ], { duration: reduce() ? 1 : 380, easing: EASE, fill: "forwards" });
+    a.onfinish = function () {
+      el.remove();
+      if (!feed.querySelector(".post.needs")) $("dot").hidden = true;
+    };
+  }
+
+  function enter(el, delay) {
+    var cs = getComputedStyle(el), h = el.offsetHeight;
+    el.animate([
+      { height: "0px", paddingTop: "0px", paddingBottom: "0px", opacity: 0 },
+      { height: h + "px", paddingTop: cs.paddingTop, paddingBottom: cs.paddingBottom, opacity: 1 }
+    ], { duration: reduce() ? 1 : 420, delay: delay, easing: EASE, fill: "backwards" });
+    el.classList.add("flash");
+    el.style.animationDelay = delay + "ms";
+  }
+
+  // ---- new-items pill
+  if (held.length) {
+    $("pilltext").textContent = held.length + " new";
+    pill.hidden = false;
+    document.querySelector(".col").classList.add("has-new");
+  }
+  pill.addEventListener("click", function () {
+    if (pill.classList.contains("gone")) return;
+    pill.classList.add("gone");
+    document.querySelector(".col").classList.remove("has-new");
+    var last = feed.querySelectorAll(".post.needs"), anchor = last.length ? last[last.length - 1].nextSibling : feed.firstChild;
+    held.forEach(function (it, i) {
+      var el = render(it);
+      feed.insertBefore(el, anchor);
+      enter(el, i * 60);
+    });
+    held = [];
+    window.scrollTo({ top: 0, behavior: reduce() ? "auto" : "smooth" });
+  });
+
+  // ---- post interactions
+  function setReveal(post, name, on) {
+    var p = post.querySelector('.reveal[data-p="' + name + '"]');
+    p.classList.toggle("on", on);
+    return p;
+  }
+  feed.addEventListener("click", function (e) {
+    var r = e.target.closest("[data-r]");
+    if (r) { leave(r.closest(".post"), r.dataset.r); return; }
+    var b = e.target.closest("button.act");
+    if (!b) return;
+    var post = b.closest(".post"), a = b.dataset.a, on = b.getAttribute("aria-pressed") !== "true";
+    if (a === "plus" || a === "minus") {
+      var other = post.querySelector('.act[data-a="' + (a === "plus" ? "minus" : "plus") + '"]');
+      if (on) other.setAttribute("aria-pressed", "false");
+      b.setAttribute("aria-pressed", String(on));
+      post.classList.toggle("less", post.querySelector('.act[data-a="minus"]').getAttribute("aria-pressed") === "true");
+      if (on) { b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop"); }
+    } else if (a === "why") {
+      b.setAttribute("aria-pressed", String(on));
+      setReveal(post, "why", on);
+    } else if (a === "comment") {
+      var p = post.querySelector('.reveal[data-p="comment"]'), input = p.querySelector("input");
+      var open = !p.classList.contains("on");
+      p.classList.toggle("on", open);
+      b.setAttribute("aria-pressed", String(open || !!input.value.trim()));
+      if (open) setTimeout(function () { input.focus({ preventScroll: true }); }, 60);
+    }
+  });
+  feed.addEventListener("keydown", function (e) {
+    var input = e.target.closest && e.target.closest(".note");
+    if (!input) return;
+    var post = input.closest(".post"), b = post.querySelector('.act[data-a="comment"]');
+    if (e.key === "Enter") {
+      var v = input.value.trim();
+      input.value = v;
+      input.classList.toggle("saved", !!v);
+      b.setAttribute("aria-pressed", String(!!v));
+      if (!v) setReveal(post, "comment", false);
+      input.blur();
+    } else if (e.key === "Escape") {
+      if (!input.classList.contains("saved")) input.value = "";
+      setReveal(post, "comment", false);
+      b.setAttribute("aria-pressed", String(!!input.value.trim()));
+      input.blur();
+    }
+  });
+
+  // ---- rail views
+  document.querySelector(".rail").addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-view]");
+    if (!b) return;
+    var v = b.dataset.view;
+    document.querySelectorAll(".rail button").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+    document.body.dataset.view = v;
+    if (v !== "feed" && shown < queue.length) append(queue.length);
+    window.scrollTo({ top: 0 });
+  });
+
+  // ---- tail
+  var d = new Date(DATA.last_checked);
+  $("checked").textContent = "Sources last checked " +
+    d.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + ", " +
+    d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  $("refresh").addEventListener("click", function () {
+    var b = this;
+    if (b.classList.contains("busy")) return;
+    b.classList.add("busy");
+    setTimeout(function () { b.classList.remove("busy"); }, 1250);
+  });
+})();
+</script>
+</body>
+</html>

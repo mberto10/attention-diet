@@ -4,12 +4,14 @@ Attention Diet is a Claude Code plugin. It needs local Python, an OpenRouter key
 
 ## Install
 
-Inside Claude Code, from the marketplace that lists it, then start a new session:
+Inside Claude Code, add this repository as a marketplace and install the plugin from it, then start a new session:
 
 ```text
-/plugin marketplace add mberto10/mberto-compound
-/plugin install attention-diet@mberto-compound
+/plugin marketplace add mberto10/attention-diet
+/plugin install attention-diet@attention-diet
 ```
+
+The repository is private: the machine needs git credentials that can read it (`gh auth login`, then `gh auth setup-git`).
 
 To load a local checkout for one session, run `claude --plugin-dir "$PWD"` from the plugin root.
 
