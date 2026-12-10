@@ -332,7 +332,8 @@ def check_template(view, text=None):
         require_custom = view['template'] == 'custom'
         if not require_custom:
             missing.append('feedback needs a custom template')
-        rows_hooks = () if '$paper' in text or '$edition' in text else FEEDBACK_HOOKS  # rendered rows carry the hooks
+        own_rows = '$paper' in text or '$edition' in text or 'data.feed' in text  # rows rendered here, or by a feed template
+        rows_hooks = () if own_rows else FEEDBACK_HOOKS
         missing += [hook for hook in rows_hooks + TARGET_HOOKS[view.get('target', 'html')] if hook not in text]
     if '<script src' in text.replace(' ', '').replace('<scriptsrc', '<script src'):
         missing.append('no external scripts')
@@ -351,6 +352,10 @@ def safe_json(block):
 
 
 def data_block(view, data, notices, now, run):
+    return safe_json(page_block(view, data, notices, now, run))
+
+
+def page_block(view, data, notices, now, run):
     feedback = (view.get('feedback') or {}).get('enabled', False)
     block = {'schema': 'attention-page/1', 'view': {'id': view['id'], 'title': view.get('title'),
                                                     'target': view.get('target', 'html'), 'feedback': feedback},
@@ -359,7 +364,7 @@ def data_block(view, data, notices, now, run):
                            'items': [{k: e[k] for k in ITEM_KEYS} for e in s['entries']]} for s in data['sections']],
              'held_back': [{k: e[k] for k in ITEM_KEYS} for e in data['held_items']],
              'held_counts': data['held_back'], 'notices': list(notices)}
-    return safe_json(block)
+    return block
 
 
 def feed_block(view, feed, marks, host, now):
@@ -399,7 +404,7 @@ def feed_page(view, block, now):
                                           data=safe_json(block))
 
 
-def build(view, records, held=(), notices=(), now=None, run=None, borderline=()):
+def build(view, records, held=(), notices=(), now=None, run=None, borderline=(), contracts=None):
     """The page and the numbered rows it shows, for labels by number."""
     now = now or datetime.now().astimezone()
     data = page_data(view, records, list(held), run, borderline)
@@ -420,9 +425,16 @@ def build(view, records, held=(), notices=(), now=None, run=None, borderline=())
         import newspaper  # noqa: E402  (a sibling module)
         extra = {'edition': newspaper.edition(data, feedback, now), 'edition_name': newspaper.edition_name(now),
                  'fonts': newspaper.fonts_css() if '$fonts' in text else ''}
+    block = page_block(view, data, notices, now, run)
+    if 'data.feed' in text:  # a feed template on a page of one run: that run's kept items in the feed's order
+        import ranking  # noqa: E402  (a sibling module)
+        host = {'labels': 'db' if view.get('target') == 'artifact' else None, 'states': False, 'refresh': False,
+                'last_checked': now.isoformat(timespec='seconds')}
+        ranked = feed_block(view, ranking.one_run(view, records, run, now.timestamp(), contracts), {}, host, now)
+        block.update(feed=ranked['feed'], host=host)
     html = Template(text).safe_substitute(
         title=escape(title), meta=escape(now.strftime('%A %d %B · %H:%M')), overview='', content=content,
-        notices=notices_html(notices), data=data_block(view, data, notices, now, run),
+        notices=notices_html(notices), data=safe_json(block),
         paper=paper(data, (view.get('feedback') or {}).get('enabled', False)),
         dateline=escape(f'{now:%A} {now.day} {now:%B %Y}'), items=str(sum(len(s['entries']) for s in data['sections'])),
         held=str(sum(h['count'] for h in data['held_back'])), **extra)

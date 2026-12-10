@@ -392,7 +392,7 @@ def render(state, lines=None, http=None, now=None):
     feedback = (view.get('feedback') or {}).get('enabled', False)
     borderline = borderline_records(state, (view.get('feedback') or {}).get('held_per_list', 2)) if feedback else []
     page = views.build(view, records, held_counts(state), state['notices'],
-                       datetime.fromtimestamp(now).astimezone() if now else None, run_id, borderline)
+                       datetime.fromtimestamp(now).astimezone() if now else None, run_id, borderline, state['contracts'])
     write_private(state['out'], page['html'])
     state['page'] = page['page']
     result = {'out': state['out'], 'kept': len(records), 'notices': state['notices']}

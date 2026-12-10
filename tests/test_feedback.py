@@ -125,6 +125,22 @@ class PageTests(FeedbackRun):
             contract_api.check('view', view)
         self.assertEqual(views.check_template(dict(view, template_path='plugin:feedback-artifact', target='artifact')), [])
 
+    def test_the_feed_template_publishes_as_an_artifact_with_one_run_in_ranked_order(self):
+        contract_api.check('view', example('views/feed-artifact.json'))
+        view = dict(FEEDBACK_VIEW, id='feed-art', template_path='plugin:feed', target='artifact')
+        self.assertEqual(views.check_template(view), [])
+        state, result = self.run_once(view)
+        html = Path(result['out']).read_text()
+        self.assertIn('claude.use("db")', html)
+        self.assertEqual(result['publish']['capabilities'], {'db': {}})
+        block = json.loads(html.split('id="attention-data">', 1)[1].split('</script>', 1)[0])
+        self.assertEqual(block['host'], {'labels': 'db', 'states': False, 'refresh': False, 'last_checked': block['generated']})
+        run = Path(state['dir']).name
+        self.assertEqual([(i['title'], i['run'], i['needs_you']) for i in block['feed']],
+                         [('agent memory paper with numbers', run, False), ('ROADMAP hype thread on agents', run, False)])
+        self.assertEqual({i['key'] for i in block['feed']}, {i['key'] for s in block['sections'] for i in s['items']})
+        self.assertNotIn('token', block['host'])
+
     def test_an_artifact_view_asks_to_be_published_to_the_same_page(self):
         view = dict(FEEDBACK_VIEW, id='art', template_path='plugin:feedback-artifact', target='artifact')
         state, result = self.run_once(view)

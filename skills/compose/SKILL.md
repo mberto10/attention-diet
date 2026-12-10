@@ -47,6 +47,8 @@ The calls, on the page's own origin; every write sends the header `X-Attention-T
 
 A Refresh reads only the lists Python reads, inside the run's budget; mail, connector and browser lists wait for the next run. The order is the server's: do not reorder by labels or clicks.
 
+**The same template as an Artifact.** A view with a feed template and `"target": "artifact"` ([example](../../examples/views/feed-artifact.json)) is rendered by the run and published like any Artifact view. Its `feed` holds that one run's kept items in the feed's order, not the window, and `host` says `labels: "db"`, `states: false`, `refresh: false`: save each label to the Artifact's database as in section 2 (`claude.use("db")`, collection `labels`, document `<run>--<key>`), and show no state or Refresh control. Leave a mail list out of a view you publish.
+
 ## 4. Check and install
 
 ```sh

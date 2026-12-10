@@ -58,23 +58,32 @@ def settings(contract):
     return {**DEFAULTS, **block, 'weights': {**DEFAULTS['weights'], **block.get('weights', {})}}
 
 
+def section_for(view, list_key):
+    """The view section that shows a list, named itself or by its thread (contract.thread.*), or None."""
+    contract_id, thread, _ = list_key.split('.')
+    for section in view['sections']:
+        if section['from'] in (list_key, f'{contract_id}.{thread}.*'):
+            return section
+    return None
+
+
 def kept(states, view, since, pinned_since):
     """Each kept record of the view's lists once: taken from the newest run, first found in the oldest.
     `since` maps a contract id to the start of its window; a box section's records count from `pinned_since`."""
-    sections = {s['from']: s for s in view['sections']}
     found, records = {}, {}
     for state in states:
         for key, entry in state['lists'].items():
-            if key not in sections:
+            section = section_for(view, key)
+            if not section:
                 continue
             for record in entry['records']:
                 if record['kept']:
                     found.setdefault(record['key'], state['started'])
-                    box = sections[key].get('layout') == 'box'
+                    box = section.get('layout') == 'box'
                     if state['started'] >= (pinned_since if box else since[key.split('.')[0]]):
                         records[record['key']] = dict(
                             record, run=state['name'], line=(state.get('lines') or {}).get(record['key']),
-                            section=sections[key].get('label'), needs_you=box,
+                            section=section.get('label'), needs_you=box,
                             first_found=found[record['key']])
     return list(records.values())
 
@@ -117,13 +126,10 @@ def engagement(records):
     return out
 
 
-def order(run_id, view, now, contracts=None):
-    """{'pinned': [...], 'ranked': [...], 'last_checked': start of the newest run}: the feed at `now`.
-    Each item is its record plus run, line, section, needs_you, first_found and, when ranked, score and parts.
+def rank(view, records, now, contracts=None):
+    """{'pinned': [...], 'ranked': [...]} of records that carry section, needs_you and first_found.
     `contracts` maps a contract id to its contract; each record is scored with its own contract's feed block."""
-    own = {s['from'].split('.')[0]: settings((contracts or {}).get(s['from'].split('.')[0])) for s in view['sections']}
-    states = run_states(run_id)
-    records = kept(states, view, {c: now - s['days'] * 86400 for c, s in own.items()}, now - PIN_DAYS * 86400)
+    own = {c: settings((contracts or {}).get(c)) for c in {r['list'].split('.')[0] for r in records}}
     pinned = sorted((r for r in records if r['needs_you']), key=lambda r: (-r['first_found'], tie(r)))
     posts = [r for r in records if not r['needs_you']]
     places = engagement(posts)
@@ -141,8 +147,28 @@ def order(run_id, view, now, contracts=None):
         seen = repeats.get((record['list'], day), 0)
         repeats[(record['list'], day)] = seen + 1
         record['score'] = round(record['score'] * own[record['list'].split('.')[0]]['repeat_decay'] ** seen, 4)
-    return {'pinned': pinned, 'ranked': sorted(posts, key=lambda r: (-r['score'], tie(r))),
-            'last_checked': states[-1]['started'] if states else None}
+    return {'pinned': pinned, 'ranked': sorted(posts, key=lambda r: (-r['score'], tie(r)))}
+
+
+def order(run_id, view, now, contracts=None):
+    """The feed at `now`: rank() over the kept records of the run definition's window, plus
+    'last_checked', the start of the newest run. Each item is its record plus run, line, section,
+    needs_you, first_found and, when ranked, score and parts."""
+    days = {s['from'].split('.')[0]: settings((contracts or {}).get(s['from'].split('.')[0]))['days'] for s in view['sections']}
+    states = run_states(run_id)
+    records = kept(states, view, {c: now - d * 86400 for c, d in days.items()}, now - PIN_DAYS * 86400)
+    return {**rank(view, records, now, contracts), 'last_checked': states[-1]['started'] if states else None}
+
+
+def one_run(view, records, run, now, contracts=None):
+    """One run's kept records in the feed's order, for a page that shows a single run (an Artifact)."""
+    mine = []
+    for record in records:
+        section = section_for(view, record['list'])
+        if section:
+            mine.append(dict(record, run=run, section=section.get('label'), needs_you=section.get('layout') == 'box',
+                             first_found=now))
+    return {**rank(view, mine, now, contracts), 'last_checked': now}
 
 
 def plain(posts, view):

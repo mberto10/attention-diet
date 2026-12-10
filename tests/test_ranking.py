@@ -112,6 +112,12 @@ class RankingTests(Homes):
         feed = ranking.order('morning', VIEW, NOW)
         self.assertEqual(([r['key'] for r in feed['pinned']], feed['ranked']), (['mail'], []))
 
+    def test_a_section_may_name_a_whole_thread(self):
+        view = {'id': 'feed', 'sections': [{'from': 'c.web.*', 'label': 'Web'}]}
+        self.run_folder(2, [record('news', 'c.web.news'), record('blog', 'c.web.blogs', 0.5), record('repo', 'c.code.repos')])
+        self.assertEqual([(r['key'], r['section']) for r in ranking.order('morning', view, NOW)['ranked']],
+                         [('news', 'Web'), ('blog', 'Web')])
+
     def test_the_plain_order_is_newest_run_first_with_the_lists_taking_turns(self):
         self.run_folder(30, [record('old', 'c.web.news')])
         self.run_folder(2, [record('n1', 'c.web.news'), record('n2', 'c.web.news'), record('r1', 'c.code.repos')])

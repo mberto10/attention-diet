@@ -53,6 +53,26 @@
     --shadow: 0 4px 18px rgba(15, 20, 25, 0.18);
   }
 }
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #fff;
+  --text: #0f1419;
+  --muted: #536471;
+  --line: #eff3f4;
+  --hover: rgba(15, 20, 25, 0.03);
+  --press: rgba(15, 20, 25, 0.07);
+  --chip: rgba(15, 20, 25, 0.08);
+  --accent-soft: rgba(29, 155, 240, 0.1);
+  --why: #c27a00;
+  --need: #c27a00;
+  --need-bg: rgba(255, 173, 31, 0.09);
+  --need-bg-hover: rgba(255, 173, 31, 0.14);
+  --solid: #0f1419;
+  --solid-text: #fff;
+  --gh-bg: #24292f;
+  --gh-fg: #fff;
+  --shadow: 0 4px 18px rgba(15, 20, 25, 0.18);
+}
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body {
@@ -564,6 +584,7 @@ body[data-view="needs"] .more { display: none; }
   }
 
   // What the host can save. On the server every label is one POST, written to labels.jsonl at once.
+  // On an Artifact every label is one document in the page's database, as on plugin:feedback-artifact.
   var labels = null;
   if (host.labels === "server") {
     labels = function (it, label, comment) {
@@ -573,6 +594,31 @@ body[data-view="needs"] .more { display: none; }
         body: JSON.stringify({ key: it.key, list: it.list, run: it.run, label: label, comment: comment || null })
       }).then(function (r) { if (!r.ok) throw new Error(String(r.status)); });
     };
+  } else if (host.labels === "db" && typeof claude !== "undefined" && claude.use) {
+    var docId = function (it) { return (it.run + "--" + it.key).replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 300); };
+    var db = claude.use("db").then(function (handle) {
+      if (!handle) throw new Error("no database here");
+      return handle;
+    });
+    labels = function (it, label, comment) {
+      return db.then(function (handle) {
+        var ref = handle.collection("labels").doc(docId(it));
+        if (label === "clear") return ref.delete();
+        return ref.set({ key: it.key, list: it.list, run: it.run, label: label, comment: comment || null, at: new Date().toISOString() });
+      });
+    };
+    db.then(function (handle) {  // the marks saved earlier, onto the posts that are already on the page
+      return handle.collection("labels").where("run", "==", data.run).get();
+    }).then(function (snap) {
+      var saved = {};
+      snap.docs.forEach(function (d) { var row = d.data(); if (row && row.key) saved[row.key] = row; });
+      items.forEach(function (it) {
+        if (!saved[it.key]) return;
+        it.label = saved[it.key].label;
+        it.comment = saved[it.key].comment || null;
+      });
+      Array.prototype.forEach.call(feed.querySelectorAll(".post"), function (post) { if (!post.item.needs_you) show(post); });
+    }).catch(function () {});
   }
 
   function show(post) {
