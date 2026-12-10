@@ -44,11 +44,12 @@ PYTHON SCRIPTS/pipeline.py start --contract morning_attention --test --view-file
 ## The feed
 
 ```sh
-PYTHON SCRIPTS/feed_server.py serve --run morning --view morning          # prints http://127.0.0.1:<port>/, Ctrl-C stops it
-PYTHON SCRIPTS/ranking.py top --run morning --view morning                # the first 20 items of the feed as text
+PYTHON SCRIPTS/contract.py install --kind view --file examples/views/feed.json   # a view with target "server"
+PYTHON SCRIPTS/feed_server.py serve --run morning --view feed             # prints http://127.0.0.1:<port>/, Ctrl-C stops it
+PYTHON SCRIPTS/ranking.py top --run morning --view feed                   # the first 20 items of the feed as text
 ```
 
-`serve` shows the kept items of the run's last three days as one ranked column and saves + and − as they are clicked. The view names the lists; every contract of the run needs `memory.traces`.
+`serve` shows the kept items of the run's last days as one ranked column and saves +, − and comments as they are made. The feed view names the lists and the template (`plugin:feed`, or your own: see the [compose skill](../skills/compose/SKILL.md)); the run keeps its own view. Every contract of the run needs `memory.traces`.
 
 ## Contracts, views, runs, sources
 

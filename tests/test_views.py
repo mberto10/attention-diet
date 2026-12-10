@@ -1,7 +1,9 @@
 """The one view renderer: sections, order, limits, escaping, alerts."""
+from datetime import datetime, timezone
+import json
 import unittest
 
-from helpers import example, views
+from helpers import contract_api, example, views
 
 VIEW = example('views/morning.json')
 
@@ -127,6 +129,37 @@ class ViewTests(unittest.TestCase):
         self.assertIn('@font-face{font-family:"Newsreader"', html)
         for name in ('$edition', '$fonts', '$edition_name'):
             self.assertNotIn(name, html)
+
+    def test_a_feed_view_validates_and_its_data_block_holds_the_ranked_feed_and_the_host(self):
+        view = contract_api.check('view', example('views/feed.json'))
+        self.assertEqual((view['target'], view['template_path']), ('server', 'plugin:feed'))
+        first, mail = 'morning_attention.x.people', 'morning_attention.email.inbox'
+        feed = {'pinned': [dict(record(mail, 1), run='r2', section='Needs you', needs_you=True, first_found=1_800_000_000)],
+                'ranked': [dict(record(first, n, engagement={'likes': 7}, line=f'Line {n}'), run='r1', section='People',
+                                needs_you=False, first_found=1_800_000_000) for n in (2, 1)]}
+        marks = {(first, f'k{first}1'): {'label': 'dislike', 'comment': 'hype'}}
+        host = {'labels': 'server', 'states': False, 'refresh': False, 'last_checked': None, 'token': 't'}
+        now = datetime(2027, 1, 15, 9, tzinfo=timezone.utc)
+        block = views.feed_block(view, feed, marks, host, now)
+        self.assertEqual([(i['n'], i['title'], i['run'], i['needs_you']) for i in block['feed']],
+                         [(1, 'Item 1', 'r2', True), (2, 'Line 2', 'r1', False), (3, 'Line 1', 'r1', False)])
+        self.assertEqual(block['host'], host)
+        self.assertEqual((block['feed'][2]['label'], block['feed'][2]['comment'], block['feed'][1]['label']), ('dislike', 'hype', None))
+        self.assertEqual(block['feed'][1]['found'], '2027-01-15T08:00:00+00:00')
+        self.assertEqual([(s['label'], s['layout'], len(s['items'])) for s in block['sections']],
+                         [('Needs you', 'box', 1), ('People', 'lead', 2)])
+        html = views.feed_page(view, block, now)
+        self.assertIn('<title>Feed</title>', html)
+        self.assertEqual(json.loads(html.split('id="attention-data">')[1].split('</script>')[0]), block)
+        self.assertNotIn('<script src', html)
+
+    def test_a_feed_template_must_read_the_feed_and_be_a_custom_template(self):
+        view = example('views/feed.json')
+        self.assertEqual(views.check_template(view), [])
+        self.assertEqual(views.check_template(view, '<html>$data</html>'), ['data.feed'])
+        self.assertEqual(views.check_template(view, '<html>data.feed</html>'), ['$data'])
+        with self.assertRaisesRegex(ValueError, 'custom template'):
+            contract_api.check('view', {k: v for k, v in dict(view, template='needs-you').items() if k != 'template_path'})
 
     def test_an_empty_page_says_so(self):
         self.assertIn('Nothing new worth your time.', views.render(VIEW, []))

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.16.0 · Unreleased
+
+- **The feed is a template** (`plugin:feed`): a view with `"target": "server"` names the feed's lists and its template, and `feed_server.py serve --view` serves whichever template that view names. The data block gains `feed` (the ranked items) and `host` (what the page's host can do) beside `sections`; a feed template must read `data.feed`. No run renders a feed view, and the server serves feed views only. `examples/views/feed.json` is one to start from; the compose skill documents the keys and calls.
+- The Timeline look in full: pictures, stars and upvotes, the reason behind Why, a comment on a marked post, a mark withdrawn by the same click, views for what needs you and for the latest run, and a closing row that says when the sources were last checked. A mark that could not be saved is taken back and the post is flagged.
+
 ## 2.15.0 · Unreleased
 
 - **The feed's weights live in the contract**: an optional `feed` block (`weights`, `freshness_hours`, `repeat_decay`, `days`) sets how the feed orders a contract's kept items and how many days it shows. It is changed through a proposal like every other field; a contract without it ranks with the defaults. Items of different contracts are scored with their own contract's block. `contract_view` says the block in plain words.

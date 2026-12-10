@@ -1,6 +1,6 @@
 ---
 name: compose
-description: Build or change how an attention run is shown — a view's sections, its template, a creative page of your own, and whether it has like, dislike and comment buttons (feedback) as a local HTML page or a claude.ai Artifact. Use for "make the morning page look like …", "add feedback buttons", "show only X and the web", "publish it as an artifact".
+description: Build or change how an attention run is shown — a view's sections, its template, a creative page of your own, the feed (one ranked timeline on a local address) and its template, and whether a page has like, dislike and comment buttons (feedback) as a local HTML page or a claude.ai Artifact. Use for "make the morning page look like …", "add feedback buttons", "show only X and the web", "publish it as an artifact", "give me a feed", "change how the feed looks".
 ---
 
 # Compose
@@ -12,7 +12,7 @@ description: Build or change how an attention run is shown — a view's sections
 - Which lists, as `contract.thread.list` (or `contract.thread.*`), in which sections and order (`contract.py list` shows them).
 - Template: `needs-you` or `front-page` (built in), or `custom` for a page of your own.
 - `feedback`: `{"enabled": true, "held_per_list": 2}` adds like, dislike and comment, and shows the best items each list held back so you can say what it missed. Needs a custom template.
-- `target`: `html` (a local file; labels are exported with a button) or `artifact` (a claude.ai page; labels save to its database and work on the phone). An Artifact lives on claude.ai: if the view shows a mail or other private list, say so and let the user choose.
+- `target`: `html` (a local file; labels are exported with a button), `artifact` (a claude.ai page; labels save to its database and work on the phone) or `server` (the feed, section 3). An Artifact lives on claude.ai: if the view shows a mail or other private list, say so and let the user choose.
 
 ## 2. A custom template
 
@@ -27,7 +27,25 @@ The page contract, checked when the view is validated:
   - `html`: keep labels in `localStorage` (inside try/catch) and offer `data-feedback="export"`, which downloads `labels-<run>.json` as `{"schema": "attention-labels/1", "view", "run", "labels": [...]}`.
   - `artifact`: `claude.use("db")`, and write each label to collection `labels`, document `<run>--<key>` with unsafe characters replaced by `_`; delete it when the label is taken back. Handle `null` (not on claude.ai): show the page, disable the buttons.
 
-## 3. Check and install
+## 3. A feed
+
+A feed is a second view beside the run's own: `"target": "server"`, a custom template, and the sections whose lists it shows. No run renders it. `PYTHON SCRIPTS/feed_server.py serve --run RUN --view VIEW` serves it on `127.0.0.1` from the run folders of the last days, ordered by the contract's `feed` block (see the [contract guide](../../docs/contract-guide.md)). Start from [`examples/views/feed.json`](../../examples/views/feed.json) and `plugin:feed` ([template](../../interfaces/feed/template.html)); every contract of the run needs `memory.traces`. A section with `layout: "box"` is what needs the person: its items are pinned above the ranked posts.
+
+A feed template of your own follows the page contract of section 2 (`$data`, `$title`, no external scripts, `textContent`, only `https://` links) and must read `data.feed`. The server allows inline script and style, requests to itself, and pictures from the hosts the adapters attach. The data block holds, beside the keys above:
+
+- `feed`: every item in order, the pinned ones first. Each has the item keys of section 2 plus `original` (the source's own title), `text`, `author`, `published`, `image`, `service`, `likes`, `stars`, `comments`, `section`, `needs_you`, `found` (when a run first found it), `labels` (false for an item that cannot be labelled), and `label` and `comment` (its saved mark, or null). `sections` holds the same items grouped by section.
+- `host`: what this page's host can do. `labels`: `server`, `db` or `export`; `states` and `refresh`: true or false; `last_checked`: when the newest run started; on the server a `token`. Show only the controls the host has.
+
+The calls, on the page's own origin; every write sends the header `X-Attention-Token: <host.token>` and `Content-Type: application/json`:
+
+| Call | Does |
+|---|---|
+| `GET /feed` | The current data block as JSON. |
+| `POST /labels` | One label `{key, list, run, label, comment}` from the item; `label` is `like`, `dislike` or `clear`, which withdraws the mark. Saved at once; show the mark as saved only when the answer is 200. A comment belongs to a mark: send it with the label. |
+
+The order is the server's: do not reorder by labels or clicks.
+
+## 4. Check and install
 
 ```sh
 PYTHON SCRIPTS/contract.py validate --kind view --file VIEW.json
@@ -35,4 +53,4 @@ PYTHON SCRIPTS/pipeline.py start --contract C --test --view-file VIEW.json   # p
 PYTHON SCRIPTS/contract.py install --kind view --file VIEW.json
 ```
 
-Open the preview, check it at phone width, then install. A run that uses an Artifact view returns `publish`; the run skill publishes it and keeps its link.
+Open the preview, check it at phone width, then install. A feed view has no preview run: validate it, install it and open what `feed_server.py serve` prints. A run that uses an Artifact view returns `publish`; the run skill publishes it and keeps its link.

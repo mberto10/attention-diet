@@ -6,7 +6,7 @@ as `contract.thread.list` (or `contract.thread.*`). Source text is always escape
 nothing from the network, and the needs-you filters work with CSS alone, so no script is needed.
 The page shows state and controls only: alerts stay visible, nothing else is reported on it.
 """
-from datetime import datetime
+from datetime import datetime, timezone
 from html import escape
 import json
 from pathlib import Path
@@ -326,7 +326,9 @@ def check_template(view, text=None):
     """A custom template must place the data block; with feedback, the hooks that tie a label to its trace."""
     text = template_path(view).read_text() if text is None else text
     missing = [] if view['template'] != 'custom' or '$data' in text else ['$data']
-    if (view.get('feedback') or {}).get('enabled'):
+    if view.get('target') == 'server':  # the feed: one ranked list, labels saved by the server that serves it
+        missing += [] if 'data.feed' in text else ['data.feed']
+    elif (view.get('feedback') or {}).get('enabled'):
         require_custom = view['template'] == 'custom'
         if not require_custom:
             missing.append('feedback needs a custom template')
@@ -341,6 +343,13 @@ ITEM_KEYS = ('n', 'key', 'list', 'run', 'title', 'url', 'reason', 'source', 'aut
              'likes', 'stars', 'comments', 'image', 'service')
 
 
+FEED_KEYS = ITEM_KEYS + ('original', 'section', 'needs_you', 'found', 'labels', 'label', 'comment')
+
+
+def safe_json(block):
+    return json.dumps(block, ensure_ascii=False).replace('<', '\\u003c').replace('>', '\\u003e').replace('&', '\\u0026')
+
+
 def data_block(view, data, notices, now, run):
     feedback = (view.get('feedback') or {}).get('enabled', False)
     block = {'schema': 'attention-page/1', 'view': {'id': view['id'], 'title': view.get('title'),
@@ -350,7 +359,41 @@ def data_block(view, data, notices, now, run):
                            'items': [{k: e[k] for k in ITEM_KEYS} for e in s['entries']]} for s in data['sections']],
              'held_back': [{k: e[k] for k in ITEM_KEYS} for e in data['held_items']],
              'held_counts': data['held_back'], 'notices': list(notices)}
-    return json.dumps(block, ensure_ascii=False).replace('<', '\\u003c').replace('>', '\\u003e').replace('&', '\\u0026')
+    return safe_json(block)
+
+
+def feed_block(view, feed, marks, host, now):
+    """The data block of a feed view: `feed` is ranking.order's result, `marks` the latest label per
+    (list, key), `host` what the page's host can do. `feed` holds the pinned items, then the ranked
+    ones; `sections` holds the same items grouped by section, for templates that read sections."""
+    items = []
+    for n, record in enumerate(feed['pinned'] + feed['ranked'], 1):
+        entry = item(record, 'agent', record['run'], n)
+        if not (entry['url'] or '').startswith('https://'):
+            entry['url'] = None
+        mark = marks.get((record['list'], record['key'])) or {}
+        found = datetime.fromtimestamp(record['first_found'], timezone.utc).isoformat(timespec='seconds')
+        entry.update(section=record['section'], needs_you=record['needs_you'], found=found,
+                     labels=not record.get('watch'), label=mark.get('label'), comment=mark.get('comment'))
+        items.append({k: entry[k] for k in FEED_KEYS})
+    sections = [{'label': s['label'], 'layout': s.get('layout', 'list'),
+                 'items': [i for i in items if i['section'] == s['label']]} for s in view['sections']]
+    return {'schema': 'attention-page/1',
+            'view': {'id': view['id'], 'title': view.get('title'), 'target': view.get('target', 'html'), 'feedback': True},
+            'run': None, 'generated': now.isoformat(timespec='seconds'), 'feed': items, 'host': host,
+            'sections': [s for s in sections if s['items'] or view.get('empty_section') == 'show'],
+            'held_back': [], 'held_counts': [], 'notices': []}
+
+
+def feed_page(view, block, now):
+    """A feed view's template with its data block filled in."""
+    text = template_path(view).read_text()
+    missing = check_template(view, text)
+    if missing:
+        raise ValueError(f'Template of view {view["id"]} is missing: ' + ', '.join(missing))
+    title = view.get('title') or view['id'].replace('-', ' ').replace('_', ' ').title()
+    return Template(text).safe_substitute(title=escape(title), meta=escape(now.strftime('%A %d %B · %H:%M')),
+                                          data=safe_json(block))
 
 
 def build(view, records, held=(), notices=(), now=None, run=None, borderline=()):

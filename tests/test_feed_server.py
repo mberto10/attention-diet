@@ -12,6 +12,8 @@ import labels as labels_cli
 import traces
 from test_feedback import FEEDBACK_VIEW, FeedbackRun, xonly
 
+FEED_VIEW = {'schema': 'attention-view/2.0', 'id': 'feed', 'title': 'Feed', 'template': 'custom', 'template_path': 'plugin:feed',
+             'target': 'server', 'sections': [{'from': 'xonly.x.search', 'label': 'Search'}]}
 RUN = {'schema': 'attention-run/2.0', 'id': 'daily', 'contracts': ['xonly'], 'view': FEEDBACK_VIEW['id'],
        'budget': {'usd': 1.0, 'minutes': 10}}
 
@@ -20,9 +22,10 @@ class FeedServerTests(FeedbackRun):
     def setUp(self):
         super().setUp()
         common.write_json(contract_api.path_for('view', FEEDBACK_VIEW['id']), FEEDBACK_VIEW)
+        self.install('view', FEED_VIEW)
         self.run_def = self.install('run', dict(RUN, out=str(self.state / 'latest' / 'daily.html')))
         self.run_state = self.real_run()
-        self.server = feed_server.make_server('daily', FEEDBACK_VIEW['id'], clock=lambda: NOW + 3600)
+        self.server = feed_server.make_server('daily', 'feed', clock=lambda: NOW + 3600)
         threading.Thread(target=self.server.serve_forever, kwargs={'poll_interval': 0.02}, daemon=True).start()
         self.addCleanup(self.server.server_close)
         self.addCleanup(self.server.shutdown)
@@ -65,6 +68,7 @@ class FeedServerTests(FeedbackRun):
         self.assertEqual(block['host'], {'labels': 'server', 'states': False, 'refresh': False, 'token': self.token,
                                          'last_checked': '2027-01-15T08:00:00+00:00'})
         self.assertEqual(self.feed()['feed'], block['feed'])
+        self.assertEqual([(s['label'], s['items']) for s in block['sections']], [('Search', block['feed'])])
         self.assertNotIn('<script src', html)
 
     def test_test_runs_and_unrendered_runs_are_not_in_the_feed(self):
@@ -132,7 +136,25 @@ class FeedServerTests(FeedbackRun):
     def test_the_server_refuses_to_start_when_a_contract_keeps_no_traces(self):
         self.install('contract', xonly(traced=False))
         with self.assertRaisesRegex(ValueError, 'memory.traces off'):
+            feed_server.make_server('daily', 'feed')
+
+    def test_the_server_serves_the_template_the_view_names(self):
+        own = self.home / 'views' / 'mine.html'
+        own.write_text('<title>$title</title><script type="application/json" id="attention-data">$data</script>'
+                       '<script>var data = JSON.parse(document.getElementById("attention-data").textContent); data.feed;</script>')
+        self.install('view', dict(FEED_VIEW, id='mine', title='My feed', template_path='mine.html'))
+        server = feed_server.make_server('daily', 'mine', clock=lambda: NOW + 3600)
+        self.addCleanup(server.server_close)
+        html = server.feed.page()
+        self.assertTrue(html.startswith('<title>My feed</title>'))
+        self.assertEqual(len(json.loads(html.split('id="attention-data">')[1].split('</script>')[0])['feed']), 2)
+
+    def test_the_server_serves_feed_views_only_and_no_run_renders_one(self):
+        with self.assertRaisesRegex(ValueError, 'not a feed view'):
             feed_server.make_server('daily', FEEDBACK_VIEW['id'])
+        self.install('run', dict(self.run_def, id='wrong', view='feed'))
+        with self.assertRaisesRegex(ValueError, 'no run renders it'):
+            pipeline.new_state(contract_api.load('run', 'wrong'), now=NOW)
 
 
 if __name__ == '__main__':

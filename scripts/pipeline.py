@@ -62,6 +62,8 @@ def new_state(run=None, contract_ids=(), view_id=None, test=False, only=None, no
         require(view_id or view_file, '--view is required without --run')
         view = contract_api.check('view', read_json(view_file)) if view_file else contract_api.load('view', view_id)
         contract_api.check_view_against(view, contracts)
+        require(view.get('target') != 'server', f'View {view["id"]} is a feed view (target server): feed_server.py serves it, '
+                                                'no run renders it. Name the view the run writes.')
     sources = {t['source']: adapters.load(t['source']) for c in contracts for t in c['coverage_threads'].values()}
     stamp = datetime.fromtimestamp(now, timezone.utc).strftime('%Y%m%dT%H%M%SZ')
     name = f'{stamp}-{run["id"] if run else ("test" if test else view_id)}'

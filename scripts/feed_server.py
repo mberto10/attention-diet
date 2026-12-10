@@ -2,8 +2,9 @@
 """The feed on a local address: the kept items of a run's last days as one ranked column, with labels that save.
 
   serve   Serve the feed of an installed run on 127.0.0.1 until it is stopped (Ctrl-C).
-          --run names the run definition whose run folders count, --view the view whose sections
-          name the feed's lists. It prints the address to open.
+          --run names the run definition whose run folders count, --view a view with target
+          "server": its sections name the feed's lists, its template is the page. It prints the
+          address to open.
 
 The page is ordered by ranking.py. A click on + or - is written to the traces' labels.jsonl at once
 (see traces.py); the same click again withdraws it. The server binds 127.0.0.1 only, answers 403 to
@@ -19,13 +20,12 @@ import json
 from pathlib import Path
 import secrets
 import signal
-from string import Template
 import sys
 import time
 from urllib.parse import urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # sibling helpers, also when loaded by path
-from common import PLUGIN, require  # noqa: E402
+from common import require  # noqa: E402
 import contract as contract_api  # noqa: E402
 import labels as labels_api  # noqa: E402
 import ranking  # noqa: E402
@@ -33,8 +33,8 @@ import traces  # noqa: E402
 import views  # noqa: E402
 
 MAX_BODY = 64 * 1024
-TEMPLATE = PLUGIN / 'interfaces' / 'feed' / 'template.html'
 POLICY = ("default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; "
+          'img-src ' + ' '.join('https://' + host for host in views.IMAGE_HOSTS) + '; '
           "base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 
 
@@ -48,6 +48,9 @@ class Feed:
     def __init__(self, run_id, view_id, clock=time.time):
         self.run = contract_api.load('run', run_id)
         self.view = contract_api.load('view', view_id)
+        require(self.view.get('target') == 'server', f'View {view_id} is not a feed view: the feed serves a view with '
+                                                     'target "server", such as examples/views/feed.json')
+        contract_api.check_view_against(self.view, list(self.contracts().values()))
         self.clock = clock
         self.token = secrets.token_urlsafe(24)
         for contract in self.contracts().values():
@@ -62,25 +65,12 @@ class Feed:
         contracts = self.contracts()
         feed = ranking.order(self.run['id'], self.view, now, contracts)
         marks = {key: row for contract in contracts.values() for key, row in traces.labels(contract).items()}
-        items = []
-        for n, record in enumerate(feed['pinned'] + feed['ranked'], 1):
-            entry = views.item(record, 'agent', record['run'], n)
-            mark = marks.get((record['list'], record['key'])) or {}
-            if not (entry['url'] or '').startswith('https://'):
-                entry['url'] = None
-            items.append({**entry, 'section': record['section'], 'needs_you': record['needs_you'],
-                          'found': iso(record['first_found']), 'labels': not record.get('watch'),
-                          'label': mark.get('label'), 'comment': mark.get('comment')})
-        return {'schema': 'attention-page/1',
-                'view': {'id': self.view['id'], 'title': self.view.get('title'), 'target': 'server'},
-                'generated': iso(now), 'feed': items,
-                'host': {'labels': 'server', 'states': False, 'refresh': False,
-                         'last_checked': iso(feed['last_checked']), 'token': self.token}}
+        host = {'labels': 'server', 'states': False, 'refresh': False, 'last_checked': iso(feed['last_checked']),
+                'token': self.token}
+        return views.feed_block(self.view, feed, marks, host, datetime.fromtimestamp(now, timezone.utc))
 
     def page(self):
-        block = json.dumps(self.data(), ensure_ascii=False).replace('<', '\\u003c').replace('>', '\\u003e').replace('&', '\\u0026')
-        title = self.view.get('title') or self.view['id']
-        return Template(TEMPLATE.read_text()).safe_substitute(title=views.escape(title), data=block)
+        return views.feed_page(self.view, self.data(), datetime.fromtimestamp(self.clock()).astimezone())
 
     def label(self, row):
         """One label {key, list, run, label, comment} for an item of this run's contracts."""
@@ -176,7 +166,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('command', choices=['serve'])
     parser.add_argument('--run', required=True, help='an installed run id')
-    parser.add_argument('--view', required=True, help='an installed view id; its sections name the feed\'s lists')
+    parser.add_argument('--view', required=True, help='an installed view id with target "server"')
     parser.add_argument('--port', type=int, default=0, help='the port on 127.0.0.1 (default: a free one)')
     args = parser.parse_args()
     try:

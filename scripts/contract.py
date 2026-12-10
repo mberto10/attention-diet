@@ -126,6 +126,8 @@ def check_watch(where, spec, source):
 def check_view(view):
     names = [s['from'] for s in view['sections']]
     require(len(names) == len(set(names)), 'A list appears in one section only')
+    require(view.get('target') != 'server' or view['template'] == 'custom',
+            'A view with target server needs a custom template, such as plugin:feed')
     if view['template'] == 'custom' or (view.get('feedback') or {}).get('enabled'):
         import views  # noqa: E402  (only needed for custom templates)
         path = views.template_path(view)

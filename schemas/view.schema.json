@@ -104,9 +104,10 @@
     "target": {
       "enum": [
         "html",
-        "artifact"
+        "artifact",
+        "server"
       ],
-      "description": "html: a local file. artifact: a claude.ai page the run skill publishes, with a db for labels."
+      "description": "html: a local file. artifact: a claude.ai page the run skill publishes, with a db for labels. server: the feed, served by feed_server.py from the last days of runs; no run renders it."
     },
     "feedback": {
       "type": "object",
