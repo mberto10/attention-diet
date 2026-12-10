@@ -597,8 +597,15 @@ body[data-view="needs"] .more { display: none; }
     if (titleAdds(it)) body.appendChild(el("p", "title" + (it.service === "github" ? " repo" : ""), it.original));
     add(body, media(it), figures(it));
     if (it.needs_you) {
-      var open = link(el("a", "btn primary", "Open"), it.url);
-      if (open) body.appendChild(add(el("div", "btns"), open));
+      var btns = add(el("div", "btns"), link(el("a", "btn primary", "Open"), it.url));
+      if (host.states) {
+        [["snoozed", "Snooze"], ["done", "Done"], ["dismissed", "Dismiss"]].forEach(function (pair) {
+          var b = el("button", "btn", pair[1]);
+          b.dataset.r = pair[0];
+          btns.appendChild(b);
+        });
+      }
+      if (btns.childNodes.length) body.appendChild(btns);
     } else {
       var actions = el("div", "actions");
       if (labels && it.labels) {
@@ -649,6 +656,46 @@ body[data-view="needs"] .more { display: none; }
   append(Math.max(STEP, FIRST - needs.length));
   if (shown < queue.length) io.observe(more);
 
+  // ---- what needs you: snoozed until tomorrow morning, done or dismissed. The card leaves once the host has saved it.
+  var EASE = "cubic-bezier(0.2, 0.8, 0.2, 1)";
+  function reduce() { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; }
+  function leave(post, how) {
+    post.style.pointerEvents = "none";
+    var cs = getComputedStyle(post), h = post.offsetHeight;
+    var shift = how === "dismissed" ? "translateX(-48px)" : how === "snoozed" ? "translateX(48px)" : "scale(0.97)";
+    var a = post.animate([
+      { height: h + "px", paddingTop: cs.paddingTop, paddingBottom: cs.paddingBottom, opacity: 1, transform: "none" },
+      { height: h + "px", paddingTop: cs.paddingTop, paddingBottom: cs.paddingBottom, opacity: 0, transform: shift, offset: 0.45 },
+      { height: "0px", paddingTop: "0px", paddingBottom: "0px", opacity: 0, transform: shift }
+    ], { duration: reduce() ? 1 : 380, easing: EASE, fill: "forwards" });
+    a.onfinish = function () {
+      post.remove();
+      byId("dot").hidden = !feed.querySelector(".post.needs");
+    };
+  }
+  function tomorrowMorning() {
+    var d = new Date();
+    d.setDate(d.getDate() + 1);
+    d.setHours(7, 0, 0, 0);
+    return d.toISOString();
+  }
+  function setState(post, state) {
+    if (post.dataset.leaving) return;
+    post.dataset.leaving = "1";
+    post.classList.remove("unsaved");
+    fetch("/state", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Attention-Token": host.token },
+      body: JSON.stringify({ key: post.item.key, state: state, until: state === "snoozed" ? tomorrowMorning() : null })
+    }).then(function (r) {
+      if (!r.ok) throw new Error(String(r.status));
+      leave(post, state);
+    }).catch(function () {
+      delete post.dataset.leaving;
+      post.classList.add("unsaved");
+    });
+  }
+
   // ---- marks, comments and the reason
   function mark(post, b, label) {
     var it = post.item, before = { label: it.label, comment: it.comment };
@@ -669,6 +716,8 @@ body[data-view="needs"] .more { display: none; }
     });
   }
   feed.addEventListener("click", function (e) {
+    var r = e.target.closest("button[data-r]");
+    if (r) { setState(r.closest(".post"), r.dataset.r); return; }
     var b = e.target.closest("button.act");
     if (!b) return;
     var post = b.closest(".post"), a = b.dataset.a;

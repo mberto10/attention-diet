@@ -15,9 +15,12 @@ installed view. Each record is scored from three inputs between 0 and 1:
 
 The weighted sum is multiplied by repeat_decay once for every higher-scored item of the same list
 that was first found on the same day. The weights, freshness_hours, repeat_decay and the window in
-days come from the `feed` block of the record's own contract; DEFAULTS apply to what it leaves out. Records of a section with layout "box" are not ranked: they
-are pinned above the ranked posts, newest first. No model call, no network, and nothing here reads
-labels, card states or clicks.
+days come from the `feed` block of the record's own contract; DEFAULTS apply to what it leaves out.
+
+Records of a section with layout "box" are not ranked: they are pinned above the ranked posts,
+newest first, for PIN_DAYS days whatever the window; the feed server takes out the ones that are
+done, dismissed or snoozed. No model call, no network, and nothing here reads labels, card states
+or clicks.
 """
 import argparse
 from datetime import datetime, timezone
@@ -32,6 +35,7 @@ import contract as contract_api  # noqa: E402
 
 DEFAULTS = {'weights': {'relevance': 0.5, 'freshness': 0.3, 'engagement': 0.2},
             'freshness_hours': 72, 'repeat_decay': 0.85, 'days': 3}
+PIN_DAYS = 14  # how long an item of a box section stays pinned, whatever the window
 
 
 def run_states(run_id):
@@ -53,9 +57,9 @@ def settings(contract):
     return {**DEFAULTS, **block, 'weights': {**DEFAULTS['weights'], **block.get('weights', {})}}
 
 
-def kept(states, view, since):
+def kept(states, view, since, pinned_since):
     """Each kept record of the view's lists once: taken from the newest run, first found in the oldest.
-    `since` maps a contract id to the start of its window."""
+    `since` maps a contract id to the start of its window; a box section's records count from `pinned_since`."""
     sections = {s['from']: s for s in view['sections']}
     found, records = {}, {}
     for state in states:
@@ -65,10 +69,11 @@ def kept(states, view, since):
             for record in entry['records']:
                 if record['kept']:
                     found.setdefault(record['key'], state['started'])
-                    if state['started'] >= since[key.split('.')[0]]:
+                    box = sections[key].get('layout') == 'box'
+                    if state['started'] >= (pinned_since if box else since[key.split('.')[0]]):
                         records[record['key']] = dict(
                             record, run=state['name'], line=(state.get('lines') or {}).get(record['key']),
-                            section=sections[key].get('label'), needs_you=sections[key].get('layout') == 'box',
+                            section=sections[key].get('label'), needs_you=box,
                             first_found=found[record['key']])
     return list(records.values())
 
@@ -117,7 +122,7 @@ def order(run_id, view, now, contracts=None):
     `contracts` maps a contract id to its contract; each record is scored with its own contract's feed block."""
     own = {s['from'].split('.')[0]: settings((contracts or {}).get(s['from'].split('.')[0])) for s in view['sections']}
     states = run_states(run_id)
-    records = kept(states, view, {c: now - s['days'] * 86400 for c, s in own.items()})
+    records = kept(states, view, {c: now - s['days'] * 86400 for c, s in own.items()}, now - PIN_DAYS * 86400)
     pinned = sorted((r for r in records if r['needs_you']), key=lambda r: (-r['first_found'], tie(r)))
     posts = [r for r in records if not r['needs_you']]
     places = engagement(posts)

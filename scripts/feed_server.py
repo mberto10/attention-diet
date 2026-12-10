@@ -10,7 +10,8 @@ The page is ordered by ranking.py. A click on + or - is written to the traces' l
 (see traces.py); the same click again withdraws it. The server binds 127.0.0.1 only, answers 403 to
 a request for another host, and makes a new token at each start that every write must carry. It
 runs in the foreground: no login item, no background service. It reads no source and changes no
-contract; the only file it writes is labels.jsonl.
+contract. It writes labels.jsonl and, for the items that need you, feed/state.json in the state
+home: snoozed, done or dismissed.
 """
 import argparse
 from datetime import datetime, timezone
@@ -20,12 +21,13 @@ import json
 from pathlib import Path
 import secrets
 import signal
+import threading
 import sys
 import time
 from urllib.parse import urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # sibling helpers, also when loaded by path
-from common import require  # noqa: E402
+from common import read_json, require, state_home, write_json  # noqa: E402
 import contract as contract_api  # noqa: E402
 import labels as labels_api  # noqa: E402
 import ranking  # noqa: E402
@@ -36,6 +38,13 @@ MAX_BODY = 64 * 1024
 POLICY = ("default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; "
           'img-src ' + ' '.join('https://' + host for host in views.IMAGE_HOSTS) + '; '
           "base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+
+
+STATES = ('new', 'snoozed', 'done', 'dismissed')
+
+
+def states_path():
+    return state_home() / 'feed' / 'state.json'
 
 
 def iso(seconds):
@@ -53,6 +62,7 @@ class Feed:
         contract_api.check_view_against(self.view, list(self.contracts().values()))
         self.clock = clock
         self.token = secrets.token_urlsafe(24)
+        self.lock = threading.Lock()
         for contract in self.contracts().values():
             require(traces.enabled(contract), f'Contract {contract["id"]} has memory.traces off: the feed saves labels, '
                                               'and a label needs the trace of its item. Turn memory.traces on first.')
@@ -64,13 +74,46 @@ class Feed:
         now = self.clock()
         contracts = self.contracts()
         feed = ranking.order(self.run['id'], self.view, now, contracts)
+        states = self.states()
+        feed['pinned'] = [r for r in feed['pinned'] if not self.hidden(states.get(r['key']), now)]
         marks = {key: row for contract in contracts.values() for key, row in traces.labels(contract).items()}
-        host = {'labels': 'server', 'states': False, 'refresh': False, 'last_checked': iso(feed['last_checked']),
+        host = {'labels': 'server', 'states': True, 'refresh': False, 'last_checked': iso(feed['last_checked']),
                 'token': self.token}
         return views.feed_block(self.view, feed, marks, host, datetime.fromtimestamp(now, timezone.utc))
 
     def page(self):
         return views.feed_page(self.view, self.data(), datetime.fromtimestamp(self.clock()).astimezone())
+
+    def states(self):
+        """{key: {state, until, at}} of the pinned items that were snoozed, done or dismissed."""
+        path = states_path()
+        return read_json(path) if path.is_file() else {}
+
+    @staticmethod
+    def hidden(entry, now):
+        """Done and dismissed items are gone; a snoozed one is gone until its time."""
+        if not entry or entry['state'] == 'new':
+            return False
+        return entry['state'] != 'snoozed' or datetime.fromisoformat(entry['until']).timestamp() > now
+
+    def set_state(self, row):
+        """One card state {key, state, until} for a pinned item of this feed; written to feed/state.json."""
+        require(isinstance(row, dict) and row.get('state') in STATES, 'state is one of ' + ', '.join(STATES))
+        now = self.clock()
+        pinned = {r['key'] for r in ranking.order(self.run['id'], self.view, now, self.contracts())['pinned']}
+        require(row.get('key') in pinned, 'Only an item that needs you has a state')
+        until = None
+        if row['state'] == 'snoozed':
+            require(isinstance(row.get('until'), str), 'A snoozed item needs until, a time with its zone')
+            moment = datetime.fromisoformat(row['until'].replace('Z', '+00:00'))
+            require(moment.tzinfo is not None, 'until needs a time zone')
+            until = moment.astimezone(timezone.utc).isoformat(timespec='seconds')
+        with self.lock:
+            cutoff = now - 2 * ranking.PIN_DAYS * 86400  # entries of items that left the feed long ago
+            states = {k: v for k, v in self.states().items() if datetime.fromisoformat(v['at']).timestamp() > cutoff}
+            states[row['key']] = {'state': row['state'], 'until': until, 'at': iso(now)}
+            write_json(states_path(), states)
+        return {'key': row['key'], 'state': row['state'], 'until': until}
 
     def label(self, row):
         """One label {key, list, run, label, comment} for an item of this run's contracts."""
@@ -120,7 +163,8 @@ def handler(feed):
                 return self._send(403, {'error': 'wrong host'})
             if not hmac.compare_digest(self.headers.get('X-Attention-Token') or '', feed.token):
                 return self._send(403, {'error': 'token'})
-            if urlsplit(self.path).path != '/labels':
+            action = {'/labels': feed.label, '/state': feed.set_state}.get(urlsplit(self.path).path)
+            if not action:
                 return self._send(404, {'error': 'not found'})
             try:
                 length = int(self.headers.get('Content-Length') or 0)
@@ -129,7 +173,7 @@ def handler(feed):
             if not 0 < length <= MAX_BODY:
                 return self._send(413, {'error': 'body size'})
             try:
-                result = feed.label(json.loads(self.rfile.read(length)))
+                result = action(json.loads(self.rfile.read(length)))
             except (ValueError, KeyError, TypeError, OSError) as error:
                 return self._send(400, {'error': str(error)})
             return self._send(200, result)

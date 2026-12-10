@@ -106,6 +106,12 @@ class RankingTests(Homes):
         self.assertEqual([r['key'] for r in feed['pinned']], ['mail-new', 'mail-old'])
         self.assertEqual([r['key'] for r in feed['ranked']], ['post'])
 
+    def test_a_pinned_item_outlives_the_window_by_up_to_14_days(self):
+        self.run_folder(13 * 24, [record('mail', 'c.mail.inbox'), record('post', 'c.web.news')])
+        self.run_folder(15 * 24, [record('mail-gone', 'c.mail.inbox')])
+        feed = ranking.order('morning', VIEW, NOW)
+        self.assertEqual(([r['key'] for r in feed['pinned']], feed['ranked']), (['mail'], []))
+
     def test_the_plain_order_is_newest_run_first_with_the_lists_taking_turns(self):
         self.run_folder(30, [record('old', 'c.web.news')])
         self.run_folder(2, [record('n1', 'c.web.news'), record('n2', 'c.web.news'), record('r1', 'c.code.repos')])

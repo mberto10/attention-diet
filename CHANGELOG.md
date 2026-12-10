@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.17.0 · Unreleased
+
+- **"Needs you" cards keep their state**: on the feed, the items of a `box` section carry Open, Snooze, Done and Dismiss. Done and Dismiss remove the item, Snooze removes it until 07:00 the next morning; `POST /state` writes this to `feed/state.json` in the state home, so it survives a restart. An item that is neither done nor dismissed stays pinned after its run has left the window, for at most 14 days. Ordinary posts take no state.
+
 ## 2.16.0 · Unreleased
 
 - **The feed is a template** (`plugin:feed`): a view with `"target": "server"` names the feed's lists and its template, and `feed_server.py serve --view` serves whichever template that view names. The data block gains `feed` (the ranked items) and `host` (what the page's host can do) beside `sections`; a feed template must read `data.feed`. No run renders a feed view, and the server serves feed views only. `examples/views/feed.json` is one to start from; the compose skill documents the keys and calls.

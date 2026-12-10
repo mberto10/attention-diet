@@ -49,7 +49,7 @@ PYTHON SCRIPTS/feed_server.py serve --run morning --view feed             # prin
 PYTHON SCRIPTS/ranking.py top --run morning --view feed                   # the first 20 items of the feed as text
 ```
 
-`serve` shows the kept items of the run's last days as one ranked column and saves +, − and comments as they are made. The feed view names the lists and the template (`plugin:feed`, or your own: see the [compose skill](../skills/compose/SKILL.md)); the run keeps its own view. Every contract of the run needs `memory.traces`.
+`serve` shows the kept items of the run's last days as one ranked column and saves +, − and comments as they are made. Items that need you carry Snooze, Done and Dismiss; their states are kept in `feed/state.json` in the state home. The feed view names the lists and the template (`plugin:feed`, or your own: see the [compose skill](../skills/compose/SKILL.md)); the run keeps its own view. Every contract of the run needs `memory.traces`.
 
 ## Contracts, views, runs, sources
 

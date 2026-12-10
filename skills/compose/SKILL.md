@@ -29,11 +29,11 @@ The page contract, checked when the view is validated:
 
 ## 3. A feed
 
-A feed is a second view beside the run's own: `"target": "server"`, a custom template, and the sections whose lists it shows. No run renders it. `PYTHON SCRIPTS/feed_server.py serve --run RUN --view VIEW` serves it on `127.0.0.1` from the run folders of the last days, ordered by the contract's `feed` block (see the [contract guide](../../docs/contract-guide.md)). Start from [`examples/views/feed.json`](../../examples/views/feed.json) and `plugin:feed` ([template](../../interfaces/feed/template.html)); every contract of the run needs `memory.traces`. A section with `layout: "box"` is what needs the person: its items are pinned above the ranked posts.
+A feed is a second view beside the run's own: `"target": "server"`, a custom template, and the sections whose lists it shows. No run renders it. `PYTHON SCRIPTS/feed_server.py serve --run RUN --view VIEW` serves it on `127.0.0.1` from the run folders of the last days, ordered by the contract's `feed` block (see the [contract guide](../../docs/contract-guide.md)). Start from [`examples/views/feed.json`](../../examples/views/feed.json) and `plugin:feed` ([template](../../interfaces/feed/template.html)); every contract of the run needs `memory.traces`. A section with `layout: "box"` is what needs the person: its items are pinned above the ranked posts and stay there until they are done or dismissed, for at most 14 days.
 
 A feed template of your own follows the page contract of section 2 (`$data`, `$title`, no external scripts, `textContent`, only `https://` links) and must read `data.feed`. The server allows inline script and style, requests to itself, and pictures from the hosts the adapters attach. The data block holds, beside the keys above:
 
-- `feed`: every item in order, the pinned ones first. Each has the item keys of section 2 plus `original` (the source's own title), `text`, `author`, `published`, `image`, `service`, `likes`, `stars`, `comments`, `section`, `needs_you`, `found` (when a run first found it), `labels` (false for an item that cannot be labelled), and `label` and `comment` (its saved mark, or null). `sections` holds the same items grouped by section.
+- `feed`: every item in order, the pinned ones first. Each has the item keys of section 2 plus `original` (the source's own title), `text`, `author`, `published`, `image`, `service`, `likes`, `stars`, `comments`, `section`, `needs_you`, `state` (`new` for every item the feed shows), `found` (when a run first found it), `labels` (false for an item that cannot be labelled), and `label` and `comment` (its saved mark, or null). `sections` holds the same items grouped by section.
 - `host`: what this page's host can do. `labels`: `server`, `db` or `export`; `states` and `refresh`: true or false; `last_checked`: when the newest run started; on the server a `token`. Show only the controls the host has.
 
 The calls, on the page's own origin; every write sends the header `X-Attention-Token: <host.token>` and `Content-Type: application/json`:
@@ -42,6 +42,7 @@ The calls, on the page's own origin; every write sends the header `X-Attention-T
 |---|---|
 | `GET /feed` | The current data block as JSON. |
 | `POST /labels` | One label `{key, list, run, label, comment}` from the item; `label` is `like`, `dislike` or `clear`, which withdraws the mark. Saved at once; show the mark as saved only when the answer is 200. A comment belongs to a mark: send it with the label. |
+| `POST /state` | With `host.states`, one card state `{key, state, until}` for an item with `needs_you`; `state` is `snoozed` (with `until`, a time with its zone), `done`, `dismissed` or `new`, which takes it back. The feed then leaves the item out: for good when done or dismissed, until its time when snoozed. Ordinary posts take no state. |
 
 The order is the server's: do not reorder by labels or clicks.
 

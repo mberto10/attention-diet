@@ -343,7 +343,7 @@ ITEM_KEYS = ('n', 'key', 'list', 'run', 'title', 'url', 'reason', 'source', 'aut
              'likes', 'stars', 'comments', 'image', 'service')
 
 
-FEED_KEYS = ITEM_KEYS + ('original', 'section', 'needs_you', 'found', 'labels', 'label', 'comment')
+FEED_KEYS = ITEM_KEYS + ('original', 'section', 'needs_you', 'state', 'found', 'labels', 'label', 'comment')
 
 
 def safe_json(block):
@@ -373,7 +373,7 @@ def feed_block(view, feed, marks, host, now):
             entry['url'] = None
         mark = marks.get((record['list'], record['key'])) or {}
         found = datetime.fromtimestamp(record['first_found'], timezone.utc).isoformat(timespec='seconds')
-        entry.update(section=record['section'], needs_you=record['needs_you'], found=found,
+        entry.update(section=record['section'], needs_you=record['needs_you'], state='new', found=found,
                      labels=not record.get('watch'), label=mark.get('label'), comment=mark.get('comment'))
         items.append({k: entry[k] for k in FEED_KEYS})
     sections = [{'label': s['label'], 'layout': s.get('layout', 'list'),

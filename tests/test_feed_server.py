@@ -25,12 +25,17 @@ class FeedServerTests(FeedbackRun):
         self.install('view', FEED_VIEW)
         self.run_def = self.install('run', dict(RUN, out=str(self.state / 'latest' / 'daily.html')))
         self.run_state = self.real_run()
-        self.server = feed_server.make_server('daily', 'feed', clock=lambda: NOW + 3600)
-        threading.Thread(target=self.server.serve_forever, kwargs={'poll_interval': 0.02}, daemon=True).start()
-        self.addCleanup(self.server.server_close)
-        self.addCleanup(self.server.shutdown)
+        self.clock = [NOW + 3600]
+        self.server = self.serve('feed')
         self.base = f'http://127.0.0.1:{self.server.server_address[1]}'
         self.token = self.server.feed.token
+
+    def serve(self, view_id):
+        server = feed_server.make_server('daily', view_id, clock=lambda: self.clock[0])
+        threading.Thread(target=server.serve_forever, kwargs={'poll_interval': 0.02}, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        return server
 
     def real_run(self, test=False, render=True, now=NOW):
         state = pipeline.new_state(self.run_def, test=test, now=now)
@@ -65,7 +70,7 @@ class FeedServerTests(FeedbackRun):
         run = Path(self.run_state['dir']).name
         self.assertEqual([(i['title'], i['run'], i['section']) for i in block['feed']],
                          [('agent memory paper with numbers', run, 'Search'), ('ROADMAP hype thread on agents', run, 'Search')])
-        self.assertEqual(block['host'], {'labels': 'server', 'states': False, 'refresh': False, 'token': self.token,
+        self.assertEqual(block['host'], {'labels': 'server', 'states': True, 'refresh': False, 'token': self.token,
                                          'last_checked': '2027-01-15T08:00:00+00:00'})
         self.assertEqual(self.feed()['feed'], block['feed'])
         self.assertEqual([(s['label'], s['items']) for s in block['sections']], [('Search', block['feed'])])
@@ -121,7 +126,7 @@ class FeedServerTests(FeedbackRun):
         self.assertEqual(self.call('POST', '/labels', {'key': 'nope', 'list': item['list'], 'label': 'like'})[0], 400)
         self.assertEqual(self.call('POST', '/labels', {'key': item['key'], 'list': 'other.x.search', 'label': 'like'})[0], 400)
         self.assertEqual(self.call('POST', '/labels', {'key': item['key'], 'list': item['list'], 'label': 'meh'})[0], 400)
-        self.assertEqual(self.call('POST', '/state', {'key': item['key'], 'state': 'done'})[0], 404)
+        self.assertEqual(self.call('POST', '/refresh', {})[0], 404)
         self.assertEqual(traces.labels(self.contract), {})
 
     def test_only_https_links_reach_the_page(self):
@@ -138,12 +143,64 @@ class FeedServerTests(FeedbackRun):
         with self.assertRaisesRegex(ValueError, 'memory.traces off'):
             feed_server.make_server('daily', 'feed')
 
+    def pinned_server(self):
+        """A second server whose view pins the list: both kept items need you."""
+        self.install('view', dict(FEED_VIEW, id='pins', sections=[{'from': 'xonly.x.search', 'label': 'Needs you', 'layout': 'box'}]))
+        server = self.serve('pins')
+        self.base, self.token = f'http://127.0.0.1:{server.server_address[1]}', server.feed.token
+        return server
+
+    def test_done_and_dismissed_items_are_gone_and_stay_gone_after_a_restart(self):
+        self.pinned_server()
+        first, second = self.feed()['feed']
+        self.assertEqual((first['needs_you'], first['state'], self.feed()['host']['states']), (True, 'new', True))
+        self.assertEqual(self.call('POST', '/state', {'key': first['key'], 'state': 'done'})[0], 200)
+        self.assertEqual([i['key'] for i in self.feed()['feed']], [second['key']])
+        self.pinned_server()  # a new server object reads the saved states
+        self.assertEqual([i['key'] for i in self.feed()['feed']], [second['key']])
+        self.call('POST', '/state', {'key': second['key'], 'state': 'dismissed'})
+        self.assertEqual(self.feed()['feed'], [])
+        saved = common.read_json(self.state / 'feed' / 'state.json')
+        self.assertEqual({k: v['state'] for k, v in saved.items()}, {first['key']: 'done', second['key']: 'dismissed'})
+        self.call('POST', '/state', {'key': first['key'], 'state': 'new'})  # taken back
+        self.assertEqual([i['key'] for i in self.feed()['feed']], [first['key']])
+
+    def test_a_snoozed_item_is_back_once_its_time_has_passed(self):
+        self.pinned_server()
+        first, second = self.feed()['feed']
+        row = {'key': first['key'], 'state': 'snoozed', 'until': '2027-01-16T07:00:00+01:00'}
+        self.assertEqual(self.call('POST', '/state', row)[0], 200)
+        self.assertEqual([i['key'] for i in self.feed()['feed']], [second['key']])
+        self.clock[0] = NOW + 21 * 3600  # 05:00Z the next day: an hour before its time
+        self.assertEqual([i['key'] for i in self.feed()['feed']], [second['key']])
+        self.clock[0] = NOW + 23 * 3600
+        self.assertEqual([(i['key'], i['state']) for i in self.feed()['feed']], [(first['key'], 'new'), (second['key'], 'new')])
+
+    def test_a_pinned_item_stays_after_its_run_left_the_window_for_at_most_14_days(self):
+        self.pinned_server()
+        self.clock[0] = NOW + 10 * 86400
+        self.assertEqual(len(self.feed()['feed']), 2)
+        self.clock[0] = NOW + 15 * 86400
+        self.assertEqual(self.feed()['feed'], [])
+
+    def test_only_an_item_that_needs_you_takes_a_state_and_a_snooze_needs_its_time(self):
+        post = self.feed()['feed'][0]
+        self.assertEqual(self.call('POST', '/state', {'key': post['key'], 'state': 'done'})[0], 400)  # an ordinary post
+        self.pinned_server()
+        key = self.feed()['feed'][0]['key']
+        self.assertEqual(self.call('POST', '/state', {'key': key, 'state': 'archived'})[0], 400)
+        self.assertEqual(self.call('POST', '/state', {'key': key, 'state': 'snoozed'})[0], 400)
+        self.assertEqual(self.call('POST', '/state', {'key': key, 'state': 'snoozed', 'until': '2027-01-16T07:00:00'})[0], 400)
+        self.assertEqual(self.call('POST', '/state', {'key': key, 'state': 'done'}, token='guess')[0], 403)
+        self.assertFalse((self.state / 'feed' / 'state.json').exists())
+        self.assertEqual(len(self.feed()['feed']), 2)
+
     def test_the_server_serves_the_template_the_view_names(self):
         own = self.home / 'views' / 'mine.html'
         own.write_text('<title>$title</title><script type="application/json" id="attention-data">$data</script>'
                        '<script>var data = JSON.parse(document.getElementById("attention-data").textContent); data.feed;</script>')
         self.install('view', dict(FEED_VIEW, id='mine', title='My feed', template_path='mine.html'))
-        server = feed_server.make_server('daily', 'mine', clock=lambda: NOW + 3600)
+        server = feed_server.make_server('daily', 'mine', clock=lambda: self.clock[0])
         self.addCleanup(server.server_close)
         html = server.feed.page()
         self.assertTrue(html.startswith('<title>My feed</title>'))
