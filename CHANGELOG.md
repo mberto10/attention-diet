@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.19.1 · Unreleased
+
+- The plugin lives in its own repository, `mberto10/attention-diet`, with its history. The repository is also a marketplace of one (`/plugin marketplace add mberto10/attention-diet`), its tests run on every pull request, and the feed spec lies in `docs/feed-spec/`.
+
 ## 2.19.0 · Unreleased
 
 - **The feed as an Artifact**: a view with `plugin:feed` and `"target": "artifact"` is rendered by the run and published through the existing path. Its `feed` holds that run's kept items in the feed's order; + and − and comments save to the Artifact's database like `plugin:feedback-artifact`, and no state or Refresh control is shown. `examples/views/feed-artifact.json` is one to start from.

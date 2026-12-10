@@ -1,0 +1,30 @@
+{
+  "name": "attention-diet",
+  "owner": {
+    "name": "Maximilian Bruhn"
+  },
+  "metadata": {
+    "description": "Attention Diet: an attention contract per occasion, a daily page of what deserves attention, and a local ranked feed."
+  },
+  "plugins": [
+    {
+      "name": "attention-diet",
+      "source": "./",
+      "description": "An attention contract per occasion: coverage threads with lists (accounts, searches, mailbox queries, feeds), each read through a source adapter, judged by an OpenRouter decision model and kept by a rule, shown on one offline page.",
+      "author": {
+        "name": "Maximilian Bruhn"
+      },
+      "homepage": "https://github.com/mberto10/attention-diet",
+      "repository": "https://github.com/mberto10/attention-diet",
+      "license": "MIT",
+      "keywords": [
+        "attention",
+        "briefing",
+        "feeds",
+        "personalisation",
+        "read-only"
+      ],
+      "category": "productivity"
+    }
+  ]
+}
