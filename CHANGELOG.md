@@ -2,7 +2,7 @@
 
 ## 2.19.1 · Unreleased
 
-- The plugin lives in its own repository, `mberto10/attention-diet`, with its history. The repository is also a marketplace of one (`/plugin marketplace add mberto10/attention-diet`), its tests run on every pull request, and the feed spec lies in `docs/feed-spec/`.
+- The plugin lives in its own repository, `mberto10/attention-diet`, with its history. The repository is also a marketplace of one (`/plugin marketplace add mberto10/attention-diet`), and the feed spec lies in `docs/feed-spec/`.
 
 ## 2.19.0 · Unreleased
 
