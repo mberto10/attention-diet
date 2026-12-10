@@ -30,8 +30,8 @@ class FeedServerTests(FeedbackRun):
         self.base = f'http://127.0.0.1:{self.server.server_address[1]}'
         self.token = self.server.feed.token
 
-    def serve(self, view_id):
-        server = feed_server.make_server('daily', view_id, clock=lambda: self.clock[0])
+    def serve(self, view_id, **kw):
+        server = feed_server.make_server('daily', view_id, clock=lambda: self.clock[0], **kw)
         threading.Thread(target=server.serve_forever, kwargs={'poll_interval': 0.02}, daemon=True).start()
         self.addCleanup(server.server_close)
         self.addCleanup(server.shutdown)
@@ -70,7 +70,7 @@ class FeedServerTests(FeedbackRun):
         run = Path(self.run_state['dir']).name
         self.assertEqual([(i['title'], i['run'], i['section']) for i in block['feed']],
                          [('agent memory paper with numbers', run, 'Search'), ('ROADMAP hype thread on agents', run, 'Search')])
-        self.assertEqual(block['host'], {'labels': 'server', 'states': True, 'refresh': False, 'token': self.token,
+        self.assertEqual(block['host'], {'labels': 'server', 'states': True, 'refresh': True, 'refreshing': False, 'token': self.token,
                                          'last_checked': '2027-01-15T08:00:00+00:00'})
         self.assertEqual(self.feed()['feed'], block['feed'])
         self.assertEqual([(s['label'], s['items']) for s in block['sections']], [('Search', block['feed'])])
@@ -126,7 +126,7 @@ class FeedServerTests(FeedbackRun):
         self.assertEqual(self.call('POST', '/labels', {'key': 'nope', 'list': item['list'], 'label': 'like'})[0], 400)
         self.assertEqual(self.call('POST', '/labels', {'key': item['key'], 'list': 'other.x.search', 'label': 'like'})[0], 400)
         self.assertEqual(self.call('POST', '/labels', {'key': item['key'], 'list': item['list'], 'label': 'meh'})[0], 400)
-        self.assertEqual(self.call('POST', '/refresh', {})[0], 404)
+        self.assertEqual(self.call('POST', '/nowhere', {})[0], 404)
         self.assertEqual(traces.labels(self.contract), {})
 
     def test_only_https_links_reach_the_page(self):
@@ -193,6 +193,52 @@ class FeedServerTests(FeedbackRun):
         self.assertEqual(self.call('POST', '/state', {'key': key, 'state': 'snoozed', 'until': '2027-01-16T07:00:00'})[0], 400)
         self.assertEqual(self.call('POST', '/state', {'key': key, 'state': 'done'}, token='guess')[0], 403)
         self.assertFalse((self.state / 'feed' / 'state.json').exists())
+        self.assertEqual(len(self.feed()['feed']), 2)
+
+    def test_one_refresh_runs_at_a_time_and_its_items_join_the_feed(self):
+        go, calls = threading.Event(), []
+
+        def refresher(run):
+            calls.append(run['id'])
+            self.assertTrue(go.wait(5))
+            state = pipeline.new_state(run, now=NOW + 1800)
+            record = dict(self.run_state['lists']['xonly.x.search']['records'][0], key='fresh', identifier='fresh',
+                          title='Found by Refresh', text='Its own text', kept=True)
+            state['lists']['xonly.x.search'].update(records=[record], status='done')
+            state['refresh'] = 'done'
+            state['dir'] += '-refresh'
+            pipeline.save(state)
+            return {'kept': 1, 'notices': []}
+
+        server = self.serve('feed', refresher=refresher)
+        self.base, self.token = f'http://127.0.0.1:{server.server_address[1]}', server.feed.token
+        before = [i['key'] for i in self.feed()['feed']]
+        self.assertEqual(json.loads(self.call('GET', '/refresh')[1]), {'running': False, 'last': None})
+        self.assertEqual(self.call('POST', '/refresh', {}, token='guess')[0], 403)
+        self.assertEqual(self.call('POST', '/refresh', {})[0], 202)
+        self.assertEqual(self.call('POST', '/refresh', {})[0], 409)  # refused while one runs
+        self.assertTrue(self.feed()['host']['refreshing'])
+        self.assertEqual([i['key'] for i in self.feed()['feed']], before)
+        go.set()
+        server.feed.refreshing.join(5)
+        self.assertEqual(json.loads(self.call('GET', '/refresh')[1]), {'running': False, 'last': {'kept': 1, 'notices': []}})
+        after = self.feed()
+        new = [i for i in after['feed'] if i['key'] not in before]
+        self.assertEqual([(i['title'], i['excerpt'], i['run'].endswith('-refresh')) for i in new], [('Found by Refresh', 'Its own text', True)])
+        self.assertEqual(after['host']['last_checked'], '2027-01-15T08:30:00+00:00')
+        self.assertEqual(calls, ['daily'])
+        self.assertEqual(self.call('POST', '/refresh', {})[0], 202)  # and again once it has finished
+        server.feed.refreshing.join(5)
+
+    def test_a_refresh_that_fails_says_why_and_the_feed_stays(self):
+        def refresher(run):
+            raise ValueError('the source is away')
+
+        server = self.serve('feed', refresher=refresher)
+        self.base, self.token = f'http://127.0.0.1:{server.server_address[1]}', server.feed.token
+        self.call('POST', '/refresh', {})
+        server.feed.refreshing.join(5)
+        self.assertEqual(json.loads(self.call('GET', '/refresh')[1])['last'], {'error': 'the source is away'})
         self.assertEqual(len(self.feed()['feed']), 2)
 
     def test_the_server_serves_the_template_the_view_names(self):

@@ -46,7 +46,8 @@ def run_states(run_id):
             state = read_json(path)
         except (ValueError, OSError):
             continue
-        if (state.get('run') or {}).get('id') == run_id and state.get('rendered') and not state.get('test'):
+        finished = state.get('rendered') or state.get('refresh') == 'done'  # a scheduled run, or a completed Refresh
+        if (state.get('run') or {}).get('id') == run_id and finished and not state.get('test'):
             states.append(dict(state, name=path.parent.name))
     return sorted(states, key=lambda s: (s['started'], s['name']))
 

@@ -10,6 +10,8 @@
   render  Settle the pooled lists, render the view, save what was shown (kept and below the cut) to memory and, with
           memory.traces, every judged item to the traces.
   published  Remember the Artifact url a view was published to.
+  refresh A Refresh of an installed run, as the feed starts it: only the lists Python reads, judged and
+          traced, with no page and nothing remembered as shown.
 
 State lives in one run folder (~/.local/state/attention-diet/runs/<run>), printed by start.
 """
@@ -50,7 +52,7 @@ def test_view(contracts, only=None):
             'sections': sections, 'empty_section': 'show', 'item': {'line': 'text', 'reasons': 'toggle'}}
 
 
-def new_state(run=None, contract_ids=(), view_id=None, test=False, only=None, now=None, view_file=None):
+def new_state(run=None, contract_ids=(), view_id=None, test=False, only=None, now=None, view_file=None, refresh=False):
     now = time.time() if now is None else now
     if run:
         contract_ids, view_id = run['contracts'], run['view']
@@ -66,7 +68,7 @@ def new_state(run=None, contract_ids=(), view_id=None, test=False, only=None, no
                                                 'no run renders it. Name the view the run writes.')
     sources = {t['source']: adapters.load(t['source']) for c in contracts for t in c['coverage_threads'].values()}
     stamp = datetime.fromtimestamp(now, timezone.utc).strftime('%Y%m%dT%H%M%SZ')
-    name = f'{stamp}-{run["id"] if run else ("test" if test else view_id)}'
+    name = f'{stamp}-{run["id"] if run else ("test" if test else view_id)}' + ('-refresh' if refresh else '')
     folder = state_home() / 'runs' / name
     out = folder / 'test.html' if test else Path((run or {}).get('out') or folder / 'view.html').expanduser()
     shown = set() if test else {k for c in contracts for k in memory.seen(c)}
@@ -83,6 +85,8 @@ def new_state(run=None, contract_ids=(), view_id=None, test=False, only=None, no
                 if wanted is not None and key not in wanted:
                     continue
                 source = sources[thread['source']]
+                if refresh and ('from' in spec or 'watch' in spec or adapters.reads_by(source) != 'python'):
+                    continue  # a Refresh reads what Python reads; pools, watches and the agent's lists wait for a run
                 lists[key] = {'contract': c['id'], 'thread': thread_id, 'list': list_name, 'status': 'pending',
                               'reads_by': 'pool' if 'from' in spec else adapters.reads_by(source), 'records': []}
     return {'dir': str(folder), 'run': run, 'test': test, 'view': view, 'out': str(out), 'started': now,
@@ -416,14 +420,49 @@ def render(state, lines=None, http=None, now=None):
     return result
 
 
+REFRESH_MEMORY_DAYS = 14
+
+
+def refreshed_path():
+    return state_home() / 'feed' / 'refreshed.json'
+
+
+def refresh(run, now=None, runner=None, opener=None, http=None):
+    """A Refresh run for the feed: the run's Python-read lists, inside its budget. The items are judged and
+    traced, so they can be labelled, and the folder is marked as a completed Refresh, which is how the
+    feed counts it. No page is written and nothing is remembered as shown: the next scheduled run
+    judges the same items with everything else. Keys an earlier Refresh judged are skipped at the
+    source, so a Refresh with nothing new makes no decision call."""
+    now = time.time() if now is None else now
+    state = new_state(run, now=now, refresh=True)
+    path = refreshed_path()
+    cutoff = now - REFRESH_MEMORY_DAYS * 86400
+    before = {k: at for k, at in (read_json(path) if path.is_file() else {}).items() if at > cutoff}
+    state['shown'] = sorted(set(state['shown']) | set(before))
+    collect(state, runner, opener, http, now)
+    run_id = Path(state['dir']).name
+    kept = kept_records(state)
+    result = {'dir': state['dir'], 'kept': len(kept), 'lists': summary(state)['lists'],
+              'charged_usd': round(state['charged_micro'] / 1_000_000, 6), 'notices': state['notices']}
+    for contract_id, contract in state['contracts'].items():
+        if traces.enabled(contract):
+            judged = [r for e in state['lists'].values() if e['contract'] == contract_id for r in e['records']]
+            result.setdefault('traces', {})[contract_id] = traces.write(contract, state['sources'], run_id, judged,
+                                                                        {r['key'] for r in kept})
+    write_json(path, {**before, **{r['key']: now for e in state['lists'].values() for r in e['records']}})
+    state['refresh'] = 'done'
+    save(state)
+    return result
+
+
 def read_input(value):
     return json.load(sys.stdin) if value == '-' else read_json(value)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('command', choices=['start', 'ingest', 'kept', 'render', 'published'])
-    parser.add_argument('--run', help='start: an installed run id')
+    parser.add_argument('command', choices=['start', 'ingest', 'kept', 'render', 'published', 'refresh'])
+    parser.add_argument('--run', help='start, refresh: an installed run id')
     parser.add_argument('--contract', action='append', default=[], help='start: a contract id (repeatable)')
     parser.add_argument('--view', help='start: a view id, with --contract')
     parser.add_argument('--view-file', help='start --test: preview a view file before it is installed')
@@ -439,6 +478,9 @@ def main():
         if args.command == 'published':
             require(args.dir and args.url, '--dir and --url are required')
             result = published(load_state(args.dir)['view']['id'], args.url)
+        elif args.command == 'refresh':
+            require(args.run, '--run is required')
+            result = refresh(contract_api.load('run', args.run))
         elif args.command == 'start':
             run = contract_api.load('run', args.run) if args.run else None
             state = new_state(run, args.contract, args.view, args.test, args.only, view_file=args.view_file)

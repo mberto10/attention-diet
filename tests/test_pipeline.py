@@ -15,7 +15,9 @@ def items_from_web(n=2, proof='search_abc'):
         for i in range(n)]}
 
 
-class RunTests(Homes):
+class MorningRun(Homes):
+    """The example contract, view and run installed, with fake sources and a fake decision model."""
+
     def setUp(self):
         super().setUp()
         self.contract = self.install('contract', example('contracts/morning_attention.json'))
@@ -37,6 +39,8 @@ class RunTests(Homes):
         pipeline.collect(state, runner=self.runner, http=self.http, now=NOW)
         return state
 
+
+class RunTests(MorningRun):
     def test_python_lists_are_judged_and_agent_lists_wait_with_their_tasks(self):
         state = self.start()
         lists = pipeline.summary(state)['lists']
@@ -125,6 +129,51 @@ class RunTests(Homes):
         pipeline.save(state)
         again = pipeline.load_state(state['dir'])
         self.assertEqual(json.dumps(again, sort_keys=True), json.dumps(state, sort_keys=True))
+
+
+class RefreshTests(MorningRun):
+    """A Refresh, as the feed starts it: the Python-read lists only, traced, no page, nothing remembered."""
+
+    def setUp(self):
+        super().setUp()
+        self.contract = self.install('contract', dict(self.contract, memory=dict(self.contract['memory'], traces=True)))
+
+    def refresh(self, now=NOW):
+        return pipeline.refresh(pipeline.contract_api.load('run', 'morning'), now=now, runner=self.runner, http=self.http)
+
+    def test_a_refresh_reads_only_the_python_lists_traces_them_and_writes_no_page(self):
+        import ranking
+        import traces
+        result = self.refresh()
+        state = pipeline.load_state(result['dir'])
+        self.assertEqual(set(state['lists']), {'morning_attention.x.people', 'morning_attention.x.following',
+                                               'morning_attention.x.agent-search'})  # no mail, no web search, no pool
+        self.assertTrue(all(e['status'] == 'done' for e in state['lists'].values()))
+        self.assertEqual((state['refresh'], state.get('rendered')), ('done', None))
+        self.assertTrue(result['dir'].endswith('-morning-refresh'))
+        judged = sum(len(e['records']) for e in state['lists'].values())
+        self.assertEqual(result['traces']['morning_attention']['added'], judged)
+        self.assertEqual({t['run'] for t in traces.load(self.contract)}, {Path(result['dir']).name})
+        self.assertEqual(pipeline.memory.seen(self.contract), set())  # not remembered as shown
+        self.assertFalse((self.state / 'latest' / 'morning.html').exists())  # the newspaper is left as it was
+        self.assertFalse(list(Path(result['dir']).glob('*.html')))
+        view = {'sections': [{'from': key, 'label': key} for key in state['lists']]}
+        self.assertEqual(len(ranking.order('morning', view, NOW + 60)['ranked']), result['kept'])  # the feed counts it
+
+    def test_a_second_refresh_with_nothing_new_makes_no_decision_call(self):
+        self.refresh()
+        asked = len(self.http.sent)
+        self.assertGreater(asked, 0)
+        second = self.refresh(now=NOW + 600)
+        self.assertEqual(len(self.http.sent), asked)
+        self.assertEqual(second['kept'], 0)
+        self.assertEqual(sum(len(e['records']) for e in pipeline.load_state(second['dir'])['lists'].values()), 0)
+
+    def test_the_next_scheduled_run_judges_the_refreshed_items_again(self):
+        refreshed = {r['key'] for e in pipeline.load_state(self.refresh()['dir'])['lists'].values() for r in e['records']}
+        state = self.start()
+        judged = {r['key'] for key in ('people', 'following', 'agent-search') for r in state['lists'][f'morning_attention.x.{key}']['records']}
+        self.assertEqual(judged, refreshed)
 
 
 if __name__ == '__main__':

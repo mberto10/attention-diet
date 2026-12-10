@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.18.0 · Unreleased
+
+- **Refresh**: the feed's closing row starts one Refresh run at a time (`POST /refresh`, or `pipeline.py refresh --run <run id>`). It reads only the lists Python reads, not mail, connector, browser, pooled or watch lists, and stays inside the run's budget. Its items are judged and traced, so they can be labelled; it writes no page and remembers nothing as shown, so the next scheduled run judges the same items with everything else and the newspaper stays as it was. Keys an earlier Refresh judged are skipped at the source (`feed/refreshed.json`): a Refresh with nothing new makes no decision call. A post from a Refresh has no line written for it and shows the source's title and the start of its text.
+- **New items at the top**: the page asks for the feed again once a minute and holds what it does not have yet behind "N new", so the items of a scheduled run or a Refresh arrive without a reload.
+
 ## 2.17.0 · Unreleased
 
 - **"Needs you" cards keep their state**: on the feed, the items of a `box` section carry Open, Snooze, Done and Dismiss. Done and Dismiss remove the item, Snooze removes it until 07:00 the next morning; `POST /state` writes this to `feed/state.json` in the state home, so it survives a restart. An item that is neither done nor dismissed stays pinned after its run has left the window, for at most 14 days. Ordinary posts take no state.

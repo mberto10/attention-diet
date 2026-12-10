@@ -9,9 +9,13 @@
 The page is ordered by ranking.py. A click on + or - is written to the traces' labels.jsonl at once
 (see traces.py); the same click again withdraws it. The server binds 127.0.0.1 only, answers 403 to
 a request for another host, and makes a new token at each start that every write must carry. It
-runs in the foreground: no login item, no background service. It reads no source and changes no
-contract. It writes labels.jsonl and, for the items that need you, feed/state.json in the state
-home: snoozed, done or dismissed.
+runs in the foreground: no login item, no background service. It changes no contract. It writes
+labels.jsonl and, for the items that need you, feed/state.json in the state home: snoozed, done or
+dismissed.
+
+It reads sources only when Refresh is clicked: one Refresh run at a time (pipeline.refresh) reads
+the lists Python reads, inside the run's budget, and its kept items join the feed. The page asks
+for the feed again once a minute, so the items of a scheduled run arrive without a reload.
 """
 import argparse
 from datetime import datetime, timezone
@@ -30,6 +34,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))  # sibling helpers, als
 from common import read_json, require, state_home, write_json  # noqa: E402
 import contract as contract_api  # noqa: E402
 import labels as labels_api  # noqa: E402
+import pipeline  # noqa: E402
 import ranking  # noqa: E402
 import traces  # noqa: E402
 import views  # noqa: E402
@@ -54,7 +59,7 @@ def iso(seconds):
 class Feed:
     """One run's feed: the data block the page reads, and the labels it writes."""
 
-    def __init__(self, run_id, view_id, clock=time.time):
+    def __init__(self, run_id, view_id, clock=time.time, refresher=pipeline.refresh):
         self.run = contract_api.load('run', run_id)
         self.view = contract_api.load('view', view_id)
         require(self.view.get('target') == 'server', f'View {view_id} is not a feed view: the feed serves a view with '
@@ -63,6 +68,9 @@ class Feed:
         self.clock = clock
         self.token = secrets.token_urlsafe(24)
         self.lock = threading.Lock()
+        self.refresher = refresher
+        self.refreshing = None  # the thread of the Refresh that is running
+        self.refreshed = None   # what the last Refresh of this server answered
         for contract in self.contracts().values():
             require(traces.enabled(contract), f'Contract {contract["id"]} has memory.traces off: the feed saves labels, '
                                               'and a label needs the trace of its item. Turn memory.traces on first.')
@@ -77,7 +85,7 @@ class Feed:
         states = self.states()
         feed['pinned'] = [r for r in feed['pinned'] if not self.hidden(states.get(r['key']), now)]
         marks = {key: row for contract in contracts.values() for key, row in traces.labels(contract).items()}
-        host = {'labels': 'server', 'states': True, 'refresh': False, 'last_checked': iso(feed['last_checked']),
+        host = {'labels': 'server', 'states': True, 'refresh': True, 'refreshing': self.refresh_status()['running'], 'last_checked': iso(feed['last_checked']),
                 'token': self.token}
         return views.feed_block(self.view, feed, marks, host, datetime.fromtimestamp(now, timezone.utc))
 
@@ -114,6 +122,25 @@ class Feed:
             states[row['key']] = {'state': row['state'], 'until': until, 'at': iso(now)}
             write_json(states_path(), states)
         return {'key': row['key'], 'state': row['state'], 'until': until}
+
+    def refresh_status(self):
+        return {'running': bool(self.refreshing and self.refreshing.is_alive()), 'last': self.refreshed}
+
+    def refresh(self):
+        """Start one Refresh run of this feed's run definition, unless one is running."""
+        def work():
+            try:
+                result = self.refresher(self.run)
+                self.refreshed = {'kept': result.get('kept'), 'notices': result.get('notices', [])}
+            except Exception as error:  # noqa: BLE001  whatever a source or the model raised: shown, not fatal
+                self.refreshed = {'error': str(error)}
+
+        with self.lock:
+            if self.refresh_status()['running']:
+                return False
+            self.refreshing = threading.Thread(target=work, daemon=True)
+            self.refreshing.start()
+            return True
 
     def label(self, row):
         """One label {key, list, run, label, comment} for an item of this run's contracts."""
@@ -154,6 +181,8 @@ def handler(feed):
                     return self._send(200, feed.page(), 'text/html; charset=utf-8')
                 if path == '/feed':
                     return self._send(200, feed.data())
+                if path == '/refresh':
+                    return self._send(200, feed.refresh_status())
             except (ValueError, OSError, KeyError, TypeError) as error:
                 return self._send(500, {'error': str(error)})
             return self._send(404, {'error': 'not found'})
@@ -163,6 +192,9 @@ def handler(feed):
                 return self._send(403, {'error': 'wrong host'})
             if not hmac.compare_digest(self.headers.get('X-Attention-Token') or '', feed.token):
                 return self._send(403, {'error': 'token'})
+            if urlsplit(self.path).path == '/refresh':
+                started = feed.refresh()
+                return self._send(202 if started else 409, {'started': started, **feed.refresh_status()})
             action = {'/labels': feed.label, '/state': feed.set_state}.get(urlsplit(self.path).path)
             if not action:
                 return self._send(404, {'error': 'not found'})
@@ -181,9 +213,9 @@ def handler(feed):
     return Handler
 
 
-def make_server(run_id, view_id, port=0, clock=time.time):
+def make_server(run_id, view_id, port=0, clock=time.time, refresher=pipeline.refresh):
     """The server, bound to 127.0.0.1 and not yet serving; port 0 takes a free one."""
-    feed = Feed(run_id, view_id, clock)
+    feed = Feed(run_id, view_id, clock, refresher)
     server = ThreadingHTTPServer(('127.0.0.1', port), handler(feed))
     server.daemon_threads = True
     server.feed = feed

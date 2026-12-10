@@ -152,7 +152,6 @@ svg { display: block; }
   font-size: 14px;
   box-shadow: var(--shadow);
   transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s, background-color 0.15s;
-  animation: pill-in 0.45s 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards;
 }
 .pill:hover { background: #1a8cd8; }
 .pill:active { transform: scale(0.95); }
@@ -378,7 +377,8 @@ body[data-view="needs"] .more { display: none; }
 .refresh:hover { background: var(--chip); }
 .refresh:active { transform: scale(0.95); }
 .refresh .ic { width: 16px; height: 16px; stroke-width: 2.2; }
-.refresh.busy .ic { animation: spin 0.6s linear 2; }
+.refresh.busy .ic { animation: spin 0.7s linear infinite; }
+.refresh[hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
@@ -402,10 +402,18 @@ body[data-view="needs"] .more { display: none; }
 </nav>
 
 <main class="col">
+  <div class="pillwrap">
+    <button class="pill gone" id="pill">
+      <svg class="ic" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg><span id="pilltext"></span>
+    </button>
+  </div>
   <div id="feed"></div>
   <div class="more" id="more"><div class="spinner"></div></div>
   <div class="end" id="end" hidden>
     <div><b>You're all caught up</b><small id="checked"></small></div>
+    <button class="refresh" id="refresh" hidden>
+      <svg class="ic" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4.5V11h-6.5"/></svg>Refresh
+    </button>
   </div>
 </main>
 
@@ -595,6 +603,7 @@ body[data-view="needs"] .more { display: none; }
     }
     var body = add(el("div", "body"), head, el("p", "text", it.title));
     if (titleAdds(it)) body.appendChild(el("p", "title" + (it.service === "github" ? " repo" : ""), it.original));
+    else if (it.excerpt) body.appendChild(el("p", "title", it.excerpt));
     add(body, media(it), figures(it));
     if (it.needs_you) {
       var btns = add(el("div", "btns"), link(el("a", "btn primary", "Open"), it.url));
@@ -758,14 +767,85 @@ body[data-view="needs"] .more { display: none; }
     window.scrollTo({ top: 0 });
   });
 
-  // ---- the feed ends
-  var checked = Date.parse(host.last_checked || "");
-  if (!isNaN(checked)) {
-    var d = new Date(checked);
-    byId("checked").textContent = "Sources last checked " +
-      d.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + ", " +
-      d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  // ---- new items: the page asks its host for the feed again and holds what it does not have yet behind "N new"
+  var pill = byId("pill"), col = document.querySelector(".col");
+  var known = {}, held = [];
+  items.forEach(function (it) { known[it.key] = true; });
+  function enter(post, delay) {
+    var cs = getComputedStyle(post), h = post.offsetHeight;
+    post.animate([
+      { height: "0px", paddingTop: "0px", paddingBottom: "0px", opacity: 0 },
+      { height: h + "px", paddingTop: cs.paddingTop, paddingBottom: cs.paddingBottom, opacity: 1 }
+    ], { duration: reduce() ? 1 : 420, delay: delay, easing: EASE, fill: "backwards" });
+    post.classList.add("flash");
+    post.style.animationDelay = delay + "ms";
   }
+  function take(block) {
+    host = block.host || host;
+    (block.feed || []).forEach(function (it) {
+      if (known[it.key]) return;
+      known[it.key] = true;
+      held.push(it);
+    });
+    if (held.length) {
+      byId("pilltext").textContent = held.length + " new";
+      pill.classList.remove("gone");
+      col.classList.add("has-new");
+    }
+    tail();
+  }
+  function poll() {
+    if (!host.labels || host.labels !== "server") return Promise.resolve();
+    return fetch("/feed").then(function (r) { return r.ok ? r.json() : null; }).then(function (block) {
+      if (block) take(block);
+    }).catch(function () {});
+  }
+  pill.addEventListener("click", function () {
+    if (!held.length) return;
+    pill.classList.add("gone");
+    col.classList.remove("has-new");
+    var pins = feed.querySelectorAll(".post.needs");
+    var top = feed.firstChild, below = pins.length ? pins[pins.length - 1].nextSibling : feed.firstChild;
+    newest = held.reduce(function (m, it) { return it.run > m ? it.run : m; }, newest);
+    held.forEach(function (it, i) {
+      var post = render(it);
+      feed.insertBefore(post, it.needs_you ? top : below);
+      enter(post, i * 60);
+    });
+    byId("dot").hidden = !feed.querySelector(".post.needs");
+    held = [];
+    window.scrollTo({ top: 0, behavior: reduce() ? "auto" : "smooth" });
+  });
+  if (host.labels === "server") setInterval(poll, 60000);
+
+  // ---- the feed ends: when the sources were last checked, and Refresh where the host has it
+  var refresh = byId("refresh");
+  function tail() {
+    var checked = Date.parse(host.last_checked || "");
+    if (!isNaN(checked)) {
+      var d = new Date(checked);
+      byId("checked").textContent = "Sources last checked " +
+        d.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + ", " +
+        d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+    }
+    refresh.hidden = !host.refresh;
+  }
+  function watch() {  // until the Refresh run has finished, then ask for the feed
+    refresh.classList.add("busy");
+    fetch("/refresh").then(function (r) { return r.json(); }).then(function (status) {
+      if (status.running) { setTimeout(watch, 2000); return; }
+      refresh.classList.remove("busy");
+      poll();
+    }).catch(function () { refresh.classList.remove("busy"); });
+  }
+  refresh.addEventListener("click", function () {
+    if (refresh.classList.contains("busy")) return;
+    refresh.classList.add("busy");
+    fetch("/refresh", { method: "POST", headers: { "Content-Type": "application/json", "X-Attention-Token": host.token }, body: "{}" })
+      .then(watch, function () { refresh.classList.remove("busy"); });
+  });
+  tail();
+  if (host.refreshing) watch();
 })();
 </script>
 </body>

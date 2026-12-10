@@ -33,18 +33,19 @@ A feed is a second view beside the run's own: `"target": "server"`, a custom tem
 
 A feed template of your own follows the page contract of section 2 (`$data`, `$title`, no external scripts, `textContent`, only `https://` links) and must read `data.feed`. The server allows inline script and style, requests to itself, and pictures from the hosts the adapters attach. The data block holds, beside the keys above:
 
-- `feed`: every item in order, the pinned ones first. Each has the item keys of section 2 plus `original` (the source's own title), `text`, `author`, `published`, `image`, `service`, `likes`, `stars`, `comments`, `section`, `needs_you`, `state` (`new` for every item the feed shows), `found` (when a run first found it), `labels` (false for an item that cannot be labelled), and `label` and `comment` (its saved mark, or null). `sections` holds the same items grouped by section.
-- `host`: what this page's host can do. `labels`: `server`, `db` or `export`; `states` and `refresh`: true or false; `last_checked`: when the newest run started; on the server a `token`. Show only the controls the host has.
+- `feed`: every item in order, the pinned ones first. Each has the item keys of section 2 plus `original` (the source's own title), `excerpt` (the start of its text, for a post from a Refresh, which has no line written for it), `text`, `author`, `published`, `image`, `service`, `likes`, `stars`, `comments`, `section`, `needs_you`, `state` (`new` for every item the feed shows), `found` (when a run first found it), `labels` (false for an item that cannot be labelled), and `label` and `comment` (its saved mark, or null). `sections` holds the same items grouped by section.
+- `host`: what this page's host can do. `labels`: `server`, `db` or `export`; `states` and `refresh`: true or false; `refreshing`: a Refresh is running; `last_checked`: when the newest run or Refresh started; on the server a `token`. Show only the controls the host has.
 
 The calls, on the page's own origin; every write sends the header `X-Attention-Token: <host.token>` and `Content-Type: application/json`:
 
 | Call | Does |
 |---|---|
-| `GET /feed` | The current data block as JSON. |
+| `GET /feed` | The current data block as JSON. Ask again about once a minute and hold the items the page does not have yet behind a control such as "3 new"; that is how the items of a scheduled run and of a Refresh arrive. |
 | `POST /labels` | One label `{key, list, run, label, comment}` from the item; `label` is `like`, `dislike` or `clear`, which withdraws the mark. Saved at once; show the mark as saved only when the answer is 200. A comment belongs to a mark: send it with the label. |
 | `POST /state` | With `host.states`, one card state `{key, state, until}` for an item with `needs_you`; `state` is `snoozed` (with `until`, a time with its zone), `done`, `dismissed` or `new`, which takes it back. The feed then leaves the item out: for good when done or dismissed, until its time when snoozed. Ordinary posts take no state. |
+| `POST /refresh` | With `host.refresh`, starts one Refresh run: 202 when it started, 409 while one is running. `GET /refresh` answers `{running, last}`; when `running` is false again, ask for `/feed`. |
 
-The order is the server's: do not reorder by labels or clicks.
+A Refresh reads only the lists Python reads, inside the run's budget; mail, connector and browser lists wait for the next run. The order is the server's: do not reorder by labels or clicks.
 
 ## 4. Check and install
 
