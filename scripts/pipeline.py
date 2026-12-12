@@ -181,6 +181,7 @@ def read_python_list(state, key, runner=None, opener=None, http=None, now=None):
         state['notices'].append(f'{key} was not read: {error}')
         return
     state['charged_micro'] += got['charged_micro']
+    entry['checked_at'] = time.time() if now is None else now
     entry['coverage'] = got['coverage']
     coverage = got['coverage']
     for failure in coverage.get('failed', []):
@@ -327,6 +328,7 @@ def ingest(state, key, payload=None, unavailable=None, http=None, now=None):
         if key_ not in taken:
             taken.add(key_)
             entries.append(item)
+    entry['checked_at'] = time.time() if now is None else now
     entry['coverage'] = {'handed_over': len(payload['items']), 'outside_window': older,
                          'more_available': len(entries) > task['fetch']['max']}
     decide(state, key, entries[:task['fetch']['max']], http)
@@ -423,8 +425,22 @@ def render(state, lines=None, http=None, now=None):
 REFRESH_MEMORY_DAYS = 14
 
 
-def refreshed_path():
-    return state_home() / 'feed' / 'refreshed.json'
+def refreshed_path(run_id):
+    # A new feed may subscribe to the same articles as an existing one.
+    return state_home() / 'feed' / 'refreshed' / (run_id + '.json')
+
+
+def refreshed_keys(run_id, cutoff):
+    path = refreshed_path(run_id)
+    if path.is_file():
+        return {k: at for k, at in read_json(path).items() if at > cutoff}
+    if not (state_home() / 'feed' / 'refreshed.json').is_file():
+        return {}
+    # Pre-2.20 caches combined all feeds. Recover just this run from its finished refreshes.
+    from ranking import run_states
+    return {record['key']: state['started'] for state in run_states(run_id)
+            if state.get('refresh') == 'done' and state['started'] > cutoff
+            for entry in state['lists'].values() for record in entry['records']}
 
 
 def refresh(run, now=None, runner=None, opener=None, http=None):
@@ -433,13 +449,17 @@ def refresh(run, now=None, runner=None, opener=None, http=None):
     feed counts it. No page is written and nothing is remembered as shown: the next scheduled run
     judges the same items with everything else. Keys an earlier Refresh judged are skipped at the
     source, so a Refresh with nothing new makes no decision call."""
+    fixed_time = now
     now = time.time() if now is None else now
     state = new_state(run, now=now, refresh=True)
-    path = refreshed_path()
+    # A second click inside one second must not overwrite the populated first run.
+    if Path(state['dir']).exists():
+        state['dir'] += '-' + str(time.time_ns())
+    path = refreshed_path(run['id'])
     cutoff = now - REFRESH_MEMORY_DAYS * 86400
-    before = {k: at for k, at in (read_json(path) if path.is_file() else {}).items() if at > cutoff}
+    before = refreshed_keys(run['id'], cutoff)
     state['shown'] = sorted(set(state['shown']) | set(before))
-    collect(state, runner, opener, http, now)
+    collect(state, runner, opener, http, fixed_time)
     run_id = Path(state['dir']).name
     kept = kept_records(state)
     result = {'dir': state['dir'], 'kept': len(kept), 'lists': summary(state)['lists'],

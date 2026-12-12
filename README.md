@@ -1,6 +1,54 @@
 # Attention Diet
 
-**One page with what deserves your attention, from the funnels that pull at it.**
+**Build your own For You feed.** Bring public blogs, papers and connected services into a finite local timeline. Pin what needs you, see why stories appear and give explicit feedback. The feed ends when you're caught up.
+
+## Try a preset
+
+From a checkout on macOS or Linux with Python 3.10+ and venv, run
+
+```sh
+python3 scripts/start.py preview builder
+```
+
+The first launch downloads Python dependencies into a dedicated environment. A browser opens on a loopback address. No API key, account or model call is needed. Try **Why**, mark a story, add a comment or snooze the sample request. The stories are fictional. Ctrl-C stops the server and deletes its temporary profile.
+
+| Preset | What you'll find |
+|---|---|
+| `builder` | Practical engineering, developer tools and experiments |
+| `generalist` | Science, design, history and independent writing |
+| `researcher` | Papers, research labs and replications |
+
+## Install in Claude Code
+
+```text
+/plugin marketplace add mberto10/attention-diet
+/plugin install attention-diet@attention-diet
+```
+
+Start a new session and run `/attention-diet:setup`. **Customize a preset** or **build your own feed** by describing your interests. Setup checks available tool names, suggests compatible connectors and waits for approval before reading sources.
+
+> I want to follow advances in space science, and see messages where someone needs my decision.
+
+## Make it yours
+
+Review a selection before fetching anything. From a checkout, try
+
+```sh
+python3 scripts/start.py list
+python3 scripts/start.py draft builder --sources github cloudflare go
+```
+
+Public starters read up to five unseen items per source per refresh and store article text and feedback locally. They use source selection, recency and list diversity. AI filtering is optional. When enabled it sends item content to OpenRouter and the model provider and may incur costs. Review [data handling](docs/data-handling.md) first.
+
+To approve that selection, fetch live RSS and open the feed, run
+
+```sh
+python3 scripts/start.py adopt builder --sources github cloudflare go --yes
+```
+
+Later, use `python3 scripts/start.py open builder`. For a custom feed and connector setup see [installation](docs/installation.md).
+
+## How it works
 
 Your attention gets pulled in many directions: the inbox, X, the open web. An **attention contract** says, per funnel, what deserves it. Each funnel is a coverage thread with lists (accounts to read, searches to run, a mailbox query), and every list goes through the same four steps:
 
@@ -8,7 +56,7 @@ Your attention gets pulled in many directions: the inbox, X, the open web. An **
 fetch (source adapter) → drop what was already shown (memory) → classify (decision model) → keep (rule)
 ```
 
-A view shows the kept items on one offline page, and a run (usually a scheduled task) says which contracts and which view to use, with a budget. Nothing learns from clicks; the contract changes only when you ask.
+A view shows kept items in a local timeline or a static edition, and a run (usually a scheduled task) says which contracts and which view to use, with a budget. Nothing learns from clicks; the contract changes only when you ask.
 
 ## The five pieces
 
@@ -41,15 +89,7 @@ A connector list is read only through the tools its adapter names: the agent che
 
 A **watch list** asks a question about the world instead of judging items: one Exa search with its questions attached as Exa Decisions, shown as one line when the answer is settled and the news is new. See [Exa](integrations/exa.md).
 
-Every decision model is called through OpenRouter's decisions endpoint with one key, for example `typesafe/jev-1.13`, `perplexity/pplx-decider-v1.3:free` or `google/gemini-decision-1`. See [decision models](integrations/decision-models.md).
-
-## Install
-
-```text
-/plugin install attention-diet --marketplace mberto10/attention-diet
-```
-
-On Claude Code before 2.1.275, add the marketplace first: see [installation and first run](docs/installation.md).
+When enabled, each decision model is called through OpenRouter's decisions endpoint with one key, for example `typesafe/jev-1.13`, `perplexity/pplx-decider-v1.3:free` or `google/gemini-decision-1`. See [decision models](integrations/decision-models.md).
 
 ## Use it
 
@@ -62,14 +102,14 @@ On Claude Code before 2.1.275, add the marketplace first: see [installation and 
 
 ## Runtime setup
 
-Python 3.10 or later, in a dedicated environment:
+The launcher handles this automatically. For manual setup use Python 3.10 or later in a dedicated environment.
 
 ```sh
 python3 -m venv ~/.cache/attention-diet-venv
 ~/.cache/attention-diet-venv/bin/python -m pip install -r requirements.txt
 ```
 
-Put your OpenRouter key in `~/.config/attention-diet/.env` as `OPENROUTER_API_KEY=…`, or in the environment. For X, sign in to the `treg` CLI; for exa lists, add `EXA_API_KEY=…` to the same file; for Gmail and Parallel, add those connectors in Claude. Run the tests with `~/.cache/attention-diet-venv/bin/python -m unittest discover -s tests`.
+For model filtering, put your OpenRouter key in `~/.config/attention-diet/.env` as `OPENROUTER_API_KEY=…`, or in the environment. For X, sign in to the `treg` CLI; for exa lists, add `EXA_API_KEY=…` to the same file; for Gmail and Parallel, add those connectors in Claude. Run the tests with `~/.cache/attention-diet-venv/bin/python -m unittest discover -s tests`.
 
 ## Safety
 

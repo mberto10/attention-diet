@@ -404,6 +404,12 @@ body[data-view="needs"] .more { display: none; }
 }
 .act[hidden] { display: none; }
 .post.unsaved { box-shadow: inset 3px 0 0 var(--minus); }
+.preview { padding: 18px 20px; background: var(--accent-soft); border-bottom: 1px solid var(--line); }
+.preview strong { display: block; font-size: 19px; margin-bottom: 6px; }
+.preview p { margin: 0; font-size: 14px; line-height: 1.5; }
+.coverage { margin-top: 8px; font-size: 13px; overflow-wrap: anywhere; }
+.coverage summary { cursor: pointer; color: var(--accent); }
+.coverage p { margin: 6px 0; line-height: 1.4; }
 </style>
 </head>
 <body data-view="feed">
@@ -422,6 +428,11 @@ body[data-view="needs"] .more { display: none; }
 </nav>
 
 <main class="col">
+  <aside class="preview" id="preview" hidden>
+    <strong id="preset"></strong>
+    <p>These stories are fictional. Feedback stays in this preview until you close the server.
+    Tell your agent “Use this preset” or describe what you’d change.</p>
+  </aside>
   <div class="pillwrap">
     <button class="pill gone" id="pill">
       <svg class="ic" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg><span id="pilltext"></span>
@@ -430,7 +441,9 @@ body[data-view="needs"] .more { display: none; }
   <div id="feed"></div>
   <div class="more" id="more"><div class="spinner"></div></div>
   <div class="end" id="end" hidden>
-    <div><b>You're all caught up</b><small id="checked"></small></div>
+    <div><b id="closing">You're all caught up</b><small id="checked" aria-live="polite"></small>
+      <details class="coverage" id="coverage" hidden><summary>Source details</summary><div id="sources"></div></details>
+    </div>
     <button class="refresh" id="refresh" hidden>
       <svg class="ic" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4.5V11h-6.5"/></svg>Refresh
     </button>
@@ -866,9 +879,28 @@ body[data-view="needs"] .more { display: none; }
 
   // ---- the feed ends: when the sources were last checked, and Refresh where the host has it
   var refresh = byId("refresh");
+  if (host.preview) {
+    byId("preset").textContent = host.preview + " · Preview";
+    byId("preview").hidden = false;
+    byId("closing").textContent = "End of preview";
+  }
   function tail() {
     var checked = Date.parse(host.last_checked || "");
-    if (!isNaN(checked)) {
+    if (host.coverage) {
+      var rows = host.coverage, ok = rows.filter(function (row) { return row.status === "checked"; }).length;
+      var incomplete = host.refresh_failed || ok < rows.length;
+      byId("closing").textContent = incomplete ? "Some sources need a check" :
+        (items.length || held.length ? "You're all caught up" : "No new items");
+      byId("checked").textContent = host.refresh_failed ? "Refresh failed. Showing previous results." :
+        ok + " of " + rows.length + " lists checked in the last run";
+      byId("coverage").hidden = !rows.length;
+      var sources = byId("sources");
+      sources.textContent = "";
+      rows.forEach(function (row) {
+        var last = row.checked ? new Date(row.checked).toLocaleString() : "never";
+        sources.appendChild(el("p", "", row.name + " (" + row.source + ") · " + row.status + " · Last success " + last));
+      });
+    } else if (!isNaN(checked)) {
       var d = new Date(checked);
       byId("checked").textContent = "Sources last checked " +
         d.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + ", " +

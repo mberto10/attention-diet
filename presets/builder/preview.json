@@ -1,0 +1,32 @@
+[
+  {
+    "source": "simon",
+    "title": "A search engine in a single SQLite file",
+    "text": "The trick was keeping the index next to the notes. Here is what broke when the collection grew from ten thousand documents to a million."
+  },
+  {
+    "source": "github",
+    "title": "What happened when we deleted half the CI jobs",
+    "text": "Three years of test timings revealed which checks caught new failures and which ones mostly ran twice."
+  },
+  {
+    "source": "cloudflare",
+    "title": "The 40 milliseconds hiding in a DNS lookup",
+    "text": "One trace across two continents explains why a faster cache made a dashboard slower."
+  },
+  {
+    "source": "rust",
+    "title": "Building a tiny parser with useful errors",
+    "text": "An annotated walk through error recovery, from the first misplaced comma to a readable diagnostic."
+  },
+  {
+    "source": "huggingface",
+    "title": "Can a small model sort a reading list?",
+    "text": "We compared a local model with a keyword filter on 200 bookmarks. The disagreements were the most useful part."
+  },
+  {
+    "source": "simon",
+    "title": "My debugging notebook is a command line tool",
+    "text": "Every failing example becomes a runnable note. A month later, those notes became a regression suite."
+  }
+]

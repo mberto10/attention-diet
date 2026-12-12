@@ -70,6 +70,8 @@ class FeedServerTests(FeedbackRun):
         run = Path(self.run_state['dir']).name
         self.assertEqual([(i['title'], i['run'], i['section']) for i in block['feed']],
                          [('agent memory paper with numbers', run, 'Search'), ('ROADMAP hype thread on agents', run, 'Search')])
+        self.assertEqual(block['host'].pop('coverage'), [{'name': 'Search', 'source': 'x-treg', 'status': 'checked',
+                                                         'checked': '2027-01-15T08:00:00+00:00'}])
         self.assertEqual(block['host'], {'labels': 'server', 'states': True, 'refresh': True, 'refreshing': False, 'token': self.token,
                                          'last_checked': '2027-01-15T08:00:00+00:00'})
         self.assertEqual(self.feed()['feed'], block['feed'])

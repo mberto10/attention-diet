@@ -56,10 +56,41 @@ def iso(seconds):
     return datetime.fromtimestamp(seconds, timezone.utc).isoformat(timespec='seconds') if seconds is not None else None
 
 
+def coverage(contracts, view, states):
+    """Report each configured source list, retaining its last success across partial runs."""
+    rows = []
+    for ident, contract in contracts.items():
+        for thread, spec in contract['coverage_threads'].items():
+            for name, rule in spec['lists'].items():
+                key = f'{ident}.{thread}.{name}'
+                section = ranking.section_for(view, key)
+                if 'from' in rule or not section:
+                    continue
+                status = 'skipped'
+                checked = None
+                for state in reversed(states):
+                    item = state['lists'].get(key)
+                    if not item:
+                        continue
+                    if item['status'] == 'done':
+                        result = 'partial' if item.get('errors') or item.get('coverage', {}).get('failed') else 'checked'
+                    else:
+                        result = 'skipped' if item['status'] == 'skipped' else 'failed'
+                    if state is states[-1]:
+                        status = result
+                    if result == 'checked':
+                        checked = iso(item.get('checked_at', state['started']))
+                        break
+                rows.append({'name': section['label'] if section['from'] == key else section['label'] + ' / ' + name,
+                             'source': spec['source'], 'status': status, 'checked': checked})
+    return rows
+
+
 class Feed:
     """One run's feed: the data block the page reads, and the labels it writes."""
 
     def __init__(self, run_id, view_id, clock=time.time, refresher=pipeline.refresh):
+        self.preview = None
         self.run = contract_api.load('run', run_id)
         self.view = contract_api.load('view', view_id)
         require(self.view.get('target') == 'server', f'View {view_id} is not a feed view: the feed serves a view with '
@@ -81,12 +112,19 @@ class Feed:
     def data(self):
         now = self.clock()
         contracts = self.contracts()
-        feed = ranking.order(self.run['id'], self.view, now, contracts)
+        history = ranking.run_states(self.run['id'])
+        feed = ranking.order(self.run['id'], self.view, now, contracts, states=history)
         states = self.states()
         feed['pinned'] = [r for r in feed['pinned'] if not self.hidden(states.get(r['key']), now)]
         marks = {key: row for contract in contracts.values() for key, row in traces.labels(contract).items()}
         host = {'labels': 'server', 'states': True, 'refresh': True, 'refreshing': self.refresh_status()['running'], 'last_checked': iso(feed['last_checked']),
                 'token': self.token}
+        if self.preview:
+            host.update(preview=self.preview, refresh=False, last_checked=None)
+        else:
+            host['coverage'] = coverage(contracts, self.view, history)
+            if (self.refreshed or {}).get('error'):
+                host['refresh_failed'] = True
         return views.feed_block(self.view, feed, marks, host, datetime.fromtimestamp(now, timezone.utc))
 
     def page(self):
@@ -128,6 +166,9 @@ class Feed:
 
     def refresh(self):
         """Start one Refresh run of this feed's run definition, unless one is running."""
+        if self.preview:
+            return False
+
         def work():
             try:
                 result = self.refresher(self.run)
@@ -222,14 +263,19 @@ def make_server(run_id, view_id, port=0, clock=time.time, refresher=pipeline.ref
     return server
 
 
-def serve(run_id, view_id, port=0):
+def serve(run_id, view_id, port=0, preview=None, launch=False):
     server = make_server(run_id, view_id, port)
 
     def stop(*_):
         raise KeyboardInterrupt
 
     signal.signal(signal.SIGTERM, stop)
-    print(f'http://127.0.0.1:{server.server_address[1]}/', flush=True)
+    server.feed.preview = preview
+    url = f'http://127.0.0.1:{server.server_address[1]}/'
+    print(url, flush=True)
+    if launch:
+        import webbrowser
+        threading.Thread(target=webbrowser.open, args=(url,), daemon=True).start()
     try:
         server.serve_forever()
     except KeyboardInterrupt:

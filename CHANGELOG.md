@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.20.0 · Unreleased
+
+- Preview and adopt The Builder, The Curious Generalist or The Researcher. Build a custom feed from 22 public sources. The setup skill checks connector tool names before proposing private sources.
+- The local feed shows coverage and last successful checks per list. The advanced morning example now enables traces for feedback, including local storage of mail snippets.
+- Refresh history is scoped to the run. On upgrade, retained run folders supply each feed’s prior keys.
+
 ## 2.19.1 · Unreleased
 
 - The plugin lives in its own repository, `mberto10/attention-diet`, with its history. The repository is also a marketplace of one (`/plugin marketplace add mberto10/attention-diet`), and the feed spec lies in `docs/feed-spec/`.

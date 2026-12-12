@@ -150,12 +150,13 @@ def rank(view, records, now, contracts=None):
     return {'pinned': pinned, 'ranked': sorted(posts, key=lambda r: (-r['score'], tie(r)))}
 
 
-def order(run_id, view, now, contracts=None):
+def order(run_id, view, now, contracts=None, states=None):
     """The feed at `now`: rank() over the kept records of the run definition's window, plus
     'last_checked', the start of the newest run. Each item is its record plus run, line, section,
     needs_you, first_found and, when ranked, score and parts."""
     days = {s['from'].split('.')[0]: settings((contracts or {}).get(s['from'].split('.')[0]))['days'] for s in view['sections']}
-    states = run_states(run_id)
+    if states is None:
+        states = run_states(run_id)
     records = kept(states, view, {c: now - d * 86400 for c, d in days.items()}, now - PIN_DAYS * 86400)
     return {**rank(view, records, now, contracts), 'last_checked': states[-1]['started'] if states else None}
 
