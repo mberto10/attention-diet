@@ -23,6 +23,7 @@ done, dismissed or snoozed. No model call, no network, and nothing here reads la
 or clicks.
 """
 import argparse
+from collections import deque
 from datetime import datetime, timezone
 import json
 from pathlib import Path
@@ -173,13 +174,18 @@ def one_run(view, records, run, now, contracts=None):
 
 
 def plain(posts, view):
-    """The order to compare against: newest run first, and inside a run the view's lists taking turns."""
-    lists = [s['from'] for s in view['sections']]
+    """Newest run first. Rotate actual lists in view order, keeping their internal order."""
+    sections = {section['from']: i for i, section in enumerate(view['sections'])}
+    def position(name):
+        section = section_for(view, name)
+        return (sections[section['from']], name)
+
+    lists = sorted({r['list'] for r in posts}, key=position)
     out = []
     for run in sorted({r['run'] for r in posts}, reverse=True):
-        queues = [[r for r in posts if r['run'] == run and r['list'] == name] for name in lists]
+        queues = [deque(r for r in posts if r['run'] == run and r['list'] == name) for name in lists]
         while any(queues):
-            out += [queue.pop(0) for queue in queues if queue]
+            out.extend(queue.popleft() for queue in queues if queue)
     return out
 
 

@@ -1,11 +1,17 @@
 ---
 name: calibrate
-description: Improve a list's classifier or keep rule from the user's labels — measure agreement, find what it got wrong, test a better keep rule or a rewritten interest or exclusion against the labelled items, and propose the change. Use for "tune it from my feedback", "why does it keep showing hype", "calibrate the X lists".
+description: Run a blind comparison of feed ranking against newest-first, or improve a list's classifier or keep rule from explicit feedback. Use for "test my ranking", "tune it from my feedback", "why does it keep showing hype", "calibrate the X lists".
 ---
 
 # Calibrate
 
-`PYTHON` and `SCRIPTS` as in the [run skill](../attention-diet/SKILL.md). Needs traces and labels (see `label`). Nothing changes without the user's yes: the result is a contract proposal, as in `tune`.
+`PYTHON` and `SCRIPTS` as in the [run skill](../attention-diet/SKILL.md).
+
+## For a ranking comparison
+
+Use the [blind review](../../evals/feed/README.md) when asked to compare the timeline with other orders. For a new set, resolve the installed run and server view and run `PYTHON SCRIPTS/benchmark.py freeze --run RUN --view VIEW --id ID`. To start or resume, run `PYTHON SCRIPTS/benchmark.py review --id ID` and give the reader the local address. Only the reader rates cards. Keep held-out days reserved until explicitly requested. Use `PYTHON SCRIPTS/benchmark.py report --id ID` to report sample sizes, ties, losses and pending or inconclusive days. Keep excerpts private. Stop here for a comparison.
+
+For a list change use traces and labels as below. Every proposed contract change needs the user's approval.
 
 ## 1. Measure
 

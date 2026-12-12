@@ -1,5 +1,7 @@
 # Attention Diet evals
 
+For the quality of the resulting feed, run the [local blind comparison](feed/README.md). It works from saved runs or a synthetic example. The agent evaluations below test skill behavior separately.
+
 Run with Claude Code's `claude plugin eval` from the plugin root, in your own terminal (the runner needs your login). Every run starts in a throwaway home with only this plugin loaded; your contracts, memory and accounts are never touched. No case reaches a real service.
 
 | Tag | Cases | Checks | Needs |

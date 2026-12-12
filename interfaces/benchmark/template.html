@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blind review · Attention Diet</title>
+<style>
+:root {color-scheme:light dark; --bg:#f7f6f1; --paper:#fff; --ink:#192924; --muted:#52645d; --line:#d5dcd6; --accent:#006953; --wash:#e4f4eb}
+@media(prefers-color-scheme:dark) {
+ :root {--bg:#111514; --paper:#191f1e; --ink:#ebf1ec; --muted:#a5b7b0; --line:#39433f; --accent:#83e3c2; --wash:#183d31}
+}
+* {box-sizing:border-box}
+body {margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 system-ui,sans-serif}
+main {max-width:680px; padding:24px 16px 48px; margin:auto}
+header,nav,.row,footer {display:flex; align-items:center; justify-content:space-between; gap:12px}
+header {padding:4px 0 16px; border-bottom:1px solid var(--line)}
+header strong {font:600 19px Georgia,serif}
+small,footer,nav {font-size:13px; color:var(--muted)}
+h1 {font:normal clamp(27px,5vw,36px)/1.15 Georgia,serif; margin:30px 0 8px; letter-spacing:-.02em}
+p {margin:8px 0; overflow-wrap:anywhere}
+.intro {color:var(--muted); margin:0 0 24px}
+select,button {border:1px solid var(--line); background:var(--paper); color:inherit; border-radius:9px; font:inherit; padding:9px 12px; cursor:pointer}
+button {font-weight:550}
+button:disabled {opacity:.45;cursor:default}
+button:enabled:hover,button[aria-pressed=true] {border-color:var(--accent); background:var(--wash); color:var(--accent)}
+:focus-visible {outline:3px solid var(--accent); outline-offset:3px}
+progress {accent-color:var(--accent); height:6px; width:100%; display:block; margin:12px 0 20px}
+article {background:var(--paper); border:1px solid var(--line); border-radius:16px; padding:clamp(16px,4vw,27px); margin-bottom:16px; box-shadow:0 2px 6px #00000005}
+#story {min-height:188px}
+#section {font:600 12px/1.4 ui-monospace,monospace; color:var(--accent); letter-spacing:.06em; text-transform:uppercase}
+h2 {font-size:21px; line-height:1.26; letter-spacing:-.02em; margin:14px 0 10px; overflow-wrap:anywhere}
+#excerpt {line-height:1.65}
+.options {margin-top:20px; border-top:1px solid var(--line); padding-top:16px; font-size:14px; color:var(--muted); flex-wrap:wrap}
+label {display:flex;align-items:center;gap:6px; min-width:0}
+input {accent-color:var(--accent); width:17px; height:17px}
+#repeat {max-width:215px; font-size:13px}
+#grades {display:grid; grid-template-columns:repeat(4,1fr); gap:8px}
+#grades button {padding:14px 5px}
+kbd {font-size:12px; font-weight:400; margin-right:6px; color:var(--muted)}
+footer {margin:18px 0}
+#status {text-align:right}
+#status.error {color:light-dark(#a42a20,#ff9b94)}
+table {border-collapse:collapse; width:100%;font-size:14px}
+th,td {padding:10px 5px; border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child {text-align:left}
+#results {margin-top:14px}
+[hidden] {display:none!important}
+@media(max-width:520px) {main{padding-top:12px} #grades{grid-template-columns:1fr 1fr} #repeat{max-width:180px} kbd{display:none} table{font-size:12px} th,td{padding:10px 2px} }
+</style>
+</head>
+<body>
+<main>
+<header><strong>Attention Diet</strong><small>Blind review · Saved locally</small></header>
+<h1>Was this worth your attention?</h1>
+<p class="intro">Judge each story for the day shown. The order is shuffled. Your answers stay separate from your feed preferences.</p>
+<div class="row"><select id="day" aria-label="Edition"></select><small id="count"></small></div>
+<progress id="progress" aria-label="Day progress"></progress>
+<section id="rating">
+<article>
+<div id="story" aria-live="polite">
+<div class="row"><span id="section"></span><small id="position"></small></div>
+<h2 id="title"></h2><p id="excerpt"></p>
+</div>
+<div class="options row">
+<label><input type="checkbox" id="discovery">Useful discovery</label>
+<label>Same story<select id="repeat" aria-label="Same story as a previous item"></select></label>
+</div>
+</article>
+<div id="grades">
+<button data-grade="essential"><kbd>1</kbd>Essential</button>
+<button data-grade="worth"><kbd>2</kbd>Worth it</button>
+<button data-grade="pass"><kbd>3</kbd>Pass</button>
+<button data-grade="unsure"><kbd>4</kbd>Unsure</button>
+</div>
+<p><small>Essential means you would regret missing it. Choose Unsure if there’s too little context.</small></p>
+</section>
+<article id="end" hidden>
+<h2 id="finished"></h2>
+<p id="note"></p>
+<button id="next"></button>
+</article>
+<footer><button id="back">← Previous</button><span id="status" role="status"></span></footer>
+<section id="results" hidden><h2>Results</h2><p id="scope"></p><div id="table"></div><p id="pairs"></p><small id="cost"></small></section>
+</main>
+<script type="application/json" id="data">$session</script>
+<script>
+'use strict';
+const {token,days} = JSON.parse(document.getElementById('data').textContent);
+const el = id => document.getElementById(id);
+const buttons = Array.from(document.querySelectorAll('[data-grade]'));
+const answered = d => Object.keys(d.votes).length;
+const unfinished = d => answered(d) < d.cards.length;
+const nextDay = () => days.findIndex(unfinished);
+const date = d => new Date(d.day + 'T12:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+let d, index, busy = false;
+
+function selectDay(n) {
+  d = days[n];
+  el('day').selectedIndex = n;
+  index = d.cards.findIndex(c => !d.votes[c.key]);
+  if (index < 0) index = d.cards.length;
+  render();
+}
+
+function render() {
+  const item = d.cards[index];
+  el('rating').hidden = !item;
+  el('end').hidden = !!item;
+  el('results').hidden = true;
+  el('back').disabled = index === 0;
+  el('count').textContent = answered(d) + ' of ' + d.cards.length + ' rated';
+  el('progress').max = d.cards.length || 1;
+  el('progress').value = answered(d);
+  el('status').className = '';
+  el('status').textContent = days.reduce((n,x) => n + answered(x),0) + ' saved across ' + days.length + ' days';
+  if (!item) {
+    const n = nextDay();
+    el('finished').textContent = date(d) + ' complete';
+    el('note').textContent = n < 0 ? 'All days rated. You can now see how the three orders performed.' :
+      'Your progress is saved. Take a break or continue with the next day.';
+    el('next').textContent = n < 0 ? 'Reveal results' : 'Continue with ' + date(days[n]);
+    return;
+  }
+  const vote = d.votes[item.key];
+  el('position').textContent = (index+1) + ' / ' + d.cards.length;
+  el('section').textContent = item.section;
+  el('title').textContent = item.title || 'Untitled item';
+  el('excerpt').textContent = item.text;
+  el('discovery').checked = !!vote?.discovery;
+  el('repeat').replaceChildren(new Option('No match',''));
+  d.cards.slice(0,index).forEach((prev,i) => {
+    el('repeat').add(new Option((i+1) + ' · ' + (prev.title || prev.text).slice(0,75),prev.key));
+  });
+  el('repeat').value = vote?.same_as || '';
+  el('repeat').disabled = index === 0;
+  buttons.forEach(b => b.setAttribute('aria-pressed',String(b.dataset.grade === vote?.grade)));
+  el('discovery').onchange();
+}
+
+el('discovery').onchange = () => {
+  buttons.slice(2).forEach(b => b.disabled = busy || el('discovery').checked);
+};
+function error() {
+  el('status').className = 'error';
+  el('status').textContent = 'Could not reach this session. Check the local server and retry.';
+}
+
+async function judge(grade) {
+  if (busy || !d.cards[index]) return;
+  const vote = {key:d.cards[index].key, grade, discovery:el('discovery').checked, same_as:el('repeat').value || null};
+  busy = true;
+  el('status').className = '';
+  el('status').textContent = 'Saving…';
+  document.querySelectorAll('button,select,input').forEach(node => node.disabled=true);
+  try {
+    const response = await fetch('/judge',{method:'POST',headers:{'Content-Type':'application/json','X-Attention-Token':token},
+      body:JSON.stringify({day:d.day, vote})});
+    if (!response.ok) throw Error();
+    d.votes[vote.key] = vote;
+    index++;
+    window.scrollTo(0,0);
+  } catch (_) {error()}
+  finally {
+    busy = false;
+    document.querySelectorAll('button,select,input').forEach(node => node.disabled=false);
+    if (!el('status').className) render();
+    else {
+      el('back').disabled = index === 0;
+      el('repeat').disabled = index === 0;
+      el('discovery').onchange();
+    }
+  }
+}
+async function reveal() {
+  try {
+    const response = await fetch('/results');
+    if (!response.ok) throw Error();
+    const r = await response.json();
+    el('results').hidden = false;
+    el('scope').textContent = r.comparable_days + ' comparable days · ' + r.inconclusive_days +
+      ' inconclusive. A comparison needs ten decided items in each order.';
+    el('table').replaceChildren();
+    el('pairs').textContent = '';
+    el('cost').textContent = '';
+    if (!r.comparable_days) return;
+    const table = document.createElement('table');
+    function row(values,tag) {
+      const tr = table.insertRow();
+      values.forEach(value => {const cell = document.createElement(tag); cell.textContent = value; tr.appendChild(cell)});
+    }
+    row(['Order','Worth it','Missed¹','Repeats','Finds'],'th');
+    const names = {ranked:'Ranked',newest:'Newest',rotation:'Rotation'};
+    for (const [k,v] of Object.entries(r.complete_totals)) {
+      row([names[k],v.worthwhile+' / '+v.slots,v.missed_essentials,v.repeats,v.discoveries],'td');
+    }
+    el('table').replaceChildren(table);
+    el('pairs').textContent = Object.entries(r.ranked_vs).map(([m,c]) => 'Ranked vs '+names[m]+ ' · '+c.win+' wins, '+c.loss+' losses, '+c.tie+' ties.').join(' ');
+    el('cost').textContent = '¹ Essential stories outside that top ten among reviewed items only. Replay cost $0. Source charges and timing are in the local report.';
+    el('results').scrollIntoView();
+  } catch (_) {error()}
+}
+days.forEach(d => el('day').add(new Option(date(d))));
+el('day').onchange = e => selectDay(e.target.selectedIndex);
+el('back').onclick = () => {if (index) {index--; render()}};
+el('next').onclick = () => nextDay()<0 ? reveal() : selectDay(nextDay());
+buttons.forEach(b => b.onclick = () => judge(b.dataset.grade));
+document.addEventListener('keydown', e => {
+  if (!e.repeat && !e.altKey && !e.ctrlKey && !e.metaKey && !e.target.matches('input,select') && /^[1-4]$/.test(e.key)) {
+    buttons[Number(e.key)-1].click();
+  }
+});
+selectDay(Math.max(0,nextDay()));
+</script>
+</body>
+</html>

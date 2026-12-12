@@ -99,6 +99,7 @@ When enabled, each decision model is called through OpenRouter's decisions endpo
 - **Read the contract**: `/attention-diet:view-contract` describes it in plain words.
 - **Shape the page**: `/attention-diet:compose` builds a view, including a page of your own with like, dislike and comment buttons, as a local file or a claude.ai Artifact.
 - **Learn from feedback**: `/attention-diet:label` records your likes and dislikes; `/attention-diet:calibrate` measures a list against them and proposes a better keep rule or wording. See [feedback and calibration](docs/feedback.md).
+- **Test your ranking** with a [blind review](evals/feed/README.md). Compare your first ten picks with newest-first and list rotation on the same saved items.
 
 ## Runtime setup
 

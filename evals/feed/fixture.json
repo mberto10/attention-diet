@@ -1,0 +1,107 @@
+{
+  "view": {"id": "fixture-feed", "sections": [{"from": "example.mail.inbox", "label": "Needs you", "layout": "box"}, {"from": "example.read.*", "label": "Reading"}]},
+  "states": [
+    {
+      "name": "20260101T080000Z-example",
+      "started": 1767254400,
+      "run": {"id": "example"},
+      "charged_micro": 0,
+      "rendered": true,
+      "contracts": {"example": {"revision": 1, "feed": {"days": 1}, "coverage_threads": {"read": {"source": "feed"}, "mail": {"source": "mail"}}}},
+      "sources": {"feed": {"content": "public_posts"}, "mail": {"content": "private_communication"}},
+      "lists": {
+        "example.read.blogs": {"records": [
+          {"key": "day-1-1", "list": "example.read.blogs", "title": "How a shared tool library tracks repairs", "published": "2026-01-01T07:00:00+00:00", "kept": true, "scores": {"relevance": 0.5}},
+          {"key": "day-1-4", "list": "example.read.blogs", "title": "Profiling a search index with ten million rows", "published": "2026-01-01T04:00:00+00:00", "kept": true, "scores": {"relevance": 0.71}},
+          {"key": "day-1-7", "list": "example.read.blogs", "title": "An offline map for cyclists", "published": "2026-01-01T01:00:00+00:00", "kept": true, "scores": {"relevance": 0.92}},
+          {"key": "day-1-10", "list": "example.read.blogs", "title": "A second look at the community archive", "published": "2025-12-31T22:00:00+00:00", "kept": true, "scores": {"relevance": 0.64}},
+          {"key": "day-1-13", "list": "example.read.blogs", "title": "Stress testing a search index with bad input", "published": "2025-12-31T19:00:00+00:00", "kept": false, "scores": {"relevance": 0.85}, "held": "Below the cut of its list", "rank": 0.78}
+        ]},
+        "example.read.tools": {"records": [
+          {"key": "day-1-2", "list": "example.read.tools", "title": "Why our catalogue search broke in two languages", "published": "2026-01-01T06:00:00+00:00", "kept": true, "scores": {"relevance": 0.57}},
+          {"key": "day-1-5", "list": "example.read.tools", "title": "Inside a community archive", "published": "2026-01-01T03:00:00+00:00", "kept": true, "scores": {"relevance": 0.78}},
+          {"key": "day-1-8", "list": "example.read.tools", "title": "A faster way to scan handwritten notes", "published": "2026-01-01T00:00:00+00:00", "kept": true, "scores": {"relevance": 0.5}},
+          {"key": "day-1-11", "list": "example.read.tools", "title": "The shop that loans garden tools", "published": "2025-12-31T21:00:00+00:00", "kept": true, "scores": {"relevance": 0.71}},
+          {"key": "day-1-14", "list": "example.read.tools", "title": "A guide to making paper last", "published": "2025-12-31T18:00:00+00:00", "kept": false, "scores": {"relevance": 0.92}, "held": "Below the cut of its list", "rank": 0.78}
+        ]},
+        "example.read.studies": {"records": [
+          {"key": "day-1-3", "list": "example.read.studies", "title": "The case for smaller databases", "published": "2026-01-01T05:00:00+00:00", "kept": true, "scores": {"relevance": 0.64}},
+          {"key": "day-1-6", "list": "example.read.studies", "title": "A new reading list service launches", "published": "2026-01-01T02:00:00+00:00", "kept": true, "scores": {"relevance": 0.85}},
+          {"key": "day-1-9", "list": "example.read.studies", "title": "Seven years of fixing a city clock", "published": "2025-12-31T23:00:00+00:00", "kept": true, "scores": {"relevance": 0.57}},
+          {"key": "day-1-12", "list": "example.read.studies", "title": "When two customer accounts share a name", "published": "2025-12-31T20:00:00+00:00", "kept": true, "scores": {"relevance": 0.78}}
+        ]},
+        "example.mail.inbox": {"records": [
+          {"key": "pin-0", "list": "example.mail.inbox", "title": "Sample pinned request", "kept": true}
+        ]}
+      }
+    },
+    {
+      "name": "20260103T080000Z-example",
+      "started": 1767427200,
+      "run": {"id": "example"},
+      "charged_micro": 0,
+      "rendered": true,
+      "contracts": {"example": {"revision": 1, "feed": {"days": 1}, "coverage_threads": {"read": {"source": "feed"}, "mail": {"source": "mail"}}}},
+      "sources": {"feed": {"content": "public_posts"}, "mail": {"content": "private_communication"}},
+      "lists": {
+        "example.read.blogs": {"records": [
+          {"key": "day-2-1", "list": "example.read.blogs", "title": "A volunteer network for weather sensors", "published": "2026-01-03T07:00:00+00:00", "kept": true, "scores": {"relevance": 0.51}},
+          {"key": "day-2-4", "list": "example.read.blogs", "title": "Automatic translation at the public library", "published": "2026-01-03T04:00:00+00:00", "kept": true, "scores": {"relevance": 0.72}},
+          {"key": "day-2-7", "list": "example.read.blogs", "title": "A single chip runs a tiny speech recognizer", "published": "2026-01-03T01:00:00+00:00", "kept": true, "scores": {"relevance": 0.93}},
+          {"key": "day-2-10", "list": "example.read.blogs", "title": "What cities can learn from public pools", "published": "2026-01-02T22:00:00+00:00", "kept": true, "scores": {"relevance": 0.65}},
+          {"key": "day-2-13", "list": "example.read.blogs", "title": "Estimating delays from missing data", "published": "2026-01-02T19:00:00+00:00", "kept": false, "scores": {"relevance": 0.86}, "held": "Below the cut of its list", "rank": 0.78}
+        ]},
+        "example.read.tools": {"records": [
+          {"key": "day-2-2", "list": "example.read.tools", "title": "Rebuilding the bus timetable as a graph", "published": "2026-01-03T06:00:00+00:00", "kept": true, "scores": {"relevance": 0.58}},
+          {"key": "day-2-5", "list": "example.read.tools", "title": "Predicting the cost of a heatwave", "published": "2026-01-03T03:00:00+00:00", "kept": true, "scores": {"relevance": 0.79}},
+          {"key": "day-2-8", "list": "example.read.tools", "title": "An overnight experiment with timetable data", "published": "2026-01-03T00:00:00+00:00", "kept": true, "scores": {"relevance": 0.51}},
+          {"key": "day-2-11", "list": "example.read.tools", "title": "Why bus routes change in winter", "published": "2026-01-02T21:00:00+00:00", "kept": true, "scores": {"relevance": 0.72}},
+          {"key": "day-2-14", "list": "example.read.tools", "title": "The sound of a mechanical clock", "published": "2026-01-02T18:00:00+00:00", "kept": false, "scores": {"relevance": 0.93}, "held": "Below the cut of its list", "rank": 0.78}
+        ]},
+        "example.read.studies": {"records": [
+          {"key": "day-2-3", "list": "example.read.studies", "title": "A small simulator for train dispatchers", "published": "2026-01-03T05:00:00+00:00", "kept": true, "scores": {"relevance": 0.65}},
+          {"key": "day-2-6", "list": "example.read.studies", "title": "What went wrong with our weather station", "published": "2026-01-03T02:00:00+00:00", "kept": true, "scores": {"relevance": 0.86}},
+          {"key": "day-2-9", "list": "example.read.studies", "title": "Visualizing a city through taxi trips", "published": "2026-01-02T23:00:00+00:00", "kept": true, "scores": {"relevance": 0.58}},
+          {"key": "day-2-12", "list": "example.read.studies", "title": "A free tool for charting travel times", "published": "2026-01-02T20:00:00+00:00", "kept": true, "scores": {"relevance": 0.79}}
+        ]},
+        "example.mail.inbox": {"records": [
+          {"key": "pin-1", "list": "example.mail.inbox", "title": "Sample pinned request", "kept": true}
+        ]}
+      }
+    },
+    {
+      "name": "20260105T080000Z-example",
+      "started": 1767600000,
+      "run": {"id": "example"},
+      "charged_micro": 0,
+      "rendered": true,
+      "contracts": {"example": {"revision": 1, "feed": {"days": 1}, "coverage_threads": {"read": {"source": "feed"}, "mail": {"source": "mail"}}}},
+      "sources": {"feed": {"content": "public_posts"}, "mail": {"content": "private_communication"}},
+      "lists": {
+        "example.read.blogs": {"records": [
+          {"key": "day-3-1", "list": "example.read.blogs", "title": "Designing a user interface for a telescope", "published": "2026-01-05T07:00:00+00:00", "kept": true, "scores": {"relevance": 0.52}},
+          {"key": "day-3-4", "list": "example.read.blogs", "title": "How a radio engineer removed interference", "published": "2026-01-05T04:00:00+00:00", "kept": true, "scores": {"relevance": 0.73}},
+          {"key": "day-3-7", "list": "example.read.blogs", "title": "A camera that runs for a year", "published": "2026-01-05T01:00:00+00:00", "kept": true, "scores": {"relevance": 0.94}},
+          {"key": "day-3-10", "list": "example.read.blogs", "title": "An open catalogue of telescope images", "published": "2026-01-04T22:00:00+00:00", "kept": true, "scores": {"relevance": 0.66}},
+          {"key": "day-3-13", "list": "example.read.blogs", "title": "Making a small news desk searchable", "published": "2026-01-04T19:00:00+00:00", "kept": false, "scores": {"relevance": 0.87}, "held": "Below the cut of its list", "rank": 0.78}
+        ]},
+        "example.read.tools": {"records": [
+          {"key": "day-3-2", "list": "example.read.tools", "title": "A field guide to biological archives", "published": "2026-01-05T06:00:00+00:00", "kept": true, "scores": {"relevance": 0.59}},
+          {"key": "day-3-5", "list": "example.read.tools", "title": "Using a planetarium as a concert hall", "published": "2026-01-05T03:00:00+00:00", "kept": true, "scores": {"relevance": 0.8}},
+          {"key": "day-3-8", "list": "example.read.tools", "title": "Two ways to photograph the same comet", "published": "2026-01-05T00:00:00+00:00", "kept": true, "scores": {"relevance": 0.52}},
+          {"key": "day-3-11", "list": "example.read.tools", "title": "A new map of nearby stars", "published": "2026-01-04T21:00:00+00:00", "kept": true, "scores": {"relevance": 0.73}},
+          {"key": "day-3-14", "list": "example.read.tools", "title": "A music box made from spare parts", "published": "2026-01-04T18:00:00+00:00", "kept": false, "scores": {"relevance": 0.94}, "held": "Below the cut of its list", "rank": 0.78}
+        ]},
+        "example.read.studies": {"records": [
+          {"key": "day-3-3", "list": "example.read.studies", "title": "A million photos of the night sky", "published": "2026-01-05T05:00:00+00:00", "kept": true, "scores": {"relevance": 0.66}},
+          {"key": "day-3-6", "list": "example.read.studies", "title": "Checking claims against public records", "published": "2026-01-05T02:00:00+00:00", "kept": true, "scores": {"relevance": 0.87}},
+          {"key": "day-3-9", "list": "example.read.studies", "title": "Testing a miniature radio receiver", "published": "2026-01-04T23:00:00+00:00", "kept": true, "scores": {"relevance": 0.59}},
+          {"key": "day-3-12", "list": "example.read.studies", "title": "A transcript editor for radio producers", "published": "2026-01-04T20:00:00+00:00", "kept": true, "scores": {"relevance": 0.8}}
+        ]},
+        "example.mail.inbox": {"records": [
+          {"key": "pin-2", "list": "example.mail.inbox", "title": "Sample pinned request", "kept": true}
+        ]}
+      }
+    }
+  ]
+}

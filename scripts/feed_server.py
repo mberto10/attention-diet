@@ -190,7 +190,8 @@ class Feed:
         return labels_api.add(labels_api.normalize_rows([{k: row.get(k) for k in ('key', 'list', 'run', 'label', 'comment')}]))
 
 
-def handler(feed):
+def local_handler(token, page, reads, writes, refresh=None, policy=POLICY):
+    """Same loopback and write protections for the timeline and the separate blind review."""
     class Handler(BaseHTTPRequestHandler):
         server_version = 'attention-feed'
 
@@ -207,7 +208,7 @@ def handler(feed):
             self.send_header('Content-Type', kind)
             self.send_header('Content-Length', str(len(data)))
             self.send_header('Cache-Control', 'no-store')
-            self.send_header('Content-Security-Policy', POLICY)
+            self.send_header('Content-Security-Policy', policy)
             self.send_header('X-Content-Type-Options', 'nosniff')
             self.send_header('Referrer-Policy', 'no-referrer')
             self.end_headers()
@@ -219,11 +220,9 @@ def handler(feed):
             path = urlsplit(self.path).path
             try:
                 if path == '/':
-                    return self._send(200, feed.page(), 'text/html; charset=utf-8')
-                if path == '/feed':
-                    return self._send(200, feed.data())
-                if path == '/refresh':
-                    return self._send(200, feed.refresh_status())
+                    return self._send(200, page(), 'text/html; charset=utf-8')
+                if path in reads:
+                    return self._send(200, reads[path]())
             except (ValueError, OSError, KeyError, TypeError) as error:
                 return self._send(500, {'error': str(error)})
             return self._send(404, {'error': 'not found'})
@@ -231,12 +230,12 @@ def handler(feed):
         def do_POST(self):
             if not self._host_ok():
                 return self._send(403, {'error': 'wrong host'})
-            if not hmac.compare_digest(self.headers.get('X-Attention-Token') or '', feed.token):
+            if not hmac.compare_digest(self.headers.get('X-Attention-Token') or '', token):
                 return self._send(403, {'error': 'token'})
-            if urlsplit(self.path).path == '/refresh':
-                started = feed.refresh()
-                return self._send(202 if started else 409, {'started': started, **feed.refresh_status()})
-            action = {'/labels': feed.label, '/state': feed.set_state}.get(urlsplit(self.path).path)
+            if refresh and urlsplit(self.path).path == '/refresh':
+                started = refresh()
+                return self._send(202 if started else 409, {'started': started, **reads['/refresh']()})
+            action = writes.get(urlsplit(self.path).path)
             if not action:
                 return self._send(404, {'error': 'not found'})
             try:
@@ -257,7 +256,9 @@ def handler(feed):
 def make_server(run_id, view_id, port=0, clock=time.time, refresher=pipeline.refresh):
     """The server, bound to 127.0.0.1 and not yet serving; port 0 takes a free one."""
     feed = Feed(run_id, view_id, clock, refresher)
-    server = ThreadingHTTPServer(('127.0.0.1', port), handler(feed))
+    handler = local_handler(feed.token, feed.page, {'/feed': feed.data, '/refresh': feed.refresh_status},
+                            {'/labels': feed.label, '/state': feed.set_state}, feed.refresh)
+    server = ThreadingHTTPServer(('127.0.0.1', port), handler)
     server.daemon_threads = True
     server.feed = feed
     return server
@@ -265,12 +266,15 @@ def make_server(run_id, view_id, port=0, clock=time.time, refresher=pipeline.ref
 
 def serve(run_id, view_id, port=0, preview=None, launch=False):
     server = make_server(run_id, view_id, port)
+    server.feed.preview = preview
+    run_server(server, launch)
 
+
+def run_server(server, launch=False):
     def stop(*_):
         raise KeyboardInterrupt
 
     signal.signal(signal.SIGTERM, stop)
-    server.feed.preview = preview
     url = f'http://127.0.0.1:{server.server_address[1]}/'
     print(url, flush=True)
     if launch:
