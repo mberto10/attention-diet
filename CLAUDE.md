@@ -12,6 +12,7 @@ One pipeline, small modules, each with one job. The agent does only what Python 
 | `scripts/ranking.py` | Ranks a rolling window from finished runs and separates pinned requests. |
 | `scripts/feed_server.py` | Serves the local timeline, persists explicit feedback and card state, and runs refreshes. |
 | `scripts/usage.py` | What a run's lists read, judged, kept and cost over its last days, from the finished run folders. |
+| `scripts/explore.py` | Angles for a feed: tries a patched list as a test run, stores angles, and applies one through a contract proposal when the reader adds it. |
 | `scripts/themes.py` | Validates [feed themes](skills/compose/references/themes.md), loads local designs and stores the selected theme ID and color mode. |
 | `scripts/benchmark.py` | Freezes historical candidates and compares three orders from blinded judgments. |
 | `scripts/adapters.py` | One interface for every source: `fetch(list) → entries` for Python-read sources, `agent_task(list)` for the rest. |
@@ -50,7 +51,7 @@ A run's budget (dollars and minutes) is checked before each list. Treg calls and
 
 ### What is not here
 
-No scheduler (a scheduled task in Claude calls the run skill), no learning from clicks, no account actions, no source-specific code beyond the adapters and the X link normalization in `item_identity.py`.
+No scheduler (a scheduled task in Claude calls the run skill), no learning from clicks (explore reads marks and comments only), no account actions, no source-specific code beyond the adapters and the X link normalization in `item_identity.py`.
 
 ## Commands
 
@@ -102,9 +103,12 @@ PYTHON SCRIPTS/contract.py install --kind view --file examples/views/feed.json  
 PYTHON SCRIPTS/feed_server.py serve --run morning --view feed             # prints http://127.0.0.1:<port>/, Ctrl-C stops it
 PYTHON SCRIPTS/ranking.py top --run morning --view feed                   # the first 20 items of the feed as text
 PYTHON SCRIPTS/usage.py --run morning --days 14                           # per list: judged, kept, calls and cost
+PYTHON SCRIPTS/explore.py context --run morning                           # lists, usage, marks and angles, for the explore skill
+PYTHON SCRIPTS/explore.py trial --run morning --input -                   # {contract, patch, list}: a test run of the patched list
+PYTHON SCRIPTS/explore.py propose --run morning --input -                 # store an angle; then list, add --angle ID, dismiss --angle ID
 ```
 
-`serve` shows the kept items of the run's last days as one ranked column and saves +, − and comments as they are made. Items that need you carry Snooze, Done and Dismiss; their states are kept in `feed/state.json` in the state home. A status row above the stories says when the sources were last read and which lists were not, and holds a source filter (the services of the items on the page, until the page reloads) and **Refresh**. Refresh starts `pipeline.py refresh --run <run id>`: only the lists Python reads, inside the run's budget, judged and traced, with no page and nothing remembered as shown, so the next scheduled run judges the same items with everything else. A Refresh skips what an earlier Refresh judged (`feed/refreshed/<run-id>.json`). **Usage** in the rail shows `usage.py`'s report for the last 14 days; a list's own cost is recorded from 2.25 on, older run folders hold the run's total only. **Full check** in the menu beside Refresh copies the request for an agent run, which also reads the connector and browser lists. The feed view names the lists and the template (`plugin:feed`, or your own: see the [compose skill](skills/compose/SKILL.md)); the run keeps its own view, or names the feed view itself: then a run writes no page, and `serve` and `top` can leave out `--view`. Every contract of the run needs `memory.traces`.
+`serve` shows the kept items of the run's last days as one ranked column and saves +, − and comments as they are made. Items that need you carry Snooze, Done and Dismiss; their states are kept in `feed/state.json` in the state home. A status row above the stories says when the sources were last read and which lists were not, and holds a source filter (the services of the items on the page, until the page reloads) and **Refresh**. Refresh starts `pipeline.py refresh --run <run id>`: only the lists Python reads, inside the run's budget, judged and traced, with no page and nothing remembered as shown, so the next scheduled run judges the same items with everything else. A Refresh skips what an earlier Refresh judged (`feed/refreshed/<run-id>.json`). **Usage** in the rail shows `usage.py`'s report for the last 14 days; a list's own cost is recorded from 2.25 on, older run folders hold the run's total only. **Explore** in the rail lists the open angles of `explore.py`; Add applies one to the contract and to the feed's view, Not this turns it down. That is the only way the feed changes a contract. **Full check** in the menu beside Refresh copies the request for an agent run, which also reads the connector and browser lists. The feed view names the lists and the template (`plugin:feed`, or your own: see the [compose skill](skills/compose/SKILL.md)); the run keeps its own view, or names the feed view itself: then a run writes no page, and `serve` and `top` can leave out `--view`. Every contract of the run needs `memory.traces`.
 
 ### Feed themes
 
