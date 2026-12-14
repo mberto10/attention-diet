@@ -1,6 +1,6 @@
 # YouTube
 
-The [youtube adapter](../sources/youtube.json) reads the public feed every channel has, with Python; no account, key or cost. Name channels by handle, channel URL or channel id:
+The [youtube adapter](../../../sources/youtube.json) reads the public feed every channel has, with Python; no account, key or cost. Name channels by handle, channel URL or channel id:
 
 ```json
 "video": {

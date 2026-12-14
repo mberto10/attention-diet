@@ -351,10 +351,6 @@ def safe_json(block):
     return json.dumps(block, ensure_ascii=False).replace('<', '\\u003c').replace('>', '\\u003e').replace('&', '\\u0026')
 
 
-def data_block(view, data, notices, now, run):
-    return safe_json(page_block(view, data, notices, now, run))
-
-
 def page_block(view, data, notices, now, run):
     feedback = (view.get('feedback') or {}).get('enabled', False)
     block = {'schema': 'attention-page/1', 'view': {'id': view['id'], 'title': view.get('title'),

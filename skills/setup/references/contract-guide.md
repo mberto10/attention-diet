@@ -1,6 +1,6 @@
 # The attention contract
 
-A contract names one occasion, such as the morning, and says what deserves your attention there. The example [morning_attention](../examples/contracts/morning_attention.json) pulls from email, X and the open web; [its view](../examples/views/morning.json) and [its run](../examples/runs/morning.json) sit beside it. The diagram is [flow-and-pieces.drawio](diagrams/flow-and-pieces.drawio).
+A contract names one occasion, such as the morning, and says what deserves your attention there. The example [morning_attention](../../../examples/contracts/morning_attention.json) pulls from email, X and the open web; [its view](../../../examples/views/morning.json) and [its run](../../../examples/runs/morning.json) sit beside it.
 
 ## The model
 
@@ -60,7 +60,7 @@ A classifier is defined once per contract and used by any list in any thread. A 
 
 | Piece | File | Says | Changes |
 |---|---|---|---|
-| Source adapter | [sources/gmail.json](../sources/gmail.json), [sources/x-treg.json](../sources/x-treg.json), [sources/parallel-web.json](../sources/parallel-web.json), [sources/feed.json](../sources/feed.json), [sources/github.json](../sources/github.json), [youtube](../sources/youtube.json), [arxiv](../sources/arxiv.json), [huggingface-papers](../sources/huggingface-papers.json), [reddit-treg](../sources/reddit-treg.json), [exa](../sources/exa.json) | How a service is read, read-only: access, account check, fetch kinds, item identity, proof of use | Rarely, with the plugin |
+| Source adapter | [sources/gmail.json](../../../sources/gmail.json), [sources/x-treg.json](../../../sources/x-treg.json), [sources/parallel-web.json](../../../sources/parallel-web.json), [sources/feed.json](../../../sources/feed.json), [sources/github.json](../../../sources/github.json), [youtube](../../../sources/youtube.json), [arxiv](../../../sources/arxiv.json), [huggingface-papers](../../../sources/huggingface-papers.json), [reddit-treg](../../../sources/reddit-treg.json), [exa](../../../sources/exa.json) | How a service is read, read-only: access, account check, fetch kinds, item identity, proof of use | Rarely, with the plugin |
 | Contract | `contracts/<id>.json` in your config home | One occasion: its coverage threads with their lists, the classifiers and memory | Often; this is what you tune |
 | Classifier | Inside the contract | The questions, the decision model and when an exclusion counts | Often |
 | View | `views/<id>.json` | Which lists appear, in which sections, in which template | Sometimes |
@@ -126,7 +126,7 @@ Relevance is the best interest answer. An item is excluded when any exclusion an
 
 A sorted item's reason names the rule and the words that matched. Dropped items reach only `sorted_out` pools, never `not_kept` ones. Traces record the rule, and calibrate leaves sorted items out, since the model did not decide them.
 
-A **watch list** (exa source, fetch kind `watch`) takes `watch` instead of `classify`, `keep` and `sort`: questions Exa answers once from its search, the question to show on, and the probability it must reach. It shows one line when the answer is settled and the search found a page you were not shown before. See [Exa](../integrations/exa.md).
+A **watch list** (exa source, fetch kind `watch`) takes `watch` instead of `classify`, `keep` and `sort`: questions Exa answers once from its search, the question to show on, and the probability it must reach. It shows one line when the answer is settled and the search found a page you were not shown before. See [Exa](../../tune/references/exa.md).
 
 `keep` is one of four rules. Each is applied after exclusions; every rule except `every_post` also takes `min_evidence` (0 to 2), which drops items whose evidence answer is lower before ranking:
 
@@ -176,6 +176,6 @@ The budget is checked before every list. When it runs out, the remaining lists a
 
 ## Files and where they live
 
-With `"memory": {"directory": …, "traces": true}` every run saves one trace per judged item (the item, the classifier as asked, the answers and the decision) for labels and calibration; see [feedback and calibration](feedback.md).
+With `"memory": {"directory": …, "traces": true}` every run saves one trace per judged item (the item, the classifier as asked, the answers and the decision) for labels and calibration; see [feedback and calibration](../../calibrate/references/feedback.md).
 
-Your config home is `~/.config/attention-diet` (override with `ATTENTION_DIET_HOME`): `contracts/`, `views/`, `runs/`, your own `sources/`, `history/` (earlier revisions and a changelog per contract) and `.env` for `OPENROUTER_API_KEY`. Run folders, imported following lists and memory live under `~/.local/state/attention-diet` (override with `ATTENTION_DIET_STATE`). A contract changes only through `contract.py prepare` and `apply`; see [commands](commands.md).
+Your config home is `~/.config/attention-diet` (override with `ATTENTION_DIET_HOME`): `contracts/`, `views/`, `runs/`, your own `sources/`, `history/` (earlier revisions and a changelog per contract) and `.env` for `OPENROUTER_API_KEY`. Run folders, imported following lists and memory live under `~/.local/state/attention-diet` (override with `ATTENTION_DIET_STATE`). A contract changes only through `contract.py prepare` and `apply`; see [commands](../../../CLAUDE.md#commands).

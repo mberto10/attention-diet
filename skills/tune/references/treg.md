@@ -2,7 +2,7 @@
 
 treg is only for sources that are hard to read without a custom adapter, such as X. Python reads them through the `treg` CLI (`treg login` once); treg relays each call to a data vendor and bills your treg balance. The plugin holds no credentials.
 
-The [x-treg adapter](../sources/x-treg.json) has three fetch kinds:
+The [x-treg adapter](../../../sources/x-treg.json) has three fetch kinds:
 
 | Fetch kind | Calls | Typical keep rule |
 |---|---|---|
@@ -19,7 +19,7 @@ Cost is roughly $0.0005 to $0.001 per call. Check X's terms before adding a list
 
 ## Reddit
 
-Reddit refuses anonymous reads of its feeds and JSON, so the [reddit-treg adapter](../sources/reddit-treg.json) reads subreddits through treg's ScrapeCreators endpoint (`scrapecreators.reddit.subreddit.posts`, about $0.002 a call, one call per subreddit):
+Reddit refuses anonymous reads of its feeds and JSON, so the [reddit-treg adapter](../../../sources/reddit-treg.json) reads subreddits through treg's ScrapeCreators endpoint (`scrapecreators.reddit.subreddit.posts`, about $0.002 a call, one call per subreddit):
 
 ```json
 "reddit": {

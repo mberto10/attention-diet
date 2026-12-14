@@ -6,4 +6,4 @@ The isolated browser is the desktop app's built-in Browser pane, with tools name
 
 Open the first page with `preview_start` and its `url`, and keep the returned tab id for that service. If a login is required, ask the user to sign in inside the Browser pane and wait. A declined site permission makes the list unavailable.
 
-`get_page_text` and `read_page` return the whole page; use them for single items and account checks. For lists longer than the task's `max`, run the [bounded extraction helper](../../skills/attention-diet/references/browser-extraction.md) with `mcp__Claude_Browser__javascript_tool`. Click only to navigate or expand content. When done, close the tabs this task opened with `tabs_close`; leave the pane's sign-in alone.
+`get_page_text` and `read_page` return the whole page; use them for single items and account checks. For lists longer than the task's `max`, run the [bounded extraction helper](browser-extraction.md) with `mcp__Claude_Browser__javascript_tool`. Click only to navigate or expand content. When done, close the tabs this task opened with `tabs_close`; leave the pane's sign-in alone.

@@ -1,6 +1,6 @@
 # Connectors
 
-A connector source is read by the agent, because only the agent can call MCP tools. The plugin ships two adapters: [gmail](../sources/gmail.json) and [parallel-web](../sources/parallel-web.json).
+A connector source is read by the agent, because only the agent can call MCP tools. The plugin ships two adapters: [gmail](../../../sources/gmail.json) and [parallel-web](../../../sources/parallel-web.json).
 
 ## Making sure the connector is the one used
 

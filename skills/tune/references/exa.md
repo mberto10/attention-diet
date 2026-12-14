@@ -1,6 +1,6 @@
 # Exa: web search and watch lists
 
-The [exa adapter](../sources/exa.json) is read by Python through Exa's Search API, with `EXA_API_KEY` from the environment or `~/.config/attention-diet/.env`. A search costs what Exa charges for its search type (`costDollars.total` in the reply), and that counts against the run's budget. Calls go to Exa's default endpoint, because Exa Decisions is not served on its EU endpoint.
+The [exa adapter](../../../sources/exa.json) is read by Python through Exa's Search API, with `EXA_API_KEY` from the environment or `~/.config/attention-diet/.env`. A search costs what Exa charges for its search type (`costDollars.total` in the reply), and that counts against the run's budget. Calls go to Exa's default endpoint, because Exa Decisions is not served on its EU endpoint.
 
 Every exa list takes three extra fetch fields: `domains` (only these sites), `exclude_domains` and `search_type` (`lite`, `auto` by default, or `deep`). The window becomes Exa's published-date floor, so older pages are not returned at all.
 

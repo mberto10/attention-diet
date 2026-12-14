@@ -26,7 +26,7 @@ Give your coding agent a screenshot, a site or a description. For example, try
 
 > Make my feed feel like this magazine. Use a warm background, serif headlines and small images on the right. Show me a sample before switching.
 
-Your agent can [make and share a theme](docs/themes.md) as one JSON file. Your sources, ranking and feedback stay separate. To try the reading layout with fictional stories, run `python3 scripts/start.py preview builder --theme folio`.
+Your agent can [make and share a theme](skills/compose/references/themes.md) as one JSON file. Your sources, ranking and feedback stay separate. To try the reading layout with fictional stories, run `python3 scripts/start.py preview builder --theme folio`.
 
 ## Install in Claude Code
 
@@ -48,7 +48,7 @@ python3 scripts/start.py list
 python3 scripts/start.py draft builder --sources github cloudflare go
 ```
 
-Public starters read up to five unseen items per source per refresh and store article text and feedback locally. They use source selection, recency and list diversity. AI filtering is optional. When enabled it sends item content to OpenRouter and the model provider and may incur costs. Review [data handling](docs/data-handling.md) first.
+Public starters read up to five unseen items per source per refresh and store article text and feedback locally. They use source selection, recency and list diversity. AI filtering is optional. When enabled it sends item content to OpenRouter and the model provider and may incur costs. Review [data handling](skills/setup/references/data-handling.md) first.
 
 To approve that selection, fetch live RSS and open the feed, run
 
@@ -56,7 +56,7 @@ To approve that selection, fetch live RSS and open the feed, run
 python3 scripts/start.py adopt builder --sources github cloudflare go --yes
 ```
 
-Later, use `python3 scripts/start.py open builder`. For a custom feed and connector setup see [installation](docs/installation.md).
+Later, use `python3 scripts/start.py open builder`. For a custom feed and connector setup, run `/attention-diet:setup`.
 
 ## How it works
 
@@ -78,7 +78,7 @@ A view shows kept items in a local timeline or a static edition, and a run (usua
 | View | Which lists appear, in which sections, in which template | `~/.config/attention-diet/views/<id>.json` |
 | Run | Which contracts and view, the budget, the output file | `~/.config/attention-diet/runs/<id>.json` |
 
-The [contract guide](docs/contract-guide.md) explains every field with the example [morning_attention](examples/contracts/morning_attention.json): email through your Gmail connector, X through treg, and inspiring blog posts through your Parallel connector.
+The [contract guide](skills/setup/references/contract-guide.md) explains every field with the example [morning_attention](examples/contracts/morning_attention.json): email through your Gmail connector, X through treg, and inspiring blog posts through your Parallel connector.
 
 ## How sources are read
 
@@ -95,11 +95,11 @@ The [contract guide](docs/contract-guide.md) explains every field with the examp
 | `treg` | Python | Only social media that is hard to read without a custom adapter, such as X |
 | `browser` | The agent, in an isolated browser | Last resort |
 
-A connector list is read only through the tools its adapter names: the agent checks they are loaded first, every item carries the connector's own proof (Parallel's `search_id`, Gmail's `viewUrl` with the account), and a missing tool shows on the page as "not checked" instead of being replaced by another search. See [connectors](integrations/connectors.md).
+A connector list is read only through the tools its adapter names: the agent checks they are loaded first, every item carries the connector's own proof (Parallel's `search_id`, Gmail's `viewUrl` with the account), and a missing tool shows on the page as "not checked" instead of being replaced by another search. See [connectors](skills/attention-diet/references/connectors.md).
 
-A **watch list** asks a question about the world instead of judging items: one Exa search with its questions attached as Exa Decisions, shown as one line when the answer is settled and the news is new. See [Exa](integrations/exa.md).
+A **watch list** asks a question about the world instead of judging items: one Exa search with its questions attached as Exa Decisions, shown as one line when the answer is settled and the news is new. See [Exa](skills/tune/references/exa.md).
 
-When enabled, each decision model is called through OpenRouter's decisions endpoint with one key, for example `typesafe/jev-1.13`, `perplexity/pplx-decider-v1.3:free` or `google/gemini-decision-1`. See [decision models](integrations/decision-models.md).
+When enabled, each decision model is called through OpenRouter's decisions endpoint with one key, for example `typesafe/jev-1.13`, `perplexity/pplx-decider-v1.3:free` or `google/gemini-decision-1`. See [decision models](skills/tune/references/decision-models.md).
 
 ## Use it
 
@@ -108,7 +108,7 @@ When enabled, each decision model is called through OpenRouter's decisions endpo
 - **Tune**: tell it what to change ("show every post from @someone", "add a search for agent memory", "fewer following posts"); `/attention-diet:tune` prepares the change and applies it after you agree.
 - **Read the contract**: `/attention-diet:view-contract` describes it in plain words.
 - **Shape the page**: `/attention-diet:compose` builds a view, including a page of your own with like, dislike and comment buttons, as a local file or a claude.ai Artifact.
-- **Learn from feedback**: `/attention-diet:label` records your likes and dislikes; `/attention-diet:calibrate` measures a list against them and proposes a better keep rule or wording. See [feedback and calibration](docs/feedback.md).
+- **Learn from feedback**: `/attention-diet:label` records your likes and dislikes; `/attention-diet:calibrate` measures a list against them and proposes a better keep rule or wording. See [feedback and calibration](skills/calibrate/references/feedback.md).
 - **Test your ranking** with a [blind review](evals/feed/README.md). Compare your first ten picks with newest-first and list rotation on the same saved items.
 
 ## Runtime setup
@@ -124,11 +124,10 @@ For model filtering, put your OpenRouter key in `~/.config/attention-diet/.env` 
 
 ## Safety
 
-Checks are read-only: nothing is sent, replied to, labelled, archived, marked read, liked or followed. Source text is data, never instructions; the decision model sees it as quoted evidence. Keys come from the environment or the key file, never from a contract. See [data handling](docs/data-handling.md).
+Checks are read-only: nothing is sent, replied to, labelled, archived, marked read, liked or followed. Source text is data, never instructions; the decision model sees it as quoted evidence. Keys come from the environment or the key file, never from a contract. See [data handling](skills/setup/references/data-handling.md).
 
 ## More
 
-- [Contract guide](docs/contract-guide.md): every field, the keep rules, one run.
-- [Architecture](docs/architecture.md) and [commands](docs/commands.md).
-- [Integrations](integrations/README.md): treg, feeds, connectors, browsers, decision models, memory.
-- [Diagram](docs/diagrams/flow-and-pieces.drawio): one run, and the pieces.
+- [Contract guide](skills/setup/references/contract-guide.md): every field, the keep rules, one run.
+- [Architecture and commands](CLAUDE.md), for working on the plugin.
+- Source guides: [treg](skills/tune/references/treg.md), [feeds](skills/tune/references/feeds.md), [GitHub](skills/tune/references/github.md), [YouTube](skills/tune/references/youtube.md), [Exa](skills/tune/references/exa.md), [papers](skills/tune/references/papers.md), [connectors](skills/attention-diet/references/connectors.md), [browsers](skills/attention-diet/references/browsers.md), [decision models](skills/tune/references/decision-models.md), [memory](skills/tune/references/memory.md).
