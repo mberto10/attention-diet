@@ -74,7 +74,7 @@ class FeedServerTests(FeedbackRun):
                                                          'status': 'checked', 'checked': '2027-01-15T08:00:00+00:00'}])
         self.assertEqual(block['host'], {'labels': 'server', 'states': True, 'rail': 'on', 'refresh': True, 'refreshing': False, 'token': self.token,
                                          'last_checked': '2027-01-15T08:00:00+00:00',
-                                         'usage': True, 'run': 'daily', 'explore': 0, 'full_check': 'Run the attention-diet check for run daily.'})
+                                         'usage': True, 'contract': True, 'run': 'daily', 'explore': 0, 'full_check': 'Run the attention-diet check for run daily.'})
         self.assertEqual(self.feed()['feed'], block['feed'])
         self.assertEqual([(s['label'], s['items']) for s in block['sections']], [('Search', block['feed'])])
         self.assertNotIn('<script src', html)
@@ -219,6 +219,21 @@ class FeedServerTests(FeedbackRun):
         self.assertEqual(json.loads(self.call('POST', '/prefs', {'rail': 'off'})[1]), {'rail': 'off'})
         self.assertEqual(self.feed()['host']['rail'], 'off')
         self.assertEqual(self.serve('feed').feed.prefs(), {'rail': 'off'})  # another start, another port
+
+    def test_the_contract_outline_names_what_each_list_reads_judges_and_keeps(self):
+        outline = json.loads(self.call('GET', '/contract')[1])
+        self.assertEqual((outline['run'], outline['days'], outline['budget_usd']), ('daily', 14, 1.0))
+        self.assertEqual([(c['id'], c['revision']) for c in outline['contracts']], [('xonly', self.contract['revision'])])
+        row, = outline['lists']
+        records = self.run_state['lists']['xonly.x.search']['records']
+        self.assertEqual((row['list'], row['name'], row['service'], row['agent'], row['section'], row['judge']),
+                         ('xonly.x.search', 'search', 'x', False, 'Search', 'xonly/agent-builders'))
+        self.assertEqual((row['reads'], row['keep'], row['rules'], row['status']), ('query: agents (up to 30)', 'the best 2', [], 'checked'))
+        self.assertEqual((row['judged'], row['kept']), (len(records), sum(r['kept'] for r in records)))
+        judge, = outline['judges']
+        classifier = self.contract['classifiers']['agent-builders']
+        self.assertEqual((judge['id'], judge['name'], judge['model']), ('xonly/agent-builders', 'agent-builders', classifier['model']))
+        self.assertEqual(judge['interests'], [i['focus'] for i in classifier['interests']])
 
     def test_usage_counts_what_each_list_judged_kept_and_cost(self):
         report = json.loads(self.call('GET', '/usage')[1])
