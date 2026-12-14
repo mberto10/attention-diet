@@ -29,6 +29,11 @@ def load(source_id):
     return contract_api.load('source', source_id)
 
 
+def display(source):
+    """The name a reader knows a source by, where its service is too broad to say it: a connector, or Exa."""
+    return source['access'].get('connector') or {'exa': 'Exa'}.get(source['access']['type'])
+
+
 def reads_by(source):
     return 'python' if source['access']['type'] in PYTHON_ACCESS else 'agent'
 

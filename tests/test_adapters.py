@@ -85,3 +85,10 @@ class AgentTaskTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class DisplayTests(unittest.TestCase):
+    def test_a_connector_and_exa_go_by_their_own_name(self):
+        self.assertEqual(adapters.display({'access': {'type': 'connector', 'connector': 'Parallel'}}), 'Parallel')
+        self.assertEqual(adapters.display({'access': {'type': 'exa'}}), 'Exa')
+        self.assertIsNone(adapters.display({'access': {'type': 'feed'}}))

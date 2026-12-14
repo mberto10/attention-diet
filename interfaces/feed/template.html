@@ -361,6 +361,7 @@ body[data-view="feed"] .col.has-new #feed { padding-top: 60px; }
   transition: background-color 0.15s, color 0.15s, transform 0.1s;
 }
 .act:active { transform: scale(0.94); }
+.act[data-a="open"] { color: var(--text); font-weight: 600; }
 .act .ic { width: 17px; height: 17px; }
 @media (max-width: 479px) { .acts .act { padding: 0 8px; } .acts .act span { display: none; } }
 .act[data-a="plus"]:hover, .act[data-a="plus"][aria-pressed="true"] { color: var(--plus); }
@@ -408,6 +409,27 @@ body[data-view="feed"] .col.has-new #feed { padding-top: 60px; }
 .marks { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 0 -10px; }
 .marks + .note { margin-top: 8px; }
 .note[hidden] { display: none; }
+
+/* what the page just did, said in one place: above everything, gone after a moment */
+#toast {
+  display: none;
+  position: fixed;
+  inset: auto 0 max(24px, env(safe-area-inset-bottom)) 0;
+  width: fit-content;
+  max-width: min(520px, 100% - 32px);
+  margin: 0 auto;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--solid);
+  color: var(--solid-text);
+  box-shadow: var(--shadow);
+  font-size: 14px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+#toast.on { display: block; }
 .whytext small { display: block; margin-top: 4px; font-size: 12px; opacity: 0.85; }
 .note::placeholder { color: var(--muted); }
 .note:focus { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
@@ -573,10 +595,9 @@ body[data-view="explore"] #feed, body[data-view="explore"] .more, body[data-view
 body[data-view="explore"] .status, body[data-view="explore"] .preview { display: none; }
 #explore h1 { margin: 0 0 2px; font-size: 22px; font-weight: 800; letter-spacing: -0.01em; }
 #explore .sub { margin: 0 0 16px; color: var(--muted); font-size: 13px; line-height: 1.45; }
-#explore .ask { display: flex; gap: 8px; margin-bottom: 6px; }
+#explore .ask { display: flex; gap: 8px; margin-bottom: 18px; }
 #explore .ask input { flex: 1; min-width: 0; height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: transparent; font-size: 14px; }
 #explore .ask .btn { height: 40px; flex: none; }
-#explore .said { min-height: 18px; margin: 0 0 14px; color: var(--muted); font-size: 12.5px; }
 .angle { margin-bottom: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; }
 .angle .kind { color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; }
 .angle h2 { margin: 2px 0 4px; font-size: 16px; font-weight: 700; }
@@ -761,6 +782,8 @@ body[data-view="contract"] .preview { display: none; }
   <button type="button" class="choice" data-do="details"><b>Source details</b><span>When each list was last read.</span></button>
 </div>
 
+<div id="toast" popover="manual" role="status"></div>
+
 <form popover id="theme-picker" aria-label="Feed appearance" hidden>
   <fieldset>
     <legend>Theme</legend>
@@ -815,9 +838,8 @@ body[data-view="contract"] .preview { display: none; }
     <p class="sub">Angles your agent tried against your feed: a list to add, change or drop. Nothing changes until you choose.</p>
     <div class="ask">
       <input type="text" id="explore-topic" maxlength="200" placeholder="What are you curious about lately?" aria-label="Topic to explore">
-      <button type="button" class="btn primary" id="explore-ask">Copy request</button>
+      <button type="button" class="btn primary" id="explore-ask">Ask your agent</button>
     </div>
-    <p class="said" id="explore-said" role="status"></p>
     <div id="angles"></div>
   </section>
   <section id="contract" aria-label="Contract">
@@ -933,6 +955,24 @@ body[data-view="contract"] .preview { display: none; }
     return parent;
   }
 
+  var toast = byId("toast"), toastTimer = 0;
+  function tell(text, stay) {
+    clearTimeout(toastTimer);
+    toast.textContent = text;
+    toast.classList.add("on");
+    if (toast.showPopover) { try { toast.hidePopover(); } catch (e) {} toast.showPopover(); }  // above an open picker
+    toastTimer = setTimeout(function () {
+      toast.classList.remove("on");
+      if (toast.hidePopover) try { toast.hidePopover(); } catch (e) {}
+    }, stay ? 12000 : 3200);
+  }
+  // Every request for an agent leaves the page the same way: onto the clipboard, with one line saying so.
+  function handOff(text, done) {
+    function shown() { tell("Couldn’t copy. Select it here: " + text, true); }
+    if (!navigator.clipboard) { shown(); return; }
+    navigator.clipboard.writeText(text).then(function () { tell(done || "Copied for your agent. Paste it into Claude."); }, shown);
+  }
+
   // The shell owns the DOM and every action. A theme only selects known styles.
   (function appearance() {
     var root = document.documentElement, system = window.matchMedia("(prefers-color-scheme: dark)");
@@ -1023,13 +1063,12 @@ body[data-view="contract"] .preview { display: none; }
     });
     // A new design is made by the reader's agent (the compose skill): the page hands over the request.
     var fresh = byId("new-theme");
-    fresh.hidden = host.labels !== "server" || !navigator.clipboard;
+    fresh.hidden = host.labels !== "server";
     fresh.addEventListener("click", function () {
       var from = library.items.find(function (item) { return item.id === draft.id; }) || library.items[0];
-      navigator.clipboard.writeText("Make a new Attention Diet feed theme, starting from " + from.name +
-        ". Ask me what it should look like, show it on a sample feed, and apply it when I say so.").then(function () {
-        status.textContent = "Copied. Paste it into Claude and describe the look. The new theme appears here.";
-      }, function () { status.textContent = "Couldn’t copy. Ask your agent for a new feed theme."; });
+      handOff("Make a new Attention Diet feed theme, starting from " + from.name +
+        ". Ask me what it should look like, show it on a sample feed, and apply it when I say so.",
+        "Copied for your agent. Paste it into Claude and describe the look.");
     });
     picker.addEventListener("change", function () {
       draft = { id: picker.elements.design.value, mode: picker.elements.mode.value };
@@ -1168,7 +1207,7 @@ body[data-view="contract"] .preview { display: none; }
   }
 
   // What an agent needs to pick a story up in another thread: what it is, where it is from, and why it is here.
-  function copyItem(it, b) {
+  function copyItem(it) {
     var s = source(it), lines = [it.title];
     if (it.original && it.original !== it.title) lines.push(it.original);
     lines.push("Source: " + [s.name, s.by, String(it.published || it.found || "").slice(0, 10)].filter(Boolean).join(" · "));
@@ -1179,10 +1218,7 @@ body[data-view="contract"] .preview { display: none; }
     lines.push("From my Attention Diet feed, section “" + it.section + "”." + (it.reason ? " Kept because: " + why(it) : ""));
     var text = String(it.text || "").trim();
     if (text && text !== it.title) lines.push("", text.length > 600 ? text.slice(0, 600).replace(/\s+\S*$/, "") + "…" : text);
-    var label = b.querySelector("span");
-    navigator.clipboard.writeText(lines.join("\n")).then(function () { label.textContent = "Copied"; },
-                                                         function () { label.textContent = "Couldn’t copy"; })
-      .then(function () { setTimeout(function () { label.textContent = "Copy"; }, 1600); });
+    handOff(lines.join("\n"), "Copied. Paste it into any agent to pick this story up.");
   }
 
   function render(it) {
@@ -1221,20 +1257,20 @@ body[data-view="contract"] .preview { display: none; }
         note.setAttribute("aria-label", "Comment");
         note.setAttribute("enterkeyhint", "done");
         acts.appendChild(act("rate", "Rate this story, to tune the feed", ICON.rate, null, "Rate"));
-        body.appendChild(reveal("rate", add(el("div", "pad"),
+        var rating = reveal("rate", add(el("div", "pad"),
           add(el("div", "marks"), act("plus", "More like this", ICON.plus, null, "More like this"),
-              act("minus", "Less like this", ICON.minus, null, "Less like this")), note)));
+              act("minus", "Less like this", ICON.minus, null, "Less like this")), note));
       }
       if (it.reason) {
         acts.appendChild(act("why", "Why this is here", ICON.why, null, "Why"));
         var because = el("div", "whytext", why(it));
         if (it.score != null) because.appendChild(el("small", "", "Decision model: " +
           (it.tag ? String(it.tag).replace(/_/g, " ") + " · " : "") + "score " + it.score));
-        body.insertBefore(reveal("why", because), body.querySelector('.reveal[data-p="rate"]'));
+        var reason = reveal("why", because);
       }
       add(acts, link(act("open", "Open the source", ICON.open, "a", "Open"), it.url));
-      if (navigator.clipboard) acts.appendChild(act("copy", "Copy for an agent", ICON.copy, null, "Copy"));
-      body.appendChild(actions);
+      acts.appendChild(act("copy", "Copy for an agent", ICON.copy, null, "Copy"));
+      add(body, actions, rating, reason);  // a panel opens under the row whose button opened it
     }
     add(post, avatar, body);
     post.item = it;
@@ -1255,6 +1291,7 @@ body[data-view="contract"] .preview { display: none; }
                   feed: "RSS", web: "Web", x: "X", arxiv: "arXiv" };
   var picked = {};
   function serviceName(s) { return SERVICE[s] || (s ? s.charAt(0).toUpperCase() + s.slice(1) : "Other"); }
+  function sourceName(row) { return row.label || serviceName(row.service); }  // Parallel and Exa, where the service only says Web
   function filtered(it) { return Object.keys(picked).length > 0 && !picked[it.service || ""]; }
 
   function updateRequests() {
@@ -1357,7 +1394,7 @@ body[data-view="contract"] .preview { display: none; }
     } else if (a === "rate") {
       b.setAttribute("aria-expanded", String(post.querySelector('.reveal[data-p="rate"]').classList.toggle("on")));
     } else if (a === "copy") {
-      copyItem(post.item, b);
+      copyItem(post.item);
     }
   });
   feed.addEventListener("keydown", function (e) {
@@ -1375,9 +1412,12 @@ body[data-view="contract"] .preview { display: none; }
   });
 
   // ---- rail: the whole feed, only what needs you, only the latest run
+  var places = {};  // where the reader was in each view; the same view's button again goes to its top
   document.querySelector(".rail").addEventListener("click", function (e) {
     var b = e.target.closest("button[data-view]");
     if (!b) return;
+    var before = document.body.dataset.view;
+    places[before] = window.scrollY;
     document.querySelectorAll(".rail button[data-view]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
     document.body.dataset.view = b.dataset.view;
     requests.open = b.dataset.view === "needs";
@@ -1386,7 +1426,7 @@ body[data-view="contract"] .preview { display: none; }
     if (b.dataset.view === "usage") usage();
     if (b.dataset.view === "explore") explore();
     if (b.dataset.view === "contract") contractView();
-    window.scrollTo({ top: 0 });
+    window.scrollTo({ top: b.dataset.view === before ? 0 : places[b.dataset.view] || 0 });
   });
 
   // ---- contract: the run's lists as a map. Read only: a change is a request the reader hands an agent.
@@ -1427,12 +1467,12 @@ body[data-view="contract"] .preview { display: none; }
     if (!outline || byId("contract-map").hidden || !flow.clientWidth) return;
     flow.textContent = "";
     var lists = outline.lists, W = flow.clientWidth, narrow = W < 520, side = narrow ? 118 : 132, bar = 7, gap = 12;
-    var fit = function (name) { var most = narrow ? 14 : 20; return name.length > most ? name.slice(0, most - 1).trim() + "…" : name; };
+    var fit = function (name) { var most = narrow ? 14 : 24; return name.length > most ? name.slice(0, most - 1).trim() + "…" : name; };
     var read = lists.reduce(function (s, l) { return s + l.judged; }, 0), k = 420 / Math.max(read, 1);
     var tall = function (n) { return Math.max(3, n * k); };
     var xL = side, xM = Math.round(W / 2 - bar / 2), xR = W - side - bar, all = lists.map(function (l) { return l.list; });
     var twice = {};
-    lists.forEach(function (l) { twice[l.service] = (twice[l.service] || 0) + 1; });
+    lists.forEach(function (l) { twice[sourceName(l)] = (twice[sourceName(l)] || 0) + 1; });
     flow.classList.toggle("narrow", narrow);
     drawnAt = W;
     var y = 6;
@@ -1471,7 +1511,7 @@ body[data-view="contract"] .preview { display: none; }
       hit(xM - 12, j.y - 3, bar + 24, j.h + 6, ids);
     });
     lists.forEach(function (l) {
-      var name = serviceName(l.service) + (twice[l.service] > 1 ? " · " + l.name.replace(/[-_]/g, " ") : ""), ids = [l.list];
+      var name = twice[sourceName(l)] > 1 ? readsTitle(l) : sourceName(l), ids = [l.list];
       var judge = l.judge ? Object.assign({ count: by[l.judge].lists.length }, outline.judges.filter(function (c) { return c.id === l.judge; })[0]) : null;
       var open = function () { openList(l, judge, outline); };
       if (!l.judge) {  // no classifier: every item is kept, or a watch answers by itself
@@ -1508,7 +1548,8 @@ body[data-view="contract"] .preview { display: none; }
   flow.addEventListener("focusin", trace);
   flow.addEventListener("mouseleave", function () { flow.classList.remove("focus"); });
   flow.addEventListener("focusout", function () { flow.classList.remove("focus"); });
-  function readsTitle(row) { return serviceName(row.service) + " · " + row.name.replace(/[-_]/g, " "); }
+  function listName(row) { return row.from && row.from.length ? "rest of " + row.from[0].replace(/[-_]/g, " ") : row.name.replace(/[-_]/g, " "); }
+  function readsTitle(row) { return sourceName(row) + " · " + listName(row); }
   function count(n, one, many) { return n + " " + (n === 1 ? one : many || one + "s"); }
   function openList(row, judge, body) {
     var box = byId("contract-list"), back = el("button", "back");
@@ -1520,7 +1561,7 @@ body[data-view="contract"] .preview { display: none; }
     add(box, back, el("h1", "", row.section || readsTitle(row)), el("p", "sub", row.list.split(".").join(" · ")));
     function step(title) { var s = add(el("div", "cstep"), el("h2", "", title)); box.appendChild(s); return s; }
     function bullets(words, cls) { var ul = el("ul", cls); words.forEach(function (w) { ul.appendChild(el("li", "", w)); }); return ul; }
-    add(step("1 · Reads"), el("p", "", serviceName(row.service) + (row.agent ? ", through your agent (" + row.reader + ")" : "") + ": " + row.reads +
+    add(step("1 · Reads"), el("p", "", sourceName(row) + (row.agent ? ", read by your agent" : "") + ": " + row.reads +
                                  (row.window ? ", " + row.window : "") + "."));
     var n = 2;
     if (row.rules.length) {
@@ -1552,18 +1593,14 @@ body[data-view="contract"] .preview { display: none; }
     }
     keeps.appendChild(el("p", "quiet", "Last " + body.days + " days: " + row.judged.toLocaleString("en-GB") + " read, " +
       row.kept.toLocaleString("en-GB") + " kept." + (row.section ? " Shown under “" + row.section + "”." : " Not shown in this feed.")));
-    if (navigator.clipboard) {
-      var said = el("p", "sub"), ask = el("button", "btn primary", "Copy a change request");
-      ask.type = "button";
-      said.setAttribute("role", "status");
-      ask.addEventListener("click", function () {
-        navigator.clipboard.writeText("Change my Attention Diet contract " + row.contract + ", list " + row.list +
-          (row.section ? " (“" + row.section + "” in the feed)" : "") + ": ").then(
-          function () { said.textContent = "Copied. Paste it into Claude and say what should change."; },
-          function () { said.textContent = "Couldn’t copy. Ask your agent to tune " + row.list + "."; });
-      });
-      add(box, add(el("div", "btns"), ask), said);
-    }
+    var ask = el("button", "btn primary", "Ask your agent to change this");
+    ask.type = "button";
+    ask.addEventListener("click", function () {
+      handOff("Change my Attention Diet contract " + row.contract + ", list " + row.list +
+        (row.section ? " (“" + row.section + "” in the feed)" : "") + ": ",
+        "Copied for your agent. Paste it into Claude and say what should change.");
+    });
+    box.appendChild(add(el("div", "btns"), ask));
     byId("contract-map").hidden = true;
     box.hidden = false;
     window.scrollTo({ top: 0 });
@@ -1581,6 +1618,7 @@ body[data-view="contract"] .preview { display: none; }
       sub.title = body.contracts.map(function (c) { return c.id + " · revision " + c.revision; }).join(", ") +
         (body.budget_usd != null ? " · up to $" + body.budget_usd.toFixed(2) + " per run" : "");
       byId("contract-hint").hidden = !body.lists.length;
+      if (window.matchMedia("(hover: none)").matches) byId("contract-hint").textContent = "Tap a source or a section to open its rules.";
       drawFlow();
     }).catch(function () { sub.textContent = "Couldn’t load the contract. Open the view again to retry."; });
   }
@@ -1642,7 +1680,7 @@ body[data-view="contract"] .preview { display: none; }
   function empty() {
     var box = byId("angles");
     byId("explore-dot").hidden = !box.querySelector(".angle .btns");
-    if (!box.childElementCount) box.appendChild(el("p", "sub", "No angles yet. Copy the request above and paste it into Claude."));
+    if (!box.childElementCount) box.appendChild(el("p", "sub", "No angles yet. Ask your agent above and paste the request into Claude."));
   }
   function explore() {
     var box = byId("angles");
@@ -1656,11 +1694,9 @@ body[data-view="contract"] .preview { display: none; }
     });
   }
   byId("explore-ask").addEventListener("click", function () {
-    var topic = byId("explore-topic").value.trim(), said = byId("explore-said");
-    var request = "Explore new angles for my Attention Diet feed, run " + host.run + "." + (topic ? " I am curious about: " + topic : "");
-    if (!navigator.clipboard) { said.textContent = request; return; }
-    navigator.clipboard.writeText(request).then(function () { said.textContent = "Copied. Paste it into Claude; the angles appear here."; },
-                                                function () { said.textContent = request; });
+    var topic = byId("explore-topic").value.trim();
+    handOff("Explore new angles for my Attention Diet feed, run " + host.run + "." + (topic ? " I am curious about: " + topic : ""),
+            "Copied for your agent. Paste it into Claude; the angles appear here.");
   });
 
   // ---- usage: what the run's lists read, kept and cost. Read from the host each time the view opens.
@@ -1686,7 +1722,7 @@ body[data-view="contract"] .preview { display: none; }
                u.judged ? Math.round(100 * u.kept / u.judged) + "% kept" : null),
           tile(u.lists_read + " of " + u.lists_total, "lists read in the last run"));
       u.lists.forEach(function (row) {
-        var about = el("small", "", serviceName(row.service) + (row.calls ? " · " + plural(row.calls, "call") : ""));
+        var about = el("small", "", sourceName(row) + (row.calls ? " · " + plural(row.calls, "call") : ""));
         if (!row.runs) add(about, document.createTextNode(" · "), el("span", "", "not read in this time"));
         else if (row.status !== "checked") add(about, document.createTextNode(" · "),
           el("span", "bad", row.status === "partial" ? "partly read" : row.status === "skipped" ? "skipped" : "failed"));
@@ -1821,8 +1857,7 @@ body[data-view="contract"] .preview { display: none; }
     rows.forEach(function (row) { if (row.agent) agents.push(row.name); });
     var full = refreshMenu.querySelector('[data-do="full"]');
     full.hidden = !host.full_check || !agents.length;
-    if (!full.dataset.said) byId("full-text").textContent = "Also reads " + agents.join(", ") +
-      ", which only your agent can read. Copies the request to paste into Claude.";
+    byId("full-text").textContent = "Also reads " + agents.join(", ") + ", which only your agent can read. Asks your agent for a run.";
     if (!filterMenu.hidden) drawFilter();
   }
   function place(button, menu) {  // beside its button in the sidebar; under it where the sidebar is a row
@@ -1897,14 +1932,11 @@ body[data-view="contract"] .preview { display: none; }
   refreshMenu.addEventListener("click", function (e) {
     var choice = e.target.closest("button[data-do]");
     if (!choice) return;
+    closeMenus();
     if (choice.dataset.do === "full") {  // only an agent reads these lists: the reader hands it the request
-      var say = function (text) { choice.dataset.said = "1"; byId("full-text").textContent = text; };
-      if (!navigator.clipboard) { say(host.full_check); return; }
-      navigator.clipboard.writeText(host.full_check).then(function () { say("Copied. Paste it into Claude."); },
-                                                          function () { say(host.full_check); });
+      handOff(host.full_check, "Copied for your agent. Paste it into Claude to run the full check.");
       return;
     }
-    closeMenus();
     if (choice.dataset.do === "quick") startRefresh(); else details();
   });
   function watch() {  // until the Refresh run has finished, then ask for the feed

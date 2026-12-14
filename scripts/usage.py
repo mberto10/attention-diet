@@ -45,6 +45,7 @@ def report(run, view, contracts, states, now=None, days=DAYS):
                 label = f'{thread} / {name}' if not section else \
                     section['label'] if section['from'] == key else section['label'] + ' / ' + name
                 rows[key] = {'list': key, 'name': label, 'source': spec['source'], 'service': source['service'],
+                             'label': adapters.display(source),
                              'agent': adapters.reads_by(source) == 'agent', 'runs': 0, 'calls': 0, 'judged': 0, 'kept': 0,
                              'charged_usd': None, 'status': None, 'checked': None}
     charged = {}

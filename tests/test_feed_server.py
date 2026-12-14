@@ -70,7 +70,7 @@ class FeedServerTests(FeedbackRun):
         run = Path(self.run_state['dir']).name
         self.assertEqual([(i['title'], i['run'], i['section']) for i in block['feed']],
                          [('agent memory paper with numbers', run, 'Search'), ('ROADMAP hype thread on agents', run, 'Search')])
-        self.assertEqual(block['host'].pop('coverage'), [{'name': 'Search', 'source': 'x-treg', 'service': 'x', 'agent': False,
+        self.assertEqual(block['host'].pop('coverage'), [{'name': 'Search', 'source': 'x-treg', 'service': 'x', 'label': None, 'agent': False,
                                                          'status': 'checked', 'checked': '2027-01-15T08:00:00+00:00'}])
         self.assertEqual(block['host'], {'labels': 'server', 'states': True, 'rail': 'on', 'refresh': True, 'refreshing': False, 'token': self.token,
                                          'last_checked': '2027-01-15T08:00:00+00:00',
@@ -228,6 +228,7 @@ class FeedServerTests(FeedbackRun):
         records = self.run_state['lists']['xonly.x.search']['records']
         self.assertEqual((row['list'], row['name'], row['service'], row['agent'], row['section'], row['judge']),
                          ('xonly.x.search', 'search', 'x', False, 'Search', 'xonly/agent-builders'))
+        self.assertEqual((row['label'], row['from']), (None, []))
         self.assertEqual((row['reads'], row['keep'], row['rules'], row['status']), ('query: agents (up to 30)', 'the best 2', [], 'checked'))
         self.assertEqual((row['judged'], row['kept']), (len(records), sum(r['kept'] for r in records)))
         judge, = outline['judges']
