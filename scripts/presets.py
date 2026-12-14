@@ -8,6 +8,7 @@ from pathlib import Path
 import sys
 import tempfile
 
+import adapters
 import contract as config
 from common import PLUGIN, read_json, require, state_home
 import feed_server
@@ -34,15 +35,21 @@ def bundled():
 
 
 def connectors(available):
-    """Match exact tool names advertised by the host. Never invoke a connector."""
+    """Match the tool names the host advertises: the pinned ones, or the same tools under a namespace
+    that names the connector (`found` says which). Never invoke a connector."""
     rows = []
     for ident in config.listed('source'):
         access = config.load('source', ident)['access']
         if access['type'] != 'connector':
             continue
         required = [access['tool_namespace'] + '__' + tool for tool in access['tools']]
-        rows.append({'source': ident, 'connector': access['connector'], 'required': required,
-                     'missing': [tool for tool in required if tool not in available]})
+        found = {}
+        for name in available:
+            pinned = adapters.connector_tool(access['connector'], required, name)
+            if pinned and found.get(pinned) != pinned:  # the pinned name itself wins over another namespace
+                found[pinned] = name
+        rows.append({'source': ident, 'connector': access['connector'], 'required': required, 'found': found,
+                     'missing': [tool for tool in required if tool not in found]})
     return rows
 
 

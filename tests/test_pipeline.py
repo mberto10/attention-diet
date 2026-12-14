@@ -70,6 +70,29 @@ class RunTests(MorningRun):
         pipeline.ingest(state, 'morning_attention.email.inbox', mail, http=self.http, now=NOW)
         self.assertEqual(sum(r['kept'] for r in state['lists']['morning_attention.email.inbox']['records']), 1)
 
+    def test_a_connector_is_read_under_the_namespace_its_host_gives_it(self):
+        state = self.start()
+        tasks = {t['list']: t for t in pipeline.summary(state)['agent_tasks']}
+        mail_task, web_task = tasks['morning_attention.email.inbox'], tasks['morning_attention.web.inspiring-posts']
+        self.assertEqual((mail_task['tool_names'], mail_task['call']['tool_name']), (['search_threads', 'get_thread'], 'search_threads'))
+        self.assertEqual((web_task['connector'], web_task['call']['tool_name']), ('Parallel', 'web_search'))
+        for via in ('mcp__claude_ai_Exa__web_search', 'mcp__claude_ai_Parallel_Web_Systems__web_fetch_all', 'WebSearch'):
+            with self.assertRaisesRegex(ValueError, 'a namespace that names Parallel'):
+                pipeline.ingest(state, 'morning_attention.web.inspiring-posts', dict(items_from_web(), via=via), http=self.http, now=NOW)
+        with self.assertRaisesRegex(ValueError, 'missing proof field search_id'):  # the proof is asked of every host
+            pipeline.ingest(state, 'morning_attention.web.inspiring-posts',
+                            dict(items_from_web(proof=None), via='mcp__claude_ai_Parallel_Web_Systems__web_search'), http=self.http, now=NOW)
+        pipeline.ingest(state, 'morning_attention.web.inspiring-posts',
+                        dict(items_from_web(), via='mcp__claude_ai_Parallel_Web_Systems__web_search'), http=self.http, now=NOW)
+        self.assertEqual(state['lists']['morning_attention.web.inspiring-posts']['status'], 'done')
+        mail = {'via': 'mcp__claude_ai_Gmail__search_threads', 'items': [
+            {'identifier': 'msg1', 'title': 'Can you reply?', 'author': 'Anna', 'text': 'please reply by Friday',
+             'view_url': 'https://mail.google.com/mail/?authuser=maximilianbruhn1%40gmail.com#all/1'}]}
+        pipeline.ingest(state, 'morning_attention.email.inbox', mail, http=self.http, now=NOW)
+        records = state['lists']['morning_attention.email.inbox']['records']
+        self.assertEqual((state['lists']['morning_attention.email.inbox']['status'], records[0]['via']),
+                         ('done', 'mcp__claude_ai_Gmail__search_threads'))
+
     def test_a_date_without_a_time_counts_as_that_whole_day(self):
         state = self.start()
         web = items_from_web(4)

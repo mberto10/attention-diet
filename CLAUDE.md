@@ -43,7 +43,7 @@ adapter.fetch or the agent's items ─► drop shown and already taken ─► cl
 
 ### What the agent does
 
-`start` prints a task per connector or browser list: the exact tool call with its arguments, the proof field, the account to check and the window. The agent confirms the tools exist, calls them, and hands the items to `ingest`; `ingest` rejects items without proof, with another account, or from another tool. A list it cannot read is reported with `--unavailable`, which shows as an alert on the page.
+`start` prints a task per connector or browser list: the exact tool call with its arguments, the proof field, the account to check and the window. The agent confirms the tools exist, calls them, and hands the items to `ingest`; `ingest` rejects items without proof, with another account, or from another tool. A connector's tools carry another namespace in each host (a UUID where a scheduled task runs, `mcp__claude_ai_Gmail` in Claude Code), so beside the adapter's pinned names the same tool under a namespace that names the connector counts (`adapters.connector_tool`). A list it cannot read is reported with `--unavailable`, which shows as an alert on the page.
 
 ### Budget
 

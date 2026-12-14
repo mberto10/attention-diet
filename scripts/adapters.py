@@ -5,6 +5,7 @@ and arXiv), `github`, `huggingface` and `exa` sources itself. `connector` and `b
 back through `pipeline.py ingest` with the adapter's proof field on every item.
 """
 from pathlib import Path
+import re
 import sys
 import time
 from urllib.parse import quote
@@ -32,6 +33,27 @@ def load(source_id):
 def display(source):
     """The name a reader knows a source by, where its service is too broad to say it: a connector, or Exa."""
     return source['access'].get('connector') or {'exa': 'Exa'}.get(source['access']['type'])
+
+
+def _words(text):
+    return '_' + re.sub(r'[^a-z0-9]+', '_', text.lower()).strip('_') + '_'
+
+
+def connector_tool(connector, tools, name):
+    """The pinned tool that `name` stands for, or None.
+
+    One connector carries another namespace in each host: a UUID where a scheduled task runs,
+    mcp__claude_ai_Gmail in Claude Code. So beside the pinned names in `tools`, a tool counts when it has
+    the same tool name under an MCP namespace that names the connector as a word. Any other tool is
+    refused, and every item still needs the adapter's proof field."""
+    if name in tools:
+        return name
+    if not isinstance(name, str) or not name.startswith('mcp__') or not connector:
+        return None
+    namespace, _, tool = name[5:].rpartition('__')
+    if not namespace or _words(connector) not in _words(namespace):
+        return None
+    return next((pinned for pinned in tools if pinned.rpartition('__')[2] == tool), None)
 
 
 def reads_by(source):
@@ -170,15 +192,17 @@ def agent_task(source, contract, thread_id, thread, name, spec):
             'author': source['item'].get('author')}
     if access['type'] == 'connector':
         task['tools'] = [f'{access["tool_namespace"]}__{tool}' for tool in access['tools']]
+        task['tool_names'] = list(access['tools'])  # the same tools under this host's own namespace count too
         task['connector'] = access['connector']
         if template.get('args'):
             values = {'objective': spec['fetch'].get('objective', ''), 'query': value,
                       'window_days': round(task['window_hours'] / 24)}
-            task['call'] = {'tool': f'{access["tool_namespace"]}__{template["tool"]}',
+            task['call'] = {'tool': f'{access["tool_namespace"]}__{template["tool"]}', 'tool_name': template['tool'],
                             'args': {k: (values[v[1:-1]] if isinstance(v, str) and v.startswith('{') and v.endswith('}') and v[1:-1] in values
                                          else v.format(**values) if isinstance(v, str) else v) for k, v in template['args'].items()}}
         elif template.get('tool'):
-            task['call'] = {'tool': f'{access["tool_namespace"]}__{template["tool"]}', 'query': value}
+            task['call'] = {'tool': f'{access["tool_namespace"]}__{template["tool"]}', 'tool_name': template['tool'],
+                            'query': value}
         for extra in ('open_thread', 'open_page'):
             if template.get(extra):
                 task['fetch'][extra] = template[extra]

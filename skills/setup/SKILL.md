@@ -19,7 +19,7 @@ If intent is unclear, offer **Explore and customize a preset** or **Build my own
 After learning preferences, before proposing live sources, inspect the host's available and deferred tool **names and descriptions only**. Include relevant preset suggestions. Do not query accounts, read content, test credentials or initiate authorization during discovery.
 
 1. Pipe `[]` into `python3 SCRIPTS/start.py connectors` to see the required names for installed connector adapters. Use the host tool catalog to discover relevant names. Pipe the matching names as a JSON array to the same command. Pass no tool arguments, results or secrets.
-2. An empty missing list means the adapter has the required tools. Authentication is still unverified. For a relevant service without a matching adapter, explain what is missing. Never silently substitute another namespace. Distinguish public RSS and local CLI sources from connectors. If the host has no discovery facility, say so and continue with public feeds.
+2. An empty missing list means the adapter has the required tools; `found` maps each to the name this host gives it, which may sit under another namespace that names the same connector. Authentication is still unverified. For a relevant service without a matching adapter, explain what is missing. Never silently substitute another namespace. Distinguish public RSS and local CLI sources from connectors. If the host has no discovery facility, say so and continue with public feeds.
 3. Recommend only relevant capabilities. For example, offer Gmail for decisions waiting on the user and Parallel for broader searches. Ask for the intended account and narrow scope only when needed. Omit unrequested private sources.
 
 ## Review and create
