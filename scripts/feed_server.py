@@ -14,7 +14,8 @@ labels.jsonl and, for the items that need you, feed/state.json in the state home
 dismissed.
 
 It reads sources only when Refresh is clicked: one Refresh run at a time (pipeline.refresh) reads
-the lists Python reads, inside the run's budget, and its kept items join the feed. The page asks
+the lists Python reads, inside the run's budget, and its kept items join the feed. Lists an agent
+reads wait for a run: the page offers the request to copy. The page asks
 for the feed again once a minute, so the items of a scheduled run arrive without a reload.
 """
 import argparse
@@ -32,6 +33,7 @@ from urllib.parse import urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # sibling helpers, also when loaded by path
 from common import read_json, require, state_home, write_json  # noqa: E402
+import adapters  # noqa: E402
 import contract as contract_api  # noqa: E402
 import labels as labels_api  # noqa: E402
 import pipeline  # noqa: E402
@@ -82,8 +84,10 @@ def coverage(contracts, view, states):
                     if result == 'checked':
                         checked = iso(item.get('checked_at', state['started']))
                         break
+                source = contract_api.load('source', spec['source'])
                 rows.append({'name': section['label'] if section['from'] == key else section['label'] + ' / ' + name,
-                             'source': spec['source'], 'status': status, 'checked': checked})
+                             'source': spec['source'], 'service': source['service'],
+                             'agent': adapters.reads_by(source) == 'agent', 'status': status, 'checked': checked})
     return rows
 
 
@@ -125,6 +129,8 @@ class Feed:
             host.update(preview=self.preview, refresh=False, last_checked=None)
         else:
             host['coverage'] = coverage(contracts, self.view, history)
+            # A Refresh reads what Python reads. The reader hands this request to an agent for the other lists.
+            host['full_check'] = f'Run the attention-diet check for run {self.run["id"]}.'
             if (self.refreshed or {}).get('error'):
                 host['refresh_failed'] = True
         return views.feed_block(self.view, feed, marks, host, datetime.fromtimestamp(now, timezone.utc))
