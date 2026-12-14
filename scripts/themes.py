@@ -44,6 +44,7 @@ def library(local=True):
     """Only bundled themes travel with a static page. Unfinished local edits cannot break the feed."""
     items = {p.stem: read(p) for p in sorted(BUNDLED.glob('*.json'), key=lambda p: (p.stem != DEFAULT, p.name))}
     skipped = 0
+    own = []  # the reader's designs, which the picker marks
     preference = {}
     if local:
         for path in sorted((home() / 'themes').glob('*.json')):
@@ -51,6 +52,7 @@ def library(local=True):
                 theme = read(path)
                 require(path.stem == theme['id'] and path.stem not in items, 'Duplicate or mismatched ID')
                 items[path.stem] = theme
+                own.append(path.stem)
             except (ValueError, OSError, RecursionError):
                 skipped += 1
         try:
@@ -60,7 +62,7 @@ def library(local=True):
         except (ValueError, OSError, RecursionError):
             pass
     active, mode = preference.get('id'), preference.get('mode')
-    return {'items': list(items.values()), 'skipped': skipped,
+    return {'items': list(items.values()), 'skipped': skipped, 'own': own,
             'id': active if isinstance(active, str) and active in items else DEFAULT,
             'mode': mode if mode in MODES else 'system'}
 
