@@ -95,8 +95,12 @@ svg { display: block; }
     left: calc((100% - var(--rail-width)) / 2 - 76px);
     width: 76px;
     height: 100vh;
-    padding-top: 14px;
+    padding: 14px 0;
+    overflow-y: auto;
+    scrollbar-width: none;
   }
+  .rail #hide-rail { margin-top: auto; }
+  #show-rail { right: auto; top: 14px; left: calc((100% - var(--rail-width)) / 2 - 56px); }
 }
 .rail button {
   position: relative;
@@ -125,6 +129,28 @@ svg { display: block; }
   transition: transform 0.2s, opacity 0.2s;
 }
 .rail .dot[hidden] { display: block; transform: scale(0); opacity: 0; }
+.rail .dot.on { background: var(--accent); }
+.rail .rule { width: 26px; height: 1px; margin: 6px 0; background: var(--line); flex: none; }
+.rail button.busy .ic { animation: spin 0.7s linear infinite; }
+.rail #hide-rail { color: var(--muted); }
+/* The sidebar can step aside, so only the feed is left. */
+body[data-rail="off"] .rail { display: none; }
+#show-rail {
+  position: fixed;
+  top: 8px;
+  right: 8px;
+  z-index: 7;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  opacity: 0.45;
+  transition: opacity 0.15s, background-color 0.15s;
+}
+#show-rail:hover, #show-rail:focus-visible { opacity: 1; background: var(--chip); }
+#show-rail[hidden] { display: none; }
 .rail button[hidden] { display: none; }
 #theme-name { display: none; }
 @media (max-width: 779px) {
@@ -135,8 +161,11 @@ svg { display: block; }
     margin: 0 auto;
     padding: 2px 6px;
     border-bottom: 1px solid var(--line);
+    overflow-x: auto;
+    scrollbar-width: none;
   }
-  .rail button { width: 44px; height: 44px; flex: none; }
+  .rail .rule { width: 1px; height: 22px; margin: 0 4px; }
+  .rail button { width: 40px; height: 44px; flex: none; }
   .rail .ic { width: 21px; height: 21px; }
   #choose-theme {
     margin-left: auto;
@@ -148,6 +177,10 @@ svg { display: block; }
     gap: 7px;
   }
   #theme-name { display: block; font-size: 13px; font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; max-width: 100%; }
+}
+@media (max-width: 479px) {  /* every control of the row fits a phone: the theme shows its icon only */
+  #theme-name { display: none; }
+  #choose-theme { width: 40px; padding: 0; display: grid; grid-template-columns: none; }
 }
 
 /* new-items pill */
@@ -274,12 +307,16 @@ body[data-view="feed"] .col.has-new #feed { padding-top: 60px; }
 }
 .media .play svg { width: 24px; height: 24px; fill: currentColor; margin-left: 3px; }
 
-.figs { display: flex; gap: 14px; margin-top: 10px; color: var(--muted); font-size: 13px; line-height: 16px; font-variant-numeric: tabular-nums; }
+.figs { display: flex; gap: 14px; margin-top: 10px; flex: none; color: var(--muted); font-size: 13px; line-height: 16px; font-variant-numeric: tabular-nums; }
 .figs span { display: inline-flex; align-items: center; gap: 4px; }
 .figs .ic { width: 14px; height: 14px; stroke-width: 2; }
 
 /* icon actions */
-.actions { display: flex; justify-content: space-between; max-width: 400px; margin: 4px 0 0 -8px; }
+/* One row under a story: what the source's own readers did, then what this reader can do. */
+.actions { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; }
+.actions .figs { margin-top: 0; }
+.acts { display: flex; gap: 2px; margin-left: auto; }
+.actions > .acts:first-child { margin-left: -10px; margin-right: auto; }
 
 /* Theme choices affect the same posts, controls and source order in every view. */
 [data-avatar="none"] .avatar { display: none; }
@@ -296,7 +333,7 @@ body[data-view="feed"] .col.has-new #feed { padding-top: 60px; }
 [data-metadata="caps"] .head { font-size: 0.8125rem; gap: 6px; margin-bottom: 5px; }
 [data-metadata="caps"] .src { text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.08em; }
 [data-metadata="caps"] .title:not(.repo) { font-size: 0.9375rem; line-height: 1.5; margin-top: 6px; }
-[data-actions="grouped"] .actions { justify-content: flex-start; gap: 6px; }
+[data-actions="grouped"] .acts { margin-left: 0; }
 [data-media="thumbnail"] .body:has(.media) {
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(68px, 16vw, 124px);
@@ -312,28 +349,33 @@ body[data-view="feed"] .col.has-new #feed { padding-top: 60px; }
   [data-media="thumbnail"] .body > .media { grid-row: 1 / span 2; }
 }
 .act {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   color: var(--muted);
+  font: 500 13px/1 var(--sans);
+  white-space: nowrap;
   transition: background-color 0.15s, color 0.15s, transform 0.1s;
 }
-.act:active { transform: scale(0.86); }
+.act:active { transform: scale(0.94); }
+.act .ic { width: 17px; height: 17px; }
+@media (max-width: 479px) { .acts .act { padding: 0 8px; } .acts .act span { display: none; } }
 .act[data-a="plus"]:hover, .act[data-a="plus"][aria-pressed="true"] { color: var(--plus); }
 .act[data-a="plus"]:hover { background: var(--plus-soft); }
 .act[data-a="minus"]:hover, .act[data-a="minus"][aria-pressed="true"] { color: var(--minus); }
 .act[data-a="minus"]:hover { background: var(--minus-soft); }
-.act[data-a="comment"]:hover, .act[data-a="comment"][aria-pressed="true"],
-.act[data-a="open"]:hover { color: var(--accent); }
-.act[data-a="comment"]:hover, .act[data-a="open"]:hover { background: var(--accent-soft); }
+.act[data-a="rate"]:hover, .act[data-a="open"]:hover, .act[data-a="copy"]:hover { color: var(--accent); }
+.act[data-a="rate"]:hover, .act[data-a="open"]:hover, .act[data-a="copy"]:hover { background: var(--accent-soft); }
+.act[data-a="rate"][data-mark="like"] { color: var(--plus); background: var(--plus-soft); }
+.act[data-a="rate"][data-mark="dislike"] { color: var(--minus); background: var(--minus-soft); }
 .act[data-a="why"]:hover, .act[data-a="why"][aria-pressed="true"] { color: var(--why); }
 .act[data-a="why"]:hover { background: var(--why-soft); }
 .act[data-a="plus"][aria-pressed="true"] { background: var(--plus-soft); }
 .act[data-a="minus"][aria-pressed="true"] { background: var(--minus-soft); }
 .act[data-a="why"][aria-pressed="true"] { background: var(--why-soft); }
-.act[data-a="comment"][aria-pressed="true"] { background: var(--accent-soft); }
 .act[aria-pressed="true"] .ic { stroke-width: 2.5; }
 .act.pop .ic { animation: pop 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.6); }
 @keyframes pop { 40% { transform: scale(1.35); } }
@@ -363,6 +405,10 @@ body[data-view="feed"] .col.has-new #feed { padding-top: 60px; }
   transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;
 }
 .reveal .pad { padding: 1px; }
+.marks { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 0 -10px; }
+.marks + .note { margin-top: 8px; }
+.note[hidden] { display: none; }
+.whytext small { display: block; margin-top: 4px; font-size: 12px; opacity: 0.85; }
 .note::placeholder { color: var(--muted); }
 .note:focus { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .note.saved:not(:focus) { background: var(--chip); border-color: transparent; }
@@ -460,32 +506,10 @@ body[data-view="needs"] .more { display: none; }
 .refresh.busy .ic { animation: spin 0.7s linear infinite; }
 .refresh[hidden] { display: none; }
 
-/* status row: when the sources were last read, the source filter and Refresh */
-.status {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 16px;
-  border-bottom: 1px solid var(--line);
-  font-size: 13px;
-  color: var(--muted);
-}
-.status[hidden], .status [hidden] { display: none; }
-.status .said { flex: 1; min-width: 0; }
-.status .warn { color: var(--need); font-weight: 600; }
-.status .warn:hover { text-decoration: underline; }
-.status .refresh { color: var(--text); }
-.status .refresh .chevron { width: 14px; height: 14px; margin-right: -4px; }
-.split { display: inline-flex; flex: none; }
-.split .refresh:first-child { border-radius: 999px 0 0 999px; padding-right: 11px; }
-.split .refresh:last-child { border-radius: 0 999px 999px 0; border-left: 0; padding: 0 9px 0 7px; }
-.split .refresh:last-child .chevron { margin: 0; }
+/* menus of the sidebar: sources and Refresh. Placed beside their button when they open. */
 .menu {
-  position: absolute;
-  top: calc(100% - 4px);
-  right: 12px;
-  z-index: 6;
+  position: fixed;
+  z-index: 8;
   width: min(320px, 100% - 24px);
   max-height: min(70vh, 480px);
   overflow-y: auto;
@@ -565,11 +589,10 @@ body[data-view="explore"] .status, body[data-view="explore"] .preview { display:
 .angle .btn:disabled { opacity: 0.6; cursor: wait; }
 .angle .result { margin: 10px 0 0; font-size: 13px; color: var(--text); }
 .angle .result.bad { color: var(--need); }
-@media (max-width: 480px) {
-  .status { flex-wrap: wrap; }
-  .status .said { flex-basis: 100%; }
-  .menu { left: 12px; right: 12px; width: auto; }
-}
+.menu[hidden] { display: none; }
+.menu .said { margin: 0; padding: 8px 10px 6px; color: var(--muted); font-size: 12.5px; }
+.menu .said b { color: var(--need); font-weight: 600; }
+.menu [hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
@@ -640,6 +663,15 @@ body[data-view="explore"] .status, body[data-view="explore"] .preview { display:
   <button data-view="edition" aria-pressed="false" aria-label="Latest run" title="Latest run">
     <svg class="ic" viewBox="0 0 24 24"><path d="M4 4.5h12.5V18a1.75 1.75 0 0 0 3.5 0V9.5h-3.5"/><path d="M18.25 19.75H6A2 2 0 0 1 4 17.75V4.5"/><path d="M7.5 9h5.5M7.5 12.5h5.5M7.5 16h3"/></svg>
   </button>
+  <span class="rule" aria-hidden="true"></span>
+  <button type="button" id="filter" aria-label="Sources" title="Sources" aria-haspopup="true" aria-expanded="false" aria-controls="filter-menu" hidden>
+    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16l-6 7.5v5.500l-4 2v-7.500z"/></svg>
+    <span class="dot on" id="filter-dot" hidden></span>
+  </button>
+  <button type="button" id="refresh" aria-label="Refresh" title="Refresh" aria-haspopup="true" aria-expanded="false" aria-controls="refresh-menu" hidden>
+    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4.5V11h-6.5"/></svg>
+    <span class="dot" id="refresh-dot" hidden></span>
+  </button>
   <button data-view="usage" id="show-usage" aria-pressed="false" aria-label="Usage" title="Usage" hidden>
     <svg class="ic" viewBox="0 0 24 24"><path d="M5 20v-9M12 20V4M19 20v-6"/></svg>
   </button>
@@ -651,7 +683,21 @@ body[data-view="explore"] .status, body[data-view="explore"] .preview { display:
     <span id="theme-name"></span>
     <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0 0 18h1a2 2 0 0 0 1.6-3.2l-.4-.5a2 2 0 0 1 1.6-3.2H18c2.1 0 3-1.6 3-3.4C21 6.4 17 3 12 3Z"/><g fill="currentColor" stroke="none"><circle cx="7.5" cy="12.5" r="1.25"/><circle cx="10" cy="8" r="1.25"/><circle cx="15.5" cy="8" r="1.25"/></g></svg>
   </button>
+  <button type="button" id="hide-rail" aria-label="Hide sidebar" title="Hide sidebar">
+    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m11 7-5 5 5 5M18 7l-5 5 5 5"/></svg>
+  </button>
 </nav>
+<button type="button" id="show-rail" aria-label="Show sidebar" title="Show sidebar" hidden>
+  <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 7 5 5-5 5M13 7l5 5-5 5"/></svg>
+</button>
+<div class="menu" id="filter-menu" hidden></div>
+<div class="menu" id="refresh-menu" hidden>
+  <p class="said" id="status-said" hidden><span id="status-checked"></span><b id="status-warn"></b></p>
+  <button type="button" class="choice" data-do="quick"><b>Quick refresh</b><span>Reads the lists that need no agent. New stories wait behind “N new”.</span></button>
+  <button type="button" class="choice" data-do="full" hidden><b>Full check</b><span id="full-text"></span></button>
+  <hr>
+  <button type="button" class="choice" data-do="details"><b>Source details</b><span>When each list was last read.</span></button>
+</div>
 
 <form popover id="theme-picker" aria-label="Feed appearance" hidden>
   <fieldset>
@@ -677,25 +723,6 @@ body[data-view="explore"] .status, body[data-view="explore"] .preview { display:
     <p>These stories are fictional. Feedback stays in this preview until you close the server.
     Tell your agent “Use this preset” or describe what you’d change.</p>
   </aside>
-  <div class="status" id="status" hidden>
-    <span class="said"><span id="status-checked"></span><button type="button" class="warn" id="status-warn" hidden></button></span>
-    <button type="button" class="refresh" id="filter" aria-haspopup="true" aria-expanded="false" aria-controls="filter-menu" hidden>
-      <span id="filter-name">All sources</span><svg class="ic chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-    </button>
-    <span class="split" id="refresh-group" hidden>
-      <button type="button" class="refresh" id="refresh">
-        <svg class="ic" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4.5V11h-6.5"/></svg>Refresh
-      </button>
-      <button type="button" class="refresh" id="refresh-more" aria-label="Refresh options" title="Refresh options" aria-haspopup="true" aria-expanded="false" aria-controls="refresh-menu"><svg class="ic chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
-    </span>
-    <div class="menu" id="filter-menu" hidden></div>
-    <div class="menu" id="refresh-menu" hidden>
-      <button type="button" class="choice" data-do="quick"><b>Quick refresh</b><span>Reads the lists that need no agent. New stories wait behind “N new”.</span></button>
-      <button type="button" class="choice" data-do="full" hidden><b>Full check</b><span id="full-text"></span></button>
-      <hr>
-      <button type="button" class="choice" data-do="details"><b>Source details</b><span>When each list was last read.</span></button>
-    </div>
-  </div>
   <div class="pillwrap">
     <button class="pill gone" id="pill">
       <svg class="ic" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg><span id="pilltext"></span>
@@ -761,6 +788,8 @@ body[data-view="explore"] .status, body[data-view="explore"] .preview { display:
     comment: svg('<path d="M20.5 11.5a8 8 0 0 1-8.2 8 8.6 8.6 0 0 1-3.6-.8L3.5 20.5l1.7-4.9a8 8 0 1 1 15.3-4.1z"/>'),
     why: svg('<circle cx="12" cy="12" r="9"/><path d="M9.4 9.3a2.7 2.7 0 0 1 5.2 1c0 1.8-2.6 2.3-2.6 3.9M12 17h.01"/>'),
     open: svg('<path d="M14 4h6v6M20 4l-9 9M18 13.5V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4.5"/>'),
+    rate: svg('<path d="M12 4v8M8 8h8M8 18h8"/>'),
+    copy: svg('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"/>'),
     up: svg('<path d="M12 4.5 19 12h-4v7.5H9V12H5z"/>'),
     star: svg('<path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.800-5.200-2.800-5.200 2.800 1-5.800-4.300-4.100 5.900-.800z"/>'),
     mail: svg('<rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="m3.5 7.5 8.5 6 8.5-6"/>'),
@@ -966,13 +995,14 @@ body[data-view="explore"] .status, body[data-view="explore"] .preview { display:
     node.rel = "noopener noreferrer";
     return node;
   }
-  function act(name, label, icon, tag) {
+  function act(name, label, icon, tag, text) {
     var b = el(tag || "button", "act");
     b.dataset.a = name;
-    if (!tag) b.setAttribute("aria-pressed", "false");
+    if (!tag && name !== "copy") b.setAttribute("aria-pressed", "false");
     b.setAttribute("aria-label", label);
     b.title = label;
     b.innerHTML = icon;
+    if (text) b.appendChild(el("span", "", text));
     return b;
   }
   function fig(icon, text) {
@@ -1055,14 +1085,33 @@ body[data-view="explore"] .status, body[data-view="explore"] .preview { display:
     post.classList.toggle("less", it.label === "dislike");
     if (q("plus")) q("plus").setAttribute("aria-pressed", String(it.label === "like"));
     if (q("minus")) q("minus").setAttribute("aria-pressed", String(it.label === "dislike"));
-    var c = q("comment"), note = post.querySelector(".note");
-    if (c) {
-      c.hidden = !it.label;  // a comment belongs to a mark
-      c.setAttribute("aria-pressed", String(!!it.comment));
+    var rate = q("rate"), note = post.querySelector(".note");
+    if (rate) {  // the row shows the mark; the comment belongs to a mark
+      rate.dataset.mark = it.label || "";
+      rate.innerHTML = it.label === "like" ? ICON.plus : it.label === "dislike" ? ICON.minus : ICON.rate;
+      rate.appendChild(el("span", "", it.label ? "Rated" : "Rate"));
+      note.hidden = !it.label;
       note.value = it.comment || "";
       note.classList.toggle("saved", !!it.comment);
-      if (!it.label) post.querySelector('.reveal[data-p="comment"]').classList.remove("on");
     }
+  }
+
+  // What an agent needs to pick a story up in another thread: what it is, where it is from, and why it is here.
+  function copyItem(it, b) {
+    var s = source(it), lines = [it.title];
+    if (it.original && it.original !== it.title) lines.push(it.original);
+    lines.push("Source: " + [s.name, s.by, String(it.published || it.found || "").slice(0, 10)].filter(Boolean).join(" · "));
+    if (it.url) lines.push("Link: " + it.url);
+    var reception = it.stars != null ? num(it.stars) + " stars" :
+      it.likes != null ? num(it.likes) + " upvotes" + (it.comments ? ", " + num(it.comments) + " comments" : "") : "";
+    if (reception) lines.push("Reception: " + reception);
+    lines.push("From my Attention Diet feed, section “" + it.section + "”." + (it.reason ? " Kept because: " + why(it) : ""));
+    var text = String(it.text || "").trim();
+    if (text && text !== it.title) lines.push("", text.length > 600 ? text.slice(0, 600).replace(/\s+\S*$/, "") + "…" : text);
+    var label = b.querySelector("span");
+    navigator.clipboard.writeText(lines.join("\n")).then(function () { label.textContent = "Copied"; },
+                                                         function () { label.textContent = "Couldn’t copy"; })
+      .then(function () { setTimeout(function () { label.textContent = "Copy"; }, 1600); });
   }
 
   function render(it) {
@@ -1079,7 +1128,7 @@ body[data-view="explore"] .status, body[data-view="explore"] .preview { display:
     var body = add(el("div", "body"), head, el("p", "text", it.title));
     if (titleAdds(it)) body.appendChild(el("p", "title" + (it.service === "github" ? " repo" : ""), it.original));
     else if (it.excerpt) body.appendChild(el("p", "title", it.excerpt));
-    add(body, media(it), figures(it));
+    add(body, media(it), it.needs_you ? figures(it) : null);
     if (it.needs_you) {
       var btns = add(el("div", "btns"), link(el("a", "btn primary", "Open"), it.url));
       if (host.states) {
@@ -1091,23 +1140,29 @@ body[data-view="explore"] .status, body[data-view="explore"] .preview { display:
       }
       if (btns.childNodes.length) body.appendChild(btns);
     } else {
-      var actions = el("div", "actions");
+      var actions = el("div", "actions"), acts = el("div", "acts");
+      add(actions, figures(it), acts);
       if (labels && it.labels) {
         var note = el("input", "note");
         note.type = "text";
-        note.placeholder = "Comment";
+        note.placeholder = "Say why, if you like";
         note.maxLength = 500;
         note.setAttribute("aria-label", "Comment");
         note.setAttribute("enterkeyhint", "done");
-        add(actions, act("plus", "More like this", ICON.plus), act("minus", "Less like this", ICON.minus),
-            act("comment", "Comment", ICON.comment));
-        body.appendChild(reveal("comment", add(el("div", "pad"), note)));
+        acts.appendChild(act("rate", "Rate this story, to tune the feed", ICON.rate, null, "Rate"));
+        body.appendChild(reveal("rate", add(el("div", "pad"),
+          add(el("div", "marks"), act("plus", "More like this", ICON.plus, null, "More like this"),
+              act("minus", "Less like this", ICON.minus, null, "Less like this")), note)));
       }
       if (it.reason) {
-        actions.appendChild(act("why", "Why", ICON.why));
-        body.insertBefore(reveal("why", el("div", "whytext", why(it))), body.querySelector('.reveal[data-p="comment"]'));
+        acts.appendChild(act("why", "Why this is here", ICON.why, null, "Why"));
+        var because = el("div", "whytext", why(it));
+        if (it.score != null) because.appendChild(el("small", "", "Decision model: " +
+          (it.tag ? String(it.tag).replace(/_/g, " ") + " · " : "") + "score " + it.score));
+        body.insertBefore(reveal("why", because), body.querySelector('.reveal[data-p="rate"]'));
       }
-      add(actions, link(act("open", "Open", ICON.open, "a"), it.url));
+      add(acts, link(act("open", "Open the source", ICON.open, "a", "Open"), it.url));
+      if (navigator.clipboard) acts.appendChild(act("copy", "Copy for an agent", ICON.copy, null, "Copy"));
       body.appendChild(actions);
     }
     add(post, avatar, body);
@@ -1228,11 +1283,10 @@ body[data-view="explore"] .status, body[data-view="explore"] .preview { display:
       var on = b.getAttribute("aria-pressed") !== "true";
       b.setAttribute("aria-pressed", String(on));
       post.querySelector('.reveal[data-p="why"]').classList.toggle("on", on);
-    } else if (a === "comment") {
-      var p = post.querySelector('.reveal[data-p="comment"]'), input = p.querySelector("input");
-      var open = p.classList.toggle("on");
-      b.setAttribute("aria-pressed", String(open || !!post.item.comment));
-      if (open) setTimeout(function () { input.focus({ preventScroll: true }); }, 60);
+    } else if (a === "rate") {
+      b.setAttribute("aria-expanded", String(post.querySelector('.reveal[data-p="rate"]').classList.toggle("on")));
+    } else if (a === "copy") {
+      copyItem(post.item, b);
     }
   });
   feed.addEventListener("keydown", function (e) {
@@ -1245,7 +1299,7 @@ body[data-view="explore"] .status, body[data-view="explore"] .preview { display:
       if (it.comment !== before.comment) keep(post, before);
     }
     show(post);
-    if (e.key === "Escape" || !it.comment) post.querySelector('.reveal[data-p="comment"]').classList.remove("on");
+    post.querySelector('.reveal[data-p="rate"]').classList.remove("on");
     input.blur();
   });
 
@@ -1471,9 +1525,9 @@ body[data-view="explore"] .status, body[data-view="explore"] .preview { display:
     status();
   }
 
-  // ---- the status row above the stories
+  // ---- the sidebar's menus: which sources show, and Refresh with when the lists were last read
   var filter = byId("filter"), filterMenu = byId("filter-menu"), refreshMenu = byId("refresh-menu");
-  var menus = [[filter, filterMenu], [byId("refresh-more"), refreshMenu]];
+  var menus = [[filter, filterMenu], [refresh, refreshMenu]];
   function moment(ms) {
     var d = new Date(ms), time = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
     if (d.toDateString() === new Date().toDateString()) return time;
@@ -1482,30 +1536,37 @@ body[data-view="explore"] .status, body[data-view="explore"] .preview { display:
   function status() {
     var checked = Date.parse(host.last_checked || ""), rows = host.coverage || [];
     var missed = rows.filter(function (row) { return row.status !== "checked"; }).length;
-    var said = isNaN(checked) ? "" : "Checked " + moment(checked), warn = byId("status-warn");
+    var said = isNaN(checked) ? "" : "Checked " + moment(checked);
     var trouble = host.refresh_failed ? "Refresh failed" : missed ? missed + (missed === 1 ? " list" : " lists") + " not read" : "";
     byId("status-checked").textContent = said + (said && trouble ? " · " : "");
-    warn.textContent = trouble;
-    warn.hidden = !trouble;
-    byId("refresh-group").hidden = !host.refresh;
+    byId("status-warn").textContent = trouble;
+    byId("status-said").hidden = !said && !trouble;
+    byId("refresh-dot").hidden = !trouble;
+    refresh.hidden = !host.refresh && !rows.length;
+    refresh.title = "Refresh" + (said ? " · " + said : "") + (trouble ? " · " + trouble : "");
+    refreshMenu.querySelector('[data-do="quick"]').hidden = !host.refresh;
     filter.hidden = !items.length;
-    byId("status").hidden = !said && !trouble && !host.refresh && !items.length;
     var agents = [];
-    rows.forEach(function (row) {
-      if (row.agent) agents.push(row.name);
-    });
+    rows.forEach(function (row) { if (row.agent) agents.push(row.name); });
     var full = refreshMenu.querySelector('[data-do="full"]');
     full.hidden = !host.full_check || !agents.length;
     if (!full.dataset.said) byId("full-text").textContent = "Also reads " + agents.join(", ") +
       ", which only your agent can read. Copies the request to paste into Claude.";
     if (!filterMenu.hidden) drawFilter();
   }
+  function place(button, menu) {  // beside its button in the sidebar; under it where the sidebar is a row
+    var at = button.getBoundingClientRect(), row = window.innerWidth < 780;
+    menu.style.left = (row ? 12 : at.right + 8) + "px";
+    menu.style.width = row ? window.innerWidth - 24 + "px" : "";
+    menu.style.top = Math.max(8, Math.min(row ? at.bottom + 6 : at.top, window.innerHeight - menu.offsetHeight - 12)) + "px";
+  }
   function applyFilter() {
     if (Object.keys(picked).length && shown < queue.length) append(queue.length);
     feed.querySelectorAll(".post").forEach(function (post) { post.classList.toggle("off", filtered(post.item)); });
     updateRequests();
     var names = Object.keys(picked).map(serviceName);
-    byId("filter-name").textContent = !names.length ? "All sources" : names.length < 3 ? names.join(", ") : names.length + " sources";
+    filter.title = "Sources" + (names.length ? " · " + names.join(", ") : "");
+    byId("filter-dot").hidden = !names.length;
   }
   function drawFilter() {
     var counts = {}, notes = {};
@@ -1550,8 +1611,11 @@ body[data-view="explore"] .status, body[data-view="explore"] .preview { display:
       if (open && pair[1] === filterMenu) drawFilter();
       pair[1].hidden = !open;
       pair[0].setAttribute("aria-expanded", String(open));
+      if (open) place(pair[0], pair[1]);
     });
   });
+  window.addEventListener("scroll", function () { if (window.innerWidth < 780) closeMenus(); }, { passive: true });
+  window.addEventListener("resize", closeMenus);
   document.addEventListener("click", function (e) { if (!e.target.closest(".menu")) closeMenus(); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeMenus(); });
   function details() {  // the list of sources sits where the feed ends
@@ -1559,7 +1623,6 @@ body[data-view="explore"] .status, body[data-view="explore"] .preview { display:
     byId("coverage").open = true;
     end.scrollIntoView({ behavior: reduce() ? "auto" : "smooth", block: "center" });
   }
-  byId("status-warn").addEventListener("click", details);
   refreshMenu.addEventListener("click", function (e) {
     var choice = e.target.closest("button[data-do]");
     if (!choice) return;
@@ -1571,7 +1634,7 @@ body[data-view="explore"] .status, body[data-view="explore"] .preview { display:
       return;
     }
     closeMenus();
-    if (choice.dataset.do === "quick") refresh.click(); else details();
+    if (choice.dataset.do === "quick") startRefresh(); else details();
   });
   function watch() {  // until the Refresh run has finished, then ask for the feed
     refresh.classList.add("busy");
@@ -1581,12 +1644,24 @@ body[data-view="explore"] .status, body[data-view="explore"] .preview { display:
       poll();
     }).catch(function () { refresh.classList.remove("busy"); });
   }
-  refresh.addEventListener("click", function () {
+  function startRefresh() {
     if (refresh.classList.contains("busy")) return;
     refresh.classList.add("busy");
     fetch("/refresh", { method: "POST", headers: { "Content-Type": "application/json", "X-Attention-Token": host.token }, body: "{}" })
       .then(watch, function () { refresh.classList.remove("busy"); });
-  });
+  }
+
+  // ---- the sidebar steps aside, and stays aside where the host can remember it
+  function rail(off, save) {
+    if (off) document.body.dataset.rail = "off"; else delete document.body.dataset.rail;
+    byId("show-rail").hidden = !off;
+    if (!save || host.labels !== "server") return;
+    fetch("/prefs", { method: "POST", headers: { "Content-Type": "application/json", "X-Attention-Token": host.token },
+                      body: JSON.stringify({ rail: off ? "off" : "on" }) }).catch(function () {});
+  }
+  byId("hide-rail").addEventListener("click", function () { closeMenus(); rail(true, true); });
+  byId("show-rail").addEventListener("click", function () { rail(false, true); });
+  rail(host.rail === "off");
   tail();
   if (host.refreshing) watch();
 })();

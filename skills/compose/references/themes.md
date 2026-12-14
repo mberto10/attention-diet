@@ -46,7 +46,7 @@ The [theme schema](../../../schemas/theme.schema.json) defines the available cho
 
 | Group | Fields |
 |---|---|
-| `layout` | Column `width` (480–880 px), row `padding` (8–36 px), `avatar` (circle, square, none), `media` (inline, thumbnail), image `radius` (0–32 px) and `actions` (spread, grouped) |
+| `layout` | Column `width` (480–880 px), row `padding` (8–36 px), `avatar` (circle, square, none), `media` (inline, thumbnail), image `radius` (0–32 px) and `actions` (spread puts a story's actions at the right end of its row, grouped right after the source's figures) |
 | `type` | Story `font` (system, serif, mono, humanist), `size` (14–26 at the default browser text size), `weight` (400, 500, 600, 700), `lineHeight` (1.15–1.85) and `metadata` (normal, mono, caps) |
 | `light`, `dark` | Each has `background`, `text`, `muted`, `line` and `accent` in six-digit hex. The checker requires 4.5:1 contrast for text and muted text against the background and 3:1 for the accent. |
 

@@ -58,6 +58,10 @@ def states_path():
     return state_home() / 'feed' / 'state.json'
 
 
+def prefs_path():
+    return state_home() / 'feed' / 'prefs.json'
+
+
 def iso(seconds):
     return datetime.fromtimestamp(seconds, timezone.utc).isoformat(timespec='seconds') if seconds is not None else None
 
@@ -126,7 +130,7 @@ class Feed:
         states = self.states()
         feed['pinned'] = [r for r in feed['pinned'] if not self.hidden(states.get(r['key']), now)]
         marks = {key: row for contract in contracts.values() for key, row in traces.labels(contract).items()}
-        host = {'labels': 'server', 'states': True, 'refresh': True, 'refreshing': self.refresh_status()['running'], 'last_checked': iso(feed['last_checked']),
+        host = {'labels': 'server', 'states': True, 'rail': self.prefs()['rail'], 'refresh': True, 'refreshing': self.refresh_status()['running'], 'last_checked': iso(feed['last_checked']),
                 'token': self.token}
         if self.preview:
             host.update(preview=self.preview, refresh=False, last_checked=None)
@@ -194,6 +198,19 @@ class Feed:
             result = explore.add(self.run['id'], row['id'], [self.view['id']], self.clock())
             self.view = contract_api.load('view', self.view['id'])
             return result
+
+    def prefs(self):
+        """How the reader left the page: the sidebar shown or hidden. Kept across ports in feed/prefs.json."""
+        path = prefs_path()
+        saved = read_json(path) if path.is_file() else {}
+        return {'rail': 'off' if saved.get('rail') == 'off' else 'on'}
+
+    def set_prefs(self, row):
+        require(isinstance(row, dict) and row.get('rail') in ('on', 'off'), 'rail is on or off')
+        if not self.preview:  # a preview leaves nothing behind
+            with self.lock:
+                write_json(prefs_path(), {'rail': row['rail']})
+        return {'rail': row['rail']}
 
     def refresh_status(self):
         return {'running': bool(self.refreshing and self.refreshing.is_alive()), 'last': self.refreshed}
@@ -292,7 +309,7 @@ def make_server(run_id, view_id, port=0, clock=time.time, refresher=pipeline.ref
     feed = Feed(run_id, view_id, clock, refresher)
     reads = {'/feed': feed.data, '/refresh': feed.refresh_status, '/usage': feed.usage}
     reads['/explore'] = feed.angles
-    writes = {'/labels': feed.label, '/state': feed.set_state, '/explore': feed.decide_angle}
+    writes = {'/labels': feed.label, '/state': feed.set_state, '/explore': feed.decide_angle, '/prefs': feed.set_prefs}
     if feed.view.get('template_path') == 'plugin:feed':
         reads['/themes'] = themes.library
         writes['/theme'] = themes.select
