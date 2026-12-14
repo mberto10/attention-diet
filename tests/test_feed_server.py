@@ -72,7 +72,7 @@ class FeedServerTests(FeedbackRun):
                          [('agent memory paper with numbers', run, 'Search'), ('ROADMAP hype thread on agents', run, 'Search')])
         self.assertEqual(block['host'].pop('coverage'), [{'name': 'Search', 'source': 'x-treg', 'service': 'x', 'agent': False,
                                                          'status': 'checked', 'checked': '2027-01-15T08:00:00+00:00'}])
-        self.assertEqual(block['host'], {'labels': 'server', 'states': True, 'refresh': True, 'refreshing': False, 'token': self.token,
+        self.assertEqual(block['host'], {'labels': 'server', 'states': True, 'rail': 'on', 'refresh': True, 'refreshing': False, 'token': self.token,
                                          'last_checked': '2027-01-15T08:00:00+00:00',
                                          'usage': True, 'run': 'daily', 'explore': 0, 'full_check': 'Run the attention-diet check for run daily.'})
         self.assertEqual(self.feed()['feed'], block['feed'])
@@ -212,6 +212,13 @@ class FeedServerTests(FeedbackRun):
         self.assertEqual(self.call('POST', '/state', {'key': key, 'state': 'done'}, token='guess')[0], 403)
         self.assertFalse((self.state / 'feed' / 'state.json').exists())
         self.assertEqual(len(self.feed()['feed']), 2)
+
+    def test_the_hidden_sidebar_is_remembered(self):
+        self.assertEqual(self.call('POST', '/prefs', {'rail': 'gone'})[0], 400)
+        self.assertEqual(self.call('POST', '/prefs', {'rail': 'off'}, token='guess')[0], 403)
+        self.assertEqual(json.loads(self.call('POST', '/prefs', {'rail': 'off'})[1]), {'rail': 'off'})
+        self.assertEqual(self.feed()['host']['rail'], 'off')
+        self.assertEqual(self.serve('feed').feed.prefs(), {'rail': 'off'})  # another start, another port
 
     def test_usage_counts_what_each_list_judged_kept_and_cost(self):
         report = json.loads(self.call('GET', '/usage')[1])
