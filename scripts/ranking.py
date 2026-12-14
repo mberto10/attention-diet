@@ -195,10 +195,10 @@ def row(n, record, now):
     return f'{n:>2}. {record["score"]:.3f}  {(record.get("section") or "")[:16]:<16}  {age:>3.0f}h  {title}'
 
 
-def top(run_id, view_id, count=20, now=None):
+def top(run_id, view_id=None, count=20, now=None):
     now = time.time() if now is None else now
-    view = contract_api.load('view', view_id)
     run = contract_api.load('run', run_id)
+    view = contract_api.load('view', view_id or run['view'])
     feed = order(run_id, view, now, {c: contract_api.load('contract', c) for c in run['contracts']})
     out = [f'{len(feed["ranked"])} posts in the window, {len(feed["pinned"])} pinned on top (not ranked).', '',
            'By the score:']
@@ -212,7 +212,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('command', choices=['top'])
     parser.add_argument('--run', required=True, help='an installed run id')
-    parser.add_argument('--view', required=True, help='an installed view id; its sections name the feed\'s lists')
+    parser.add_argument('--view', help='an installed view id; its sections name the feed\'s lists (default: the run\'s view)')
     parser.add_argument('--count', type=int, default=20, help='how many items of each order to print')
     args = parser.parse_args()
     try:

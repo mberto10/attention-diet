@@ -269,12 +269,24 @@ class FeedServerTests(FeedbackRun):
         self.assertTrue(html.startswith('<title>My feed</title>'))
         self.assertEqual(len(json.loads(html.split('id="attention-data">')[1].split('</script>')[0])['feed']), 2)
 
-    def test_the_server_serves_feed_views_only_and_no_run_renders_one(self):
+    def test_the_server_serves_feed_views_only(self):
         with self.assertRaisesRegex(ValueError, 'not a feed view'):
             feed_server.make_server('daily', FEEDBACK_VIEW['id'])
-        self.install('run', dict(self.run_def, id='wrong', view='feed'))
-        with self.assertRaisesRegex(ValueError, 'no run renders it'):
-            pipeline.new_state(contract_api.load('run', 'wrong'), now=NOW)
+        with self.assertRaisesRegex(ValueError, 'Start it with --run'):
+            pipeline.new_state(contract_ids=['xonly'], view_id='feed', now=NOW)
+
+    def test_a_feed_run_writes_no_page_and_the_feed_shows_it(self):
+        self.run_def = self.install('run', dict(RUN, id='daily', view='feed'))
+        state = self.real_run(now=NOW + 1800)
+        self.assertIsNone(state['out'])
+        self.assertTrue(state['rendered'])
+        self.assertNotIn('page', state)
+        server = feed_server.make_server('daily', None, clock=lambda: self.clock[0])  # the run's own view
+        self.addCleanup(server.server_close)
+        self.assertEqual(server.feed.view['id'], 'feed')
+        self.assertTrue(server.feed.data()['feed'])
+        preview = pipeline.new_state(self.run_def, test=True, now=NOW)  # a test still previews on a page
+        self.assertTrue(preview['out'].endswith('test.html'))
 
 
 if __name__ == '__main__':

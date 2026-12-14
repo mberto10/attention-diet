@@ -107,7 +107,7 @@
         "artifact",
         "server"
       ],
-      "description": "html: a local file. artifact: a claude.ai page the run skill publishes, with a db for labels. server: the feed, served by feed_server.py from the last days of runs; no run renders it."
+      "description": "html: a local file. artifact: a claude.ai page the run skill publishes, with a db for labels. server: the feed, served by feed_server.py from the last days of runs. A run that names it writes no page."
     },
     "feedback": {
       "type": "object",
