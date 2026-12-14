@@ -93,6 +93,7 @@ class Feed:
     def __init__(self, run_id, view_id, clock=time.time, refresher=pipeline.refresh):
         self.preview = None
         self.run = contract_api.load('run', run_id)
+        view_id = view_id or self.run['view']
         self.view = contract_api.load('view', view_id)
         require(self.view.get('target') == 'server', f'View {view_id} is not a feed view: the feed serves a view with '
                                                      'target "server", such as examples/views/feed.json')
@@ -297,7 +298,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('command', choices=['serve'])
     parser.add_argument('--run', required=True, help='an installed run id')
-    parser.add_argument('--view', required=True, help='an installed view id with target "server"')
+    parser.add_argument('--view', help='an installed view id with target "server" (default: the run\'s view)')
     parser.add_argument('--port', type=int, default=0, help='the port on 127.0.0.1 (default: a free one)')
     args = parser.parse_args()
     try:

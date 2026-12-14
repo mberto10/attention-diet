@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.23.0 · Unreleased
+
+- A run can name the feed view as its own view. It then writes no page: the feed shows what the run kept, and `feed_server.py serve` and `ranking.py top` take the run's view when `--view` is left out. A run's `out` is optional.
+
 ## 2.22.0 · Unreleased
 
 - Preview Timeline, Folio and Index on the same stories. [Make a theme with your coding agent](docs/themes.md) and share it as one JSON file. Your choice of design and color mode persists across local feed sessions.

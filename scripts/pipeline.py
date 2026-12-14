@@ -64,13 +64,20 @@ def new_state(run=None, contract_ids=(), view_id=None, test=False, only=None, no
         require(view_id or view_file, '--view is required without --run')
         view = contract_api.check('view', read_json(view_file)) if view_file else contract_api.load('view', view_id)
         contract_api.check_view_against(view, contracts)
-        require(view.get('target') != 'server', f'View {view["id"]} is a feed view (target server): feed_server.py serves it, '
-                                                'no run renders it. Name the view the run writes.')
+        require(view.get('target') != 'server' or run, f'View {view["id"]} is a feed view (target server): the feed '
+                                                       'shows the runs of one run definition. Start it with --run.')
+        if test and view.get('target') == 'server':
+            view = test_view(contracts, only)  # a test previews its lists on a page; the feed never shows a test
     sources = {t['source']: adapters.load(t['source']) for c in contracts for t in c['coverage_threads'].values()}
     stamp = datetime.fromtimestamp(now, timezone.utc).strftime('%Y%m%dT%H%M%SZ')
     name = f'{stamp}-{run["id"] if run else ("test" if test else view_id)}' + ('-refresh' if refresh else '')
     folder = state_home() / 'runs' / name
-    out = folder / 'test.html' if test else Path((run or {}).get('out') or folder / 'view.html').expanduser()
+    if test:
+        out = folder / 'test.html'
+    elif view.get('target') == 'server':
+        out = None  # the feed serves the run; no page is written
+    else:
+        out = Path((run or {}).get('out') or folder / 'view.html').expanduser()
     shown = set() if test else {k for c in contracts for k in memory.seen(c)}
     wanted = None
     if only:
@@ -89,7 +96,7 @@ def new_state(run=None, contract_ids=(), view_id=None, test=False, only=None, no
                     continue  # a Refresh reads what Python reads; pools, watches and the agent's lists wait for a run
                 lists[key] = {'contract': c['id'], 'thread': thread_id, 'list': list_name, 'status': 'pending',
                               'reads_by': 'pool' if 'from' in spec else adapters.reads_by(source), 'records': []}
-    return {'dir': str(folder), 'run': run, 'test': test, 'view': view, 'out': str(out), 'started': now,
+    return {'dir': str(folder), 'run': run, 'test': test, 'view': view, 'out': str(out) if out else None, 'started': now,
             'budget': (run or {}).get('budget') or {'usd': 1.0, 'minutes': 10}, 'charged_micro': 0,
             'contracts': {c['id']: c for c in contracts}, 'sources': sources, 'shown': sorted(shown),
             'lists': lists, 'notices': [], 'lines': {}}
@@ -393,11 +400,15 @@ def render(state, lines=None, http=None, now=None):
     run_id = Path(state['dir']).name
     feedback = (view.get('feedback') or {}).get('enabled', False)
     borderline = borderline_records(state, (view.get('feedback') or {}).get('held_per_list', 2)) if feedback else []
-    page = views.build(view, records, held_counts(state), state['notices'],
-                       datetime.fromtimestamp(now).astimezone() if now else None, run_id, borderline, state['contracts'])
-    write_private(state['out'], page['html'])
-    state['page'] = page['page']
     result = {'out': state['out'], 'kept': len(records), 'notices': state['notices']}
+    if view.get('target') == 'server':  # a feed run: the feed server shows it, so no page is written
+        result['feed'] = {'run': state['run']['id'], 'view': view['id'],
+                          'serve': f'feed_server.py serve --run {state["run"]["id"]}'}
+    else:
+        page = views.build(view, records, held_counts(state), state['notices'],
+                           datetime.fromtimestamp(now).astimezone() if now else None, run_id, borderline, state['contracts'])
+        write_private(state['out'], page['html'])
+        state['page'] = page['page']
     if view.get('target') == 'artifact':
         known = state_home() / 'views' / f'{view["id"]}.json'
         result['publish'] = {'target': 'artifact', 'file': state['out'], 'capabilities': {'db': {}},

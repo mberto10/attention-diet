@@ -43,13 +43,15 @@ PYTHON SCRIPTS/pipeline.py render --dir DIR --input - <<'JSON'
 JSON
 ```
 
+If `render` returns `feed` (the run's view is the feed): no page was written. The kept items appear in the local feed: `PYTHON SCRIPTS/feed_server.py serve --run RUN`.
+
 If `render` returns `mirror` files, save them as [Supermemory](../../integrations/memory/supermemory.md) describes.
 
 If `render` returns `publish` (an Artifact view): publish `publish.file` with the Artifact tool, to `publish.url` when it is set (a redeploy: omit `capabilities`), else as a new page with `capabilities` `{"db": {}}`, then `PYTHON SCRIPTS/pipeline.py published --dir DIR --url URL` so the next run updates the same page. Labels on the page are kept across runs.
 
 ## 4. Reply
 
-Two lines at most: where the page is (`out`), and any list that was not checked (from `notices`). When `start` returned `labels`, add one line: how many labels were saved and that `/attention-diet:calibrate` tunes the lists from them, or which export could not be imported. No other counts, costs or scores in the reply unless asked.
+Two lines at most: where the page is (`out`, or for a feed run the `serve` command), and any list that was not checked (from `notices`). When `start` returned `labels`, add one line: how many labels were saved and that `/attention-diet:calibrate` tunes the lists from them, or which export could not be imported. No other counts, costs or scores in the reply unless asked.
 
 ## Rules
 
