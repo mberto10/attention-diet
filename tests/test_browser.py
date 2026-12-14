@@ -1,0 +1,212 @@
+"""The feed page in a real browser: every module answers, and a theme can rearrange them without breaking one.
+
+Needs Playwright with Chromium in the test environment (`pip install playwright && playwright install chromium`);
+without it these tests are skipped. Local socket only, fictional items, private homes.
+"""
+import threading
+import time
+import unittest
+
+from helpers import NOW, common, contract_api, pipeline
+import explore
+import feed_server
+import themes
+import traces
+from test_explore import ADD
+from test_feedback import FEEDBACK_VIEW, FeedbackRun
+
+try:
+    from playwright.sync_api import sync_playwright
+except ImportError:  # the suite stays runnable without a browser
+    sync_playwright = None
+
+FEED_VIEW = {'schema': 'attention-view/2.0', 'id': 'feed', 'title': 'Feed', 'template': 'custom', 'template_path': 'plugin:feed',
+             'target': 'server', 'sections': [{'from': 'xonly.x.search', 'label': 'Search'}]}
+RUN = {'schema': 'attention-run/2.0', 'id': 'daily', 'contracts': ['xonly'], 'view': 'feed', 'budget': {'usd': 1.0, 'minutes': 10}}
+REARRANGED = {'arrange': {'sidebar': 'right', 'labels': 'always', 'controls': ['theme', 'divider', 'feed', 'explore', 'sources'],
+                          'actions': ['copy', 'open'], 'action_labels': 'text', 'figures': 'hidden'},
+              'css': '[data-part="story"] { border-left: 4px solid var(--accent); }'}
+
+
+@unittest.skipUnless(sync_playwright, 'Playwright is not installed')
+class BrowserTests(FeedbackRun):
+    @classmethod
+    def setUpClass(cls):
+        cls.playwright = sync_playwright().start()
+        try:
+            cls.browser = cls.playwright.chromium.launch()
+        except Exception as error:  # noqa: BLE001  no browser binary: skip, do not fail
+            cls.playwright.stop()
+            raise unittest.SkipTest(f'Chromium is not available: {error}')
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.browser.close()
+        cls.playwright.stop()
+
+    def setUp(self):
+        super().setUp()
+        common.write_json(contract_api.path_for('view', FEEDBACK_VIEW['id']), FEEDBACK_VIEW)
+        self.install('view', FEED_VIEW)
+        run = self.install('run', RUN)
+        state = pipeline.new_state(run, now=NOW)
+        pipeline.collect(state, runner=self.runner, http=self.http, now=NOW)
+        pipeline.render(state, http=self.http, now=NOW)
+        pipeline.save(state)
+        self.server = feed_server.make_server('daily', 'feed', clock=lambda: NOW + 3600)
+        threading.Thread(target=self.server.serve_forever, kwargs={'poll_interval': 0.02}, daemon=True).start()
+        self.addCleanup(self.server.server_close)
+        self.addCleanup(self.server.shutdown)
+        self.url = f'http://127.0.0.1:{self.server.server_address[1]}/'
+        self.errors = []
+
+    def open(self, width=1280):
+        context = self.browser.new_context(viewport={'width': width, 'height': 900})
+        context.grant_permissions(['clipboard-read', 'clipboard-write'], origin=self.url.rstrip('/'))
+        self.addCleanup(context.close)
+        page = context.new_page()
+        page.on('pageerror', lambda error: self.errors.append(str(error)))
+        page.on('console', lambda message: self.errors.append(message.text) if message.type == 'error' else None)
+        page.goto(self.url)
+        page.wait_for_selector('[data-part="story"]')
+        return page
+
+    def eventually(self, read, expected):
+        """A click is saved a moment later: ask until the answer is there."""
+        deadline = time.time() + 5
+        while read() != expected and time.time() < deadline:
+            time.sleep(0.05)
+        self.assertEqual(read(), expected)
+
+    def acts(self, page):
+        return page.eval_on_selector('[data-part="story"]', '''post => Array.from(post.querySelectorAll(".acts > *"))
+            .filter(node => getComputedStyle(node).display !== "none").map(node => node.dataset.a)''')
+
+    def test_every_module_answers_in_the_default_arrangement(self):
+        page = self.open()
+        self.assertEqual(page.locator('[data-part="story"]').count(), 2)
+        for part in ('controls', 'column', 'feed', 'actions', 'source', 'title'):
+            self.assertGreater(page.locator(f'[data-part="{part}"]').count(), 0, part)
+        self.assertEqual(self.acts(page), ['rate', 'why', 'open', 'copy'])
+        self.assertEqual(page.evaluate('[document.documentElement.dataset.sidebar, document.documentElement.dataset.labels]'),
+                         ['left', 'hover'])
+        story = page.locator('[data-part="story"]').first
+
+        # rate, and take the mark back: each is saved as it is made
+        story.locator('[data-a="rate"]').click()
+        story.locator('[data-a="plus"]').click()
+        page.wait_for_selector('[data-a="rate"][data-mark="like"]')  # the page's policy allows no eval, so wait on the DOM
+        self.eventually(lambda: [row['label'] for row in traces.labels(self.contract).values()], ['like'])
+        self.assertTrue(story.locator('.note').is_visible())
+        story.locator('[data-a="plus"]').click()
+        page.wait_for_selector('[data-a="rate"][data-mark=""]')
+        self.eventually(lambda: traces.labels(self.contract), {})
+
+        # the reason opens under the row
+        story.locator('[data-a="why"]').click()
+        order = story.evaluate('post => Array.from(post.querySelector(".body").children).map(n => n.dataset.part || n.className)')
+        self.assertLess(order.index('actions'), len(order) - 1)
+        self.assertEqual(order[order.index('actions') + 1:], ['panel', 'panel'])
+
+        # copy hands the story to an agent and says so
+        story.locator('[data-a="copy"]').click()
+        page.wait_for_selector('#toast.on')
+        self.assertIn('Copied', page.inner_text('#toast'))
+        self.assertIn('From my Attention Diet feed', page.evaluate('navigator.clipboard.readText()'))
+
+        # sources: one service on this page; ticking it marks the control
+        page.click('[data-control="sources"]')
+        page.locator('#filter-menu input').first.check()
+        self.assertFalse(page.locator('#filter-dot').get_attribute('hidden') is not None)
+        self.assertEqual(page.locator('[data-part="story"]:not(.off)').count(), 2)
+        page.keyboard.press('Escape')
+
+        # the views beside the feed
+        page.click('[data-control="usage"]')
+        page.wait_for_selector('.ubars .bar')
+        self.assertEqual(page.locator('.ubars .name').count(), 1)
+        page.click('[data-control="contract"]')
+        page.wait_for_selector('#flow path')
+        page.locator('#flow rect.hit[role="button"]').first.click()
+        self.assertGreaterEqual(page.locator('#contract-list .cstep').count(), 2)
+        page.click('[data-control="explore"]')
+        page.wait_for_selector('#angles p')
+        self.assertIn('No angles yet', page.inner_text('#angles'))
+        page.click('[data-control="feed"]')
+        self.assertTrue(story.is_visible())
+
+        # the sidebar steps aside and the server remembers it
+        page.click('[data-control="hide"]')
+        page.wait_for_selector('body[data-rail="off"]')
+        self.eventually(self.server.feed.prefs, {'rail': 'off'})
+        page.click('#show-rail')
+        self.assertTrue(page.locator('[data-part="controls"]').is_visible())
+        self.assertEqual(self.errors, [])
+
+    def test_a_theme_rearranges_the_modules_and_they_still_work(self):
+        themes.install(dict(themes.resolve('folio')[1], id='mine', name='Mine', **REARRANGED))
+        page = self.open()
+        page.click('[data-control="theme"]')
+        page.locator('#theme-choices label', has_text='Mine').click()
+        root = 'document.documentElement.dataset'
+        self.assertEqual(page.evaluate(f'[{root}.sidebar, {root}.labels, {root}.actionLabels, {root}.figures]'),
+                         ['right', 'always', 'text', 'hidden'])
+        self.assertEqual(self.acts(page), ['copy', 'open'])  # the preview is live, before Apply
+        shown = page.eval_on_selector_all('.rail > *', '''nodes => nodes.filter(n => getComputedStyle(n).display !== "none")
+            .map(n => n.dataset.control || "divider")''')
+        self.assertEqual(shown, ['theme', 'divider', 'feed', 'explore', 'sources'])
+        self.assertIn('border-left', page.evaluate('document.getElementById("theme-css").textContent'))
+        rail, column = page.locator('.rail').bounding_box(), page.locator('[data-part="column"]').bounding_box()
+        self.assertGreaterEqual(rail['x'], column['x'] + column['width'] - 1)  # the controls sit to the right of the stories
+        page.click('#theme-picker [type="submit"]')
+        page.wait_for_selector('#theme-picker:not(:popover-open)', state='attached')
+        self.eventually(lambda: themes.library()['id'], 'mine')
+
+        # what is left still works: a control's menu opens on the side the stories are on
+        page.click('[data-control="sources"]')
+        menu = page.locator('#filter-menu').bounding_box()
+        self.assertLess(menu['x'] + menu['width'], page.locator('[data-control="sources"]').bounding_box()['x'] + 1)
+        page.keyboard.press('Escape')
+        page.locator('[data-part="story"]').first.locator('[data-a="copy"]').click()
+        page.wait_for_selector('#toast.on')
+
+        # a theme with its own CSS could dress a button up: a contract change is confirmed by the browser itself
+        angle = explore.propose('daily', ADD, NOW)
+        page.click('[data-control="explore"]')
+        page.wait_for_selector('.angle')
+        asked = []
+        page.once('dialog', lambda dialog: (asked.append(dialog.message), dialog.dismiss()))
+        page.locator('.angle .btn.primary').click()
+        page.wait_for_timeout(200)
+        self.assertIn(ADD['title'], asked[0])
+        self.assertEqual([a['status'] for a in explore.listing('daily', NOW)['angles']], ['open'])
+        page.once('dialog', lambda dialog: dialog.accept())
+        page.locator('.angle .btn.primary').click()
+        page.wait_for_selector('.angle .result:not(:empty)')
+        self.assertEqual(explore.listing('daily', NOW + 3600)['angles'][0]['status'], 'added')
+        self.assertEqual(angle['kind'], 'add')
+
+        # the bundled arrangement: controls as a labelled row on top, and back to the default
+        for ident, side in (('desk', 'top'), ('timeline', 'left')):
+            page.click('[data-control="theme"]')
+            page.locator(f'#theme-choices input[value="{ident}"]').check(force=True)
+            page.click('#theme-picker [type="submit"]')
+            page.wait_for_selector('#theme-picker:not(:popover-open)', state='attached')
+            page.wait_for_selector(f'html[data-sidebar="{side}"]', state='attached')
+            # a control the host does not offer stays out, whatever the theme lays out
+            self.assertEqual(page.evaluate("""(() => { const b = document.getElementById("show-usage"); b.hidden = true;
+                const shown = getComputedStyle(b).display; b.hidden = false; return shown; })()"""), 'none', ident)
+        self.assertEqual(self.acts(page), ['rate', 'why', 'open', 'copy'])
+        self.assertEqual(page.evaluate('document.getElementById("theme-css").textContent'), '')
+        self.assertEqual(self.errors, [])
+
+    def test_a_phone_gets_every_control_in_one_row(self):
+        page = self.open(width=390)
+        widths = page.eval_on_selector('.rail', 'rail => [rail.scrollWidth, rail.clientWidth, document.documentElement.scrollWidth]')
+        self.assertLessEqual(widths[0], widths[1])
+        self.assertLessEqual(widths[2], 390)
+        page.click('[data-control="refresh"]')
+        menu = page.locator('#refresh-menu').bounding_box()
+        self.assertGreaterEqual(menu['x'], 0)
+        self.assertLessEqual(menu['x'] + menu['width'], 390)
+        self.assertEqual(self.errors, [])
