@@ -51,6 +51,19 @@ PYTHON SCRIPTS/ranking.py top --run morning --view feed                   # the 
 
 `serve` shows the kept items of the run's last days as one ranked column and saves +, − and comments as they are made. Items that need you carry Snooze, Done and Dismiss; their states are kept in `feed/state.json` in the state home. **Refresh** at the end of the feed starts `pipeline.py refresh --run <run id>`: only the lists Python reads, inside the run's budget, judged and traced, with no page and nothing remembered as shown, so the next scheduled run judges the same items with everything else. A Refresh skips what an earlier Refresh judged (`feed/refreshed/<run-id>.json`). The feed view names the lists and the template (`plugin:feed`, or your own: see the [compose skill](../skills/compose/SKILL.md)); the run keeps its own view. Every contract of the run needs `memory.traces`.
 
+## Feed themes
+
+See [the theme guide](themes.md) for the design settings and how to share a file.
+
+```sh
+python3 SCRIPTS/start.py theme list
+python3 SCRIPTS/start.py theme new sunday --from folio
+python3 SCRIPTS/start.py theme check FILE
+python3 SCRIPTS/start.py preview builder --theme sunday
+python3 SCRIPTS/start.py theme use sunday --mode system
+python3 SCRIPTS/start.py theme install FILE
+```
+
 ## Contracts, views, runs, sources
 
 ```sh

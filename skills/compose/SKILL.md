@@ -1,11 +1,19 @@
 ---
 name: compose
-description: Build or change how an attention run is shown — a view's sections, its template, a creative page of your own, the feed (one ranked timeline on a local address) and its template, and whether a page has like, dislike and comment buttons (feedback) as a local HTML page or a claude.ai Artifact. Use for "make the morning page look like …", "add feedback buttons", "show only X and the web", "publish it as an artifact", "give me a feed", "change how the feed looks".
+description: Design or switch an Attention Diet feed theme from a screenshot, site or description. Use for "make my feed look like this", "change the theme", "share this design", or changes to a view, its sections, creative templates, feedback buttons and claude.ai Artifacts.
 ---
 
 # Compose
 
 `PYTHON` and `SCRIPTS` as in the [run skill](../attention-diet/SKILL.md). A view decides only how kept items are shown; what is kept is the contract's business.
+
+## Change the feed's appearance
+
+For styling or switching a `plugin:feed` theme, use this path and finish here. Keep the existing contract, view, run and shell. Do not fetch personal sources for a design preview.
+
+1. Read the [theme guide](../../docs/themes.md). Run `python3 SCRIPTS/start.py theme list`. For an explicit switch, use `theme use ID` with optional `--mode system|light|dark`. Reopen the palette to pick it up.
+2. For a custom look, inspect the supplied reference as design material. Translate its hierarchy, type, color, spacing and media treatment into the [supported settings](../../schemas/theme.schema.json). Start with `python3 SCRIPTS/start.py theme new ID --from folio` or another close match. Edit the printed file. Keep the reference, personal data and executable code out of the theme. Explain any visual feature the shell cannot express.
+3. Run `python3 SCRIPTS/start.py theme check FILE` and fix any errors. Try `python3 SCRIPTS/start.py preview builder --theme ID --no-browser` with fictional stories. Check light, dark, phone width, feedback and requests. Reopen the palette to see further edits. Apply the theme when requested. To share it, give the user only that JSON file.
 
 ## 1. Decide, in one round
 

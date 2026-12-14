@@ -36,6 +36,7 @@ import contract as contract_api  # noqa: E402
 import labels as labels_api  # noqa: E402
 import pipeline  # noqa: E402
 import ranking  # noqa: E402
+import themes  # noqa: E402
 import traces  # noqa: E402
 import views  # noqa: E402
 
@@ -256,8 +257,12 @@ def local_handler(token, page, reads, writes, refresh=None, policy=POLICY):
 def make_server(run_id, view_id, port=0, clock=time.time, refresher=pipeline.refresh):
     """The server, bound to 127.0.0.1 and not yet serving; port 0 takes a free one."""
     feed = Feed(run_id, view_id, clock, refresher)
-    handler = local_handler(feed.token, feed.page, {'/feed': feed.data, '/refresh': feed.refresh_status},
-                            {'/labels': feed.label, '/state': feed.set_state}, feed.refresh)
+    reads = {'/feed': feed.data, '/refresh': feed.refresh_status}
+    writes = {'/labels': feed.label, '/state': feed.set_state}
+    if feed.view.get('template_path') == 'plugin:feed':
+        reads['/themes'] = themes.library
+        writes['/theme'] = themes.select
+    handler = local_handler(feed.token, feed.page, reads, writes, feed.refresh)
     server = ThreadingHTTPServer(('127.0.0.1', port), handler)
     server.daemon_threads = True
     server.feed = feed

@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "attention-theme-1.schema.json",
+  "title": "Attention Diet feed theme",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "id", "name", "layout", "type", "light", "dark"],
+  "properties": {
+    "schema": { "const": "attention-theme/1" },
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$" },
+    "name": { "type": "string", "minLength": 1, "maxLength": 40, "pattern": "^[^<>\\x00-\\x1f]+$" },
+    "layout": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["width", "padding", "avatar", "media", "radius", "actions"],
+      "properties": {
+        "width": { "type": "integer", "minimum": 480, "maximum": 880 },
+        "padding": { "type": "integer", "minimum": 8, "maximum": 36 },
+        "avatar": { "enum": ["circle", "square", "none"] },
+        "media": { "enum": ["inline", "thumbnail"] },
+        "radius": { "type": "integer", "minimum": 0, "maximum": 32 },
+        "actions": { "enum": ["spread", "grouped"] }
+      }
+    },
+    "type": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["font", "size", "weight", "lineHeight", "metadata"],
+      "properties": {
+        "font": { "enum": ["system", "serif", "mono", "humanist"] },
+        "size": { "type": "integer", "minimum": 14, "maximum": 26 },
+        "weight": { "enum": [400, 500, 600, 700] },
+        "lineHeight": { "type": "number", "minimum": 1.15, "maximum": 1.85 },
+        "metadata": { "enum": ["normal", "mono", "caps"] }
+      }
+    },
+    "light": { "$ref": "#/$defs/palette" },
+    "dark": { "$ref": "#/$defs/palette" }
+  },
+  "$defs": {
+    "color": { "type": "string", "pattern": "^#[A-Fa-f0-9]{6}$" },
+    "palette": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["background", "text", "muted", "line", "accent"],
+      "properties": {
+        "background": { "$ref": "#/$defs/color" },
+        "text": { "$ref": "#/$defs/color" },
+        "muted": { "$ref": "#/$defs/color" },
+        "line": { "$ref": "#/$defs/color" },
+        "accent": { "$ref": "#/$defs/color" }
+      }
+    }
+  }
+}

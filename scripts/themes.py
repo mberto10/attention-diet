@@ -1,0 +1,140 @@
+"""List, create, validate, install or select a feed theme. No run or contract is needed."""
+import argparse
+import json
+import math
+from pathlib import Path
+import re
+import sys
+
+from common import PLUGIN, home, read_json, require, write_json
+import validation
+
+BUNDLED = PLUGIN / 'interfaces' / 'feed' / 'themes'
+DEFAULT = 'timeline'
+MODES = ('system', 'light', 'dark')
+
+
+def luminance(color):
+    channels = [int(color[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    linear = [n / 12.92 if n <= 0.04045 else ((n + 0.055) / 1.055) ** 2.4 for n in channels]
+    return sum(k * n for k, n in zip((0.2126, 0.7152, 0.0722), linear))
+
+
+def check(theme):
+    validation.validate(theme, 'theme.schema.json')
+    require(theme['name'].strip() and theme['id'].strip() == theme['id'], 'Give the theme a name and a valid ID')
+    require(math.isfinite(theme['type']['lineHeight']), 'Use a finite line height')
+    theme['name'].encode('utf-8')
+    for mode in ('light', 'dark'):
+        palette = theme[mode]
+        bg = luminance(palette['background']) + 0.05
+        for key, minimum in [('text', 4.5), ('muted', 4.5), ('accent', 3)]:
+            ink = luminance(palette[key]) + 0.05
+            require(max(bg, ink) / min(bg, ink) >= minimum,
+                    f'{mode}.{key} needs at least {minimum}:1 contrast against {mode}.background')
+    return theme
+
+
+def read(path):
+    require(path.is_file() and path.stat().st_size <= 16384, 'Expected a theme file up to 16 KiB')
+    return check(read_json(path))
+
+
+def library(local=True):
+    """Only bundled themes travel with a static page. Unfinished local edits cannot break the feed."""
+    items = {p.stem: read(p) for p in sorted(BUNDLED.glob('*.json'), key=lambda p: (p.stem != DEFAULT, p.name))}
+    skipped = 0
+    preference = {}
+    if local:
+        for path in sorted((home() / 'themes').glob('*.json')):
+            try:
+                theme = read(path)
+                require(path.stem == theme['id'] and path.stem not in items, 'Duplicate or mismatched ID')
+                items[path.stem] = theme
+            except (ValueError, OSError, RecursionError):
+                skipped += 1
+        try:
+            saved = read_json(home() / 'appearance.json')
+            if isinstance(saved, dict):
+                preference = saved
+        except (ValueError, OSError, RecursionError):
+            pass
+    active, mode = preference.get('id'), preference.get('mode')
+    return {'items': list(items.values()), 'skipped': skipped,
+            'id': active if isinstance(active, str) and active in items else DEFAULT,
+            'mode': mode if mode in MODES else 'system'}
+
+
+def resolve(ident):
+    require(isinstance(ident, str) and re.fullmatch(r'[a-z0-9][a-z0-9_-]{0,63}', ident), 'Invalid theme ID')
+    path = BUNDLED / (ident + '.json')
+    if not path.is_file():
+        path = (home() / 'themes' / path.name).absolute()
+    require(path.is_file(), f'Unknown theme: {ident}. Run theme list for available designs.')
+    theme = read(path)
+    require(ident == theme['id'], 'Theme ID must match its filename')
+    return path, theme
+
+
+def select(choice):
+    """The feed accepts only a selection, never a document or a file path."""
+    require(isinstance(choice, dict) and set(choice) == {'id', 'mode'} and choice['mode'] in MODES,
+            'Choose a theme ID and a mode (system, light or dark)')
+    resolve(choice['id'])
+    write_json(home() / 'appearance.json', choice)
+    return choice
+
+
+def install(theme):
+    check(theme)
+    filename = theme['id'] + '.json'
+    path = home() / 'themes' / filename
+    require(not (BUNDLED / filename).exists() and not path.exists(), 'Theme ID already in use. Choose another ID.')
+    write_json(path, theme)
+    return path
+
+
+def preview(source):
+    if source.parent != BUNDLED:
+        # A link only to this design lets the agent keep editing it. The picker writes
+        # its selection separately, inside the temporary profile, and never writes a theme.
+        folder = home() / 'themes'
+        folder.mkdir(parents=True, mode=0o700, exist_ok=True)
+        (folder / source.name).symlink_to(source)
+    select({'id': source.stem, 'mode': 'system'})
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, prog='start.py theme')
+    commands = parser.add_subparsers(dest='action', required=True)
+    commands.add_parser('list', help='show the current theme and available choices')
+    new = commands.add_parser('new', help='copy a theme into your personal themes folder')
+    new.add_argument('id')
+    new.add_argument('--from', dest='source', default=DEFAULT)
+    for command in ('check', 'install'):
+        commands.add_parser(command).add_argument('file', type=Path)
+    use = commands.add_parser('use', help='set the default for local feeds')
+    use.add_argument('id')
+    use.add_argument('--mode', choices=MODES)
+    args = parser.parse_args()
+    if args.action == 'list':
+        result = library()
+        result['items'] = {item['id']: item['name'] for item in result['items']}
+        result['folder'] = str(home() / 'themes')
+    elif args.action == 'new':
+        _, base = resolve(args.source)
+        theme = dict(base, id=args.id, name=args.id.replace('-', ' ').replace('_', ' ').title()[:40])
+        result = {'file': str(install(theme))}
+    elif args.action == 'use':
+        result = select({'id': args.id, 'mode': args.mode or library()['mode']})
+    else:
+        theme = read(args.file.expanduser())
+        result = {'id': theme['id'], 'file': str(install(theme) if args.action == 'install' else args.file)}
+    print(json.dumps(result, indent=2))
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except (ValueError, OSError, RecursionError) as error:
+        sys.exit(str(error))

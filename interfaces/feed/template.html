@@ -7,15 +7,20 @@
 <style>
 :root {
   color-scheme: dark;
+  --column: 600px;
+  --padding: 12px;
+  --gutter: clamp(16px, var(--padding), 5vw);
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --bg: #000;
   --text: #e7e9ea;
   --muted: #71767b;
   --line: #2f3336;
-  --hover: rgba(231, 233, 234, 0.03);
-  --press: rgba(231, 233, 234, 0.07);
-  --chip: rgba(231, 233, 234, 0.1);
+  --hover: color-mix(in srgb, var(--text) 3%, transparent);
+  --press: color-mix(in srgb, var(--text) 7%, transparent);
+  --chip: color-mix(in srgb, var(--text) 10%, transparent);
   --accent: #1d9bf0;
-  --accent-soft: rgba(29, 155, 240, 0.12);
+  --accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
   --plus: #00ba7c;
   --plus-soft: rgba(0, 186, 124, 0.12);
   --minus: #f91880;
@@ -25,33 +30,11 @@
   --need: #ffad1f;
   --need-bg: rgba(255, 173, 31, 0.06);
   --need-bg-hover: rgba(255, 173, 31, 0.09);
-  --solid: #eff3f4;
-  --solid-text: #0f1419;
+  --solid: var(--text);
+  --solid-text: var(--bg);
   --gh-bg: #e6edf3;
   --gh-fg: #0d1117;
   --shadow: 0 4px 18px rgba(0, 0, 0, 0.5);
-}
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme="dark"]) {
-    color-scheme: light;
-    --bg: #fff;
-    --text: #0f1419;
-    --muted: #536471;
-    --line: #eff3f4;
-    --hover: rgba(15, 20, 25, 0.03);
-    --press: rgba(15, 20, 25, 0.07);
-    --chip: rgba(15, 20, 25, 0.08);
-    --accent-soft: rgba(29, 155, 240, 0.1);
-    --why: #c27a00;
-    --need: #c27a00;
-    --need-bg: rgba(255, 173, 31, 0.09);
-    --need-bg-hover: rgba(255, 173, 31, 0.14);
-    --solid: #0f1419;
-    --solid-text: #fff;
-    --gh-bg: #24292f;
-    --gh-fg: #fff;
-    --shadow: 0 4px 18px rgba(15, 20, 25, 0.18);
-  }
 }
 :root[data-theme="light"] {
   color-scheme: light;
@@ -59,16 +42,11 @@
   --text: #0f1419;
   --muted: #536471;
   --line: #eff3f4;
-  --hover: rgba(15, 20, 25, 0.03);
-  --press: rgba(15, 20, 25, 0.07);
-  --chip: rgba(15, 20, 25, 0.08);
-  --accent-soft: rgba(29, 155, 240, 0.1);
+  --chip: color-mix(in srgb, var(--text) 8%, transparent);
   --why: #c27a00;
   --need: #c27a00;
   --need-bg: rgba(255, 173, 31, 0.09);
   --need-bg-hover: rgba(255, 173, 31, 0.14);
-  --solid: #0f1419;
-  --solid-text: #fff;
   --gh-bg: #24292f;
   --gh-fg: #fff;
   --shadow: 0 4px 18px rgba(15, 20, 25, 0.18);
@@ -79,7 +57,7 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font: 15px/1.38 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font: 15px/1.38 var(--sans);
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
   overflow-y: scroll;
@@ -94,7 +72,7 @@ svg { display: block; }
 /* layout */
 .col {
   width: 100%;
-  max-width: 600px;
+  max-width: var(--column);
   min-height: 100vh;
   margin: 0 auto;
   border-left: 1px solid var(--line);
@@ -105,6 +83,8 @@ svg { display: block; }
 
 .rail { display: none; }
 @media (min-width: 780px) {
+  :root { --rail-width: min(var(--column), 100% - 152px); }
+  .col { max-width: var(--rail-width); }
   .rail {
     display: flex;
     flex-direction: column;
@@ -112,7 +92,7 @@ svg { display: block; }
     gap: 6px;
     position: fixed;
     top: 0;
-    left: calc(50% - 300px - 76px);
+    left: calc((100% - var(--rail-width)) / 2 - 76px);
     width: 76px;
     height: 100vh;
     padding-top: 14px;
@@ -145,6 +125,30 @@ svg { display: block; }
   transition: transform 0.2s, opacity 0.2s;
 }
 .rail .dot[hidden] { display: block; transform: scale(0); opacity: 0; }
+.rail button[hidden] { display: none; }
+#theme-name { display: none; }
+@media (max-width: 779px) {
+  .rail:has(#choose-theme:not([hidden])) {
+    display: flex;
+    align-items: center;
+    max-width: var(--column);
+    margin: 0 auto;
+    padding: 2px 6px;
+    border-bottom: 1px solid var(--line);
+  }
+  .rail button { width: 44px; height: 44px; flex: none; }
+  .rail .ic { width: 21px; height: 21px; }
+  #choose-theme {
+    margin-left: auto;
+    width: auto;
+    max-width: calc(100% - 140px);
+    border-radius: 24px;
+    padding: 0 10px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 7px;
+  }
+  #theme-name { display: block; font-size: 13px; font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; max-width: 100%; }
+}
 
 /* new-items pill */
 .pillwrap {
@@ -167,13 +171,13 @@ svg { display: block; }
   padding: 0 16px 0 12px;
   border-radius: 999px;
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent, #fff);
   font-weight: 700;
   font-size: 14px;
   box-shadow: var(--shadow);
   transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s, background-color 0.15s;
 }
-.pill:hover { background: #1a8cd8; }
+.pill:hover { background: color-mix(in srgb, var(--accent) 92%, var(--on-accent, #fff)); }
 .pill:active { transform: scale(0.95); }
 .pill .ic { width: 16px; height: 16px; stroke-width: 2.4; }
 .pill.gone { transform: translateY(-64px); opacity: 0; pointer-events: none; }
@@ -186,7 +190,7 @@ body[data-view="feed"] .col.has-new #feed { padding-top: 60px; }
 .post {
   display: flex;
   gap: 12px;
-  padding: 12px 16px 4px;
+  padding: var(--padding) var(--gutter) calc(var(--padding) - 8px);
   border-bottom: 1px solid var(--line);
   transition: background-color 0.15s;
   overflow: hidden;
@@ -233,7 +237,12 @@ body[data-view="feed"] .col.has-new #feed { padding-top: 60px; }
 .head .sep, .head .age { color: var(--muted); flex: none; }
 .head .by.need { color: var(--need); font-weight: 600; flex-shrink: 0; }
 
-.text { margin: 2px 0 0; font-size: 15px; line-height: 20px; overflow-wrap: anywhere; text-wrap: pretty; }
+.text {
+  margin: 2px 0 0;
+  font: var(--story-weight, 400) var(--story-size, 15px)/var(--leading, 1.3333) var(--story-font, var(--sans));
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
 .title { margin: 4px 0 0; color: var(--muted); font-size: 13px; line-height: 17px; overflow-wrap: anywhere; }
 .title.repo { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; }
 
@@ -242,7 +251,7 @@ body[data-view="feed"] .col.has-new #feed { padding-top: 60px; }
   position: relative;
   margin-top: 12px;
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: var(--media-radius, 16px);
   overflow: hidden;
   aspect-ratio: 16 / 9;
   background: var(--chip);
@@ -271,6 +280,37 @@ body[data-view="feed"] .col.has-new #feed { padding-top: 60px; }
 
 /* icon actions */
 .actions { display: flex; justify-content: space-between; max-width: 400px; margin: 4px 0 0 -8px; }
+
+/* Theme choices affect the same posts, controls and source order in every view. */
+[data-avatar="none"] .avatar { display: none; }
+[data-avatar="square"] .avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background: var(--chip);
+  color: var(--text);
+  font-size: 13px;
+}
+[data-avatar="square"] .avatar svg { width: 16px; height: 16px; }
+[data-metadata="mono"] .head { font: 0.8125rem/1.5 var(--mono); gap: 6px; }
+[data-metadata="caps"] .head { font-size: 0.8125rem; gap: 6px; margin-bottom: 5px; }
+[data-metadata="caps"] .src { text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.08em; }
+[data-metadata="caps"] .title:not(.repo) { font-size: 0.9375rem; line-height: 1.5; margin-top: 6px; }
+[data-actions="grouped"] .actions { justify-content: flex-start; gap: 6px; }
+[data-media="thumbnail"] .body:has(.media) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(68px, 16vw, 124px);
+  column-gap: 12px;
+  align-content: start;
+}
+[data-media="thumbnail"] .body > * { grid-column: 1; min-width: 0; }
+[data-media="thumbnail"] .body > .media { grid-column: 2; grid-row: 1 / span 3; margin-top: 2px; aspect-ratio: 4/3; }
+[data-media="thumbnail"] .play { width: 32px; height: 32px; }
+[data-media="thumbnail"] .play svg { width: 16px; height: 16px; }
+@media (max-width: 479px) {
+  [data-media="thumbnail"] .body > :is(.actions, .btns, .reveal, .figs) { grid-column: 1 / -1; }
+  [data-media="thumbnail"] .body > .media { grid-row: 1 / span 2; }
+}
 .act {
   width: 34px;
   height: 34px;
@@ -328,6 +368,26 @@ body[data-view="feed"] .col.has-new #feed { padding-top: 60px; }
 .note.saved:not(:focus) { background: var(--chip); border-color: transparent; }
 
 /* needs you */
+#requests summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+#requests summary::-webkit-details-marker { display: none; }
+#requests summary:hover { background: var(--hover); color: var(--text); }
+#requests summary:focus-visible { outline-offset: -2px; }
+#request-count { padding: 1px 7px; border-radius: 999px; background: var(--chip); font-size: 12px; }
+#requests .chevron { margin-left: auto; }
+#requests[open] .chevron { transform: rotate(180deg); }
+body[data-view="needs"] #requests summary { display: none; }
 .post.needs {
   background: var(--need-bg);
   box-shadow: inset 3px 0 0 var(--need);
@@ -410,6 +470,46 @@ body[data-view="needs"] .more { display: none; }
 .coverage { margin-top: 8px; font-size: 13px; overflow-wrap: anywhere; }
 .coverage summary { cursor: pointer; color: var(--accent); }
 .coverage p { margin: 6px 0; line-height: 1.4; }
+
+/* The picker sits beside the reading column, or below the story on a phone. */
+#theme-picker {
+  position: fixed;
+  --picker-top: clamp(12px, 100dvh - 392px, 238px);
+  inset: var(--picker-top) auto auto max(12px, calc(50% - 680px));
+  width: min(292px, 100% - 24px);
+  max-height: calc(100dvh - var(--picker-top) - 12px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  margin: 0;
+  padding: 16px;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+}
+#theme-picker[hidden] { display: none; }
+@media (max-width: 779px) {
+  #theme-picker { inset: auto 0 max(12px, env(safe-area-inset-bottom)) 0; margin: auto; width: min(380px, 100% - 24px); max-height: 65dvh; }
+}
+#theme-picker fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+#theme-picker legend { padding: 0; font-size: 16px; font-weight: 700; margin-bottom: 10px; }
+#theme-picker label { display: flex; align-items: center; cursor: pointer; min-height: 44px; font-size: 14px; }
+#theme-picker label:hover { background: var(--hover); }
+#theme-picker label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
+#theme-picker input { appearance: none; position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; }
+#theme-choices label { padding: 6px 10px; gap: 12px; border-radius: 10px; overflow-wrap: anywhere; }
+#theme-choices label:has(:checked) { background: var(--accent-soft); font-weight: 600; }
+#theme-choices label:has(:checked)::after { content: "✓"; margin-left: auto; font-size: 17px; }
+.sample { display: grid; place-items: center; flex: none; width: 42px; height: 36px; border: 1px solid; border-radius: 6px; }
+.modes { display: flex; padding: 3px; margin: 14px 0; background: var(--chip); border-radius: 12px; }
+.modes label { flex: 1; justify-content: center; border-radius: 9px; }
+.modes label:has(:checked) { background: var(--bg); font-weight: 600; }
+#theme-status { font-size: 13px; color: var(--muted); margin: 0 0 12px; }
+#theme-status:empty { display: none; }
+.theme-buttons { display: flex; gap: 8px; }
+.theme-buttons .btn { flex: 1; height: 44px; }
+.theme-buttons .btn:disabled { opacity: 0.6; cursor: wait; }
 </style>
 </head>
 <body data-view="feed">
@@ -425,7 +525,28 @@ body[data-view="needs"] .more { display: none; }
   <button data-view="edition" aria-pressed="false" aria-label="Latest run" title="Latest run">
     <svg class="ic" viewBox="0 0 24 24"><path d="M4 4.5h12.5V18a1.75 1.75 0 0 0 3.5 0V9.5h-3.5"/><path d="M18.25 19.75H6A2 2 0 0 1 4 17.75V4.5"/><path d="M7.5 9h5.5M7.5 12.5h5.5M7.5 16h3"/></svg>
   </button>
+  <button type="button" id="choose-theme" popovertarget="theme-picker" aria-label="Change theme" title="Change theme" hidden>
+    <span id="theme-name"></span>
+    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0 0 18h1a2 2 0 0 0 1.6-3.2l-.4-.5a2 2 0 0 1 1.6-3.2H18c2.1 0 3-1.6 3-3.4C21 6.4 17 3 12 3Z"/><g fill="currentColor" stroke="none"><circle cx="7.5" cy="12.5" r="1.25"/><circle cx="10" cy="8" r="1.25"/><circle cx="15.5" cy="8" r="1.25"/></g></svg>
+  </button>
 </nav>
+
+<form popover id="theme-picker" aria-label="Feed appearance" hidden>
+  <fieldset>
+    <legend>Theme</legend>
+    <div id="theme-choices"></div>
+  </fieldset>
+  <div class="modes" role="group" aria-label="Color mode">
+    <label><input type="radio" name="mode" value="system">System</label>
+    <label><input type="radio" name="mode" value="light">Light</label>
+    <label><input type="radio" name="mode" value="dark">Dark</label>
+  </div>
+  <p id="theme-status" role="status"></p>
+  <div class="theme-buttons">
+    <button class="btn" type="button" popovertarget="theme-picker" popovertargetaction="hide">Cancel</button>
+    <button class="btn primary" type="submit">Apply</button>
+  </div>
+</form>
 
 <main class="col">
   <aside class="preview" id="preview" hidden>
@@ -438,7 +559,16 @@ body[data-view="needs"] .more { display: none; }
       <svg class="ic" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg><span id="pilltext"></span>
     </button>
   </div>
-  <div id="feed"></div>
+  <div id="feed">
+    <details id="requests" hidden>
+      <summary>
+        Needs you <span id="request-count"></span>
+        <svg class="ic chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </summary>
+      <div id="pins"></div>
+    </details>
+    <div id="ranked"></div>
+  </div>
   <div class="more" id="more"><div class="spinner"></div></div>
   <div class="end" id="end" hidden>
     <div><b id="closing">You're all caught up</b><small id="checked" aria-live="polite"></small>
@@ -450,6 +580,7 @@ body[data-view="needs"] .more { display: none; }
   </div>
 </main>
 
+<script type="application/json" id="appearance-data">$appearance</script>
 <script type="application/json" id="attention-data">$data</script>
 <script>
 (function () {
@@ -458,7 +589,6 @@ body[data-view="needs"] .more { display: none; }
   // data.host says what this page's host can do (labels: "server", "db" or "export"; states; refresh).
   var data = JSON.parse(document.getElementById("attention-data").textContent);
   var items = data.feed || [], host = data.host || {};
-  if (/theme=dark/.test(location.hash)) document.documentElement.setAttribute("data-theme", "dark");
 
   var FIRST = 25, STEP = 15;
   function byId(id) { return document.getElementById(id); }
@@ -543,6 +673,121 @@ body[data-view="needs"] .more { display: none; }
     for (var i = 1; i < arguments.length; i++) if (arguments[i]) parent.appendChild(arguments[i]);
     return parent;
   }
+
+  // The shell owns the DOM and every action. A theme only selects known styles.
+  (function appearance() {
+    var root = document.documentElement, system = window.matchMedia("(prefers-color-scheme: dark)");
+    var override = new URLSearchParams(location.hash.slice(1)).get("theme");
+    function mode(value) { return value === "system" ? (system.matches ? "dark" : "light") : value; }
+    var raw = byId("appearance-data").textContent.trim();
+    // Older hosts can still serve the template without supplying a theme library.
+    if (raw.charAt(0) !== "{") { root.dataset.theme = mode(override || "system"); return; }
+    var library = JSON.parse(raw), picker = byId("theme-picker"), choices = byId("theme-choices");
+    var status = byId("theme-status"), trigger = byId("choose-theme"), submit = picker.querySelector("[type=submit]");
+    var fonts = { system: "var(--sans)", serif: 'Georgia, "Times New Roman", serif',
+                  mono: "var(--mono)", humanist: '"Avenir Next", "Trebuchet MS", sans-serif' };
+    var saved = { id: library.id, mode: /^(light|dark)$/.test(override) ? override : library.mode };
+    var draft = saved;
+
+    function paint(choice) {
+      var design = library.items.find(function (item) { return item.id === choice.id; }) || library.items[0];
+      var layout = design.layout, type = design.type, scheme = mode(choice.mode), colors = design[scheme];
+      // Keep the story under the reader's eyes in place when type or row heights change.
+      var anchor = window.scrollY && document.elementsFromPoint(innerWidth / 2, 1).find(function (node) {
+        return node.classList.contains("post");
+      });
+      var top = anchor && anchor.getBoundingClientRect().top;
+      root.dataset.theme = scheme;
+      root.dataset.avatar = layout.avatar;
+      root.dataset.media = layout.media;
+      root.dataset.actions = layout.actions;
+      root.dataset.metadata = type.metadata;
+      var vars = {
+        bg: colors.background, text: colors.text, muted: colors.muted, line: colors.line, accent: colors.accent,
+        "on-accent": colors.background, column: layout.width + "px", padding: layout.padding + "px",
+        "media-radius": layout.radius + "px", "story-font": fonts[type.font], "story-size": type.size / 16 + "rem",
+        "story-weight": type.weight, leading: type.lineHeight
+      };
+      Object.keys(vars).forEach(function (key) { root.style.setProperty("--" + key, vars[key]); });
+      byId("theme-name").textContent = design.name;
+      trigger.title = "Change theme · " + design.name;
+      choices.querySelectorAll(".sample").forEach(function (sample, i) {
+        var item = library.items[i], palette = item[scheme];
+        sample.style.fontFamily = fonts[item.type.font];
+        sample.style.fontWeight = item.type.weight;
+        sample.style.backgroundColor = palette.background;
+        sample.style.color = palette.text;
+        sample.style.borderColor = palette.line;
+        sample.style.boxShadow = "inset 3px 0 " + palette.accent;
+      });
+      if (anchor) window.scrollBy(0, anchor.getBoundingClientRect().top - top);
+    }
+
+    function populate() {
+      choices.textContent = "";
+      library.items.forEach(function (item) {
+        var radio = el("input"), sample = el("span", "sample", "Aa");
+        radio.type = "radio";
+        radio.name = "design";
+        radio.value = item.id;
+        radio.checked = item.id === saved.id;
+        radio.autofocus = radio.checked;
+        sample.setAttribute("aria-hidden", "true");
+        choices.appendChild(add(el("label"), radio, sample, el("span", "", item.name)));
+      });
+      picker.elements.mode.value = saved.mode;
+      status.textContent = library.skipped ? "Some theme files could not be loaded." :
+        host.preview ? "Changes last for this preview." : "";
+      paint(saved);
+    }
+
+    paint(saved);
+    system.addEventListener("change", function () { if (draft.mode === "system") paint(draft); });
+    if (!picker.showPopover) return;
+    picker.hidden = trigger.hidden = false;
+    picker.addEventListener("beforetoggle", function (event) {
+      if (event.newState === "closed") { draft = saved; paint(saved); return; }
+      populate();
+      // Pick up agent edits without reloading the feed or losing a comment.
+      if (host.labels === "server") fetch("/themes").then(function (response) {
+        if (!response.ok) throw new Error();
+        return response.json();
+      }).then(function (latest) {
+        if (!picker.matches(":popover-open") || draft !== saved || JSON.stringify(latest) === JSON.stringify(library)) return;
+        library = latest;
+        saved = draft = { id: latest.id, mode: latest.mode };
+        populate();
+        choices.querySelector(":checked").focus();
+      }).catch(function () { status.textContent = "Couldn’t reload themes. Reopen to retry."; });
+    });
+    picker.addEventListener("change", function () {
+      draft = { id: picker.elements.design.value, mode: picker.elements.mode.value };
+      paint(draft);
+    });
+    picker.addEventListener("submit", function (event) {
+      event.preventDefault();
+      var choice = draft;
+      function apply() {
+        saved = draft = choice;
+        library.id = choice.id;
+        library.mode = choice.mode;
+        picker.hidePopover();
+        paint(saved);
+      }
+      if (host.labels !== "server") { apply(); return; }
+      submit.disabled = true;
+      fetch("/theme", {
+        method: "POST", headers: { "Content-Type": "application/json", "X-Attention-Token": host.token },
+        body: JSON.stringify(choice)
+      }).then(function (response) {
+        if (!response.ok) throw new Error();
+        apply();
+      }).catch(function () {
+        status.textContent = "Couldn’t save. Try again or cancel to restore your theme.";
+      }).finally(function () { submit.disabled = false; });
+    });
+  })();
+
   function link(node, url) {
     if (typeof url !== "string" || url.indexOf("https://") !== 0) return null;
     node.href = url;
@@ -700,17 +945,26 @@ body[data-view="needs"] .more { display: none; }
     return post;
   }
 
-  // ---- the column: pinned items first, then the ranked posts, a screen at a time
+  // ---- the column: a collapsed list of requests, then the ranked posts a screen at a time
+  var requests = byId("requests"), pins = byId("pins"), ranked = byId("ranked");
   var newest = items.reduce(function (m, it) { return it.run > m ? it.run : m; }, "");
   var needs = items.filter(function (it) { return it.needs_you; });
   var queue = items.filter(function (it) { return !it.needs_you; });
   var shown = 0;
 
+  function updateRequests() {
+    byId("dot").hidden = !pins.childElementCount;
+    var count = document.body.dataset.view === "edition" ? pins.querySelectorAll(".newest").length : pins.childElementCount;
+    byId("request-count").textContent = count;
+    requests.hidden = !count;
+    if (!count) requests.open = false;
+  }
+
   function append(n) {
     var frag = document.createDocumentFragment();
     queue.slice(shown, shown + n).forEach(function (it) { frag.appendChild(render(it)); });
     shown = Math.min(queue.length, shown + n);
-    feed.appendChild(frag);
+    ranked.appendChild(frag);
     if (shown >= queue.length) { more.hidden = true; end.hidden = false; io.disconnect(); }
   }
   var io = new IntersectionObserver(function (entries) {
@@ -719,9 +973,9 @@ body[data-view="needs"] .more { display: none; }
     if (shown < queue.length) { io.unobserve(more); io.observe(more); }
   }, { rootMargin: "600px" });
 
-  needs.forEach(function (it) { feed.appendChild(render(it)); });
-  byId("dot").hidden = !needs.length;
-  append(Math.max(STEP, FIRST - needs.length));
+  needs.forEach(function (it) { pins.appendChild(render(it)); });
+  updateRequests();
+  append(FIRST);
   if (shown < queue.length) io.observe(more);
 
   // ---- what needs you: snoozed until tomorrow morning, done or dismissed. The card leaves once the host has saved it.
@@ -738,7 +992,7 @@ body[data-view="needs"] .more { display: none; }
     ], { duration: reduce() ? 1 : 380, easing: EASE, fill: "forwards" });
     a.onfinish = function () {
       post.remove();
-      byId("dot").hidden = !feed.querySelector(".post.needs");
+      updateRequests();
     };
   }
   function tomorrowMorning() {
@@ -820,8 +1074,10 @@ body[data-view="needs"] .more { display: none; }
   document.querySelector(".rail").addEventListener("click", function (e) {
     var b = e.target.closest("button[data-view]");
     if (!b) return;
-    document.querySelectorAll(".rail button").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+    document.querySelectorAll(".rail button[data-view]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
     document.body.dataset.view = b.dataset.view;
+    requests.open = b.dataset.view === "needs";
+    updateRequests();
     if (b.dataset.view !== "feed" && shown < queue.length) append(queue.length);
     window.scrollTo({ top: 0 });
   });
@@ -863,15 +1119,22 @@ body[data-view="needs"] .more { display: none; }
     if (!held.length) return;
     pill.classList.add("gone");
     col.classList.remove("has-new");
-    var pins = feed.querySelectorAll(".post.needs");
-    var top = feed.firstChild, below = pins.length ? pins[pins.length - 1].nextSibling : feed.firstChild;
+    var top = pins.firstChild, below = ranked.firstChild, previous = newest;
     newest = held.reduce(function (m, it) { return it.run > m ? it.run : m; }, newest);
-    held.forEach(function (it, i) {
+    if (newest !== previous) {
+      feed.querySelectorAll(".newest").forEach(function (post) { post.classList.remove("newest"); });
+    }
+    var delay = 0, stagger = reduce() ? 0 : 60;
+    held.forEach(function (it) {
       var post = render(it);
-      feed.insertBefore(post, it.needs_you ? top : below);
-      enter(post, i * 60);
+      if (it.needs_you) pins.insertBefore(post, top);
+      else ranked.insertBefore(post, below);
+      if (!it.needs_you || requests.open) {
+        enter(post, delay);
+        delay += stagger;
+      }
     });
-    byId("dot").hidden = !feed.querySelector(".post.needs");
+    updateRequests();
     held = [];
     window.scrollTo({ top: 0, behavior: reduce() ? "auto" : "smooth" });
   });

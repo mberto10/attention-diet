@@ -1,0 +1,18 @@
+{
+  "schema": "attention-theme/1",
+  "id": "index",
+  "name": "Index",
+  "layout": {
+    "width": 752, "padding": 8, "avatar": "square",
+    "media": "thumbnail", "radius": 6, "actions": "grouped"
+  },
+  "type": {
+    "font": "system", "size": 15, "weight": 500, "lineHeight": 1.35, "metadata": "mono"
+  },
+  "light": {
+    "background": "#f8fafc", "text": "#141b27", "muted": "#526174", "line": "#d9e0e8", "accent": "#314fc4"
+  },
+  "dark": {
+    "background": "#101319", "text": "#eff3fa", "muted": "#9ba9be", "line": "#2b3441", "accent": "#96b5ff"
+  }
+}

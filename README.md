@@ -10,13 +10,23 @@ From a checkout on macOS or Linux with Python 3.10+ and venv, run
 python3 scripts/start.py preview builder
 ```
 
-The first launch downloads Python dependencies into a dedicated environment. A browser opens on a loopback address. No API key, account or model call is needed. Try **Why**, mark a story, add a comment or snooze the sample request. The stories are fictional. Ctrl-C stops the server and deletes its temporary profile.
+The first launch downloads Python dependencies into a dedicated environment. A browser opens on a loopback address. No API key, account or model call is needed. Try **Why**, mark a story, add a comment or expand **Needs you** to snooze the sample request. The stories are fictional. Ctrl-C stops the server and deletes its temporary profile.
 
 | Preset | What you'll find |
 |---|---|
 | `builder` | Practical engineering, developer tools and experiments |
 | `generalist` | Science, design, history and independent writing |
 | `researcher` | Papers, research labs and replications |
+
+## Design your feed
+
+Open the palette icon to try **Timeline**, **Folio** or **Index** on the same stories. Use the arrow keys to preview, **Apply** to keep a look or Escape to go back. Choose light, dark or your system setting.
+
+Give your coding agent a screenshot, a site or a description. For example, try
+
+> Make my feed feel like this magazine. Use a warm background, serif headlines and small images on the right. Show me a sample before switching.
+
+Your agent can [make and share a theme](docs/themes.md) as one JSON file. Your sources, ranking and feedback stay separate. To try the reading layout with fictional stories, run `python3 scripts/start.py preview builder --theme folio`.
 
 ## Install in Claude Code
 

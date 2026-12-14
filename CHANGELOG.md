@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.22.0 · Unreleased
+
+- Preview Timeline, Folio and Index on the same stories. [Make a theme with your coding agent](docs/themes.md) and share it as one JSON file. Your choice of design and color mode persists across local feed sessions.
+- Requests start collapsed in a single **Needs you** row. The row disappears when empty.
+
 ## 2.21.0 · Unreleased
 
 - Compare the feed's first ten stories with newest-first and list rotation in a [blind review](evals/feed/README.md). Replay saved runs locally and reserve separate days for later evaluation.

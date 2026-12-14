@@ -1,0 +1,18 @@
+{
+  "schema": "attention-theme/1",
+  "id": "folio",
+  "name": "Folio",
+  "layout": {
+    "width": 676, "padding": 24, "avatar": "none",
+    "media": "inline", "radius": 2, "actions": "grouped"
+  },
+  "type": {
+    "font": "serif", "size": 22, "weight": 400, "lineHeight": 1.34, "metadata": "caps"
+  },
+  "light": {
+    "background": "#fbf8f0", "text": "#27221c", "muted": "#706456", "line": "#dbd3c4", "accent": "#a33b21"
+  },
+  "dark": {
+    "background": "#1d1b18", "text": "#f7efdf", "muted": "#b6ab98", "line": "#413c35", "accent": "#ff997b"
+  }
+}

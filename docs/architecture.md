@@ -7,6 +7,7 @@ One pipeline, small modules, each with one job. The agent does only what Python 
 | `scripts/pipeline.py` | One run: `start`, `ingest`, `kept`, `render`. Holds the run state in one folder. |
 | `scripts/ranking.py` | Ranks a rolling window from finished runs and separates pinned requests. |
 | `scripts/feed_server.py` | Serves the local timeline, persists explicit feedback and card state, and runs refreshes. |
+| `scripts/themes.py` | Validates [feed themes](themes.md), loads local designs and stores the selected theme ID and color mode. |
 | `scripts/benchmark.py` | Freezes historical candidates and compares three orders from blinded judgments. |
 | `scripts/adapters.py` | One interface for every source: `fetch(list) → entries` for Python-read sources, `agent_task(list)` for the rest. |
 | `scripts/treg_source.py` | treg calls built from an adapter and a list's values; rows normalized into entries; one retry. |

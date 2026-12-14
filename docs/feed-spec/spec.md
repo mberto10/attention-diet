@@ -40,7 +40,7 @@ The feed is a view of the run records that already exist. It adds a ranking step
    - Ties are broken by `published` (newer first, missing last), then by `key`.
    - A watch record is ranked like any other but is never traced, so the template shows it without + and −.
 3. **Weights.** The contract carries them: `"feed": {"weights": {"relevance": 0.5, "freshness": 0.3, "engagement": 0.2}, "freshness_hours": 72, "repeat_decay": 0.85, "days": 3}`. All fields are optional and these are the defaults. Records of different contracts are scored with their own contract's weights.
-4. **Needs you.** Records whose view section has `layout: "box"` are pinned above the ranked posts, newest first. That layout already marks the section that needs the person. They do not leave with the window: a pinned item stays until it is done or dismissed, for at most 14 days.
+4. **Needs you.** The feed groups records from sections with `layout: "box"` in one collapsed row above the ranked posts. The row shows the number of requests and disappears when empty. Expand it to read the requests newest first, or use the bell on desktop to see them on their own. Each request stays pinned for up to 14 days unless you mark it done or dismiss it.
 5. **Ranking to template.** The data block gains two keys beside the ones templates read today:
    - `feed`: the ordered items, each with the existing item keys plus `section`, `needs_you` and `state`;
    - `host`: what this host can do: `labels` (`server`, `db` or `export`), `states` (true or false), `refresh` (true or false), `last_checked`, and for the server a `token`.

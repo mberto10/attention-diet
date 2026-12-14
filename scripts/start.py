@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bootstrap the plugin's private runtime, then run the preset command."""
+"""Bootstrap the plugin's private runtime, then run a preset or theme command."""
 import os
 from pathlib import Path
 import subprocess
@@ -22,7 +22,11 @@ def main():
         subprocess.run([python, '-m', 'pip', 'install', '--disable-pip-version-check', '-q', '-r', requirements],
                        check=True, stdout=sys.stderr)
         marker.write_bytes(requirements.read_bytes())
-    os.execv(python, [str(python), str(scripts / 'presets.py'), *sys.argv[1:]])
+    args = sys.argv[1:]
+    program = 'presets.py'
+    if args[:1] == ['theme']:
+        program, args = 'themes.py', args[1:]
+    os.execv(python, [str(python), str(scripts / program), *args])
 
 
 if __name__ == '__main__':

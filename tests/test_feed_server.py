@@ -85,6 +85,21 @@ class FeedServerTests(FeedbackRun):
         self.assertEqual(len(list((self.state / 'runs').iterdir())), 3)
         self.assertEqual(self.feed()['feed'], before)
 
+    def test_theme_selection_persists_across_ports_without_changing_the_feed(self):
+        before = self.feed()
+        choice = {'id': 'folio', 'mode': 'dark'}
+        self.assertEqual(self.call('POST', '/theme', choice, token=False)[0], 403)
+        for bad in [dict(choice, id='../other'), dict(choice, id='absent'), dict(choice, mode='unknown'),
+                    dict(choice, css='body{}'), {'id': 'index'}, []]:
+            self.assertEqual(self.call('POST', '/theme', bad)[0], 400)
+        self.assertFalse((self.home / 'appearance.json').exists())
+        self.assertEqual(self.call('POST', '/theme', choice)[0], 200)
+        self.assertEqual(self.feed(), before)
+        self.assertEqual(json.loads(self.call('GET', '/themes')[1])['id'], 'folio')
+        page = self.serve('feed').feed.page()
+        appearance = json.loads(page.split('id="appearance-data">')[1].split('</script>')[0])
+        self.assertEqual((appearance['id'], appearance['mode']), ('folio', 'dark'))
+
     def test_a_click_is_a_row_in_labels_jsonl_and_the_same_click_again_withdraws_it(self):
         first = self.feed()['feed'][0]
         row = {'key': first['key'], 'list': first['list'], 'run': first['run'], 'comment': None}

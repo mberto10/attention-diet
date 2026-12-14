@@ -12,6 +12,7 @@ import contract as config
 from common import PLUGIN, read_json, require, state_home
 import feed_server
 import pipeline
+import themes
 import traces
 import validation
 
@@ -155,17 +156,19 @@ def preview(spec):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, epilog='For feed designs, run start.py theme --help.')
     parser.add_argument('action', choices=['list', 'connectors', 'preview', 'draft', 'adopt', 'finish', 'open'])
     parser.add_argument('name', nargs='?', help='preset, custom, or installed starter ID for open')
     parser.add_argument('--sources', nargs='+', help='replace public sources with these catalog IDs')
     parser.add_argument('--id', help='install under a different name')
     parser.add_argument('--focus')
     parser.add_argument('--view', help='open an existing feed view (default: RUN-feed)')
+    parser.add_argument('--theme', help='try a theme ID on a fictional preview')
     parser.add_argument('--no-browser', action='store_true')
     parser.add_argument('--yes', action='store_true', help='approve the reviewed starter and fetch its public feeds')
     args = parser.parse_args()
     require(not args.view or args.action == 'open', '--view is only for opening an installed run')
+    require(not args.theme or args.action == 'preview', '--theme is for previews. Use theme use ID to change your default.')
     if args.action == 'connectors':
         available = json.load(sys.stdin)
         require(isinstance(available, list) and all(isinstance(t, str) for t in available), 'Supply tool names as a JSON array')
@@ -187,7 +190,10 @@ def main():
     choices = bundled()
     if args.action == 'preview':
         require(args.name in choices, 'Choose a bundled preset')
+        design = themes.resolve(args.theme)[0] if args.theme else None
         with sandbox():
+            if design:
+                themes.preview(design)
             spec = choices[args.name]
             preview(spec)
             return feed_server.serve(args.name, args.name + '-feed', preview=spec['title'], launch=not args.no_browser)
