@@ -31,6 +31,8 @@ class ThemeTests(Homes):
         self.assertEqual(themes.library()['id'], 'timeline')
         self.command('use', 'weekend', '--mode', 'dark')
         self.assertEqual(themes.library()['items'][-1], design)
+        self.assertEqual(themes.library()['own'], [design['id']])
+        self.assertEqual(themes.library(local=False)['own'], [])
         self.assertEqual(common.read_json(self.home / 'appearance.json'), {'id': 'weekend', 'mode': 'dark'})
         self.command('use', 'timeline', '--mode', 'system')
         self.assertEqual(themes.library()['id'], 'timeline')
