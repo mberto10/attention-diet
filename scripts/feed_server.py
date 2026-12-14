@@ -94,7 +94,7 @@ def coverage(contracts, view, states):
                         break
                 source = contract_api.load('source', spec['source'])
                 rows.append({'name': section['label'] if section['from'] == key else section['label'] + ' / ' + name,
-                             'source': spec['source'], 'service': source['service'],
+                             'source': spec['source'], 'service': source['service'], 'label': adapters.display(source),
                              'agent': adapters.reads_by(source) == 'agent', 'status': status, 'checked': checked})
     return rows
 

@@ -73,7 +73,8 @@ def outline(run, view, contracts, states, now=None, days=14):
                 count = counts.get(key) or {}
                 reads = f'watches "{spec["fetch"]["watch"]}" with {len(watch["questions"])} question(s)' if watch else fetch_words(spec)
                 lists.append({
-                    'list': key, 'contract': ident, 'name': name, 'service': source['service'], 'agent': agent,
+                    'list': key, 'contract': ident, 'name': name, 'service': source['service'], 'label': adapters.display(source),
+                    'from': list(spec.get('from') or []), 'agent': agent,
                     'reader': source['access'].get('connector', source['access']['type']) if agent else None,
                     'reads': reads, 'window': window_words(spec.get('fetch') or {}),
                     'rules': [{'name': r['name'], 'then': r['then'], 'says': sort_words(r)} for r in spec.get('sort', [])],
