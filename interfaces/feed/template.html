@@ -95,17 +95,35 @@ svg { display: block; }
     left: calc((100% - var(--rail-width)) / 2 - 76px);
     width: 76px;
     height: 100vh;
-    padding: 14px 0;
-    overflow-y: auto;
-    scrollbar-width: none;
+    padding: 12px 0;
   }
-  .rail #hide-rail { margin-top: auto; }
-  #show-rail { right: auto; top: 14px; left: calc((100% - var(--rail-width)) / 2 - 56px); }
+  #show-rail { right: auto; top: 12px; left: calc((100% - var(--rail-width)) / 2 - 60px); }
+  /* what a button is, said at once beside it: the icons alone ask too much */
+  .rail button[data-tip]::after {
+    content: attr(data-tip);
+    position: absolute;
+    left: calc(100% + 8px);
+    top: 50%;
+    z-index: 9;
+    transform: translateY(-50%);
+    padding: 5px 9px;
+    border-radius: 7px;
+    background: var(--solid);
+    color: var(--solid-text);
+    font: 600 12.5px/1.2 var(--sans);
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.1s;
+  }
+  .rail button[data-tip]:hover::after, .rail button[data-tip]:focus-visible::after { opacity: 1; }
+  .rail button[aria-expanded="true"]::after { display: none; }
 }
 .rail button {
   position: relative;
-  width: 50px;
-  height: 50px;
+  flex: none;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -114,13 +132,13 @@ svg { display: block; }
 }
 .rail button:hover { background: var(--chip); }
 .rail button:active { transform: scale(0.93); }
-.rail .ic { width: 25px; height: 25px; stroke-width: 1.7; }
+.rail .ic { width: 23px; height: 23px; stroke-width: 1.7; }
 .rail button[aria-pressed="true"] .ic { stroke-width: 2.4; }
 .rail button[aria-pressed="true"] .fillable { fill: currentColor; }
 .rail .dot {
   position: absolute;
-  top: 11px;
-  right: 12px;
+  top: 8px;
+  right: 9px;
   width: 9px;
   height: 9px;
   border-radius: 50%;
@@ -130,18 +148,19 @@ svg { display: block; }
 }
 .rail .dot[hidden] { display: block; transform: scale(0); opacity: 0; }
 .rail .dot.on { background: var(--accent); }
-.rail .rule { width: 26px; height: 1px; margin: 6px 0; background: var(--line); flex: none; }
+.rail .dot.low { top: auto; bottom: 8px; }
+.rail .rule { width: 24px; height: 1px; margin: 5px 0; background: var(--line); flex: none; }
 .rail button.busy .ic { animation: spin 0.7s linear infinite; }
 .rail #hide-rail { color: var(--muted); }
 /* The sidebar can step aside, so only the feed is left. */
 body[data-rail="off"] .rail { display: none; }
 #show-rail {
   position: fixed;
-  top: 8px;
-  right: 8px;
+  top: 4px;
+  left: 6px;
   z-index: 7;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -164,8 +183,8 @@ body[data-rail="off"] .rail { display: none; }
     overflow-x: auto;
     scrollbar-width: none;
   }
-  .rail .rule { width: 1px; height: 22px; margin: 0 4px; }
-  .rail button { width: 40px; height: 44px; flex: none; }
+  .rail .rule { display: none; }  /* ten buttons leave no room for dividers on a phone */
+  .rail button { width: 36px; height: 44px; flex: none; }
   .rail .ic { width: 21px; height: 21px; }
   #choose-theme {
     margin-left: auto;
@@ -180,7 +199,7 @@ body[data-rail="off"] .rail { display: none; }
 }
 @media (max-width: 479px) {  /* every control of the row fits a phone: the theme shows its icon only */
   #theme-name { display: none; }
-  #choose-theme { width: 40px; padding: 0; display: grid; grid-template-columns: none; }
+  #choose-theme { width: 36px; padding: 0; display: grid; grid-template-columns: none; }
 }
 
 /* new-items pill */
@@ -732,42 +751,44 @@ body[data-view="contract"] .preview { display: none; }
 </head>
 <body data-view="feed">
 
-<nav class="rail" aria-label="Views">
-  <button data-view="feed" aria-pressed="true" aria-label="Feed" title="Feed">
-    <svg class="ic" viewBox="0 0 24 24"><path class="fillable" d="M3.5 10.5 12 3l8.5 7.5V20a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/></svg>
+<nav class="rail" aria-label="Sidebar">
+  <button type="button" id="hide-rail" aria-label="Hide sidebar" data-tip="Hide sidebar">
+    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m11 7-5 5 5 5M18 7l-5 5 5 5"/></svg>
   </button>
-  <button data-view="needs" aria-pressed="false" aria-label="Needs you" title="Needs you">
-    <svg class="ic" viewBox="0 0 24 24"><path class="fillable" d="M18 8.5a6 6 0 1 0-12 0c0 6.5-2.5 8-2.5 8h17s-2.5-1.5-2.5-8z"/><path d="M10.2 20a2 2 0 0 0 3.6 0"/></svg>
+  <button data-view="feed" aria-pressed="true" aria-label="Feed" data-tip="Feed">
+    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path class="fillable" d="M3.5 10.5 12 3l8.5 7.5V20a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/></svg>
+  </button>
+  <button data-view="needs" aria-pressed="false" aria-label="Needs you" data-tip="Needs you">
+    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path class="fillable" d="M18 8.5a6 6 0 1 0-12 0c0 6.5-2.5 8-2.5 8h17s-2.5-1.5-2.5-8z"/><path d="M10.2 20a2 2 0 0 0 3.6 0"/></svg>
     <span class="dot" id="dot" hidden></span>
   </button>
-  <button data-view="edition" aria-pressed="false" aria-label="Latest run" title="Latest run">
-    <svg class="ic" viewBox="0 0 24 24"><path d="M4 4.5h12.5V18a1.75 1.75 0 0 0 3.5 0V9.5h-3.5"/><path d="M18.25 19.75H6A2 2 0 0 1 4 17.75V4.5"/><path d="M7.5 9h5.5M7.5 12.5h5.5M7.5 16h3"/></svg>
+  <button data-view="edition" aria-pressed="false" aria-label="Latest run" data-tip="Latest run">
+    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4.5h12.5V18a1.75 1.75 0 0 0 3.5 0V9.5h-3.5"/><path d="M18.25 19.75H6A2 2 0 0 1 4 17.75V4.5"/><path d="M7.5 9h5.5M7.5 12.5h5.5M7.5 16h3"/></svg>
   </button>
   <span class="rule" aria-hidden="true"></span>
-  <button type="button" id="filter" aria-label="Sources" title="Sources" aria-haspopup="true" aria-expanded="false" aria-controls="filter-menu" hidden>
-    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16l-6 7.5v5.500l-4 2v-7.500z"/></svg>
+  <button type="button" id="filter" aria-label="Sources" data-tip="Sources" aria-haspopup="true" aria-expanded="false" aria-controls="filter-menu" hidden>
+    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16l-6 7.5v5.5l-4 2v-7.5z"/></svg>
     <span class="dot on" id="filter-dot" hidden></span>
   </button>
-  <button type="button" id="refresh" aria-label="Refresh" title="Refresh" aria-haspopup="true" aria-expanded="false" aria-controls="refresh-menu" hidden>
-    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4.5V11h-6.5"/></svg>
-    <span class="dot" id="refresh-dot" hidden></span>
+  <button type="button" id="refresh" aria-label="Refresh" data-tip="Refresh" aria-haspopup="true" aria-expanded="false" aria-controls="refresh-menu" hidden>
+    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 11a7.5 7.5 0 0 1 13-4.2L19.5 9M19.5 4.500V9H15M19.5 13a7.5 7.5 0 0 1-13 4.200L4.5 15M4.5 19.500V15H9"/></svg>
+    <span class="dot low" id="refresh-dot" hidden></span>
   </button>
-  <button data-view="usage" id="show-usage" aria-pressed="false" aria-label="Usage" title="Usage" hidden>
-    <svg class="ic" viewBox="0 0 24 24"><path d="M5 20v-9M12 20V4M19 20v-6"/></svg>
+  <span class="rule" aria-hidden="true"></span>
+  <button data-view="contract" id="show-contract" aria-pressed="false" aria-label="Contract" data-tip="Contract" hidden>
+    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.500h3.500c4.5 0 4.5 5.5 9 5.500H20M4 17.500h3.500c4.5 0 4.5-5.5 9-5.5"/><circle cx="4" cy="6.5" r="1.2" fill="currentColor"/><circle cx="4" cy="17.5" r="1.2" fill="currentColor"/><circle cx="20" cy="12" r="1.2" fill="currentColor"/></svg>
   </button>
-  <button data-view="explore" id="show-explore" aria-pressed="false" aria-label="Explore" title="Explore" hidden>
-    <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>
+  <button data-view="usage" id="show-usage" aria-pressed="false" aria-label="Usage" data-tip="Usage" hidden>
+    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-9M12 20V4M19 20v-6"/></svg>
+  </button>
+  <button data-view="explore" id="show-explore" aria-pressed="false" aria-label="Explore" data-tip="Explore" hidden>
+    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>
     <span class="dot" id="explore-dot" hidden></span>
   </button>
-  <button data-view="contract" id="show-contract" aria-pressed="false" aria-label="Contract" title="Contract" hidden>
-    <svg class="ic" viewBox="0 0 24 24"><path d="M7 3.5h7l4 4v13H7zM14 3.5v4h4M10 12h5M10 15.5h5"/></svg>
-  </button>
-  <button type="button" id="choose-theme" popovertarget="theme-picker" aria-label="Change theme" title="Change theme" hidden>
+  <span class="rule" aria-hidden="true"></span>
+  <button type="button" id="choose-theme" popovertarget="theme-picker" aria-label="Change theme" data-tip="Theme" hidden>
     <span id="theme-name"></span>
     <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0 0 18h1a2 2 0 0 0 1.6-3.2l-.4-.5a2 2 0 0 1 1.6-3.2H18c2.1 0 3-1.6 3-3.4C21 6.4 17 3 12 3Z"/><g fill="currentColor" stroke="none"><circle cx="7.5" cy="12.5" r="1.25"/><circle cx="10" cy="8" r="1.25"/><circle cx="15.5" cy="8" r="1.25"/></g></svg>
-  </button>
-  <button type="button" id="hide-rail" aria-label="Hide sidebar" title="Hide sidebar">
-    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m11 7-5 5 5 5M18 7l-5 5 5 5"/></svg>
   </button>
 </nav>
 <button type="button" id="show-rail" aria-label="Show sidebar" title="Show sidebar" hidden>
@@ -1009,7 +1030,7 @@ body[data-view="contract"] .preview { display: none; }
       };
       Object.keys(vars).forEach(function (key) { root.style.setProperty("--" + key, vars[key]); });
       byId("theme-name").textContent = design.name;
-      trigger.title = "Change theme · " + design.name;
+      trigger.dataset.tip = "Theme · " + design.name;
       choices.querySelectorAll(".sample").forEach(function (sample, i) {
         var item = library.items[i], palette = item[scheme];
         sample.style.fontFamily = fonts[item.type.font];
@@ -1850,7 +1871,8 @@ body[data-view="contract"] .preview { display: none; }
     byId("status-said").hidden = !said && !trouble;
     byId("refresh-dot").hidden = !trouble;
     refresh.hidden = !host.refresh && !rows.length;
-    refresh.title = "Refresh" + (said ? " · " + said : "") + (trouble ? " · " + trouble : "");
+    refresh.dataset.tip = "Refresh" + (trouble ? " · " + trouble : said ? " · " + said.toLowerCase() : "");
+    refresh.setAttribute("aria-label", refresh.dataset.tip);
     refreshMenu.querySelector('[data-do="quick"]').hidden = !host.refresh;
     filter.hidden = !items.length;
     var agents = [];
@@ -1871,7 +1893,8 @@ body[data-view="contract"] .preview { display: none; }
     feed.querySelectorAll(".post").forEach(function (post) { post.classList.toggle("off", filtered(post.item)); });
     updateRequests();
     var names = Object.keys(picked).map(serviceName);
-    filter.title = "Sources" + (names.length ? " · " + names.join(", ") : "");
+    filter.dataset.tip = "Sources" + (names.length ? " · " + names.join(", ") : "");
+    filter.setAttribute("aria-label", filter.dataset.tip);
     byId("filter-dot").hidden = !names.length;
   }
   function drawFilter() {
@@ -1953,6 +1976,18 @@ body[data-view="contract"] .preview { display: none; }
     fetch("/refresh", { method: "POST", headers: { "Content-Type": "application/json", "X-Attention-Token": host.token }, body: "{}" })
       .then(watch, function () { refresh.classList.remove("busy"); });
   }
+
+  // ---- the theme picker opens beside its button, not over the sidebar; on a phone it stays a sheet
+  byId("theme-picker").addEventListener("toggle", function (e) {
+    var picker = e.target, wide = window.innerWidth >= 780 && e.newState === "open";
+    picker.style.inset = "";
+    picker.style.removeProperty("--picker-top");
+    if (!wide) return;
+    var at = byId("choose-theme").getBoundingClientRect();
+    var top = Math.max(12, Math.min(at.top, window.innerHeight - picker.offsetHeight - 12));
+    picker.style.setProperty("--picker-top", top + "px");
+    picker.style.inset = top + "px auto auto " + (at.right + 8) + "px";
+  });
 
   // ---- the sidebar steps aside, and stays aside where the host can remember it
   function rail(off, save) {
