@@ -128,7 +128,7 @@ Checks are read-only: nothing is sent, replied to, labelled, archived, marked re
 
 ## More
 
-- [Contract guide](docs/contract-guide.md): every field, the keep rules, one run, coming from 1.3.
+- [Contract guide](docs/contract-guide.md): every field, the keep rules, one run.
 - [Architecture](docs/architecture.md) and [commands](docs/commands.md).
 - [Integrations](integrations/README.md): treg, feeds, connectors, browsers, decision models, memory.
 - [Diagram](docs/diagrams/flow-and-pieces.drawio): one run, and the pieces.

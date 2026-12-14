@@ -13,4 +13,4 @@ Run with Claude Code's `claude plugin eval` from the plugin root, in your own te
 claude plugin eval . --tag routing guardrails
 ```
 
-The functional cases of 1.x tested the removed runtime and are gone; the pipeline is covered by the unit tests in `tests/` (`python -m unittest discover -s tests`). `--case` takes one name or glob per run. Results and an HTML report go to `evals/results/` (git-ignored).
+The pipeline is covered by the unit tests in `tests/` (`python -m unittest discover -s tests`). `--case` takes one name or glob per run. Results and an HTML report go to `evals/results/` (git-ignored).
