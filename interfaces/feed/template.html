@@ -586,38 +586,54 @@ body[data-view="needs"] .more { display: none; }
 .menu .choice span { display: block; margin-top: 2px; color: var(--muted); font-size: 12.5px; line-height: 1.4; font-weight: 400; overflow-wrap: anywhere; }
 .post.off { display: none; }
 
+/* the views beside the feed share one head: a name on the left, the one figure that sums it up on the right */
+.view h1 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -0.01em; }
+.view .vtop { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 2px 12px; margin-bottom: 16px; }
+.view .sub { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.45; font-variant-numeric: tabular-nums; }
+.view .sub b { color: var(--text); }
+.view .sub b.kept { color: var(--accent); }
+.view .lede { margin: -8px 0 18px; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.view .caps { color: var(--muted); font-size: 10.5px; font-weight: 600; letter-spacing: 0.09em; text-transform: uppercase; }
+.view .hint { margin: 12px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; text-align: center; }
+/* A drawing may use the room a reading column leaves: it grows to the right, so the sidebar stays where it is. */
+@media (min-width: 780px) {
+  body[data-view="contract"] .col, body[data-view="usage"] .col {
+    margin-left: calc((100% - var(--rail-width)) / 2);
+    margin-right: auto;
+    max-width: min(920px, calc(100% - (100% - var(--rail-width)) / 2 - 16px));
+  }
+}
+
 /* usage: what each list read, kept and cost */
 #usage { display: none; padding: 20px 16px 96px; }
 body[data-view="usage"] #usage { display: block; }
 body[data-view="usage"] #feed, body[data-view="usage"] .more, body[data-view="usage"] .end,
 body[data-view="usage"] .status, body[data-view="usage"] .preview { display: none; }
-#usage h1 { margin: 0 0 2px; font-size: 22px; font-weight: 800; letter-spacing: -0.01em; }
-#usage .sub { margin: 0 0 16px; color: var(--muted); font-size: 13px; }
-#usage .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 18px; }
-#usage .tile { min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: 10px; }
-#usage .tile b { display: block; font-size: 21px; font-variant-numeric: tabular-nums; }
-#usage .tile small { display: block; color: var(--muted); font-size: 12px; line-height: 1.35; }
-#usage table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
-#usage th { padding: 0 0 6px 10px; text-align: right; color: var(--muted); font-size: 11.5px; font-weight: 600; white-space: nowrap; }
-#usage td { padding: 9px 0 9px 10px; border-top: 1px solid var(--line); text-align: right; vertical-align: top; white-space: nowrap; }
-#usage th:first-child, #usage td:first-child { padding-left: 0; text-align: left; white-space: normal; }
-#usage td b { display: block; font-size: 14px; overflow-wrap: anywhere; }
-#usage td small { color: var(--muted); font-size: 12px; }
-#usage .bad { color: var(--need); }
-#usage .foot { margin: 14px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
-@media (max-width: 480px) { #usage .tiles { grid-template-columns: 1fr; } }
+.ubars { display: grid; grid-template-columns: minmax(0, 30%) minmax(60px, 1fr) max-content max-content; column-gap: 14px; align-items: center; font-size: 13px; font-variant-numeric: tabular-nums; }
+.ubars.nocost { grid-template-columns: minmax(0, 30%) minmax(60px, 1fr) max-content; }
+.ubars.nocost .cost { display: none; }
+.ubars .caps { padding-bottom: 6px; }
+.ubars .caps.r, .ubars .num, .ubars .cost { text-align: right; }
+.ubars .name { min-width: 0; padding: 9px 0; text-align: right; font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ubars .name small { display: block; color: var(--muted); font-size: 11.5px; font-weight: 400; overflow: hidden; text-overflow: ellipsis; }
+.ubars .name small.bad { color: var(--need); font-weight: 600; }
+.ubars .bar { position: relative; height: 14px; }
+.ubars .bar i { position: absolute; left: 0; top: 0; height: 100%; min-width: 2px; border-radius: 3px; background: color-mix(in srgb, var(--text) 13%, transparent); }
+.ubars .bar i.kept { background: var(--accent); }
+.ubars .num small, .ubars .cost { color: var(--muted); }
+.ukey { display: flex; gap: 14px; margin: 0 0 12px; color: var(--muted); font-size: 12px; }
+.ukey i { display: inline-block; width: 10px; height: 10px; margin-right: 5px; border-radius: 2px; background: color-mix(in srgb, var(--text) 13%, transparent); vertical-align: -1px; }
+.ukey i.kept { background: var(--accent); }
 
 /* explore: angles an agent tried, for the reader to add or turn down */
 #explore { display: none; padding: 20px 16px 96px; }
 body[data-view="explore"] #explore { display: block; }
 body[data-view="explore"] #feed, body[data-view="explore"] .more, body[data-view="explore"] .end,
 body[data-view="explore"] .status, body[data-view="explore"] .preview { display: none; }
-#explore h1 { margin: 0 0 2px; font-size: 22px; font-weight: 800; letter-spacing: -0.01em; }
-#explore .sub { margin: 0 0 16px; color: var(--muted); font-size: 13px; line-height: 1.45; }
 #explore .ask { display: flex; gap: 8px; margin-bottom: 18px; }
 #explore .ask input { flex: 1; min-width: 0; height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: transparent; font-size: 14px; }
 #explore .ask .btn { height: 40px; flex: none; }
-.angle { margin-bottom: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; }
+.angle { padding: 16px 0; border-top: 1px solid var(--line); }
 .angle .kind { color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; }
 .angle h2 { margin: 2px 0 4px; font-size: 16px; font-weight: 700; }
 .angle p { margin: 0 0 8px; color: var(--muted); font-size: 13.5px; line-height: 1.45; }
@@ -635,17 +651,9 @@ body[data-view="explore"] .status, body[data-view="explore"] .preview { display:
 body[data-view="contract"] #contract { display: block; }
 body[data-view="contract"] #feed, body[data-view="contract"] .more, body[data-view="contract"] .end,
 body[data-view="contract"] .preview { display: none; }
-#contract h1 { margin: 0 0 2px; font-size: 22px; font-weight: 800; letter-spacing: -0.01em; }
-#contract .sub { margin: 0 0 14px; color: var(--muted); font-size: 13px; line-height: 1.45; }
-#contract .ctop { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 2px 12px; margin-bottom: 14px; }
-#contract .ctop h1 { margin: 0; }
-#contract .ctop .sub { margin: 0; font-variant-numeric: tabular-nums; }
-#contract .ctop .sub b { color: var(--text); }
-#contract .ctop .sub b.kept { color: var(--accent); }
-#contract .caps { display: grid; grid-template-columns: 1fr 1fr 1fr; margin-bottom: 8px; color: var(--muted); font-size: 10.5px; font-weight: 600; letter-spacing: 0.09em; text-transform: uppercase; }
+#contract .caps { display: grid; grid-template-columns: 1fr 1fr 1fr; margin-bottom: 8px; }
 #contract .caps span:nth-child(2) { text-align: center; }
 #contract .caps span:nth-child(3) { text-align: right; }
-#contract .hint { margin: 10px 0 0; color: var(--muted); font-size: 12px; text-align: center; }
 /* Every band is as tall as the number of items in it: read on the left, kept at the top right, the rest falling away. */
 #flow { display: block; width: 100%; overflow: visible; }
 #flow text { font-family: var(--sans); font-size: 12px; fill: var(--text); }
@@ -671,15 +679,20 @@ body[data-view="contract"] .preview { display: none; }
 #flow .hit.still { cursor: default; }
 #contract .back { display: inline-flex; align-items: center; gap: 4px; margin: 0 0 10px -4px; padding: 4px 8px 4px 4px; border-radius: 999px; color: var(--muted); font-size: 13px; font-weight: 600; }
 #contract .back:hover { background: var(--chip); color: var(--text); }
-.cstep { margin-bottom: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
-.cstep h2 { margin: 0 0 6px; color: var(--muted); font-size: 10.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+#contract-list { max-width: var(--column); }
+.cstep { display: grid; grid-template-columns: 132px minmax(0, 1fr); column-gap: 16px; padding: 14px 0; border-top: 1px solid var(--line); }
+.cstep > * { grid-column: 2; }
+.cstep h2 { grid-column: 1; grid-row: 1 / span 9; margin: 3px 0 0; color: var(--muted); font-size: 10.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+.cstep .mono { font-family: var(--mono); font-size: 12.5px; color: var(--muted); }
+#contract-list .btns { padding-top: 14px; border-top: 1px solid var(--line); }
+@media (max-width: 560px) { .cstep { grid-template-columns: 1fr; row-gap: 6px; } .cstep h2 { grid-column: 1; grid-row: auto; } .cstep > * { grid-column: 1; } }
 .cstep p { margin: 0; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
 .cstep p + p, .cstep .pair + p { margin-top: 8px; }
 .cstep .quiet { color: var(--muted); font-size: 12.5px; }
 .cstep .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .cstep ul { margin: 4px 0 0; padding-left: 18px; font-size: 13.5px; line-height: 1.45; }
 .cstep ul.not { color: var(--muted); }
-.cstep .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.cstep .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
 .cstep .chips span { padding: 3px 9px; border-radius: 999px; background: var(--chip); font-size: 12px; cursor: help; }
 .cstep .chips.drop span { color: var(--muted); text-decoration: line-through; }
 .cscale { position: relative; height: 34px; margin-top: 8px; }
@@ -844,28 +857,24 @@ body[data-view="contract"] .preview { display: none; }
     </details>
     <div id="ranked"></div>
   </div>
-  <section id="usage" aria-label="Usage">
-    <h1>Usage</h1>
-    <p class="sub" id="usage-sub" role="status">Loading…</p>
-    <div class="tiles" id="usage-tiles"></div>
-    <table id="usage-table" hidden>
-      <thead><tr><th scope="col">List</th><th scope="col">Kept</th><th scope="col">Cost</th><th scope="col">Per kept</th></tr></thead>
-      <tbody id="usage-rows"></tbody>
-    </table>
-    <p class="foot" id="usage-foot"></p>
+  <section id="usage" class="view" aria-label="Usage">
+    <div class="vtop"><h1>Usage</h1><p class="sub" id="usage-sub" role="status">Loading…</p></div>
+    <p class="ukey" aria-hidden="true"><span><i></i>read</span><span><i class="kept"></i>kept</span></p>
+    <div class="ubars" id="usage-bars" role="table" aria-label="Per list: read, kept and cost"></div>
+    <p class="hint" id="usage-foot"></p>
   </section>
-  <section id="explore" aria-label="Explore">
-    <h1>Explore</h1>
-    <p class="sub">Angles your agent tried against your feed: a list to add, change or drop. Nothing changes until you choose.</p>
+  <section id="explore" class="view" aria-label="Explore">
+    <div class="vtop"><h1>Explore</h1><p class="sub" id="explore-sub" role="status"></p></div>
+    <p class="lede">Angles your agent tried against your feed: a list to add, change or drop. Nothing changes until you choose.</p>
     <div class="ask">
       <input type="text" id="explore-topic" maxlength="200" placeholder="What are you curious about lately?" aria-label="Topic to explore">
       <button type="button" class="btn primary" id="explore-ask">Ask your agent</button>
     </div>
     <div id="angles"></div>
   </section>
-  <section id="contract" aria-label="Contract">
+  <section id="contract" class="view" aria-label="Contract">
     <div id="contract-map">
-      <div class="ctop"><h1>Contract</h1><p class="sub" id="contract-sub" role="status">Loading…</p></div>
+      <div class="vtop"><h1>Contract</h1><p class="sub" id="contract-sub" role="status">Loading…</p></div>
       <div class="caps" aria-hidden="true"><span>Read</span><span>Judged</span><span>In your feed</span></div>
       <svg id="flow" role="group" aria-label="What each list read, which classifier judged it and what reached the feed"></svg>
       <p class="hint" id="contract-hint" hidden>Hover a source, a classifier or a section to trace it. A click opens its rules.</p>
@@ -1579,14 +1588,17 @@ body[data-view="contract"] .preview { display: none; }
     back.innerHTML = svg('<path d="m14 7-5 5 5 5"/>');
     back.appendChild(document.createTextNode("All lists"));
     back.addEventListener("click", function () { box.hidden = true; byId("contract-map").hidden = false; drawFlow(); });
-    add(box, back, el("h1", "", row.section || readsTitle(row)), el("p", "sub", row.list.split(".").join(" · ")));
+    var figure = el("p", "sub");
+    add(figure, el("b", "", row.judged.toLocaleString("en-GB")), document.createTextNode(" read → "),
+        el("b", "kept", row.kept.toLocaleString("en-GB")), document.createTextNode(" kept · " + body.days + " days"));
+    add(box, back, add(el("div", "vtop"), el("h1", "", row.section || readsTitle(row)), figure),
+        el("p", "lede", readsTitle(row) + (row.section ? "" : " · not shown in this feed")));
     function step(title) { var s = add(el("div", "cstep"), el("h2", "", title)); box.appendChild(s); return s; }
     function bullets(words, cls) { var ul = el("ul", cls); words.forEach(function (w) { ul.appendChild(el("li", "", w)); }); return ul; }
-    add(step("1 · Reads"), el("p", "", sourceName(row) + (row.agent ? ", read by your agent" : "") + ": " + row.reads +
-                                 (row.window ? ", " + row.window : "") + "."));
-    var n = 2;
+    add(step("Reads"), el("p", "", sourceName(row) + (row.agent ? ", read by your agent" : "") + (row.window ? ", " + row.window : "")),
+        el("p", "mono", row.reads));
     if (row.rules.length) {
-      var rules = step(n++ + " · Sorts by rule, no model asked"), pair = el("div", "pair");
+      var rules = step("Sorts by rule"), pair = el("div", "pair");
       [["keep", "Always keeps"], ["drop", "Always drops"]].forEach(function (kind) {
         var mine = row.rules.filter(function (r) { return r.then === kind[0]; });
         if (!mine.length) return;
@@ -1594,16 +1606,16 @@ body[data-view="contract"] .preview { display: none; }
         mine.forEach(function (r) { var chip = el("span", "", r.name); chip.title = r.says; chips.appendChild(chip); });
         pair.appendChild(add(el("div"), el("p", "quiet", kind[1] + " (" + count(mine.length, "rule") + ")"), chips));
       });
-      add(rules, pair, el("p", "quiet", "The first rule that matches decides. Hover a rule to see what it matches."));
+      add(rules, pair, el("p", "quiet", "No model is asked. The first rule that matches decides; hover a rule to see what it matches."));
     }
     if (judge) {
-      var asked = step(n++ + " · " + (row.rules.length ? "The rest is judged by " : "Judged by ") + judge.name), two = el("div", "pair");
+      var asked = step("Judged by " + judge.name), two = el("div", "pair");
       two.appendChild(add(el("div"), el("p", "quiet", "Looks for"), bullets(judge.interests)));
       if (judge.exclude.length) two.appendChild(add(el("div"), el("p", "quiet", "Not"), bullets(judge.exclude, "not")));
       add(asked, two, el("p", "quiet", (judge.model ? "Model " + judge.model + ". " : "") +
         (judge.count > 1 ? "Also judges " + count(judge.count - 1, "other list") + ": a change to its wording changes them too." : "")));
     }
-    var keeps = step(n + " · Keeps");
+    var keeps = step("Keeps");
     keeps.appendChild(el("p", "", row.keep.charAt(0).toUpperCase() + row.keep.slice(1) + "."));
     if (row.threshold != null && row.threshold > 0 && row.threshold <= 1) {
       var scale = el("div", "cscale"), fill = el("i"), mark = el("b"), at = row.threshold * 100 + "%";
@@ -1612,8 +1624,6 @@ body[data-view="contract"] .preview { display: none; }
       zero.style.left = "0"; here.style.left = "calc(" + at + " + 6px)"; one.style.right = "0";
       keeps.appendChild(add(scale, fill, mark, zero, here, one));
     }
-    keeps.appendChild(el("p", "quiet", "Last " + body.days + " days: " + row.judged.toLocaleString("en-GB") + " read, " +
-      row.kept.toLocaleString("en-GB") + " kept." + (row.section ? " Shown under “" + row.section + "”." : " Not shown in this feed.")));
     var ask = el("button", "btn primary", "Ask your agent to change this");
     ask.type = "button";
     ask.addEventListener("click", function () {
@@ -1700,7 +1710,9 @@ body[data-view="contract"] .preview { display: none; }
   }
   function empty() {
     var box = byId("angles");
-    byId("explore-dot").hidden = !box.querySelector(".angle .btns");
+    var open = box.querySelectorAll(".angle .btns").length;
+    byId("explore-dot").hidden = !open;
+    byId("explore-sub").textContent = open ? open + " to decide" : "";
     if (!box.childElementCount) box.appendChild(el("p", "sub", "No angles yet. Ask your agent above and paste the request into Claude."));
   }
   function explore() {
@@ -1729,35 +1741,40 @@ body[data-view="contract"] .preview { display: none; }
     return (ct >= 10 ? ct.toFixed(0) : ct >= 0.1 || !ct ? ct.toFixed(1) : ct.toFixed(2)) + " ct";
   }
   function plural(n, word) { return n.toLocaleString("en-GB") + " " + word + (n === 1 ? "" : "s"); }
-  function tile(big, small, more) { return add(el("div", "tile"), el("b", "", big), el("small", "", small), more ? el("small", "", more) : null); }
   function usage() {
-    var sub = byId("usage-sub");
+    var sub = byId("usage-sub"), bars = byId("usage-bars");
     fetch("/usage").then(function (r) { if (!r.ok) throw new Error(); return r.json(); }).then(function (u) {
-      sub.textContent = "Last " + u.days + " days · " + plural(u.runs, "run") + (u.refreshes ? " · " + plural(u.refreshes, "refresh").replace(/hs$/, "hes") : "");
-      var tiles = byId("usage-tiles"), rows = byId("usage-rows");
-      tiles.textContent = rows.textContent = "";
-      add(tiles,
-          tile(u.charged_usd >= 1 || !u.charged_usd ? "$" + u.charged_usd.toFixed(2) : money(u.charged_usd), "spent",
-               u.budget_usd != null ? "up to $" + u.budget_usd.toFixed(2) + " per run" : null),
-          tile(u.kept.toLocaleString("en-GB"), "kept of " + u.judged.toLocaleString("en-GB") + " judged",
-               u.judged ? Math.round(100 * u.kept / u.judged) + "% kept" : null),
-          tile(u.lists_read + " of " + u.lists_total, "lists read in the last run"));
-      u.lists.forEach(function (row) {
-        var about = el("small", "", sourceName(row) + (row.calls ? " · " + plural(row.calls, "call") : ""));
-        if (!row.runs) add(about, document.createTextNode(" · "), el("span", "", "not read in this time"));
-        else if (row.status !== "checked") add(about, document.createTextNode(" · "),
-          el("span", "bad", row.status === "partial" ? "partly read" : row.status === "skipped" ? "skipped" : "failed"));
-        var per = row.charged_usd == null || !row.kept ? null : row.charged_usd / row.kept;
-        rows.appendChild(add(el("tr"),
-          add(el("td"), el("b", "", row.name), about),
-          el("td", "", row.kept.toLocaleString("en-GB") + " / " + row.judged.toLocaleString("en-GB")),
-          el("td", "", money(row.charged_usd)), el("td", "", money(per))));
+      sub.textContent = "";
+      add(sub, el("b", "", u.charged_usd >= 1 || !u.charged_usd ? "$" + u.charged_usd.toFixed(2) : money(u.charged_usd)),
+          document.createTextNode(" spent · " + plural(u.runs, "run") +
+            (u.refreshes ? " · " + u.refreshes + (u.refreshes === 1 ? " refresh" : " refreshes") : "") + " · " + u.days + " days"));
+      sub.title = u.budget_usd != null ? "Up to $" + u.budget_usd.toFixed(2) + " per run" : "";
+      var most = Math.max.apply(null, u.lists.map(function (row) { return row.judged; }).concat(1));
+      var costed = u.lists.some(function (row) { return row.charged_usd != null; });
+      bars.textContent = "";
+      bars.classList.toggle("nocost", !costed);
+      add(bars, el("div", "caps"), el("div", "caps", "Kept of read"), el("div", "caps r"), el("div", "caps r cost", "Cost"));
+      u.lists.forEach(function (row) {  // every bar on one scale: the longest is the list that read the most
+        var state = !row.runs ? "not read in this time" : row.status === "checked" ? "" :
+          row.status === "partial" ? "partly read" : row.status === "skipped" ? "skipped" : "last read failed";
+        var name = add(el("div", "name", row.name), el("small", state ? "bad" : "", state || sourceName(row)));
+        name.title = row.name + " · " + sourceName(row) + (row.calls ? " · " + plural(row.calls, "call") : "");
+        var bar = el("div", "bar"), read = el("i"), kept = el("i", "kept");
+        read.style.width = 100 * row.judged / most + "%";
+        kept.style.width = 100 * row.kept / most + "%";
+        if (!row.kept) kept.hidden = true;
+        add(bar, read, kept);
+        var num = add(el("div", "num"), document.createTextNode(row.kept.toLocaleString("en-GB") + " "),
+                      el("small", "", "/ " + row.judged.toLocaleString("en-GB")));
+        var cost = el("div", "cost", row.charged_usd == null ? "" : money(row.charged_usd));
+        if (row.charged_usd != null && row.kept) cost.title = money(row.charged_usd / row.kept) + " per kept story";
+        add(bars, name, bar, num, cost);
       });
-      byId("usage-table").hidden = !u.lists.length;
       var since = u.cost_since ? new Date(u.cost_since * 1000) : null, start = Date.now() - u.days * 86400000;
-      byId("usage-foot").textContent = !since ? "Cost per list is recorded from the next run on. The total above covers every run." :
-        since.getTime() > start + 86400000 ? "Cost per list is recorded since " +
-          since.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + ". The total above covers every run." : "";
+      byId("usage-foot").textContent = !u.lists.length ? "No list was read in this time." :
+        !since ? "Cost per list appears after the next run. The total covers every run." :
+        since.getTime() > start + 86400000 ? "Cost per list counts since " +
+          since.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + ". The total covers every run." : "";
     }).catch(function () { sub.textContent = "Couldn’t load usage. Open the view again to retry."; });
   }
 
