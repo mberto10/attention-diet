@@ -179,22 +179,3 @@ The budget is checked before every list. When it runs out, the remaining lists a
 With `"memory": {"directory": …, "traces": true}` every run saves one trace per judged item (the item, the classifier as asked, the answers and the decision) for labels and calibration; see [feedback and calibration](feedback.md).
 
 Your config home is `~/.config/attention-diet` (override with `ATTENTION_DIET_HOME`): `contracts/`, `views/`, `runs/`, your own `sources/`, `history/` (earlier revisions and a changelog per contract) and `.env` for `OPENROUTER_API_KEY`. Run folders, imported following lists and memory live under `~/.local/state/attention-diet` (override with `ATTENTION_DIET_STATE`). A contract changes only through `contract.py prepare` and `apply`; see [commands](commands.md).
-
-## Coming from a 1.3 contract
-
-| 1.3 | 2.0 |
-|---|---|
-| `coverage_threads[]` (array, one source each) | `coverage_threads.{thread}` (named, one source each) |
-| `coverage_threads[].access`, `procedure`, `on_access_failure`, `account_actions`, `treg_calls` (catalog ids, bodies, placeholders, `group_size`, `skip_replies`) | Source adapter |
-| `expected_account` | Thread `account` |
-| `surfaces`, `targets`, `collection`, `handles`, query text | Thread `lists.{list}.fetch` |
-| `intent.interests`, `intent.excluded`, thread `interests`, `selection.exclude` | Classifier `interests`, `exclude` |
-| `curation` (`decision_model`, `exclude_at`, `include_at`, `min_evidence`) | Classifier `model` (an OpenRouter id), `exclude_at`, `evidence`; list `keep` |
-| `treg_calls.{surface}.select` | List `keep` |
-| `serendipity` | A list with its own classifier: `from` + `pool`, or its own searches |
-| `memory_context` | Contract `memory` |
-| `composition` | View |
-| `execution`, `run_limits` | Run |
-| `intent.purpose`, `intent.success` | Contract `note` |
-| `selection.include`, `uncertain_relevance`, `evidence` prose | Dropped: the classifier's questions decide |
-
