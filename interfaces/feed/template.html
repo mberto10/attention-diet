@@ -589,6 +589,56 @@ body[data-view="explore"] .status, body[data-view="explore"] .preview { display:
 .angle .btn:disabled { opacity: 0.6; cursor: wait; }
 .angle .result { margin: 10px 0 0; font-size: 13px; color: var(--text); }
 .angle .result.bad { color: var(--need); }
+
+/* contract: what is read, who judges it and what reaches the feed, then one list opened */
+#contract { display: none; padding: 20px 16px 96px; --flow: color-mix(in srgb, var(--text) 16%, transparent); }
+body[data-view="contract"] #contract { display: block; }
+body[data-view="contract"] #feed, body[data-view="contract"] .more, body[data-view="contract"] .end,
+body[data-view="contract"] .preview { display: none; }
+#contract h1 { margin: 0 0 2px; font-size: 22px; font-weight: 800; letter-spacing: -0.01em; }
+#contract .sub { margin: 0 0 14px; color: var(--muted); font-size: 13px; line-height: 1.45; }
+#contract .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 12px; color: var(--muted); font-size: 12px; }
+#contract .legend i { display: inline-block; width: 22px; margin-right: 6px; border-top: 5px solid var(--flow); border-radius: 3px; vertical-align: middle; }
+#contract .legend i.kept { border-top: 2px solid var(--accent); }
+.cmap { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 128px minmax(0, 1fr); column-gap: 44px; row-gap: 8px; }
+.cmap svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.cmap .chead { padding-bottom: 2px; color: var(--muted); font-size: 10.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+.cnode {
+  position: relative; z-index: 1; min-width: 0; min-height: 58px; padding: 8px 10px; display: flex; flex-direction: column; justify-content: center;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--bg); text-align: left; font-size: 13.5px;
+}
+button.cnode:hover { border-color: var(--accent); }
+.cnode b { display: block; line-height: 1.25; overflow-wrap: anywhere; }
+.cnode small { display: block; color: var(--muted); font-size: 11.5px; line-height: 1.35; overflow-wrap: anywhere; }
+.cnode small.agent, .cnode small.bad { color: var(--need); font-weight: 600; }
+.cnode.judge { align-self: center; padding: 10px 8px; border-color: transparent; background: var(--chip); text-align: center; }
+.cnode .chip { display: none; }
+.cnode .bar, #contract .bar { height: 3px; margin-top: 5px; border-radius: 2px; background: var(--chip); overflow: hidden; }
+.cnode .bar i { display: block; height: 100%; background: var(--accent); }
+@media (max-width: 560px) {  /* too narrow for a map: one pair of cards per list, the classifier named inside */
+  .cmap { grid-template-columns: 1fr 1fr; column-gap: 8px; }
+  .cmap svg, .cmap .judge, .cmap .chead.mid { display: none; }
+  .cnode .chip { display: inline-block; align-self: flex-start; margin-top: 3px; padding: 1px 7px; border-radius: 999px; background: var(--chip); color: var(--text); font-size: 10.5px; font-weight: 600; }
+}
+#contract .back { display: inline-flex; align-items: center; gap: 4px; margin: 0 0 10px -4px; padding: 4px 8px 4px 4px; border-radius: 999px; color: var(--muted); font-size: 13px; font-weight: 600; }
+#contract .back:hover { background: var(--chip); color: var(--text); }
+.cstep { margin-bottom: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
+.cstep h2 { margin: 0 0 6px; color: var(--muted); font-size: 10.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+.cstep p { margin: 0; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
+.cstep p + p, .cstep .pair + p { margin-top: 8px; }
+.cstep .quiet { color: var(--muted); font-size: 12.5px; }
+.cstep .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.cstep ul { margin: 4px 0 0; padding-left: 18px; font-size: 13.5px; line-height: 1.45; }
+.cstep ul.not { color: var(--muted); }
+.cstep .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.cstep .chips span { padding: 3px 9px; border-radius: 999px; background: var(--chip); font-size: 12px; cursor: help; }
+.cstep .chips.drop span { color: var(--muted); text-decoration: line-through; }
+.cscale { position: relative; height: 34px; margin-top: 8px; }
+.cscale::before { content: ""; position: absolute; left: 0; right: 0; top: 9px; height: 4px; border-radius: 2px; background: var(--chip); }
+.cscale i { position: absolute; right: 0; top: 9px; height: 4px; border-radius: 2px; background: var(--accent); }
+.cscale b { position: absolute; top: 3px; width: 2px; height: 16px; background: var(--text); }
+.cscale span { position: absolute; top: 20px; color: var(--muted); font-size: 11px; }
+@media (max-width: 480px) { .cstep .pair { grid-template-columns: 1fr; } }
 .menu[hidden] { display: none; }
 .menu .said { margin: 0; padding: 8px 10px 6px; color: var(--muted); font-size: 12.5px; }
 .menu .said b { color: var(--need); font-weight: 600; }
@@ -679,6 +729,9 @@ body[data-view="explore"] .status, body[data-view="explore"] .preview { display:
     <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>
     <span class="dot" id="explore-dot" hidden></span>
   </button>
+  <button data-view="contract" id="show-contract" aria-pressed="false" aria-label="Contract" title="Contract" hidden>
+    <svg class="ic" viewBox="0 0 24 24"><path d="M7 3.5h7l4 4v13H7zM14 3.5v4h4M10 12h5M10 15.5h5"/></svg>
+  </button>
   <button type="button" id="choose-theme" popovertarget="theme-picker" aria-label="Change theme" title="Change theme" hidden>
     <span id="theme-name"></span>
     <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0 0 18h1a2 2 0 0 0 1.6-3.2l-.4-.5a2 2 0 0 1 1.6-3.2H18c2.1 0 3-1.6 3-3.4C21 6.4 17 3 12 3Z"/><g fill="currentColor" stroke="none"><circle cx="7.5" cy="12.5" r="1.25"/><circle cx="10" cy="8" r="1.25"/><circle cx="15.5" cy="8" r="1.25"/></g></svg>
@@ -757,6 +810,15 @@ body[data-view="explore"] .status, body[data-view="explore"] .preview { display:
     </div>
     <p class="said" id="explore-said" role="status"></p>
     <div id="angles"></div>
+  </section>
+  <section id="contract" aria-label="Contract">
+    <div id="contract-map">
+      <h1>Contract</h1>
+      <p class="sub" id="contract-sub" role="status">Loading…</p>
+      <p class="legend"><span><i></i>read and judged</span><span><i class="kept"></i>kept for the feed</span></p>
+      <div class="cmap" id="cmap"></div>
+    </div>
+    <div id="contract-list" hidden></div>
   </section>
   <div class="more" id="more"><div class="spinner"></div></div>
   <div class="end" id="end" hidden>
@@ -1314,8 +1376,152 @@ body[data-view="explore"] .status, body[data-view="explore"] .preview { display:
     if ((b.dataset.view === "needs" || b.dataset.view === "edition") && shown < queue.length) append(queue.length);
     if (b.dataset.view === "usage") usage();
     if (b.dataset.view === "explore") explore();
+    if (b.dataset.view === "contract") contractView();
     window.scrollTo({ top: 0 });
   });
+
+  // ---- contract: the run's lists as a map. Read only: a change is a request the reader hands an agent.
+  byId("show-contract").hidden = !host.contract;
+  var cmap = byId("cmap"), wires = null, drawn = [];
+  function wire(x1, y1, x2, y2, width, color) {
+    var path = document.createElementNS("http://www.w3.org/2000/svg", "path"), mid = (x1 + x2) / 2;
+    path.setAttribute("d", "M" + x1 + " " + y1 + " C" + mid + " " + y1 + " " + mid + " " + y2 + " " + x2 + " " + y2);
+    path.setAttribute("fill", "none");
+    path.setAttribute("stroke", color);
+    path.setAttribute("stroke-width", width);
+    path.setAttribute("stroke-linecap", "round");
+    wires.appendChild(path);
+  }
+  function drawWires() {  // as thick as what was judged going in, as thin as what was kept coming out
+    if (!wires) return;
+    var wide = getComputedStyle(wires).display !== "none";
+    drawn.forEach(function (d) { d.right.style.gridColumn = wide ? "3" : "2"; });
+    wires.textContent = "";
+    if (!wide || !drawn.length) return;
+    var box = cmap.getBoundingClientRect(), css = getComputedStyle(byId("contract"));
+    var most = Math.max.apply(null, drawn.map(function (d) { return d.row.judged; })) || 1, seen = {};
+    var flow = css.getPropertyValue("--flow"), accent = css.getPropertyValue("--accent");
+    drawn.forEach(function (d) {
+      var a = d.left.getBoundingClientRect(), c = d.right.getBoundingClientRect();
+      var ay = a.top + a.height / 2 - box.top, cy = c.top + c.height / 2 - box.top;
+      var thin = Math.max(1.5, 16 * d.row.kept / most);
+      if (!d.judge) { wire(a.right - box.left, ay, c.left - box.left, cy, thin, accent); return; }
+      var m = d.judge.node.getBoundingClientRect(), k = seen[d.row.judge] = (seen[d.row.judge] || 0) + 1;
+      var my = m.top + m.height * k / (d.judge.count + 1) - box.top;
+      wire(a.right - box.left, ay, m.left - box.left, my, Math.max(1.5, 16 * d.row.judged / most), flow);
+      wire(m.right - box.left, my, c.left - box.left, cy, thin, accent);
+    });
+  }
+  function readsTitle(row) { return serviceName(row.service) + " · " + row.name.replace(/[-_]/g, " "); }
+  function count(n, one, many) { return n + " " + (n === 1 ? one : many || one + "s"); }
+  function openList(row, judge, body) {
+    var box = byId("contract-list"), back = el("button", "back");
+    box.textContent = "";
+    back.type = "button";
+    back.innerHTML = svg('<path d="m14 7-5 5 5 5"/>');
+    back.appendChild(document.createTextNode("All lists"));
+    back.addEventListener("click", function () { box.hidden = true; byId("contract-map").hidden = false; drawWires(); });
+    add(box, back, el("h1", "", row.section || readsTitle(row)), el("p", "sub", row.list.split(".").join(" · ")));
+    function step(title) { var s = add(el("div", "cstep"), el("h2", "", title)); box.appendChild(s); return s; }
+    function bullets(words, cls) { var ul = el("ul", cls); words.forEach(function (w) { ul.appendChild(el("li", "", w)); }); return ul; }
+    add(step("1 · Reads"), el("p", "", serviceName(row.service) + (row.agent ? ", through your agent (" + row.reader + ")" : "") + ": " + row.reads +
+                                 (row.window ? ", " + row.window : "") + "."));
+    var n = 2;
+    if (row.rules.length) {
+      var rules = step(n++ + " · Sorts by rule, no model asked"), pair = el("div", "pair");
+      [["keep", "Always keeps"], ["drop", "Always drops"]].forEach(function (kind) {
+        var mine = row.rules.filter(function (r) { return r.then === kind[0]; });
+        if (!mine.length) return;
+        var chips = el("div", "chips" + (kind[0] === "drop" ? " drop" : ""));
+        mine.forEach(function (r) { var chip = el("span", "", r.name); chip.title = r.says; chips.appendChild(chip); });
+        pair.appendChild(add(el("div"), el("p", "quiet", kind[1] + " (" + count(mine.length, "rule") + ")"), chips));
+      });
+      add(rules, pair, el("p", "quiet", "The first rule that matches decides. Hover a rule to see what it matches."));
+    }
+    if (judge) {
+      var asked = step(n++ + " · " + (row.rules.length ? "The rest is judged by " : "Judged by ") + judge.name), two = el("div", "pair");
+      two.appendChild(add(el("div"), el("p", "quiet", "Looks for"), bullets(judge.interests)));
+      if (judge.exclude.length) two.appendChild(add(el("div"), el("p", "quiet", "Not"), bullets(judge.exclude, "not")));
+      add(asked, two, el("p", "quiet", (judge.model ? "Model " + judge.model + ". " : "") +
+        (judge.count > 1 ? "Also judges " + count(judge.count - 1, "other list") + ": a change to its wording changes them too." : "")));
+    }
+    var keeps = step(n + " · Keeps");
+    keeps.appendChild(el("p", "", row.keep.charAt(0).toUpperCase() + row.keep.slice(1) + "."));
+    if (row.threshold != null && row.threshold > 0 && row.threshold <= 1) {
+      var scale = el("div", "cscale"), fill = el("i"), mark = el("b"), at = row.threshold * 100 + "%";
+      fill.style.left = mark.style.left = at;
+      var zero = el("span", "", "0"), here = el("span", "", String(row.threshold)), one = el("span", "", "1");
+      zero.style.left = "0"; here.style.left = "calc(" + at + " + 6px)"; one.style.right = "0";
+      keeps.appendChild(add(scale, fill, mark, zero, here, one));
+    }
+    keeps.appendChild(el("p", "quiet", "Last " + body.days + " days: " + row.judged.toLocaleString("en-GB") + " read, " +
+      row.kept.toLocaleString("en-GB") + " kept." + (row.section ? " Shown under “" + row.section + "”." : " Not shown in this feed.")));
+    if (navigator.clipboard) {
+      var said = el("p", "sub"), ask = el("button", "btn primary", "Copy a change request");
+      ask.type = "button";
+      said.setAttribute("role", "status");
+      ask.addEventListener("click", function () {
+        navigator.clipboard.writeText("Change my Attention Diet contract " + row.contract + ", list " + row.list +
+          (row.section ? " (“" + row.section + "” in the feed)" : "") + ": ").then(
+          function () { said.textContent = "Copied. Paste it into Claude and say what should change."; },
+          function () { said.textContent = "Couldn’t copy. Ask your agent to tune " + row.list + "."; });
+      });
+      add(box, add(el("div", "btns"), ask), said);
+    }
+    byId("contract-map").hidden = true;
+    box.hidden = false;
+    window.scrollTo({ top: 0 });
+  }
+  function contractView() {
+    var sub = byId("contract-sub");
+    byId("contract-list").hidden = true;
+    byId("contract-map").hidden = false;
+    fetch("/contract").then(function (r) { if (!r.ok) throw new Error(); return r.json(); }).then(function (body) {
+      sub.textContent = body.contracts.map(function (c) { return c.id + " · revision " + c.revision; }).join(", ") +
+        (body.budget_usd != null ? " · up to $" + body.budget_usd.toFixed(2) + " per run" : "") + " · numbers from the last " + body.days + " days";
+      cmap.textContent = "";
+      wires = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      wires.setAttribute("aria-hidden", "true");
+      var mid = el("div", "chead mid", "Judged by");
+      add(cmap, wires, el("div", "chead", "Reads"), mid, el("div", "chead", "Reaches the feed as"));
+      var judges = {};
+      body.judges.forEach(function (j) { judges[j.id] = Object.assign({ from: 0, to: 0, count: 0, node: null }, j); });
+      drawn = body.lists.map(function (row, i) {
+        var r = i + 2, judge = row.judge ? judges[row.judge] : null;
+        var left = el("button", "cnode"), right = el("button", "cnode");
+        left.type = right.type = "button";
+        left.style.gridColumn = "1";
+        left.style.gridRow = right.style.gridRow = String(r);
+        var reads = row.reads.length > 90 ? row.reads.slice(0, 90).replace(/\s+\S*$/, "") + "…" : row.reads;
+        add(left, el("b", "", readsTitle(row)), el("small", "", reads + (row.window ? ", " + row.window : "") +
+              (row.rules.length ? " · " + count(row.rules.length, "sort rule") : "")),
+            row.agent ? el("small", "agent", "read by your agent") : null, judge ? el("span", "chip", judge.name) : null);
+        var bar = el("div", "bar"), fill = el("i");
+        fill.style.width = (row.judged ? Math.round(100 * row.kept / row.judged) : 0) + "%";
+        bar.appendChild(fill);
+        add(right, el("b", "", row.section || "Not in this feed"), el("small", "", "Keeps " + row.keep),
+            el("small", row.status && row.status !== "checked" ? "bad" : "", row.kept.toLocaleString("en-GB") + " of " +
+              row.judged.toLocaleString("en-GB") + " kept" + (row.status === "failed" ? " · last read failed" : "")), bar);
+        left.setAttribute("aria-label", "Open " + readsTitle(row));
+        [left, right].forEach(function (node) { node.addEventListener("click", function () { openList(row, judge, body); }); });
+        add(cmap, left, right);
+        if (judge) { if (!judge.count) judge.from = r; judge.to = r; judge.count += 1; }
+        return { left: left, right: right, row: row, judge: judge };
+      });
+      Object.keys(judges).forEach(function (id) {
+        var j = judges[id];
+        if (!j.count) return;
+        j.node = add(el("div", "cnode judge"), el("b", "", j.name), el("small", "", count(j.interests.length, "interest") +
+          (j.exclude.length ? " · " + count(j.exclude.length, "exclusion") : "")));
+        j.node.style.gridColumn = "2";
+        j.node.style.gridRow = j.from + " / " + (j.to + 1);
+        cmap.appendChild(j.node);
+      });
+      drawWires();
+    }).catch(function () { sub.textContent = "Couldn’t load the contract. Open the view again to retry."; });
+  }
+  if (window.ResizeObserver) new ResizeObserver(drawWires).observe(cmap);
+  else window.addEventListener("resize", drawWires);
 
   // ---- explore: the angles an agent stored for this run. Adding one changes the contract through a proposal.
   byId("show-explore").hidden = host.explore == null;

@@ -36,6 +36,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))  # sibling helpers, als
 from common import read_json, require, state_home, write_json  # noqa: E402
 import adapters  # noqa: E402
 import contract as contract_api  # noqa: E402
+import contract_view  # noqa: E402
 import explore  # noqa: E402
 import labels as labels_api  # noqa: E402
 import pipeline  # noqa: E402
@@ -138,6 +139,7 @@ class Feed:
             host['coverage'] = coverage(contracts, self.view, history)
             # A Refresh reads what Python reads. The reader hands this request to an agent for the other lists.
             host['usage'] = True
+            host['contract'] = True
             host['run'] = self.run['id']
             host['explore'] = sum(1 for a in explore.stored(self.run['id'], now) if a['status'] == 'open')
             host['full_check'] = f'Run the attention-diet check for run {self.run["id"]}.'
@@ -182,6 +184,10 @@ class Feed:
     def usage(self):
         """What the run's lists read, kept and cost in the last days (usage.py)."""
         return usage.report(self.run, self.view, self.contracts(), ranking.run_states(self.run['id']), self.clock())
+
+    def contract(self):
+        """The run's contracts as the page draws them (contract_view.outline). Read only."""
+        return contract_view.outline(self.run, self.view, self.contracts(), ranking.run_states(self.run['id']), self.clock())
 
     def angles(self):
         """The open angles of this run (explore.py), for the reader to add or turn down."""
@@ -309,6 +315,7 @@ def make_server(run_id, view_id, port=0, clock=time.time, refresher=pipeline.ref
     feed = Feed(run_id, view_id, clock, refresher)
     reads = {'/feed': feed.data, '/refresh': feed.refresh_status, '/usage': feed.usage}
     reads['/explore'] = feed.angles
+    reads['/contract'] = feed.contract
     writes = {'/labels': feed.label, '/state': feed.set_state, '/explore': feed.decide_angle, '/prefs': feed.set_prefs}
     if feed.view.get('template_path') == 'plugin:feed':
         reads['/themes'] = themes.library
