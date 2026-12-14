@@ -459,6 +459,72 @@ body[data-view="needs"] .more { display: none; }
 .refresh .ic { width: 16px; height: 16px; stroke-width: 2.2; }
 .refresh.busy .ic { animation: spin 0.7s linear infinite; }
 .refresh[hidden] { display: none; }
+
+/* status row: when the sources were last read, the source filter and Refresh */
+.status {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--muted);
+}
+.status[hidden], .status [hidden] { display: none; }
+.status .said { flex: 1; min-width: 0; }
+.status .warn { color: var(--need); font-weight: 600; }
+.status .warn:hover { text-decoration: underline; }
+.status .refresh { color: var(--text); }
+.status .refresh .chevron { width: 14px; height: 14px; margin-right: -4px; }
+.split { display: inline-flex; flex: none; }
+.split .refresh:first-child { border-radius: 999px 0 0 999px; padding-right: 11px; }
+.split .refresh:last-child { border-radius: 0 999px 999px 0; border-left: 0; padding: 0 9px 0 7px; }
+.split .refresh:last-child .chevron { margin: 0; }
+.menu {
+  position: absolute;
+  top: calc(100% - 4px);
+  right: 12px;
+  z-index: 6;
+  width: min(320px, 100% - 24px);
+  max-height: min(70vh, 480px);
+  overflow-y: auto;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text);
+  box-shadow: var(--shadow);
+  font-size: 14px;
+}
+.menu button, .menu label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  text-align: left;
+  cursor: pointer;
+}
+.menu button:hover, .menu label:hover { background: var(--hover, var(--chip)); }
+.menu label:has(:checked), .menu button[aria-pressed="true"] { background: var(--accent-soft); font-weight: 600; }
+.menu label:has(:disabled) { cursor: default; color: var(--muted); }
+.menu label:has(:disabled):hover { background: none; }
+.menu input { width: 16px; height: 16px; margin: 0; flex: none; accent-color: var(--accent); }
+.menu small { color: var(--muted); font-size: 12px; font-weight: 400; }
+.menu .n { margin-left: auto; color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
+.menu hr { border: 0; border-top: 1px solid var(--line); margin: 6px 0; }
+.menu .choice { display: block; }
+.menu .choice b { display: block; }
+.menu .choice span { display: block; margin-top: 2px; color: var(--muted); font-size: 12.5px; line-height: 1.4; font-weight: 400; overflow-wrap: anywhere; }
+.post.off { display: none; }
+@media (max-width: 480px) {
+  .status { flex-wrap: wrap; }
+  .status .said { flex-basis: 100%; }
+  .menu { left: 12px; right: 12px; width: auto; }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
@@ -554,6 +620,25 @@ body[data-view="needs"] .more { display: none; }
     <p>These stories are fictional. Feedback stays in this preview until you close the server.
     Tell your agent “Use this preset” or describe what you’d change.</p>
   </aside>
+  <div class="status" id="status" hidden>
+    <span class="said"><span id="status-checked"></span><button type="button" class="warn" id="status-warn" hidden></button></span>
+    <button type="button" class="refresh" id="filter" aria-haspopup="true" aria-expanded="false" aria-controls="filter-menu" hidden>
+      <span id="filter-name">All sources</span><svg class="ic chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
+    <span class="split" id="refresh-group" hidden>
+      <button type="button" class="refresh" id="refresh">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4.5V11h-6.5"/></svg>Refresh
+      </button>
+      <button type="button" class="refresh" id="refresh-more" aria-label="Refresh options" title="Refresh options" aria-haspopup="true" aria-expanded="false" aria-controls="refresh-menu"><svg class="ic chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+    </span>
+    <div class="menu" id="filter-menu" hidden></div>
+    <div class="menu" id="refresh-menu" hidden>
+      <button type="button" class="choice" data-do="quick"><b>Quick refresh</b><span>Reads the lists that need no agent. New stories wait behind “N new”.</span></button>
+      <button type="button" class="choice" data-do="full" hidden><b>Full check</b><span id="full-text"></span></button>
+      <hr>
+      <button type="button" class="choice" data-do="details"><b>Source details</b><span>When each list was last read.</span></button>
+    </div>
+  </div>
   <div class="pillwrap">
     <button class="pill gone" id="pill">
       <svg class="ic" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg><span id="pilltext"></span>
@@ -574,9 +659,6 @@ body[data-view="needs"] .more { display: none; }
     <div><b id="closing">You're all caught up</b><small id="checked" aria-live="polite"></small>
       <details class="coverage" id="coverage" hidden><summary>Source details</summary><div id="sources"></div></details>
     </div>
-    <button class="refresh" id="refresh" hidden>
-      <svg class="ic" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4.5V11h-6.5"/></svg>Refresh
-    </button>
   </div>
 </main>
 
@@ -941,6 +1023,7 @@ body[data-view="needs"] .more { display: none; }
     }
     add(post, avatar, body);
     post.item = it;
+    post.classList.toggle("off", filtered(it));
     show(post);
     return post;
   }
@@ -952,9 +1035,16 @@ body[data-view="needs"] .more { display: none; }
   var queue = items.filter(function (it) { return !it.needs_you; });
   var shown = 0;
 
+  // ---- source filter: the reader ticks services; none ticked shows every source. It lasts until the page reloads.
+  var SERVICE = { gmail: "Gmail", reddit: "Reddit", huggingface: "Hugging Face", github: "GitHub", youtube: "YouTube",
+                  feed: "RSS", web: "Web", x: "X", arxiv: "arXiv" };
+  var picked = {};
+  function serviceName(s) { return SERVICE[s] || (s ? s.charAt(0).toUpperCase() + s.slice(1) : "Other"); }
+  function filtered(it) { return Object.keys(picked).length > 0 && !picked[it.service || ""]; }
+
   function updateRequests() {
     byId("dot").hidden = !pins.childElementCount;
-    var count = document.body.dataset.view === "edition" ? pins.querySelectorAll(".newest").length : pins.childElementCount;
+    var count = pins.querySelectorAll(document.body.dataset.view === "edition" ? ".newest:not(.off)" : ".post:not(.off)").length;
     byId("request-count").textContent = count;
     requests.hidden = !count;
     if (!count) requests.open = false;
@@ -1126,6 +1216,7 @@ body[data-view="needs"] .more { display: none; }
     }
     var delay = 0, stagger = reduce() ? 0 : 60;
     held.forEach(function (it) {
+      items.push(it);
       var post = render(it);
       if (it.needs_you) pins.insertBefore(post, top);
       else ranked.insertBefore(post, below);
@@ -1136,6 +1227,7 @@ body[data-view="needs"] .more { display: none; }
     });
     updateRequests();
     held = [];
+    status();
     window.scrollTo({ top: 0, behavior: reduce() ? "auto" : "smooth" });
   });
   if (host.labels === "server") setInterval(poll, 60000);
@@ -1169,8 +1261,111 @@ body[data-view="needs"] .more { display: none; }
         d.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + ", " +
         d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
     }
-    refresh.hidden = !host.refresh;
+    status();
   }
+
+  // ---- the status row above the stories
+  var filter = byId("filter"), filterMenu = byId("filter-menu"), refreshMenu = byId("refresh-menu");
+  var menus = [[filter, filterMenu], [byId("refresh-more"), refreshMenu]];
+  function moment(ms) {
+    var d = new Date(ms), time = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+    if (d.toDateString() === new Date().toDateString()) return time;
+    return d.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + ", " + time;
+  }
+  function status() {
+    var checked = Date.parse(host.last_checked || ""), rows = host.coverage || [];
+    var missed = rows.filter(function (row) { return row.status !== "checked"; }).length;
+    var said = isNaN(checked) ? "" : "Checked " + moment(checked), warn = byId("status-warn");
+    var trouble = host.refresh_failed ? "Refresh failed" : missed ? missed + (missed === 1 ? " list" : " lists") + " not read" : "";
+    byId("status-checked").textContent = said + (said && trouble ? " · " : "");
+    warn.textContent = trouble;
+    warn.hidden = !trouble;
+    byId("refresh-group").hidden = !host.refresh;
+    filter.hidden = !items.length;
+    byId("status").hidden = !said && !trouble && !host.refresh && !items.length;
+    var agents = [];
+    rows.forEach(function (row) {
+      if (row.agent) agents.push(row.name);
+    });
+    var full = refreshMenu.querySelector('[data-do="full"]');
+    full.hidden = !host.full_check || !agents.length;
+    if (!full.dataset.said) byId("full-text").textContent = "Also reads " + agents.join(", ") +
+      ", which only your agent can read. Copies the request to paste into Claude.";
+    if (!filterMenu.hidden) drawFilter();
+  }
+  function applyFilter() {
+    if (Object.keys(picked).length && shown < queue.length) append(queue.length);
+    feed.querySelectorAll(".post").forEach(function (post) { post.classList.toggle("off", filtered(post.item)); });
+    updateRequests();
+    var names = Object.keys(picked).map(serviceName);
+    byId("filter-name").textContent = !names.length ? "All sources" : names.length < 3 ? names.join(", ") : names.length + " sources";
+  }
+  function drawFilter() {
+    var counts = {}, notes = {};
+    items.forEach(function (it) { var s = it.service || ""; counts[s] = (counts[s] || 0) + 1; });
+    (host.coverage || []).forEach(function (row) {
+      var s = row.service || "";
+      if (!(s in counts)) counts[s] = 0;
+      if (row.status !== "checked") notes[s] = row.status === "partial" ? "partly read" : row.status === "skipped" ? "skipped" : "failed";
+    });
+    filterMenu.textContent = "";
+    var all = el("button", "", "All sources");
+    all.type = "button";
+    all.setAttribute("aria-pressed", String(!Object.keys(picked).length));
+    all.appendChild(el("span", "n", String(items.length)));
+    all.addEventListener("click", function () { picked = {}; drawFilter(); applyFilter(); });
+    add(filterMenu, all, el("hr"));
+    Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a] || serviceName(a).localeCompare(serviceName(b)); }).forEach(function (s) {
+      var box = el("input"), name = el("span", "", serviceName(s));
+      box.type = "checkbox";
+      box.checked = !!picked[s];
+      box.disabled = !counts[s];
+      if (notes[s]) add(name, document.createTextNode(" "), el("small", "", "· " + notes[s]));
+      box.addEventListener("change", function () {
+        if (box.checked) picked[s] = true; else delete picked[s];
+        all.setAttribute("aria-pressed", String(!Object.keys(picked).length));
+        applyFilter();
+      });
+      filterMenu.appendChild(add(el("label"), box, name, el("span", "n", String(counts[s]))));
+    });
+  }
+  function closeMenus() {
+    menus.forEach(function (pair) {
+      pair[1].hidden = true;
+      pair[0].setAttribute("aria-expanded", "false");
+    });
+  }
+  menus.forEach(function (pair) {
+    pair[0].addEventListener("click", function (e) {
+      e.stopPropagation();
+      var open = pair[1].hidden;
+      closeMenus();
+      if (open && pair[1] === filterMenu) drawFilter();
+      pair[1].hidden = !open;
+      pair[0].setAttribute("aria-expanded", String(open));
+    });
+  });
+  document.addEventListener("click", function (e) { if (!e.target.closest(".menu")) closeMenus(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeMenus(); });
+  function details() {  // the list of sources sits where the feed ends
+    if (shown < queue.length) append(queue.length);
+    byId("coverage").open = true;
+    end.scrollIntoView({ behavior: reduce() ? "auto" : "smooth", block: "center" });
+  }
+  byId("status-warn").addEventListener("click", details);
+  refreshMenu.addEventListener("click", function (e) {
+    var choice = e.target.closest("button[data-do]");
+    if (!choice) return;
+    if (choice.dataset.do === "full") {  // only an agent reads these lists: the reader hands it the request
+      var say = function (text) { choice.dataset.said = "1"; byId("full-text").textContent = text; };
+      if (!navigator.clipboard) { say(host.full_check); return; }
+      navigator.clipboard.writeText(host.full_check).then(function () { say("Copied. Paste it into Claude."); },
+                                                          function () { say(host.full_check); });
+      return;
+    }
+    closeMenus();
+    if (choice.dataset.do === "quick") refresh.click(); else details();
+  });
   function watch() {  // until the Refresh run has finished, then ask for the feed
     refresh.classList.add("busy");
     fetch("/refresh").then(function (r) { return r.json(); }).then(function (status) {
