@@ -78,6 +78,17 @@ class PresetTests(Homes):
             result = next(r for r in presets.connectors(names) if r['source'] == 'gmail')
             self.assertEqual(result['missing'], missing)
 
+    def test_connector_discovery_finds_the_same_connector_under_this_hosts_namespace(self):
+        here = ['mcp__claude_ai_Gmail__search_threads', 'mcp__claude_ai_Gmail__get_thread', 'mcp__claude_ai_Gmail__send_message',
+                'mcp__claude_ai_Outlook__search_threads']
+        row = next(r for r in presets.connectors(here) if r['source'] == 'gmail')
+        self.assertEqual(row['missing'], [])
+        self.assertEqual(sorted(row['found'].values()), sorted(here[:2]))
+        both = next(r for r in presets.connectors(here + row['required']) if r['source'] == 'gmail')
+        self.assertEqual(both['found'], {name: name for name in row['required']})  # the pinned names win
+        other = next(r for r in presets.connectors(here[2:]) if r['source'] == 'gmail')
+        self.assertEqual(other['missing'], other['required'])
+
     def test_connector_setup_produces_an_agent_task_and_feed_view(self):
         doc = presets.draft(presets.bundled()['builder'])
         doc['coverage_threads']['email'] = example('contracts/morning_attention.json')['coverage_threads']['email']

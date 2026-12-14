@@ -92,3 +92,27 @@ class DisplayTests(unittest.TestCase):
         self.assertEqual(adapters.display({'access': {'type': 'connector', 'connector': 'Parallel'}}), 'Parallel')
         self.assertEqual(adapters.display({'access': {'type': 'exa'}}), 'Exa')
         self.assertIsNone(adapters.display({'access': {'type': 'feed'}}))
+
+
+class ConnectorToolTests(unittest.TestCase):
+    PINNED = ['mcp__4dc43b8e-5959-4408-b178-0d3267cac4fc__search_threads', 'mcp__4dc43b8e-5959-4408-b178-0d3267cac4fc__get_thread']
+
+    def test_the_pinned_names_and_the_connectors_own_namespace_count(self):
+        for name, pinned in ((self.PINNED[0], self.PINNED[0]),
+                             ('mcp__claude_ai_Gmail__search_threads', self.PINNED[0]),
+                             ('mcp__claude_ai_Gmail__get_thread', self.PINNED[1]),
+                             ('mcp__gmail__search_threads', self.PINNED[0])):
+            self.assertEqual(adapters.connector_tool('Gmail', self.PINNED, name), pinned, name)
+
+    def test_another_tool_another_connector_or_a_lookalike_does_not(self):
+        for name in ('WebSearch', 'search_threads', 'mcp__claude_ai_Gmail__send_message', 'mcp__claude_ai_Outlook__search_threads',
+                     'mcp__9f3b7c2a-0000-4000-8000-000000000000__search_threads', 'mcp__notgmailatall__search_threads',
+                     'mcp____search_threads', 'claude_ai_Gmail__search_threads', None, 7):
+            self.assertIsNone(adapters.connector_tool('Gmail', self.PINNED, name), name)
+        self.assertIsNone(adapters.connector_tool('', self.PINNED, 'mcp__x__search_threads'))
+
+    def test_a_connector_of_several_words_is_named_by_its_first(self):
+        pinned = ['mcp__e5fbfb1f-ffd8-45f4-858f-922a6cade6a9__web_search']
+        self.assertEqual(adapters.connector_tool('Parallel', pinned, 'mcp__claude_ai_Parallel_Web_Systems__web_search'), pinned[0])
+        self.assertIsNone(adapters.connector_tool('Parallel', pinned, 'mcp__claude_ai_Exa__web_search'))
+        self.assertIsNone(adapters.connector_tool('Parallel', pinned, 'mcp__claude_ai_Parallel_Web_Systems__web_fetch'))

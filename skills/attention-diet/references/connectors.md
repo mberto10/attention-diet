@@ -4,12 +4,12 @@ A connector source is read by the agent, because only the agent can call MCP too
 
 ## Making sure the connector is the one used
 
-1. **Exact tools.** The adapter names `tool_namespace` and `tools`, with `fallback: none`. The task `start` prints names the exact call and arguments.
-2. **Pre-flight.** Before reading, the agent confirms those tools are loaded in the session (for a deferred tool, `ToolSearch` with `select:<name>`). Missing tools: `ingest --unavailable "<Connector> connector not found"`, which shows as an alert on the page. No other tool is used instead: not the built-in web search, not treg.
-3. **Proof per item.** `ingest` rejects an item without the adapter's proof field (`search_id` for Parallel, `view_url` for Gmail) or with another tool in `via`. For Gmail, the `authuser` in `view_url` must name the thread's `account`.
+1. **Exact tools.** The adapter names `tool_namespace` and `tools`, with `fallback: none`. The task `start` prints names the exact call and arguments. One connector carries another namespace in each host: a UUID where a scheduled task runs, `mcp__claude_ai_Gmail` in Claude Code. So a tool also counts when it has the same tool name under an MCP namespace that names the connector as a word (`adapters.connector_tool`); the task lists the bare names as `tool_names`.
+2. **Pre-flight.** Before reading, the agent confirms those tools are loaded in the session (for a deferred tool, `ToolSearch` with `select:<name>`, or with the connector's name for this host's namespace). Missing tools: `ingest --unavailable "<Connector> connector not found"`, which shows as an alert on the page. No other tool is used instead: not the built-in web search, not treg.
+3. **Proof per item.** `ingest` rejects an item without the adapter's proof field (`search_id` for Parallel, `view_url` for Gmail) or with a tool in `via` that is neither pinned nor the connector's own under another namespace. For Gmail, the `authuser` in `view_url` must name the thread's `account`.
 4. **Permissions.** A scheduled task allows exactly these tools, read-only.
 
-The adapter keeps the connector's name next to its namespace. When a connector is removed and added again in Claude, its namespace changes: update `tool_namespace` in your own copy of the adapter (`~/.config/attention-diet/sources/<id>.json`).
+The adapter keeps the connector's name next to its namespace. When a connector is removed and added again in Claude, its UUID namespace changes. A host that names the connector in the namespace needs nothing; for a host with UUID namespaces, update `tool_namespace` in your own copy of the adapter (`~/.config/attention-diet/sources/<id>.json`).
 
 ## Gmail
 
