@@ -35,7 +35,28 @@
       }
     },
     "light": { "$ref": "#/$defs/palette" },
-    "dark": { "$ref": "#/$defs/palette" }
+    "dark": { "$ref": "#/$defs/palette" },
+    "arrange": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "sidebar": { "enum": ["left", "right", "top", "bottom"] },
+        "labels": { "enum": ["hover", "always"] },
+        "controls": {
+          "type": "array",
+          "maxItems": 24,
+          "items": { "enum": ["hide", "feed", "needs", "edition", "sources", "refresh", "contract", "usage", "explore", "theme", "divider"] }
+        },
+        "actions": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "enum": ["rate", "why", "open", "copy"] }
+        },
+        "action_labels": { "enum": ["both", "icons", "text"] },
+        "figures": { "enum": ["row", "hidden"] }
+      }
+    },
+    "css": { "type": "string", "maxLength": 24000 }
   },
   "$defs": {
     "color": { "type": "string", "pattern": "^#[A-Fa-f0-9]{6}$" },

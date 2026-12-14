@@ -760,46 +760,94 @@ body[data-view="contract"] .preview { display: none; }
 .theme-buttons { display: flex; gap: 8px; }
 .theme-buttons .btn { flex: 1; height: 44px; }
 .theme-buttons .btn:disabled { opacity: 0.6; cursor: wait; }
+
+/* ---- arrangement: a theme says where the controls sit and what a story's row holds. The modules stay the same. */
+[data-off] { display: none !important; }
+.rail button[hidden] { display: none !important; }  /* a control the host does not offer stays out, whatever the theme lays out */
+[data-action-labels="icons"] .acts .act span { display: none; }
+[data-action-labels="text"] .acts .act svg { display: none; }
+[data-figures="hidden"] .actions .figs { display: none; }
+@media (min-width: 780px) {
+  /* a name beside every control, always */
+  :root[data-labels="always"]:is([data-sidebar="left"], [data-sidebar="right"]) { --rail-width: min(var(--column), 100% - 400px); }
+  [data-labels="always"]:is([data-sidebar="left"], [data-sidebar="right"]) .rail {
+    left: calc((100% - var(--rail-width)) / 2 - 200px); width: 200px; align-items: stretch; padding: 12px;
+  }
+  [data-labels="always"] .rail button { width: auto; display: flex; align-items: center; justify-content: flex-start; gap: 12px; padding: 0 12px; border-radius: 22px; }
+  [data-labels="always"] .rail button[data-name]::after {
+    content: attr(data-name); display: block; position: static; transform: none; padding: 0;
+    background: none; color: inherit; opacity: 1; font: 500 14px/1 var(--sans);
+  }
+  [data-labels="always"] .rail button[aria-pressed="true"]::after { font-weight: 700; }
+  [data-labels="always"] .rail .dot { right: auto; left: 28px; }
+  [data-labels="always"]:is([data-sidebar="left"], [data-sidebar="right"]) .rail .rule { width: auto; margin: 5px 12px; }
+  [data-labels="always"][data-sidebar="left"] #show-rail { left: calc((100% - var(--rail-width)) / 2 - 188px); }
+  /* controls on the right */
+  [data-sidebar="right"] .rail { left: auto; right: calc((100% - var(--rail-width)) / 2 - 76px); }
+  [data-sidebar="right"][data-labels="always"] .rail { left: auto; right: calc((100% - var(--rail-width)) / 2 - 200px); }
+  [data-sidebar="right"][data-labels="hover"] .rail button[data-tip]::after { left: auto; right: calc(100% + 8px); }
+  [data-sidebar="right"] #show-rail { left: auto; right: calc((100% - var(--rail-width)) / 2 - 60px); }
+  [data-sidebar="right"] body:is([data-view="contract"], [data-view="usage"]) .col { margin: 0 auto; max-width: var(--rail-width); }
+  /* controls as a row above or below the column */
+  :root:is([data-sidebar="top"], [data-sidebar="bottom"]) { --rail-width: min(var(--column), 100% - 32px); }
+  :is([data-sidebar="top"], [data-sidebar="bottom"]) .rail {
+    flex-direction: row; justify-content: center; left: 0; right: 0; width: auto; height: auto; padding: 6px 12px;
+    background: var(--bg); z-index: 6;
+  }
+  [data-sidebar="top"] .rail { position: sticky; top: 0; border-bottom: 1px solid var(--line); }
+  [data-sidebar="bottom"] .rail { top: auto; bottom: 0; border-top: 1px solid var(--line); }
+  [data-sidebar="bottom"] .col { padding-bottom: 58px; }
+  [data-sidebar="top"] .pillwrap { top: 58px; }
+  :is([data-sidebar="top"], [data-sidebar="bottom"]) .rail .rule { width: 1px; height: 22px; margin: 0 6px; align-self: center; }
+  [data-sidebar="top"][data-labels="hover"] .rail button[data-tip]::after { left: 50%; top: calc(100% + 6px); transform: translateX(-50%); }
+  [data-sidebar="bottom"][data-labels="hover"] .rail button[data-tip]::after { left: 50%; top: auto; bottom: calc(100% + 6px); transform: translateX(-50%); }
+  :is([data-sidebar="top"], [data-sidebar="bottom"]) #show-rail { left: 12px; }
+  [data-sidebar="bottom"] #show-rail { top: auto; bottom: 8px; }
+  :is([data-sidebar="top"], [data-sidebar="bottom"]) body:is([data-view="contract"], [data-view="usage"]) .col {
+    margin: 0 auto; max-width: min(920px, 100% - 32px);
+  }
+}
 </style>
+<style id="theme-css"></style>
 </head>
 <body data-view="feed">
 
-<nav class="rail" aria-label="Sidebar">
-  <button type="button" id="hide-rail" aria-label="Hide sidebar" data-tip="Hide sidebar">
+<nav class="rail" aria-label="Sidebar" data-part="controls">
+  <button type="button" data-control="hide" data-name="Hide" id="hide-rail" aria-label="Hide sidebar" data-tip="Hide sidebar">
     <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m11 7-5 5 5 5M18 7l-5 5 5 5"/></svg>
   </button>
-  <button data-view="feed" aria-pressed="true" aria-label="Feed" data-tip="Feed">
+  <button data-control="feed" data-name="Feed" data-view="feed" aria-pressed="true" aria-label="Feed" data-tip="Feed">
     <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path class="fillable" d="M3.5 10.5 12 3l8.5 7.5V20a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/></svg>
   </button>
-  <button data-view="needs" aria-pressed="false" aria-label="Needs you" data-tip="Needs you">
+  <button data-control="needs" data-name="Needs you" data-view="needs" aria-pressed="false" aria-label="Needs you" data-tip="Needs you">
     <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path class="fillable" d="M18 8.5a6 6 0 1 0-12 0c0 6.5-2.5 8-2.5 8h17s-2.5-1.5-2.5-8z"/><path d="M10.2 20a2 2 0 0 0 3.6 0"/></svg>
     <span class="dot" id="dot" hidden></span>
   </button>
-  <button data-view="edition" aria-pressed="false" aria-label="Latest run" data-tip="Latest run">
+  <button data-control="edition" data-name="Latest run" data-view="edition" aria-pressed="false" aria-label="Latest run" data-tip="Latest run">
     <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4.5h12.5V18a1.75 1.75 0 0 0 3.5 0V9.5h-3.5"/><path d="M18.25 19.75H6A2 2 0 0 1 4 17.75V4.5"/><path d="M7.5 9h5.5M7.5 12.5h5.5M7.5 16h3"/></svg>
   </button>
   <span class="rule" aria-hidden="true"></span>
-  <button type="button" id="filter" aria-label="Sources" data-tip="Sources" aria-haspopup="true" aria-expanded="false" aria-controls="filter-menu" hidden>
+  <button type="button" data-control="sources" data-name="Sources" id="filter" aria-label="Sources" data-tip="Sources" aria-haspopup="true" aria-expanded="false" aria-controls="filter-menu" hidden>
     <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16l-6 7.5v5.5l-4 2v-7.5z"/></svg>
     <span class="dot on" id="filter-dot" hidden></span>
   </button>
-  <button type="button" id="refresh" aria-label="Refresh" data-tip="Refresh" aria-haspopup="true" aria-expanded="false" aria-controls="refresh-menu" hidden>
+  <button type="button" data-control="refresh" data-name="Refresh" id="refresh" aria-label="Refresh" data-tip="Refresh" aria-haspopup="true" aria-expanded="false" aria-controls="refresh-menu" hidden>
     <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 11a7.5 7.5 0 0 1 13-4.2L19.5 9M19.5 4.500V9H15M19.5 13a7.5 7.5 0 0 1-13 4.200L4.5 15M4.5 19.500V15H9"/></svg>
     <span class="dot low" id="refresh-dot" hidden></span>
   </button>
   <span class="rule" aria-hidden="true"></span>
-  <button data-view="contract" id="show-contract" aria-pressed="false" aria-label="Contract" data-tip="Contract" hidden>
+  <button data-control="contract" data-name="Contract" data-view="contract" id="show-contract" aria-pressed="false" aria-label="Contract" data-tip="Contract" hidden>
     <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.500h3.500c4.5 0 4.5 5.5 9 5.500H20M4 17.500h3.500c4.5 0 4.5-5.5 9-5.5"/><circle cx="4" cy="6.5" r="1.2" fill="currentColor"/><circle cx="4" cy="17.5" r="1.2" fill="currentColor"/><circle cx="20" cy="12" r="1.2" fill="currentColor"/></svg>
   </button>
-  <button data-view="usage" id="show-usage" aria-pressed="false" aria-label="Usage" data-tip="Usage" hidden>
+  <button data-control="usage" data-name="Usage" data-view="usage" id="show-usage" aria-pressed="false" aria-label="Usage" data-tip="Usage" hidden>
     <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-9M12 20V4M19 20v-6"/></svg>
   </button>
-  <button data-view="explore" id="show-explore" aria-pressed="false" aria-label="Explore" data-tip="Explore" hidden>
+  <button data-control="explore" data-name="Explore" data-view="explore" id="show-explore" aria-pressed="false" aria-label="Explore" data-tip="Explore" hidden>
     <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>
     <span class="dot" id="explore-dot" hidden></span>
   </button>
   <span class="rule" aria-hidden="true"></span>
-  <button type="button" id="choose-theme" popovertarget="theme-picker" aria-label="Change theme" data-tip="Theme" hidden>
+  <button type="button" data-control="theme" data-name="Theme" id="choose-theme" popovertarget="theme-picker" aria-label="Change theme" data-tip="Theme" hidden>
     <span id="theme-name"></span>
     <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0 0 18h1a2 2 0 0 0 1.6-3.2l-.4-.5a2 2 0 0 1 1.6-3.2H18c2.1 0 3-1.6 3-3.4C21 6.4 17 3 12 3Z"/><g fill="currentColor" stroke="none"><circle cx="7.5" cy="12.5" r="1.25"/><circle cx="10" cy="8" r="1.25"/><circle cx="15.5" cy="8" r="1.25"/></g></svg>
   </button>
@@ -807,8 +855,8 @@ body[data-view="contract"] .preview { display: none; }
 <button type="button" id="show-rail" aria-label="Show sidebar" title="Show sidebar" hidden>
   <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 7 5 5-5 5M13 7l5 5-5 5"/></svg>
 </button>
-<div class="menu" id="filter-menu" hidden></div>
-<div class="menu" id="refresh-menu" hidden>
+<div class="menu" id="filter-menu" data-part="menu" hidden></div>
+<div class="menu" id="refresh-menu" data-part="menu" hidden>
   <p class="said" id="status-said" hidden><span id="status-checked"></span><b id="status-warn"></b></p>
   <button type="button" class="choice" data-do="quick"><b>Quick refresh</b><span>Reads the lists that need no agent. New stories wait behind “N new”.</span></button>
   <button type="button" class="choice" data-do="full" hidden><b>Full check</b><span id="full-text"></span></button>
@@ -816,9 +864,9 @@ body[data-view="contract"] .preview { display: none; }
   <button type="button" class="choice" data-do="details"><b>Source details</b><span>When each list was last read.</span></button>
 </div>
 
-<div id="toast" popover="manual" role="status"></div>
+<div id="toast" popover="manual" role="status" data-part="toast"></div>
 
-<form popover id="theme-picker" aria-label="Feed appearance" hidden>
+<form popover id="theme-picker" data-part="picker" aria-label="Feed appearance" hidden>
   <fieldset>
     <legend>Theme</legend>
     <div id="theme-choices"></div>
@@ -836,7 +884,7 @@ body[data-view="contract"] .preview { display: none; }
   </div>
 </form>
 
-<main class="col">
+<main class="col" data-part="column">
   <aside class="preview" id="preview" hidden>
     <strong id="preset"></strong>
     <p>These stories are fictional. Feedback stays in this preview until you close the server.
@@ -847,8 +895,8 @@ body[data-view="contract"] .preview { display: none; }
       <svg class="ic" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg><span id="pilltext"></span>
     </button>
   </div>
-  <div id="feed">
-    <details id="requests" hidden>
+  <div id="feed" data-part="feed">
+    <details id="requests" data-part="needs" hidden>
       <summary>
         Needs you <span id="request-count"></span>
         <svg class="ic chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
@@ -857,13 +905,13 @@ body[data-view="contract"] .preview { display: none; }
     </details>
     <div id="ranked"></div>
   </div>
-  <section id="usage" class="view" aria-label="Usage">
+  <section id="usage" class="view" data-part="usage" aria-label="Usage">
     <div class="vtop"><h1>Usage</h1><p class="sub" id="usage-sub" role="status">Loading…</p></div>
     <p class="ukey" aria-hidden="true"><span><i></i>read</span><span><i class="kept"></i>kept</span></p>
     <div class="ubars" id="usage-bars" role="table" aria-label="Per list: read, kept and cost"></div>
     <p class="hint" id="usage-foot"></p>
   </section>
-  <section id="explore" class="view" aria-label="Explore">
+  <section id="explore" class="view" data-part="explore" aria-label="Explore">
     <div class="vtop"><h1>Explore</h1><p class="sub" id="explore-sub" role="status"></p></div>
     <p class="lede">Angles your agent tried against your feed: a list to add, change or drop. Nothing changes until you choose.</p>
     <div class="ask">
@@ -872,7 +920,7 @@ body[data-view="contract"] .preview { display: none; }
     </div>
     <div id="angles"></div>
   </section>
-  <section id="contract" class="view" aria-label="Contract">
+  <section id="contract" class="view" data-part="contract" aria-label="Contract">
     <div id="contract-map">
       <div class="vtop"><h1>Contract</h1><p class="sub" id="contract-sub" role="status">Loading…</p></div>
       <div class="caps" aria-hidden="true"><span>Read</span><span>Judged</span><span>In your feed</span></div>
@@ -882,7 +930,7 @@ body[data-view="contract"] .preview { display: none; }
     <div id="contract-list" hidden></div>
   </section>
   <div class="more" id="more"><div class="spinner"></div></div>
-  <div class="end" id="end" hidden>
+  <div class="end" id="end" data-part="end" hidden>
     <div><b id="closing">You're all caught up</b><small id="checked" aria-live="polite"></small>
       <details class="coverage" id="coverage" hidden><summary>Source details</summary><div id="sources"></div></details>
     </div>
@@ -1003,6 +1051,47 @@ body[data-view="contract"] .preview { display: none; }
     navigator.clipboard.writeText(text).then(function () { tell(done || "Copied for your agent. Paste it into Claude."); }, shown);
   }
 
+  // What a theme may arrange: which controls show and in which order, and what a story's row holds.
+  var CONTROLS = ["hide", "feed", "needs", "edition", "divider", "sources", "refresh", "divider", "contract", "usage", "explore", "divider", "theme"];
+  var ACTIONS = ["rate", "why", "open", "copy"];
+  var actionOrder, guarded = false;  // guarded: the theme carries its own CSS, so a contract change is confirmed outside the page
+  function arrangePost(post) {
+    var acts = post.querySelector(".acts");
+    if (!acts) return;
+    Array.prototype.forEach.call(acts.children, function (node) { node.dataset.off = "1"; });
+    (actionOrder || ACTIONS).forEach(function (name) {
+      var node = acts.querySelector('[data-a="' + name + '"]');
+      if (!node) return;
+      delete node.dataset.off;
+      acts.appendChild(node);
+    });
+  }
+  function arrange(design) {
+    var root = document.documentElement, rail = document.querySelector(".rail"), want = design.arrange || {};
+    root.dataset.sidebar = want.sidebar || "left";
+    root.dataset.labels = want.labels || "hover";
+    root.dataset.actionLabels = want.action_labels || "both";
+    root.dataset.figures = want.figures || "row";
+    rail.querySelectorAll(".rule").forEach(function (rule) { rule.remove(); });
+    rail.querySelectorAll("[data-control]").forEach(function (node) { node.dataset.off = "1"; });
+    (want.controls || CONTROLS).forEach(function (name) {
+      if (name === "divider") {
+        var rule = el("span", "rule");
+        rule.setAttribute("aria-hidden", "true");
+        rail.appendChild(rule);
+        return;
+      }
+      var node = rail.querySelector('[data-control="' + name + '"]');
+      if (!node) return;
+      delete node.dataset.off;
+      rail.appendChild(node);
+    });
+    actionOrder = want.actions || ACTIONS;
+    document.querySelectorAll(".post").forEach(arrangePost);
+    byId("theme-css").textContent = design.css || "";
+    guarded = !!design.css;
+  }
+
   // The shell owns the DOM and every action. A theme only selects known styles.
   (function appearance() {
     var root = document.documentElement, system = window.matchMedia("(prefers-color-scheme: dark)");
@@ -1038,6 +1127,7 @@ body[data-view="contract"] .preview { display: none; }
         "story-weight": type.weight, leading: type.lineHeight
       };
       Object.keys(vars).forEach(function (key) { root.style.setProperty("--" + key, vars[key]); });
+      arrange(design);
       byId("theme-name").textContent = design.name;
       trigger.dataset.tip = "Theme · " + design.name;
       choices.querySelectorAll(".sample").forEach(function (sample, i) {
@@ -1303,6 +1393,12 @@ body[data-view="contract"] .preview { display: none; }
       add(body, actions, rating, reason);  // a panel opens under the row whose button opened it
     }
     add(post, avatar, body);
+    post.dataset.part = "story";  // names a theme's CSS may rely on
+    post.dataset.service = it.service || "";
+    [[".head", "source"], [".text", "title"], [".title", "detail"], [".media", "media"], [".figs", "figures"], [".actions", "actions"]]
+      .forEach(function (pair) { var node = post.querySelector(pair[0]); if (node) node.dataset.part = pair[1]; });
+    post.querySelectorAll(".reveal").forEach(function (node) { node.dataset.part = "panel"; });
+    arrangePost(post);
     post.item = it;
     post.classList.toggle("off", filtered(it));
     show(post);
@@ -1704,7 +1800,11 @@ body[data-view="contract"] .preview { display: none; }
           result.textContent = "Couldn’t " + (action === "add" ? "apply" : "save") + " this." + (error.message ? " " + error.message : "");
         });
     }
-    yes.addEventListener("click", function () { send("add", verb[2]); });
+    yes.addEventListener("click", function () {
+      // A theme with its own CSS could make this button look like another: the browser's own dialog cannot be restyled.
+      if (guarded && !window.confirm(verb[1] + ": " + a.title + "\n\nThis changes your contract. Go ahead?")) return;
+      send("add", verb[2]);
+    });
     no.addEventListener("click", function () { send("dismiss"); });
     return add(card, add(el("div", "btns"), yes, no), result);
   }
@@ -1899,11 +1999,20 @@ body[data-view="contract"] .preview { display: none; }
     byId("full-text").textContent = "Also reads " + agents.join(", ") + ", which only your agent can read. Asks your agent for a run.";
     if (!filterMenu.hidden) drawFilter();
   }
-  function place(button, menu) {  // beside its button in the sidebar; under it where the sidebar is a row
-    var at = button.getBoundingClientRect(), row = window.innerWidth < 780;
-    menu.style.left = (row ? 12 : at.right + 8) + "px";
-    menu.style.width = row ? window.innerWidth - 24 + "px" : "";
-    menu.style.top = Math.max(8, Math.min(row ? at.bottom + 6 : at.top, window.innerHeight - menu.offsetHeight - 12)) + "px";
+  function beside(at, width, height) {  // where a panel opens for a control: away from the edge the controls sit on
+    var side = window.innerWidth < 780 ? "top" : document.documentElement.dataset.sidebar || "left";
+    var row = side === "top" || side === "bottom";
+    var left = row ? at.left : side === "right" ? at.left - width - 8 : at.right + 8;
+    var top = side === "top" ? at.bottom + 6 : side === "bottom" ? at.top - height - 6 : at.top;
+    return { left: Math.max(12, Math.min(left, window.innerWidth - width - 12)),
+             top: Math.max(8, Math.min(top, window.innerHeight - height - 12)) };
+  }
+  function place(button, menu) {
+    var narrow = window.innerWidth < 780;
+    menu.style.width = narrow ? window.innerWidth - 24 + "px" : "";
+    var spot = beside(button.getBoundingClientRect(), menu.offsetWidth, menu.offsetHeight);
+    menu.style.left = (narrow ? 12 : spot.left) + "px";
+    menu.style.top = spot.top + "px";
   }
   function applyFilter() {
     if (Object.keys(picked).length && shown < queue.length) append(queue.length);
@@ -2000,10 +2109,9 @@ body[data-view="contract"] .preview { display: none; }
     picker.style.inset = "";
     picker.style.removeProperty("--picker-top");
     if (!wide) return;
-    var at = byId("choose-theme").getBoundingClientRect();
-    var top = Math.max(12, Math.min(at.top, window.innerHeight - picker.offsetHeight - 12));
-    picker.style.setProperty("--picker-top", top + "px");
-    picker.style.inset = top + "px auto auto " + (at.right + 8) + "px";
+    var spot = beside(byId("choose-theme").getBoundingClientRect(), picker.offsetWidth, picker.offsetHeight);
+    picker.style.setProperty("--picker-top", spot.top + "px");
+    picker.style.inset = spot.top + "px auto auto " + spot.left + "px";
   });
 
   // ---- the sidebar steps aside, and stays aside where the host can remember it

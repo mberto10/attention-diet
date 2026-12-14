@@ -1,6 +1,6 @@
 # Attention Diet: working on the plugin
 
-Reference docs the skills read live next to them in `skills/*/references/`. The README is the user-facing doc. Run the tests with `~/.cache/attention-diet-venv/bin/python -m unittest discover -s tests`. Bump the version in `.claude-plugin/plugin.json` for each release.
+Reference docs the skills read live next to them in `skills/*/references/`. The README is the user-facing doc. Run the tests with `~/.cache/attention-diet-venv/bin/python -m unittest discover -s tests`. `tests/test_browser.py` drives the feed page in Chromium and is skipped without Playwright (`pip install playwright && playwright install chromium` in that environment); run it for any change to `interfaces/feed/template.html`, and keep the `data-part` and `data-control` names it checks stable, because shared themes rely on them. Bump the version in `.claude-plugin/plugin.json` for each release.
 
 ## Architecture
 
@@ -13,7 +13,7 @@ One pipeline, small modules, each with one job. The agent does only what Python 
 | `scripts/feed_server.py` | Serves the local timeline, persists explicit feedback and card state, and runs refreshes. |
 | `scripts/usage.py` | What a run's lists read, judged, kept and cost over its last days, from the finished run folders. |
 | `scripts/explore.py` | Angles for a feed: tries a patched list as a test run, stores angles, and applies one through a contract proposal when the reader adds it. |
-| `scripts/themes.py` | Validates [feed themes](skills/compose/references/themes.md), loads local designs and stores the selected theme ID and color mode. |
+| `scripts/themes.py` | Validates [feed themes](skills/compose/references/themes.md) (look, arrangement of the modules, checked CSS), loads local designs and stores the selected theme ID and color mode. |
 | `scripts/benchmark.py` | Freezes historical candidates and compares three orders from blinded judgments. |
 | `scripts/adapters.py` | One interface for every source: `fetch(list) → entries` for Python-read sources, `agent_task(list)` for the rest. |
 | `scripts/treg_source.py` | treg calls built from an adapter and a list's values; rows normalized into entries; one retry. |

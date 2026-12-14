@@ -42,7 +42,7 @@ To restore the original appearance, run `python3 scripts/start.py theme use time
 
 ## What goes in the file
 
-The [theme schema](../../../schemas/theme.schema.json) defines the available choices. Each file has `schema` set to `attention-theme/1`, a unique `id`, a display `name`, and four groups.
+The [theme schema](../../../schemas/theme.schema.json) defines the available choices. Each file has `schema` set to `attention-theme/1`, a unique `id`, a display `name`, four groups for the look, and two optional ones for the surface: `arrange` and `css`.
 
 | Group | Fields |
 |---|---|
@@ -50,11 +50,44 @@ The [theme schema](../../../schemas/theme.schema.json) defines the available cho
 | `type` | Story `font` (system, serif, mono, humanist), `size` (14–26 at the default browser text size), `weight` (400, 500, 600, 700), `lineHeight` (1.15–1.85) and `metadata` (normal, mono, caps) |
 | `light`, `dark` | Each has `background`, `text`, `muted`, `line` and `accent` in six-digit hex. The checker requires 4.5:1 contrast for text and muted text against the background and 3:1 for the accent. |
 
-The shell keeps one continuous column. For a different structure such as a newspaper with sections, use a [custom view](../SKILL.md). The theme picker belongs to `plugin:feed`. Static feed exports include the bundled designs only and keep changes for the open page.
+## Arrange the surface
+
+The feed is made of modules that keep their behaviour wherever they sit: the controls (Feed, Needs you, Latest run, Sources, Refresh, Contract, Usage, Explore, Theme, Hide) and a story's row (Rate, Why, Open, Copy). `arrange` places them. [Desk](../../../interfaces/feed/themes/desk.json) is a bundled example.
+
+| Field | Choices |
+|---|---|
+| `sidebar` | Where the controls sit on a wide screen: `left`, `right`, or as a row at the `top` or `bottom`. A phone always gets the row on top. |
+| `labels` | `hover` names a control beside it on hover or focus. `always` writes the name next to every icon. |
+| `controls` | Which controls show, in order: `hide`, `feed`, `needs`, `edition`, `sources`, `refresh`, `contract`, `usage`, `explore`, `theme`, with `divider` between groups. `feed` and `theme` must stay, so a reader can always get back to the stories and to another theme. |
+| `actions` | Which actions a story's row holds, in order: `rate`, `why`, `open`, `copy`. |
+| `action_labels` | `both`, `icons` or `text`. |
+| `figures` | `row` shows the source's stars, upvotes and comments in the row; `hidden` leaves them out. |
+
+A control the host does not offer (Usage in a preview, Explore without a run) stays out whatever the theme says. `theme check` prints `notes`: what the theme leaves out, so nobody loses a module without knowing.
+
+## Restyle with CSS
+
+`css` is a stylesheet of up to 24,000 characters, applied after the shell's own. It can move, size, hide and restyle anything the shell draws. Rely on these names, which the browser tests hold stable, not on the shell's class names:
+
+| Selector | What it is |
+|---|---|
+| `[data-part="controls"]`, `[data-control="usage"]` | The controls, and one of them by name |
+| `[data-part="column"]`, `[data-part="feed"]`, `[data-part="needs"]` | The reading column, the stories, the pinned requests |
+| `[data-part="story"]`, with `[data-service="github"]` | One story, and its source's service (`gmail`, `github`, `reddit`, `youtube`, `feed`, `huggingface`, `web`, `x`) |
+| `[data-part="source"]`, `"title"`, `"detail"`, `"media"`, `"figures"`, `"actions"`, `"panel"` | The parts of a story; `[data-a="rate"]` and the other actions inside the row |
+| `[data-part="usage"]`, `"contract"`, `"explore"` | The views beside the feed |
+| `[data-part="menu"]`, `"picker"`, `"toast"`, `"end"` | The control menus, the theme picker, the confirmation, the end of the feed |
+| `:root[data-theme="dark"]`, `[data-sidebar="top"]`, `body[data-view="usage"]` | The colour mode, the arrangement, the open view |
+
+Use the theme's own values through `var(--bg)`, `--text`, `--muted`, `--line`, `--accent`, `--column` and `--padding`, so light and dark both work.
+
+A theme's CSS may not load or write anything: no `url()`, `@import`, `@font-face`, `image-set()`, `content:`, `<` or backslash escapes. `theme check` refuses those. That is what keeps a theme safe to take from someone else: it can change how the page looks, never what it says or where it sends anything. Because looks can still mislead, the feed confirms a contract change (Explore's Add) in the browser's own dialog while a theme with CSS is active.
+
+For a structure the modules cannot give, such as a newspaper front page with sections, use a [custom view](../SKILL.md): a template of your own against the feed's data and endpoints. That is code, so it is not something to install from a stranger. The theme picker belongs to `plugin:feed`. Static feed exports include the bundled designs only and keep changes for the open page.
 
 ## Share a look
 
-Send just the theme JSON. Check its name and ID for anything personal. The file contains no feed items, credentials, scripts, external fonts or source lists. Someone else can run
+Send just the theme JSON. Check its name and ID for anything personal. The file contains no feed items, credentials, scripts, external fonts or source lists; `arrange` and `css` travel with it. Whoever installs it sees the `notes` first. Someone else can run
 
 ```sh
 python3 scripts/start.py theme install ~/Downloads/sunday.json

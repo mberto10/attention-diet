@@ -20,8 +20,49 @@ def luminance(color):
     return sum(k * n for k, n in zip((0.2126, 0.7152, 0.0722), linear))
 
 
+CONTROLS = ('hide', 'feed', 'needs', 'edition', 'sources', 'refresh', 'contract', 'usage', 'explore', 'theme')
+ACTIONS = ('rate', 'why', 'open', 'copy')
+# A shared theme is data from someone else. Its CSS may restyle and move what the shell draws; it may not
+# load anything, write text onto the page or hide what it does behind an escape.
+CSS_BANNED = ('@import', '@font-face', '@namespace', '@charset', 'url(', 'image-set(', 'expression(', 'javascript:',
+              'behavior:', '-moz-binding', '<', '\\')
+
+
+def check_css(css):
+    plain = re.sub(r'/\*.*?\*/', '', css, flags=re.S)
+    require('/*' not in plain, 'css has a comment that does not end')
+    require(plain.count('{') == plain.count('}'), 'css has unbalanced braces')
+    packed = re.sub(r'\s+', '', plain).lower()
+    for word in CSS_BANNED:
+        require(word not in packed, f'css may not use {word}')
+    require(not re.search(r'(?:^|[{;])content:', packed), 'css may not use content: the page says only what the shell wrote')
+
+
+def check_arrange(arrange):
+    controls = [c for c in arrange.get('controls', CONTROLS) if c != 'divider']
+    require(len(controls) == len(set(controls)), 'arrange.controls names a control twice')
+    require({'feed', 'theme'} <= set(controls), 'arrange.controls keeps feed and theme: the way back to the stories and to another theme')
+
+
+def notes(theme):
+    """What a reader should know before using a theme someone else made."""
+    arrange = theme.get('arrange') or {}
+    out = []
+    gone = [c for c in CONTROLS if c not in arrange.get('controls', CONTROLS)]
+    if gone:
+        out.append('Leaves out of the controls: ' + ', '.join(gone))
+    gone = [a for a in ACTIONS if a not in arrange.get('actions', ACTIONS)]
+    if gone:
+        out.append("Leaves out of a story's row: " + ', '.join(gone))
+    if theme.get('css'):
+        out.append('Carries its own CSS. While it is active, the feed asks in a browser dialog before a contract change.')
+    return out
+
+
 def check(theme):
     validation.validate(theme, 'theme.schema.json')
+    check_arrange(theme.get('arrange') or {})
+    check_css(theme.get('css') or '')
     require(theme['name'].strip() and theme['id'].strip() == theme['id'], 'Give the theme a name and a valid ID')
     require(math.isfinite(theme['type']['lineHeight']), 'Use a finite line height')
     theme['name'].encode('utf-8')
@@ -36,7 +77,7 @@ def check(theme):
 
 
 def read(path):
-    require(path.is_file() and path.stat().st_size <= 16384, 'Expected a theme file up to 16 KiB')
+    require(path.is_file() and path.stat().st_size <= 49152, 'Expected a theme file up to 48 KiB')
     return check(read_json(path))
 
 
@@ -131,7 +172,8 @@ def main():
         result = select({'id': args.id, 'mode': args.mode or library()['mode']})
     else:
         theme = read(args.file.expanduser())
-        result = {'id': theme['id'], 'file': str(install(theme) if args.action == 'install' else args.file)}
+        result = {'id': theme['id'], 'file': str(install(theme) if args.action == 'install' else args.file),
+                  'notes': notes(theme)}
     print(json.dumps(result, indent=2))
 
 

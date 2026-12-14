@@ -26,7 +26,7 @@ Give your coding agent a screenshot, a site or a description. For example, try
 
 > Make my feed feel like this magazine. Use a warm background, serif headlines and small images on the right. Show me a sample before switching.
 
-Your agent can [make and share a theme](skills/compose/references/themes.md) as one JSON file. Your sources, ranking and feedback stay separate. To try the reading layout with fictional stories, run `python3 scripts/start.py preview builder --theme folio`.
+Your agent can [make and share a theme](skills/compose/references/themes.md) as one JSON file: the look, where the controls sit and what a story's row holds, and its own CSS, checked so it is safe to install from someone else. Your sources, ranking and feedback stay separate. To try the reading layout with fictional stories, run `python3 scripts/start.py preview builder --theme folio`.
 
 ## Install in Claude Code
 

@@ -19,7 +19,7 @@ class ThemeTests(Homes):
     def test_create_edit_apply_and_reset_without_a_contract(self):
         initial = self.command('list')
         self.assertEqual((initial['id'], initial['mode']), ('timeline', 'system'))
-        self.assertEqual(list(initial['items']), ['timeline', 'folio', 'index'])
+        self.assertEqual(list(initial['items']), ['timeline', 'desk', 'folio', 'index'])
         self.assertFalse(self.home.exists())
         path = self.home / 'themes' / 'weekend.json'
         self.assertEqual(self.command('new', 'weekend', '--from', 'folio'), {'file': str(path)})
@@ -38,6 +38,35 @@ class ThemeTests(Homes):
         self.assertEqual(themes.library()['id'], 'timeline')
         self.assertFalse(self.state.exists())
         self.assertFalse((self.home / 'contracts').exists())
+
+    def test_a_theme_may_arrange_the_modules_but_not_take_the_way_back_away(self):
+        base = dict(themes.resolve('index')[1], id='custom')
+        fine = dict(base, arrange={'sidebar': 'bottom', 'labels': 'always', 'controls': ['theme', 'divider', 'feed', 'divider', 'usage'],
+                                   'actions': ['open'], 'action_labels': 'icons', 'figures': 'hidden'})
+        self.assertEqual(themes.check(fine), fine)
+        self.assertEqual(themes.notes(fine), ['Leaves out of the controls: hide, needs, edition, sources, refresh, contract, explore',
+                                             "Leaves out of a story's row: rate, why, copy"])
+        self.assertEqual(themes.notes(base), [])
+        for arrange in ({'controls': ['feed', 'usage']}, {'controls': ['theme', 'usage']}, {'controls': ['feed', 'theme', 'feed']},
+                        {'controls': ['feed', 'theme', 'settings']}, {'sidebar': 'middle'}, {'actions': ['rate', 'rate']},
+                        {'actions': ['share']}, {'labels': 'never'}, {'position': 'left'}):
+            with self.subTest(arrange=arrange), self.assertRaises(ValueError):
+                themes.check(dict(base, arrange=arrange))
+
+    def test_a_themes_css_restyles_but_loads_nothing_and_writes_nothing(self):
+        base = dict(themes.resolve('index')[1], id='custom')
+        fine = dict(base, css='/* cards */ [data-part="story"] { margin: 12px; justify-content: center; }\n'
+                              '@media (min-width: 900px) { [data-part="column"] { border: 0; } }')
+        self.assertEqual(themes.check(fine), fine)
+        self.assertIn('Carries its own CSS', themes.notes(fine)[0])
+        self.assertEqual(themes.check(themes.resolve('desk')[1])['arrange']['sidebar'], 'top')
+        for css in ('@import "https://example.invalid/a.css";', 'a { background: url(https://example.invalid/x) }',
+                    'a { background: URL( "x" ) }', 'a { background: u/**/rl(x) }', 'a { background: \\75rl(x) }',
+                    'a::before { content: "Add to feed" }', 'a::after{content :"x"}', '@font-face { font-family: x }',
+                    'a { background: image-set("x" 1x) }', '</style><script>alert(1)</script>', 'a { color: red',
+                    'a { color: red } /* open', 'a { width: expression(alert(1)) }', 'x' * 24001):
+            with self.subTest(css=css), self.assertRaises(ValueError):
+                themes.check(dict(base, css=css))
 
     def test_only_design_values_are_portable(self):
         theme = dict(themes.resolve('index')[1], id='custom')
