@@ -23,6 +23,7 @@ done, dismissed or snoozed. No model call, no network, and nothing here reads la
 or clicks.
 """
 import argparse
+from collections import deque
 from datetime import datetime, timezone
 import json
 from pathlib import Path
@@ -150,12 +151,13 @@ def rank(view, records, now, contracts=None):
     return {'pinned': pinned, 'ranked': sorted(posts, key=lambda r: (-r['score'], tie(r)))}
 
 
-def order(run_id, view, now, contracts=None):
+def order(run_id, view, now, contracts=None, states=None):
     """The feed at `now`: rank() over the kept records of the run definition's window, plus
     'last_checked', the start of the newest run. Each item is its record plus run, line, section,
     needs_you, first_found and, when ranked, score and parts."""
     days = {s['from'].split('.')[0]: settings((contracts or {}).get(s['from'].split('.')[0]))['days'] for s in view['sections']}
-    states = run_states(run_id)
+    if states is None:
+        states = run_states(run_id)
     records = kept(states, view, {c: now - d * 86400 for c, d in days.items()}, now - PIN_DAYS * 86400)
     return {**rank(view, records, now, contracts), 'last_checked': states[-1]['started'] if states else None}
 
@@ -172,13 +174,18 @@ def one_run(view, records, run, now, contracts=None):
 
 
 def plain(posts, view):
-    """The order to compare against: newest run first, and inside a run the view's lists taking turns."""
-    lists = [s['from'] for s in view['sections']]
+    """Newest run first. Rotate actual lists in view order, keeping their internal order."""
+    sections = {section['from']: i for i, section in enumerate(view['sections'])}
+    def position(name):
+        section = section_for(view, name)
+        return (sections[section['from']], name)
+
+    lists = sorted({r['list'] for r in posts}, key=position)
     out = []
     for run in sorted({r['run'] for r in posts}, reverse=True):
-        queues = [[r for r in posts if r['run'] == run and r['list'] == name] for name in lists]
+        queues = [deque(r for r in posts if r['run'] == run and r['list'] == name) for name in lists]
         while any(queues):
-            out += [queue.pop(0) for queue in queues if queue]
+            out.extend(queue.popleft() for queue in queues if queue)
     return out
 
 

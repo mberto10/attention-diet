@@ -24,7 +24,7 @@ The feed is a view of the run records that already exist. It adds a ranking step
 | `interfaces/feed/template.html` | new | The Timeline look, shipped as `plugin:feed`. A template like the existing ones, replaceable by a custom one. |
 | `scripts/feed_server.py` | new | Serving the feed on `127.0.0.1` while it runs; writing labels and card states; starting a Refresh. |
 | `~/.local/state/attention-diet/feed/state.json` | new | Card states of "Needs you" items. |
-| `~/.local/state/attention-diet/feed/refreshed.json` | new | The keys Refresh runs have already judged, so a Refresh judges an item once. |
+| `~/.local/state/attention-diet/feed/refreshed/<run-id>.json` | new | The keys Refresh runs have already judged, so a Refresh judges an item once. |
 | `scripts/pipeline.py` | changes | A Refresh run: restricted to the lists Python reads, traced, not remembered as shown. |
 | `scripts/traces.py` | changes | Accepting the label `clear`, which withdraws an earlier label (as in commit `a0f0cbcb`). |
 | `skills/compose/SKILL.md` | changes | Telling people how to write a feed template of their own. |
@@ -40,7 +40,7 @@ The feed is a view of the run records that already exist. It adds a ranking step
    - Ties are broken by `published` (newer first, missing last), then by `key`.
    - A watch record is ranked like any other but is never traced, so the template shows it without + and −.
 3. **Weights.** The contract carries them: `"feed": {"weights": {"relevance": 0.5, "freshness": 0.3, "engagement": 0.2}, "freshness_hours": 72, "repeat_decay": 0.85, "days": 3}`. All fields are optional and these are the defaults. Records of different contracts are scored with their own contract's weights.
-4. **Needs you.** Records whose view section has `layout: "box"` are pinned above the ranked posts, newest first. That layout already marks the section that needs the person. They do not leave with the window: a pinned item stays until it is done or dismissed, for at most 14 days.
+4. **Needs you.** The feed groups records from sections with `layout: "box"` in one collapsed row above the ranked posts. The row shows the number of requests and disappears when empty. Expand it to read the requests newest first, or use the bell on desktop to see them on their own. Each request stays pinned for up to 14 days unless you mark it done or dismiss it.
 5. **Ranking to template.** The data block gains two keys beside the ones templates read today:
    - `feed`: the ordered items, each with the existing item keys plus `section`, `needs_you` and `state`;
    - `host`: what this host can do: `labels` (`server`, `db` or `export`), `states` (true or false), `refresh` (true or false), `last_checked`, and for the server a `token`.
@@ -57,7 +57,7 @@ The feed is a view of the run records that already exist. It adds a ranking step
    | `POST /state` | One card state `{key, state, until}`; `state` is `new`, `snoozed`, `done` or `dismissed`. Written to `feed/state.json`. |
    | `POST /refresh` | Starts one Refresh run if none is running. `GET /refresh` says whether one is running. |
 
-7. **Refresh.** The server starts a run of its run definition, restricted to lists whose source Python reads (`adapters.reads_by(source) == 'python'`); agent-read and pooled lists are left out. Each Refresh gets the definition's budget. The run is traced, so its items can be labelled. It writes no page, so the newspaper in `latest/` stays as the scheduled run left it; its folder is marked as a completed Refresh, which is how the feed counts it. It is not remembered as shown: the next scheduled run judges the same items together with everything else, gives them their line and puts them on the newspaper. A Refresh does skip every key that an earlier Refresh inside the window already judged (kept in `feed/refreshed.json`), so a click judges only what is new at the source, costs nothing when nothing is new, and cannot change what an earlier click kept. The feed shows each key once.
+7. **Refresh.** The server starts a run of its run definition, restricted to lists whose source Python reads (`adapters.reads_by(source) == 'python'`); agent-read and pooled lists are left out. Each Refresh gets the definition's budget. The run is traced, so its items can be labelled. It writes no page, so the newspaper in `latest/` stays as the scheduled run left it; its folder is marked as a completed Refresh, which is how the feed counts it. It is not remembered as shown: the next scheduled run judges the same items together with everything else, gives them their line and puts them on the newspaper. A Refresh does skip every key that an earlier Refresh inside the window already judged (kept in `feed/refreshed/<run-id>.json`), so a click judges only what is new at the source, costs nothing when nothing is new, and cannot change what an earlier click kept. The feed shows each key once.
 8. **Targets.** A view names the template and the target. `server` is new. `artifact` publishes the same template through the existing publish path, which renders one run: on an Artifact `feed` holds that run's kept items in ranked order, not the window. The template then finds `host.labels == "db"`, `host.states == false` and `host.refresh == false`, and shows no state or Refresh controls.
 
 ### What the server is not

@@ -1,0 +1,32 @@
+[
+  {
+    "source": "ai",
+    "title": "How much does the choice of benchmark matter?",
+    "text": "A replication across six datasets finds that changing the evaluation split can reverse model rankings."
+  },
+  {
+    "source": "mit",
+    "title": "Learning to measure a material without touching it",
+    "text": "Researchers infer stiffness by watching how a surface moves under a short pulse of air."
+  },
+  {
+    "source": "research",
+    "title": "Retrieval with a smaller memory budget",
+    "text": "An ablation study separates the cost of indexing from the cost of answering a query."
+  },
+  {
+    "source": "bair",
+    "title": "When a robot should ask for help",
+    "text": "A tabletop experiment tests whether uncertainty estimates can guide requests for demonstrations."
+  },
+  {
+    "source": "deepmind",
+    "title": "A simpler baseline for long-context reasoning",
+    "text": "The authors compare longer inputs with a two-stage search on the same compute budget."
+  },
+  {
+    "source": "ai",
+    "title": "Revisiting negative results in transfer learning",
+    "text": "A shared set of experiments reveals when additional examples hurt performance."
+  }
+]

@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.22.0 · Unreleased
+
+- Preview Timeline, Folio and Index on the same stories. [Make a theme with your coding agent](docs/themes.md) and share it as one JSON file. Your choice of design and color mode persists across local feed sessions.
+- Requests start collapsed in a single **Needs you** row. The row disappears when empty.
+
+## 2.21.0 · Unreleased
+
+- Compare the feed's first ten stories with newest-first and list rotation in a [blind review](evals/feed/README.md). Replay saved runs locally and reserve separate days for later evaluation.
+- The list rotation baseline now includes every matching list in wildcard sections. The live ranking formula stays the same.
+
+## 2.20.0 · Unreleased
+
+- Preview and adopt The Builder, The Curious Generalist or The Researcher. Build a custom feed from 22 public sources. The setup skill checks connector tool names before proposing private sources.
+- The local feed shows coverage and last successful checks per list. The advanced morning example now enables traces for feedback, including local storage of mail snippets.
+- Refresh history is scoped to the run. On upgrade, retained run folders supply each feed’s prior keys.
+
 ## 2.19.1 · Unreleased
 
 - The plugin lives in its own repository, `mberto10/attention-diet`, with its history. The repository is also a marketplace of one (`/plugin marketplace add mberto10/attention-diet`), and the feed spec lies in `docs/feed-spec/`.

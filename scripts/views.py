@@ -401,7 +401,14 @@ def feed_page(view, block, now):
         raise ValueError(f'Template of view {view["id"]} is missing: ' + ', '.join(missing))
     title = view.get('title') or view['id'].replace('-', ' ').replace('_', ' ').title()
     return Template(text).safe_substitute(title=escape(title), meta=escape(now.strftime('%A %d %B · %H:%M')),
-                                          data=safe_json(block))
+                                          data=safe_json(block), **feed_appearance(view, local=True))
+
+
+def feed_appearance(view, local=False):
+    if view.get('template_path') != 'plugin:feed':
+        return {}
+    import themes  # noqa: E402  (a sibling module)
+    return {'appearance': safe_json(themes.library(local=local))}
 
 
 def build(view, records, held=(), notices=(), now=None, run=None, borderline=(), contracts=None):
@@ -420,7 +427,7 @@ def build(view, records, held=(), notices=(), now=None, run=None, borderline=(),
     title = view.get('title') or view['id'].replace('-', ' ').replace('_', ' ').title()
     text = template_path(view).read_text()
     feedback = (view.get('feedback') or {}).get('enabled', False)
-    extra = {}
+    extra = feed_appearance(view)
     if '$edition' in text:  # the newspaper: rendered here, fonts inlined only when the template asks
         import newspaper  # noqa: E402  (a sibling module)
         extra = {'edition': newspaper.edition(data, feedback, now), 'edition_name': newspaper.edition_name(now),

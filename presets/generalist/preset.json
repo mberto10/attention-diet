@@ -1,0 +1,22 @@
+{
+  "schema": "attention-preset/1",
+  "id": "generalist",
+  "title": "The Curious Generalist",
+  "focus": "Surprising connections between science, everyday design, history and culture.",
+  "sources": [
+    "quanta",
+    "99pi",
+    "kottke",
+    "smithsonian",
+    "marginalian",
+    "nasa"
+  ],
+  "suggestions": [
+    "web search",
+    "notes"
+  ],
+  "feed": {
+    "days": 3,
+    "repeat_decay": 0.8
+  }
+}

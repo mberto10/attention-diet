@@ -36,6 +36,7 @@ import contract as contract_api  # noqa: E402
 import labels as labels_api  # noqa: E402
 import pipeline  # noqa: E402
 import ranking  # noqa: E402
+import themes  # noqa: E402
 import traces  # noqa: E402
 import views  # noqa: E402
 
@@ -56,10 +57,41 @@ def iso(seconds):
     return datetime.fromtimestamp(seconds, timezone.utc).isoformat(timespec='seconds') if seconds is not None else None
 
 
+def coverage(contracts, view, states):
+    """Report each configured source list, retaining its last success across partial runs."""
+    rows = []
+    for ident, contract in contracts.items():
+        for thread, spec in contract['coverage_threads'].items():
+            for name, rule in spec['lists'].items():
+                key = f'{ident}.{thread}.{name}'
+                section = ranking.section_for(view, key)
+                if 'from' in rule or not section:
+                    continue
+                status = 'skipped'
+                checked = None
+                for state in reversed(states):
+                    item = state['lists'].get(key)
+                    if not item:
+                        continue
+                    if item['status'] == 'done':
+                        result = 'partial' if item.get('errors') or item.get('coverage', {}).get('failed') else 'checked'
+                    else:
+                        result = 'skipped' if item['status'] == 'skipped' else 'failed'
+                    if state is states[-1]:
+                        status = result
+                    if result == 'checked':
+                        checked = iso(item.get('checked_at', state['started']))
+                        break
+                rows.append({'name': section['label'] if section['from'] == key else section['label'] + ' / ' + name,
+                             'source': spec['source'], 'status': status, 'checked': checked})
+    return rows
+
+
 class Feed:
     """One run's feed: the data block the page reads, and the labels it writes."""
 
     def __init__(self, run_id, view_id, clock=time.time, refresher=pipeline.refresh):
+        self.preview = None
         self.run = contract_api.load('run', run_id)
         self.view = contract_api.load('view', view_id)
         require(self.view.get('target') == 'server', f'View {view_id} is not a feed view: the feed serves a view with '
@@ -81,12 +113,19 @@ class Feed:
     def data(self):
         now = self.clock()
         contracts = self.contracts()
-        feed = ranking.order(self.run['id'], self.view, now, contracts)
+        history = ranking.run_states(self.run['id'])
+        feed = ranking.order(self.run['id'], self.view, now, contracts, states=history)
         states = self.states()
         feed['pinned'] = [r for r in feed['pinned'] if not self.hidden(states.get(r['key']), now)]
         marks = {key: row for contract in contracts.values() for key, row in traces.labels(contract).items()}
         host = {'labels': 'server', 'states': True, 'refresh': True, 'refreshing': self.refresh_status()['running'], 'last_checked': iso(feed['last_checked']),
                 'token': self.token}
+        if self.preview:
+            host.update(preview=self.preview, refresh=False, last_checked=None)
+        else:
+            host['coverage'] = coverage(contracts, self.view, history)
+            if (self.refreshed or {}).get('error'):
+                host['refresh_failed'] = True
         return views.feed_block(self.view, feed, marks, host, datetime.fromtimestamp(now, timezone.utc))
 
     def page(self):
@@ -128,6 +167,9 @@ class Feed:
 
     def refresh(self):
         """Start one Refresh run of this feed's run definition, unless one is running."""
+        if self.preview:
+            return False
+
         def work():
             try:
                 result = self.refresher(self.run)
@@ -149,7 +191,8 @@ class Feed:
         return labels_api.add(labels_api.normalize_rows([{k: row.get(k) for k in ('key', 'list', 'run', 'label', 'comment')}]))
 
 
-def handler(feed):
+def local_handler(token, page, reads, writes, refresh=None, policy=POLICY):
+    """Same loopback and write protections for the timeline and the separate blind review."""
     class Handler(BaseHTTPRequestHandler):
         server_version = 'attention-feed'
 
@@ -166,7 +209,7 @@ def handler(feed):
             self.send_header('Content-Type', kind)
             self.send_header('Content-Length', str(len(data)))
             self.send_header('Cache-Control', 'no-store')
-            self.send_header('Content-Security-Policy', POLICY)
+            self.send_header('Content-Security-Policy', policy)
             self.send_header('X-Content-Type-Options', 'nosniff')
             self.send_header('Referrer-Policy', 'no-referrer')
             self.end_headers()
@@ -178,11 +221,9 @@ def handler(feed):
             path = urlsplit(self.path).path
             try:
                 if path == '/':
-                    return self._send(200, feed.page(), 'text/html; charset=utf-8')
-                if path == '/feed':
-                    return self._send(200, feed.data())
-                if path == '/refresh':
-                    return self._send(200, feed.refresh_status())
+                    return self._send(200, page(), 'text/html; charset=utf-8')
+                if path in reads:
+                    return self._send(200, reads[path]())
             except (ValueError, OSError, KeyError, TypeError) as error:
                 return self._send(500, {'error': str(error)})
             return self._send(404, {'error': 'not found'})
@@ -190,12 +231,12 @@ def handler(feed):
         def do_POST(self):
             if not self._host_ok():
                 return self._send(403, {'error': 'wrong host'})
-            if not hmac.compare_digest(self.headers.get('X-Attention-Token') or '', feed.token):
+            if not hmac.compare_digest(self.headers.get('X-Attention-Token') or '', token):
                 return self._send(403, {'error': 'token'})
-            if urlsplit(self.path).path == '/refresh':
-                started = feed.refresh()
-                return self._send(202 if started else 409, {'started': started, **feed.refresh_status()})
-            action = {'/labels': feed.label, '/state': feed.set_state}.get(urlsplit(self.path).path)
+            if refresh and urlsplit(self.path).path == '/refresh':
+                started = refresh()
+                return self._send(202 if started else 409, {'started': started, **reads['/refresh']()})
+            action = writes.get(urlsplit(self.path).path)
             if not action:
                 return self._send(404, {'error': 'not found'})
             try:
@@ -216,20 +257,34 @@ def handler(feed):
 def make_server(run_id, view_id, port=0, clock=time.time, refresher=pipeline.refresh):
     """The server, bound to 127.0.0.1 and not yet serving; port 0 takes a free one."""
     feed = Feed(run_id, view_id, clock, refresher)
-    server = ThreadingHTTPServer(('127.0.0.1', port), handler(feed))
+    reads = {'/feed': feed.data, '/refresh': feed.refresh_status}
+    writes = {'/labels': feed.label, '/state': feed.set_state}
+    if feed.view.get('template_path') == 'plugin:feed':
+        reads['/themes'] = themes.library
+        writes['/theme'] = themes.select
+    handler = local_handler(feed.token, feed.page, reads, writes, feed.refresh)
+    server = ThreadingHTTPServer(('127.0.0.1', port), handler)
     server.daemon_threads = True
     server.feed = feed
     return server
 
 
-def serve(run_id, view_id, port=0):
+def serve(run_id, view_id, port=0, preview=None, launch=False):
     server = make_server(run_id, view_id, port)
+    server.feed.preview = preview
+    run_server(server, launch)
 
+
+def run_server(server, launch=False):
     def stop(*_):
         raise KeyboardInterrupt
 
     signal.signal(signal.SIGTERM, stop)
-    print(f'http://127.0.0.1:{server.server_address[1]}/', flush=True)
+    url = f'http://127.0.0.1:{server.server_address[1]}/'
+    print(url, flush=True)
+    if launch:
+        import webbrowser
+        threading.Thread(target=webbrowser.open, args=(url,), daemon=True).start()
     try:
         server.serve_forever()
     except KeyboardInterrupt:
