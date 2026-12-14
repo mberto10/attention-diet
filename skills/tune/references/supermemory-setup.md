@@ -1,6 +1,6 @@
 # Supermemory setup
 
-Used by the `setup` and `tune` skills, not during a run. See [memory](README.md) for what is mirrored and the [run procedure](supermemory.md) for saving.
+Used by the `setup` and `tune` skills, not during a run. See [memory](memory.md) for what is mirrored and the [run procedure](../../attention-diet/references/supermemory.md) for saving.
 
 ## Required operations
 

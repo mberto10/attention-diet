@@ -13,4 +13,4 @@ Memory makes an item appear once. Each contract keeps a local store, `shown.json
            "mirror": {"provider": "supermemory", "space": "attention-diet"}}
 ```
 
-With a mirror, `render` also writes `mirror-<contract>.json` in the run folder: one short document per shown item (its line, title and link, with the contract, list and reason as metadata). The agent saves each with its Supermemory tools; see [Supermemory](supermemory.md). The local store stays the only source for "already shown", so a missing or failed mirror never changes what a run shows. [Setup](supermemory-setup.md) covers connecting Supermemory.
+With a mirror, `render` also writes `mirror-<contract>.json` in the run folder: one short document per shown item (its line, title and link, with the contract, list and reason as metadata). The agent saves each with its Supermemory tools; see [Supermemory](../../attention-diet/references/supermemory.md). The local store stays the only source for "already shown", so a missing or failed mirror never changes what a run shows. [Setup](supermemory-setup.md) covers connecting Supermemory.

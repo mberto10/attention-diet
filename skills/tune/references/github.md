@@ -1,6 +1,6 @@
 # GitHub
 
-The [github adapter](../sources/github.json) reads repositories with Python through the GitHub CLI. Install `gh` and sign in once with `gh auth login`; the adapter only makes GET requests and never acts on your account.
+The [github adapter](../../../sources/github.json) reads repositories with Python through the GitHub CLI. Install `gh` and sign in once with `gh auth login`; the adapter only makes GET requests and never acts on your account.
 
 | Fetch kind | Searches |
 |---|---|

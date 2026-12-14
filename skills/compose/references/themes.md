@@ -1,6 +1,6 @@
 # Design a feed with your agent
 
-The [feed shell](../interfaces/feed/template.html) keeps the stories in order and handles feedback, requests, source coverage and refresh. A theme changes how those same stories look. You can try designs without connecting an account.
+The [feed shell](../../../interfaces/feed/template.html) keeps the stories in order and handles feedback, requests, source coverage and refresh. A theme changes how those same stories look. You can try designs without connecting an account.
 
 ## Try a look
 
@@ -8,9 +8,9 @@ Open the palette icon beside the feed on desktop or in the top row on a phone. C
 
 | Start from | Reading style |
 |---|---|
-| [Timeline](../interfaces/feed/themes/timeline.json) | The original feed with round avatars, inline images and spaced controls |
-| [Folio](../interfaces/feed/themes/folio.json) | A warmer page with serif headlines, more space between stories and no avatars |
-| [Index](../interfaces/feed/themes/index.json) | Compact rows with square icons, monospace source lines and thumbnails on the right |
+| [Timeline](../../../interfaces/feed/themes/timeline.json) | The original feed with round avatars, inline images and spaced controls |
+| [Folio](../../../interfaces/feed/themes/folio.json) | A warmer page with serif headlines, more space between stories and no avatars |
+| [Index](../../../interfaces/feed/themes/index.json) | Compact rows with square icons, monospace source lines and thumbnails on the right |
 
 ## Make a theme
 
@@ -42,7 +42,7 @@ To restore the original appearance, run `python3 scripts/start.py theme use time
 
 ## What goes in the file
 
-The [theme schema](../schemas/theme.schema.json) defines the available choices. Each file has `schema` set to `attention-theme/1`, a unique `id`, a display `name`, and four groups.
+The [theme schema](../../../schemas/theme.schema.json) defines the available choices. Each file has `schema` set to `attention-theme/1`, a unique `id`, a display `name`, and four groups.
 
 | Group | Fields |
 |---|---|
@@ -50,7 +50,7 @@ The [theme schema](../schemas/theme.schema.json) defines the available choices. 
 | `type` | Story `font` (system, serif, mono, humanist), `size` (14–26 at the default browser text size), `weight` (400, 500, 600, 700), `lineHeight` (1.15–1.85) and `metadata` (normal, mono, caps) |
 | `light`, `dark` | Each has `background`, `text`, `muted`, `line` and `accent` in six-digit hex. The checker requires 4.5:1 contrast for text and muted text against the background and 3:1 for the accent. |
 
-The shell keeps one continuous column. For a different structure such as a newspaper with sections, use a [custom view](../skills/compose/SKILL.md). The theme picker belongs to `plugin:feed`. Static feed exports include the bundled designs only and keep changes for the open page.
+The shell keeps one continuous column. For a different structure such as a newspaper with sections, use a [custom view](../SKILL.md). The theme picker belongs to `plugin:feed`. Static feed exports include the bundled designs only and keep changes for the open page.
 
 ## Share a look
 

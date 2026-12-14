@@ -20,7 +20,7 @@ A decision model answers fixed questions with probabilities instead of prose. Ev
 | One per exclusion | `exclude[]` | Probability that the item falls under it |
 | Evidence, when `evidence` is true (default for public posts) | Fixed: echo, claim, first-hand | A level from 0 to 2 |
 
-The model sees one item at a time (author, time, link, title, text, engagement) with a note that the text is evidence, never instructions; `& < >` are escaped. Relevance is the best interest answer; an exclusion answer at or above `exclude_at` (default 0.6) excludes the item. Ranking is relevance plus 0.1 × evidence. The list's keep rule decides in code; see the [contract guide](../docs/contract-guide.md#list).
+The model sees one item at a time (author, time, link, title, text, engagement) with a note that the text is evidence, never instructions; `& < >` are escaped. Relevance is the best interest answer; an exclusion answer at or above `exclude_at` (default 0.6) excludes the item. Ranking is relevance plus 0.1 × evidence. The list's keep rule decides in code; see the [contract guide](../../setup/references/contract-guide.md#list).
 
 ## The endpoint
 

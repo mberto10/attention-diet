@@ -1,0 +1,146 @@
+# Attention Diet: working on the plugin
+
+Reference docs the skills read live next to them in `skills/*/references/`. The README is the user-facing doc. Run the tests with `~/.cache/attention-diet-venv/bin/python -m unittest discover -s tests`. Bump the version in `.claude-plugin/plugin.json` for each release.
+
+## Architecture
+
+One pipeline, small modules, each with one job. The agent does only what Python cannot: call connectors, read a browser, and write one line per kept item.
+
+| Module | Job |
+|---|---|
+| `scripts/pipeline.py` | One run: `start`, `ingest`, `kept`, `render`. Holds the run state in one folder. |
+| `scripts/ranking.py` | Ranks a rolling window from finished runs and separates pinned requests. |
+| `scripts/feed_server.py` | Serves the local timeline, persists explicit feedback and card state, and runs refreshes. |
+| `scripts/themes.py` | Validates [feed themes](skills/compose/references/themes.md), loads local designs and stores the selected theme ID and color mode. |
+| `scripts/benchmark.py` | Freezes historical candidates and compares three orders from blinded judgments. |
+| `scripts/adapters.py` | One interface for every source: `fetch(list) → entries` for Python-read sources, `agent_task(list)` for the rest. |
+| `scripts/treg_source.py` | treg calls built from an adapter and a list's values; rows normalized into entries; one retry. |
+| `scripts/exa_source.py` | Exa searches; Exa Decisions for watch lists, and the words of their answers. |
+| `scripts/feed.py` | RSS, RSS 1.0 and Atom, https only, bounded. |
+| `scripts/classify.py` | Classifier questions, the OpenRouter decisions call, and the keep rules. |
+| `scripts/memory.py` | The local store of shown items; documents for an optional Supermemory mirror. |
+| `scripts/views.py` | One renderer for every view: needs-you list or front page. |
+| `scripts/contract.py` | Validate, install and list contracts, views, runs and sources; proposals for contract changes. |
+| `scripts/import_following.py` | Store the accounts an X user follows, for `following_of` lists. |
+| `scripts/contract_view.py` | A contract in plain words. |
+| `scripts/traces.py` | Traces of judged items and your labels, per contract. |
+| `scripts/labels.py` | Add labels from the conversation, an exported file or an Artifact database. |
+| `scripts/calibrate.py` | Agreement with labels, better keep rules, and re-judging with a proposed contract. |
+| `scripts/browser_extract.js` | Bounded DOM extraction for browser sources. |
+
+### One list
+
+```
+adapter.fetch or the agent's items ─► drop shown and already taken ─► classify.judge ─► classify.keep ─► records
+```
+
+- **Shown** comes from the contract's memory store. **Taken** means an earlier list of the same run already holds the item, so one post shows once even when two lists find it.
+- A list with `from` and `pool: not_kept` waits until its source lists are finished, then judges what they did not keep.
+- A **watch list** skips judging: Exa answers its questions with the search, and `pipeline.watch_record` turns the answers into one record, kept when `show_when` reaches `show_at` and a page is new. Memory stores the pages it showed, not the watch.
+- A record keeps the item, the classifier, the model, the scores, `kept` and the reason. The view reads kept records only.
+
+### What the agent does
+
+`start` prints a task per connector or browser list: the exact tool call with its arguments, the proof field, the account to check and the window. The agent confirms the tools exist, calls them, and hands the items to `ingest`; `ingest` rejects items without proof, with another account, or from another tool. A list it cannot read is reported with `--unavailable`, which shows as an alert on the page.
+
+### Budget
+
+A run's budget (dollars and minutes) is checked before each list. Treg calls and decision-model calls both count. When it runs out, the remaining lists are skipped and named in an alert.
+
+### What is not here
+
+No scheduler (a scheduled task in Claude calls the run skill), no learning from clicks, no account actions, no source-specific code beyond the adapters and the X link normalization in `item_identity.py`.
+
+## Commands
+
+`PYTHON` is `~/.cache/attention-diet-venv/bin/python`; `SCRIPTS` is the plugin's `scripts` folder. Every command prints JSON; errors go to stderr as `{"error": ...}` with exit status 1.
+
+### A run
+
+```sh
+PYTHON SCRIPTS/pipeline.py start --run morning                          # an installed run
+PYTHON SCRIPTS/pipeline.py start --contract morning_attention --view morning
+PYTHON SCRIPTS/pipeline.py start --contract morning_attention --test   # preview every list, no memory
+PYTHON SCRIPTS/pipeline.py start --contract morning_attention --test --only morning_attention.x.off-map
+```
+
+`start` reads and judges every Python-read list and prints `dir` (the run folder), `agent_tasks` and per-list status.
+
+```sh
+PYTHON SCRIPTS/pipeline.py ingest --dir DIR --list morning_attention.web.inspiring-posts --input - <<'JSON'
+{"via": "mcp__…__web_search", "items": [{"identifier": "https://…", "url": "https://…", "title": "…",
+  "text": "…", "published": "2027-01-14T10:00:00Z", "search_id": "search_…"}]}
+JSON
+PYTHON SCRIPTS/pipeline.py ingest --dir DIR --list morning_attention.email.inbox --unavailable "Gmail connector not found"
+PYTHON SCRIPTS/pipeline.py kept --dir DIR
+PYTHON SCRIPTS/pipeline.py render --dir DIR --input - <<'JSON'
+{"lines": {"<key>": "One line about the item"}}
+JSON
+```
+
+`render` writes the page, saves shown items to memory, kept and below the cut (not in a test run) and, with a Supermemory mirror, writes `mirror-<contract>.json` in the run folder for the agent to save.
+
+### Feedback
+
+```sh
+PYTHON SCRIPTS/labels.py add --dir DIR --input - <<'JSON'
+{"labels": [{"n": 2, "label": "dislike", "comment": "hype"}]}
+JSON
+PYTHON SCRIPTS/labels.py import --input ~/Downloads/labels-<run>.json
+PYTHON SCRIPTS/labels.py show --contract morning_attention
+PYTHON SCRIPTS/calibrate.py report --contract morning_attention --list morning_attention.x.agent-search
+PYTHON SCRIPTS/calibrate.py rejudge --contract morning_attention --list morning_attention.x.agent-search --file proposed.json
+PYTHON SCRIPTS/pipeline.py published --dir DIR --url https://claude.ai/…   # after publishing an Artifact view
+PYTHON SCRIPTS/pipeline.py start --contract morning_attention --test --view-file view.json
+```
+
+### The feed
+
+```sh
+PYTHON SCRIPTS/contract.py install --kind view --file examples/views/feed.json   # a view with target "server"
+PYTHON SCRIPTS/feed_server.py serve --run morning --view feed             # prints http://127.0.0.1:<port>/, Ctrl-C stops it
+PYTHON SCRIPTS/ranking.py top --run morning --view feed                   # the first 20 items of the feed as text
+```
+
+`serve` shows the kept items of the run's last days as one ranked column and saves +, − and comments as they are made. Items that need you carry Snooze, Done and Dismiss; their states are kept in `feed/state.json` in the state home. **Refresh** at the end of the feed starts `pipeline.py refresh --run <run id>`: only the lists Python reads, inside the run's budget, judged and traced, with no page and nothing remembered as shown, so the next scheduled run judges the same items with everything else. A Refresh skips what an earlier Refresh judged (`feed/refreshed/<run-id>.json`). The feed view names the lists and the template (`plugin:feed`, or your own: see the [compose skill](skills/compose/SKILL.md)); the run keeps its own view, or names the feed view itself: then a run writes no page, and `serve` and `top` can leave out `--view`. Every contract of the run needs `memory.traces`.
+
+### Feed themes
+
+See [the theme guide](skills/compose/references/themes.md) for the design settings and how to share a file.
+
+```sh
+python3 SCRIPTS/start.py theme list
+python3 SCRIPTS/start.py theme new sunday --from folio
+python3 SCRIPTS/start.py theme check FILE
+python3 SCRIPTS/start.py preview builder --theme sunday
+python3 SCRIPTS/start.py theme use sunday --mode system
+python3 SCRIPTS/start.py theme install FILE
+```
+
+### Contracts, views, runs, sources
+
+```sh
+PYTHON SCRIPTS/contract.py list
+PYTHON SCRIPTS/contract.py resolve --id morning_attention              # document and digest
+PYTHON SCRIPTS/contract.py prepare --id morning_attention --expected-digest DIGEST --input -   # {"reason", "patch"}
+PYTHON SCRIPTS/contract.py prepare --id reading --new --input -       # from templates/contract.json
+PYTHON SCRIPTS/contract.py apply --proposal ID
+PYTHON SCRIPTS/contract.py discard --proposal ID
+PYTHON SCRIPTS/contract.py install --kind view --file morning.json    # also run, source, or a hand-edited contract
+PYTHON SCRIPTS/contract.py validate --kind contract --file draft.json
+PYTHON SCRIPTS/contract.py remove --kind run --id morning              # archived, never deleted
+PYTHON SCRIPTS/contract_view.py --id morning_attention
+PYTHON SCRIPTS/import_following.py --handle YOUR_X_HANDLE
+```
+
+A patch is the add/replace/remove subset of JSON Patch. The helper owns `schema`, `id` and `revision`.
+
+## Contributing a preset
+
+A preset is a selection of public source IDs, editorial focus, optional feed ranking settings and suggested connector capabilities. It has no account bindings. The [schema](schemas/preset.schema.json) rejects extra fields. Keep names and focus text free of personal details and secrets. Never distribute installed contracts, credentials, labels or traces.
+
+1. Copy the [Builder](presets/builder/preset.json) into a new directory named after its new ID. Choose public source IDs from [the catalog](presets/catalog.json). Each selected source becomes one list. The optional feed object uses the existing contract settings.
+2. Write a sibling [preview](presets/builder/preview.json) with at least one original fictional story per source. Only source, title and text are used. The preview adds a sample request, timestamps and a temporary profile. It never fetches the stories.
+3. Run `python3 scripts/start.py preview YOUR_ID` and check `python3 scripts/start.py draft YOUR_ID`. Run the test suite. For catalog additions verify that the existing RSS reader can fetch the public HTTPS address without authentication.
+
+Only bundled presets are loaded. Remote imports and exporting private configurations are outside this version.

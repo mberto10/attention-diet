@@ -4,7 +4,7 @@ Review shuffled stories from completed runs without seeing which method selected
 
 ## Try it with fictional stories
 
-From the repository root, use the Python environment created by the [launcher](../../docs/installation.md).
+From the repository root, use the Python environment created by the launcher (`python3 scripts/start.py`).
 
 ```sh
 PYTHON="$HOME/.cache/attention-diet-venv/bin/python"

@@ -24,9 +24,3 @@ def count_key(identifier):
         return 'x-status:' + opaque[1]
     match = re.fullmatch(r'https://x.com/[^/]+/status/([0-9]+)', value)
     return 'x-status:' + match[1] if match else value
-
-
-def distinct_identifiers(identifiers):
-    if not isinstance(identifiers, list):
-        raise ValueError('identifiers must be an array of observed item IDs')
-    return list(dict.fromkeys(count_key(value) for value in identifiers))

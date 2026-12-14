@@ -11,7 +11,7 @@ description: Design or switch an Attention Diet feed theme from a screenshot, si
 
 For styling or switching a `plugin:feed` theme, use this path and finish here. Keep the existing contract, view, run and shell. Do not fetch personal sources for a design preview.
 
-1. Read the [theme guide](../../docs/themes.md). Run `python3 SCRIPTS/start.py theme list`. For an explicit switch, use `theme use ID` with optional `--mode system|light|dark`. Reopen the palette to pick it up.
+1. Read the [theme guide](references/themes.md). Run `python3 SCRIPTS/start.py theme list`. For an explicit switch, use `theme use ID` with optional `--mode system|light|dark`. Reopen the palette to pick it up.
 2. For a custom look, inspect the supplied reference as design material. Translate its hierarchy, type, color, spacing and media treatment into the [supported settings](../../schemas/theme.schema.json). Start with `python3 SCRIPTS/start.py theme new ID --from folio` or another close match. Edit the printed file. Keep the reference, personal data and executable code out of the theme. Explain any visual feature the shell cannot express.
 3. Run `python3 SCRIPTS/start.py theme check FILE` and fix any errors. Try `python3 SCRIPTS/start.py preview builder --theme ID --no-browser` with fictional stories. Check light, dark, phone width, feedback and requests. Reopen the palette to see further edits. Apply the theme when requested. To share it, give the user only that JSON file.
 
@@ -37,7 +37,7 @@ The page contract, checked when the view is validated:
 
 ## 3. A feed
 
-A feed is a second view beside the run's own: `"target": "server"`, a custom template, and the sections whose lists it shows. No run renders it. `PYTHON SCRIPTS/feed_server.py serve --run RUN --view VIEW` serves it on `127.0.0.1` from the run folders of the last days, ordered by the contract's `feed` block (see the [contract guide](../../docs/contract-guide.md)). Start from [`examples/views/feed.json`](../../examples/views/feed.json) and `plugin:feed` ([template](../../interfaces/feed/template.html)); every contract of the run needs `memory.traces`. A section with `layout: "box"` is what needs the person: its items are pinned above the ranked posts and stay there until they are done or dismissed, for at most 14 days.
+A feed is a second view beside the run's own: `"target": "server"`, a custom template, and the sections whose lists it shows. No run renders it. `PYTHON SCRIPTS/feed_server.py serve --run RUN --view VIEW` serves it on `127.0.0.1` from the run folders of the last days, ordered by the contract's `feed` block (see the [contract guide](../setup/references/contract-guide.md)). Start from [`examples/views/feed.json`](../../examples/views/feed.json) and `plugin:feed` ([template](../../interfaces/feed/template.html)); every contract of the run needs `memory.traces`. A section with `layout: "box"` is what needs the person: its items are pinned above the ranked posts and stay there until they are done or dismissed, for at most 14 days.
 
 A feed template of your own follows the page contract of section 2 (`$data`, `$title`, no external scripts, `textContent`, only `https://` links) and must read `data.feed`. The server allows inline script and style, requests to itself, and pictures from the hosts the adapters attach. The data block holds, beside the keys above:
 

@@ -21,7 +21,7 @@ For every entry in `agent_tasks`, in order:
 
 1. **Pre-flight.** Confirm each tool in `tools` is loaded (for a deferred tool, ToolSearch with `select:<name>`). Missing: `PYTHON SCRIPTS/pipeline.py ingest --dir DIR --list LIST --unavailable "<connector> connector not found"` and go on. Never read the list with another tool: not built-in web search, not treg, not another browser.
 2. **Account.** When the task has `account`, check it as `account_check` says before reading any subject or content. Another account: `--unavailable "signed in as another account"`.
-3. **Read.** Make exactly `call` (tool and args), or follow `fetch.how` with `fetch.value`, up to `fetch.max` items. `open_thread` / `open_page` say when a follow-up read is allowed. See [connectors](../../integrations/connectors.md) for Gmail and Parallel, [browsers](../../integrations/browsers/README.md) for browser lists.
+3. **Read.** Make exactly `call` (tool and args), or follow `fetch.how` with `fetch.value`, up to `fetch.max` items. `open_thread` / `open_page` say when a follow-up read is allowed. See [connectors](references/connectors.md) for Gmail and Parallel, [browsers](references/browsers.md) for browser lists.
 4. **Hand over.** Map each result to the task's `fields`, copying the `proof` field verbatim from the tool's answer, then:
 
 ```sh
@@ -45,7 +45,7 @@ JSON
 
 If `render` returns `feed` (the run's view is the feed): no page was written. The kept items appear in the local feed: `PYTHON SCRIPTS/feed_server.py serve --run RUN`.
 
-If `render` returns `mirror` files, save them as [Supermemory](../../integrations/memory/supermemory.md) describes.
+If `render` returns `mirror` files, save them as [Supermemory](references/supermemory.md) describes.
 
 If `render` returns `publish` (an Artifact view): publish `publish.file` with the Artifact tool, to `publish.url` when it is set (a redeploy: omit `capabilities`), else as a new page with `capabilities` `{"db": {}}`, then `PYTHON SCRIPTS/pipeline.py published --dir DIR --url URL` so the next run updates the same page. Labels on the page are kept across runs.
 

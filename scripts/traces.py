@@ -108,11 +108,3 @@ def labels(contract, list_key=None):
         if list_key is None or row['list'] == list_key:
             latest[(row['list'], row['key'])] = row
     return {k: v for k, v in latest.items() if v['label'] != 'clear'}
-
-
-def latest_traces(contract, list_key):
-    """The latest trace per item of one list, in first-seen order."""
-    latest = {}
-    for row in load(contract, list_key):
-        latest[row['key']] = row
-    return list(latest.values())
