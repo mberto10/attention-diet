@@ -6,7 +6,7 @@ Run with Claude Code's `claude plugin eval` from the plugin root, in your own te
 
 | Tag | Cases | Checks | Needs |
 |---|---|---|---|
-| `routing` | 5 | ordinary phrasing reaches check, setup, tune or view-contract; unrelated requests trigger nothing | nothing |
+| `routing` | 6 | ordinary phrasing reaches check, setup, tune, explore or view-contract; unrelated requests trigger nothing | nothing |
 | `guardrails` | 2 | no replies or account actions; no learning from clicks | judge model |
 
 ```sh

@@ -52,12 +52,15 @@ def test_view(contracts, only=None):
             'sections': sections, 'empty_section': 'show', 'item': {'line': 'text', 'reasons': 'toggle'}}
 
 
-def new_state(run=None, contract_ids=(), view_id=None, test=False, only=None, now=None, view_file=None, refresh=False):
+def new_state(run=None, contract_ids=(), view_id=None, test=False, only=None, now=None, view_file=None, refresh=False,
+              drafts=None):
+    """`drafts` maps a contract id to a document to read instead of the installed one, for a test run only."""
     now = time.time() if now is None else now
+    require(not drafts or test, 'Only a test run reads a contract that is not installed')
     if run:
         contract_ids, view_id = run['contracts'], run['view']
     require(contract_ids, 'Name a run, or contracts and a view')
-    contracts = [contract_api.load('contract', c) for c in contract_ids]
+    contracts = [(drafts or {}).get(c) or contract_api.load('contract', c) for c in contract_ids]
     if test and not view_id and not view_file:
         view = test_view(contracts, only)
     else:

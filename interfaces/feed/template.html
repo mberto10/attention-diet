@@ -541,6 +541,30 @@ body[data-view="usage"] .status, body[data-view="usage"] .preview { display: non
 #usage .bad { color: var(--need); }
 #usage .foot { margin: 14px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
 @media (max-width: 480px) { #usage .tiles { grid-template-columns: 1fr; } }
+
+/* explore: angles an agent tried, for the reader to add or turn down */
+#explore { display: none; padding: 20px 16px 96px; }
+body[data-view="explore"] #explore { display: block; }
+body[data-view="explore"] #feed, body[data-view="explore"] .more, body[data-view="explore"] .end,
+body[data-view="explore"] .status, body[data-view="explore"] .preview { display: none; }
+#explore h1 { margin: 0 0 2px; font-size: 22px; font-weight: 800; letter-spacing: -0.01em; }
+#explore .sub { margin: 0 0 16px; color: var(--muted); font-size: 13px; line-height: 1.45; }
+#explore .ask { display: flex; gap: 8px; margin-bottom: 6px; }
+#explore .ask input { flex: 1; min-width: 0; height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: transparent; font-size: 14px; }
+#explore .ask .btn { height: 40px; flex: none; }
+#explore .said { min-height: 18px; margin: 0 0 14px; color: var(--muted); font-size: 12.5px; }
+.angle { margin-bottom: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; }
+.angle .kind { color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; }
+.angle h2 { margin: 2px 0 4px; font-size: 16px; font-weight: 700; }
+.angle p { margin: 0 0 8px; color: var(--muted); font-size: 13.5px; line-height: 1.45; }
+.angle .facts { color: var(--text); font-size: 12.5px; }
+.angle ul { margin: 0 0 10px; padding: 0; list-style: none; font-size: 13.5px; }
+.angle li { padding: 6px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.angle li a { color: var(--accent); }
+.angle .btns { margin-top: 10px; }
+.angle .btn:disabled { opacity: 0.6; cursor: wait; }
+.angle .result { margin: 10px 0 0; font-size: 13px; color: var(--text); }
+.angle .result.bad { color: var(--need); }
 @media (max-width: 480px) {
   .status { flex-wrap: wrap; }
   .status .said { flex-basis: 100%; }
@@ -619,6 +643,10 @@ body[data-view="usage"] .status, body[data-view="usage"] .preview { display: non
   <button data-view="usage" id="show-usage" aria-pressed="false" aria-label="Usage" title="Usage" hidden>
     <svg class="ic" viewBox="0 0 24 24"><path d="M5 20v-9M12 20V4M19 20v-6"/></svg>
   </button>
+  <button data-view="explore" id="show-explore" aria-pressed="false" aria-label="Explore" title="Explore" hidden>
+    <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>
+    <span class="dot" id="explore-dot" hidden></span>
+  </button>
   <button type="button" id="choose-theme" popovertarget="theme-picker" aria-label="Change theme" title="Change theme" hidden>
     <span id="theme-name"></span>
     <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0 0 18h1a2 2 0 0 0 1.6-3.2l-.4-.5a2 2 0 0 1 1.6-3.2H18c2.1 0 3-1.6 3-3.4C21 6.4 17 3 12 3Z"/><g fill="currentColor" stroke="none"><circle cx="7.5" cy="12.5" r="1.25"/><circle cx="10" cy="8" r="1.25"/><circle cx="15.5" cy="8" r="1.25"/></g></svg>
@@ -692,6 +720,16 @@ body[data-view="usage"] .status, body[data-view="usage"] .preview { display: non
       <tbody id="usage-rows"></tbody>
     </table>
     <p class="foot" id="usage-foot"></p>
+  </section>
+  <section id="explore" aria-label="Explore">
+    <h1>Explore</h1>
+    <p class="sub">Angles your agent tried against your feed: a list to add, change or drop. Nothing changes until you choose.</p>
+    <div class="ask">
+      <input type="text" id="explore-topic" maxlength="200" placeholder="What are you curious about lately?" aria-label="Topic to explore">
+      <button type="button" class="btn primary" id="explore-ask">Copy request</button>
+    </div>
+    <p class="said" id="explore-said" role="status"></p>
+    <div id="angles"></div>
   </section>
   <div class="more" id="more"><div class="spinner"></div></div>
   <div class="end" id="end" hidden>
@@ -1221,7 +1259,83 @@ body[data-view="usage"] .status, body[data-view="usage"] .preview { display: non
     updateRequests();
     if ((b.dataset.view === "needs" || b.dataset.view === "edition") && shown < queue.length) append(queue.length);
     if (b.dataset.view === "usage") usage();
+    if (b.dataset.view === "explore") explore();
     window.scrollTo({ top: 0 });
+  });
+
+  // ---- explore: the angles an agent stored for this run. Adding one changes the contract through a proposal.
+  byId("show-explore").hidden = host.explore == null;
+  byId("explore-dot").hidden = !host.explore;
+  var VERB = { add: ["New list", "Add to feed", "Added. It is read from the next run on."],
+               change: ["Change", "Apply change", "Changed. It counts from the next run on."],
+               drop: ["Drop", "Drop list", "Dropped. Its stories leave the feed."] };
+  function facts(f) {
+    var parts = [];
+    if (f.source) parts.push(f.source);
+    if (f.per_week != null) parts.push("about " + f.per_week + " a week");
+    if (f.cost_week_usd != null) parts.push(f.cost_week_usd ? "about " + money(f.cost_week_usd) + " a week" : "free");
+    if (f.trial_judged != null) parts.push("trial kept " + (f.trial_kept || 0) + " of " + f.trial_judged);
+    return parts.join(" · ");
+  }
+  function angle(a) {
+    var verb = VERB[a.kind] || VERB.change, card = el("article", "angle");
+    add(card, el("div", "kind", verb[0] + (a.section ? " · " + a.section : "")), el("h2", "", a.title), el("p", "", a.why));
+    var line = facts(a.facts || {});
+    if (line) card.appendChild(el("p", "facts", line));
+    if ((a.samples || []).length) {
+      var list = el("ul");
+      a.samples.forEach(function (s) {
+        var row = el("li"), anchor = link(el("a", "", s.title), s.url);
+        if (anchor) row.appendChild(anchor); else row.textContent = s.title;
+        list.appendChild(row);
+      });
+      card.appendChild(list);
+    }
+    var yes = el("button", "btn primary", verb[1]), no = el("button", "btn", "Not this"), result = el("p", "result");
+    yes.type = no.type = "button";
+    result.setAttribute("role", "status");
+    function send(action, done) {
+      yes.disabled = no.disabled = true;
+      result.className = "result";
+      fetch("/explore", { method: "POST", headers: { "Content-Type": "application/json", "X-Attention-Token": host.token },
+                          body: JSON.stringify({ id: a.id, action: action }) })
+        .then(function (r) { return r.json().then(function (body) { if (!r.ok) throw new Error(body.error || ""); }); })
+        .then(function () {
+          if (action === "dismiss") { card.remove(); empty(); return; }
+          yes.parentNode.remove();
+          result.textContent = done;
+        }).catch(function (error) {
+          yes.disabled = no.disabled = false;
+          result.className = "result bad";
+          result.textContent = "Couldn’t " + (action === "add" ? "apply" : "save") + " this." + (error.message ? " " + error.message : "");
+        });
+    }
+    yes.addEventListener("click", function () { send("add", verb[2]); });
+    no.addEventListener("click", function () { send("dismiss"); });
+    return add(card, add(el("div", "btns"), yes, no), result);
+  }
+  function empty() {
+    var box = byId("angles");
+    byId("explore-dot").hidden = !box.querySelector(".angle .btns");
+    if (!box.childElementCount) box.appendChild(el("p", "sub", "No angles yet. Copy the request above and paste it into Claude."));
+  }
+  function explore() {
+    var box = byId("angles");
+    fetch("/explore").then(function (r) { if (!r.ok) throw new Error(); return r.json(); }).then(function (body) {
+      box.textContent = "";
+      body.angles.forEach(function (a) { box.appendChild(angle(a)); });
+      empty();
+    }).catch(function () {
+      box.textContent = "";
+      box.appendChild(el("p", "sub", "Couldn’t load the angles. Open the view again to retry."));
+    });
+  }
+  byId("explore-ask").addEventListener("click", function () {
+    var topic = byId("explore-topic").value.trim(), said = byId("explore-said");
+    var request = "Explore new angles for my Attention Diet feed, run " + host.run + "." + (topic ? " I am curious about: " + topic : "");
+    if (!navigator.clipboard) { said.textContent = request; return; }
+    navigator.clipboard.writeText(request).then(function () { said.textContent = "Copied. Paste it into Claude; the angles appear here."; },
+                                                function () { said.textContent = request; });
   });
 
   // ---- usage: what the run's lists read, kept and cost. Read from the host each time the view opens.
