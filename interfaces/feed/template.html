@@ -520,6 +520,27 @@ body[data-view="needs"] .more { display: none; }
 .menu .choice b { display: block; }
 .menu .choice span { display: block; margin-top: 2px; color: var(--muted); font-size: 12.5px; line-height: 1.4; font-weight: 400; overflow-wrap: anywhere; }
 .post.off { display: none; }
+
+/* usage: what each list read, kept and cost */
+#usage { display: none; padding: 20px 16px 96px; }
+body[data-view="usage"] #usage { display: block; }
+body[data-view="usage"] #feed, body[data-view="usage"] .more, body[data-view="usage"] .end,
+body[data-view="usage"] .status, body[data-view="usage"] .preview { display: none; }
+#usage h1 { margin: 0 0 2px; font-size: 22px; font-weight: 800; letter-spacing: -0.01em; }
+#usage .sub { margin: 0 0 16px; color: var(--muted); font-size: 13px; }
+#usage .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 18px; }
+#usage .tile { min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: 10px; }
+#usage .tile b { display: block; font-size: 21px; font-variant-numeric: tabular-nums; }
+#usage .tile small { display: block; color: var(--muted); font-size: 12px; line-height: 1.35; }
+#usage table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+#usage th { padding: 0 0 6px 10px; text-align: right; color: var(--muted); font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+#usage td { padding: 9px 0 9px 10px; border-top: 1px solid var(--line); text-align: right; vertical-align: top; white-space: nowrap; }
+#usage th:first-child, #usage td:first-child { padding-left: 0; text-align: left; white-space: normal; }
+#usage td b { display: block; font-size: 14px; overflow-wrap: anywhere; }
+#usage td small { color: var(--muted); font-size: 12px; }
+#usage .bad { color: var(--need); }
+#usage .foot { margin: 14px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+@media (max-width: 480px) { #usage .tiles { grid-template-columns: 1fr; } }
 @media (max-width: 480px) {
   .status { flex-wrap: wrap; }
   .status .said { flex-basis: 100%; }
@@ -591,6 +612,9 @@ body[data-view="needs"] .more { display: none; }
   <button data-view="edition" aria-pressed="false" aria-label="Latest run" title="Latest run">
     <svg class="ic" viewBox="0 0 24 24"><path d="M4 4.5h12.5V18a1.75 1.75 0 0 0 3.5 0V9.5h-3.5"/><path d="M18.25 19.75H6A2 2 0 0 1 4 17.75V4.5"/><path d="M7.5 9h5.5M7.5 12.5h5.5M7.5 16h3"/></svg>
   </button>
+  <button data-view="usage" id="show-usage" aria-pressed="false" aria-label="Usage" title="Usage" hidden>
+    <svg class="ic" viewBox="0 0 24 24"><path d="M5 20v-9M12 20V4M19 20v-6"/></svg>
+  </button>
   <button type="button" id="choose-theme" popovertarget="theme-picker" aria-label="Change theme" title="Change theme" hidden>
     <span id="theme-name"></span>
     <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0 0 18h1a2 2 0 0 0 1.6-3.2l-.4-.5a2 2 0 0 1 1.6-3.2H18c2.1 0 3-1.6 3-3.4C21 6.4 17 3 12 3Z"/><g fill="currentColor" stroke="none"><circle cx="7.5" cy="12.5" r="1.25"/><circle cx="10" cy="8" r="1.25"/><circle cx="15.5" cy="8" r="1.25"/></g></svg>
@@ -654,6 +678,16 @@ body[data-view="needs"] .more { display: none; }
     </details>
     <div id="ranked"></div>
   </div>
+  <section id="usage" aria-label="Usage">
+    <h1>Usage</h1>
+    <p class="sub" id="usage-sub" role="status">Loading…</p>
+    <div class="tiles" id="usage-tiles"></div>
+    <table id="usage-table" hidden>
+      <thead><tr><th scope="col">List</th><th scope="col">Kept</th><th scope="col">Cost</th><th scope="col">Per kept</th></tr></thead>
+      <tbody id="usage-rows"></tbody>
+    </table>
+    <p class="foot" id="usage-foot"></p>
+  </section>
   <div class="more" id="more"><div class="spinner"></div></div>
   <div class="end" id="end" hidden>
     <div><b id="closing">You're all caught up</b><small id="checked" aria-live="polite"></small>
@@ -1168,9 +1202,51 @@ body[data-view="needs"] .more { display: none; }
     document.body.dataset.view = b.dataset.view;
     requests.open = b.dataset.view === "needs";
     updateRequests();
-    if (b.dataset.view !== "feed" && shown < queue.length) append(queue.length);
+    if ((b.dataset.view === "needs" || b.dataset.view === "edition") && shown < queue.length) append(queue.length);
+    if (b.dataset.view === "usage") usage();
     window.scrollTo({ top: 0 });
   });
+
+  // ---- usage: what the run's lists read, kept and cost. Read from the host each time the view opens.
+  byId("show-usage").hidden = !host.usage;
+  function money(usd) {
+    if (usd == null) return "–";
+    if (usd >= 1) return "$" + usd.toFixed(2);
+    var ct = usd * 100;
+    return (ct >= 10 ? ct.toFixed(0) : ct >= 0.1 || !ct ? ct.toFixed(1) : ct.toFixed(2)) + " ct";
+  }
+  function plural(n, word) { return n.toLocaleString("en-GB") + " " + word + (n === 1 ? "" : "s"); }
+  function tile(big, small, more) { return add(el("div", "tile"), el("b", "", big), el("small", "", small), more ? el("small", "", more) : null); }
+  function usage() {
+    var sub = byId("usage-sub");
+    fetch("/usage").then(function (r) { if (!r.ok) throw new Error(); return r.json(); }).then(function (u) {
+      sub.textContent = "Last " + u.days + " days · " + plural(u.runs, "run") + (u.refreshes ? " · " + plural(u.refreshes, "refresh").replace(/hs$/, "hes") : "");
+      var tiles = byId("usage-tiles"), rows = byId("usage-rows");
+      tiles.textContent = rows.textContent = "";
+      add(tiles,
+          tile(u.charged_usd >= 1 || !u.charged_usd ? "$" + u.charged_usd.toFixed(2) : money(u.charged_usd), "spent",
+               u.budget_usd != null ? "up to $" + u.budget_usd.toFixed(2) + " per run" : null),
+          tile(u.kept.toLocaleString("en-GB"), "kept of " + u.judged.toLocaleString("en-GB") + " judged",
+               u.judged ? Math.round(100 * u.kept / u.judged) + "% kept" : null),
+          tile(u.lists_read + " of " + u.lists_total, "lists read in the last run"));
+      u.lists.forEach(function (row) {
+        var about = el("small", "", serviceName(row.service) + (row.calls ? " · " + plural(row.calls, "call") : ""));
+        if (!row.runs) add(about, document.createTextNode(" · "), el("span", "", "not read in this time"));
+        else if (row.status !== "checked") add(about, document.createTextNode(" · "),
+          el("span", "bad", row.status === "partial" ? "partly read" : row.status === "skipped" ? "skipped" : "failed"));
+        var per = row.charged_usd == null || !row.kept ? null : row.charged_usd / row.kept;
+        rows.appendChild(add(el("tr"),
+          add(el("td"), el("b", "", row.name), about),
+          el("td", "", row.kept.toLocaleString("en-GB") + " / " + row.judged.toLocaleString("en-GB")),
+          el("td", "", money(row.charged_usd)), el("td", "", money(per))));
+      });
+      byId("usage-table").hidden = !u.lists.length;
+      var since = u.cost_since ? new Date(u.cost_since * 1000) : null, start = Date.now() - u.days * 86400000;
+      byId("usage-foot").textContent = !since ? "Cost per list is recorded from the next run on. The total above covers every run." :
+        since.getTime() > start + 86400000 ? "Cost per list is recorded since " +
+          since.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + ". The total above covers every run." : "";
+    }).catch(function () { sub.textContent = "Couldn’t load usage. Open the view again to retry."; });
+  }
 
   // ---- new items: the page asks its host for the feed again and holds what it does not have yet behind "N new"
   var pill = byId("pill"), col = document.querySelector(".col");

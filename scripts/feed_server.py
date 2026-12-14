@@ -40,6 +40,7 @@ import pipeline  # noqa: E402
 import ranking  # noqa: E402
 import themes  # noqa: E402
 import traces  # noqa: E402
+import usage  # noqa: E402
 import views  # noqa: E402
 
 MAX_BODY = 64 * 1024
@@ -130,6 +131,7 @@ class Feed:
         else:
             host['coverage'] = coverage(contracts, self.view, history)
             # A Refresh reads what Python reads. The reader hands this request to an agent for the other lists.
+            host['usage'] = True
             host['full_check'] = f'Run the attention-diet check for run {self.run["id"]}.'
             if (self.refreshed or {}).get('error'):
                 host['refresh_failed'] = True
@@ -168,6 +170,10 @@ class Feed:
             states[row['key']] = {'state': row['state'], 'until': until, 'at': iso(now)}
             write_json(states_path(), states)
         return {'key': row['key'], 'state': row['state'], 'until': until}
+
+    def usage(self):
+        """What the run's lists read, kept and cost in the last days (usage.py)."""
+        return usage.report(self.run, self.view, self.contracts(), ranking.run_states(self.run['id']), self.clock())
 
     def refresh_status(self):
         return {'running': bool(self.refreshing and self.refreshing.is_alive()), 'last': self.refreshed}
@@ -264,7 +270,7 @@ def local_handler(token, page, reads, writes, refresh=None, policy=POLICY):
 def make_server(run_id, view_id, port=0, clock=time.time, refresher=pipeline.refresh):
     """The server, bound to 127.0.0.1 and not yet serving; port 0 takes a free one."""
     feed = Feed(run_id, view_id, clock, refresher)
-    reads = {'/feed': feed.data, '/refresh': feed.refresh_status}
+    reads = {'/feed': feed.data, '/refresh': feed.refresh_status, '/usage': feed.usage}
     writes = {'/labels': feed.label, '/state': feed.set_state}
     if feed.view.get('template_path') == 'plugin:feed':
         reads['/themes'] = themes.library

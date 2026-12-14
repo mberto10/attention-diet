@@ -156,6 +156,7 @@ def decide(state, key, entries, http=None):
         classifier = contract['classifiers'][spec['classify']]
         judged, charged, errors = classify.judge(classifier, content, rest, http)
         state['charged_micro'] += charged
+        entry['charged_micro'] = entry.get('charged_micro', 0) + charged
     decided = iter(zip(judged, classify.keep(spec['keep'], judged)))
     records = []
     for item, by_rule in zip(entries, sorted_):
@@ -188,6 +189,7 @@ def read_python_list(state, key, runner=None, opener=None, http=None, now=None):
         state['notices'].append(f'{key} was not read: {error}')
         return
     state['charged_micro'] += got['charged_micro']
+    entry['charged_micro'] = entry.get('charged_micro', 0) + got['charged_micro']
     entry['checked_at'] = time.time() if now is None else now
     entry['coverage'] = got['coverage']
     coverage = got['coverage']

@@ -74,7 +74,7 @@ class FeedServerTests(FeedbackRun):
                                                          'status': 'checked', 'checked': '2027-01-15T08:00:00+00:00'}])
         self.assertEqual(block['host'], {'labels': 'server', 'states': True, 'refresh': True, 'refreshing': False, 'token': self.token,
                                          'last_checked': '2027-01-15T08:00:00+00:00',
-                                         'full_check': 'Run the attention-diet check for run daily.'})
+                                         'usage': True, 'full_check': 'Run the attention-diet check for run daily.'})
         self.assertEqual(self.feed()['feed'], block['feed'])
         self.assertEqual([(s['label'], s['items']) for s in block['sections']], [('Search', block['feed'])])
         self.assertNotIn('<script src', html)
@@ -212,6 +212,23 @@ class FeedServerTests(FeedbackRun):
         self.assertEqual(self.call('POST', '/state', {'key': key, 'state': 'done'}, token='guess')[0], 403)
         self.assertFalse((self.state / 'feed' / 'state.json').exists())
         self.assertEqual(len(self.feed()['feed']), 2)
+
+    def test_usage_counts_what_each_list_judged_kept_and_cost(self):
+        report = json.loads(self.call('GET', '/usage')[1])
+        self.assertEqual((report['run'], report['days'], report['runs'], report['refreshes']), ('daily', 14, 1, 0))
+        self.assertEqual((report['lists_read'], report['lists_total'], report['budget_usd']), (1, 1, 1.0))
+        row, = report['lists']
+        records = self.run_state['lists']['xonly.x.search']['records']
+        self.assertEqual((row['list'], row['name'], row['service'], row['agent'], row['status']),
+                         ('xonly.x.search', 'Search', 'x', False, 'checked'))
+        self.assertEqual((row['judged'], row['kept']), (len(records), sum(r['kept'] for r in records)))
+        self.assertEqual((report['judged'], report['kept']), (row['judged'], row['kept']))
+        # the list's own charge is the run's whole charge here: one list read it all
+        self.assertEqual(row['charged_usd'], report['charged_usd'])
+        self.assertEqual(report['cost_since'], self.run_state['started'])
+        self.clock[0] += 15 * 86400  # the run has left the window
+        later = json.loads(self.call('GET', '/usage')[1])
+        self.assertEqual((later['runs'], later['judged'], later['lists'][0]['charged_usd']), (0, 0, None))
 
     def test_one_refresh_runs_at_a_time_and_its_items_join_the_feed(self):
         go, calls = threading.Event(), []
