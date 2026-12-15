@@ -1,0 +1,57 @@
+{
+  "fixture_id": "charter/amendment-quality-bar",
+  "stage": "map",
+  "clock": "2026-11-10T11:54:00Z",
+  "settings": {
+    "timezone": "Europe/Berlin",
+    "model": "recorded",
+    "grace_seconds": 30,
+    "entities": [
+      {
+        "kind": "email_address",
+        "id": "person@example.invalid",
+        "display": "me"
+      },
+      {
+        "kind": "calendar",
+        "id": "primary",
+        "display": "Main calendar"
+      },
+      {
+        "kind": "linear_project",
+        "id": "P-MB90-34",
+        "display": "Goal project"
+      },
+      {
+        "kind": "linear_document",
+        "id": "FIX-DOC-BRIEF",
+        "display": "Brief"
+      },
+      {
+        "kind": "linear_document",
+        "id": "FIX-DOC-DECISIONS",
+        "display": "Decisions"
+      }
+    ],
+    "priorities": {
+      "CH1": 0,
+      "CH2": 0,
+      "CH3": 0
+    },
+    "charter": {
+      "project_id": "P-MB90-34",
+      "brief_document_id": "FIX-DOC-BRIEF",
+      "decisions_document_id": "FIX-DOC-DECISIONS"
+    }
+  },
+  "events": [],
+  "not_walkable": "The charter_brief amend call is recorded (section, reason, proposed text), but the Linear issue and the Brief's text of the section before the amendment are not. CH2 needs fields.current_text for record_change.fields[0].from, so the card cannot be derived. Record the issue (get_issue) the next time charter raises an amendment.",
+  "recorded_tool_input": {
+    "section": "Quality bar",
+    "reason": "Decided by the person on November 10 (\"Ship scoped as it is\") after four review rounds of milestone 3: the bars are met on the corpus, but every fresh draw of filings outside it still finds layouts the readers misread without a flag (first runs between 81 % and 98.5 %), and further rounds were stopped to save cost. The brief should say that the bars bind on the corpus and that filings outside it are reported, not a bar.",
+    "proposed_text_length": 4123
+  },
+  "recording": {
+    "from": "same transcript as charter/question-ship-scoped, charter_brief amend at 2026-11-10T11:53:48Z"
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://proactive-feed.invalid/schemas/choice.schema.json",
+  "title": "choice data",
+  "description": "A question the agent cannot answer for the person: pick one or several options. Options are built by the adapter from source records; the model may write option detail lines only. The adapter maps each option to an effect; nothing is preselected.",
+  "type": "object",
+  "required": ["question", "select", "options"],
+  "additionalProperties": false,
+  "properties": {
+    "question": {
+      "description": "Copied from the source (charter question) or rendered from the rule's template.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000,
+      "x-origin": ["source", "rule"]
+    },
+    "context": {
+      "description": "Why the question matters, copied from the source (charter 'why') when it exists.",
+      "$ref": "common.schema.json#/$defs/plain_text",
+      "x-origin": "source"
+    },
+    "select": { "enum": ["single", "multi"], "x-origin": "rule" },
+    "min": { "type": "integer", "minimum": 1, "default": 1, "x-origin": "rule" },
+    "max": { "type": "integer", "minimum": 1, "x-origin": "rule" },
+    "options": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "required": ["option_id", "label", "recommended"],
+        "additionalProperties": false,
+        "properties": {
+          "option_id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$", "x-origin": "rule" },
+          "label": { "type": "string", "minLength": 1, "maxLength": 300, "x-origin": ["source", "rule"] },
+          "detail": { "type": "string", "maxLength": 300, "x-origin": ["source", "model"] },
+          "value": {
+            "description": "The record this option stands for (a court, a calendar event), if any.",
+            "$ref": "common.schema.json#/$defs/entity_ref",
+            "x-origin": "source"
+          },
+          "recommended": {
+            "description": "Shown as a recommendation; never preselected. Only the source may recommend.",
+            "type": "boolean",
+            "x-origin": ["source", "rule"]
+          },
+          "requires_text": {
+            "description": "Choosing this option asks the person for a short text (for example a reason).",
+            "type": "boolean",
+            "default": false,
+            "x-origin": "rule"
+          },
+          "text_label": { "type": "string", "maxLength": 60, "x-origin": "rule" },
+          "effect": {
+            "description": "Adapter effect this option runs on approve. Absent when the option runs none.",
+            "type": "string",
+            "pattern": "^[a-z_]+\\.[a-z_]+$",
+            "x-origin": "rule"
+          }
+        },
+        "if": { "properties": { "requires_text": { "const": true } }, "required": ["requires_text"] },
+        "then": { "required": ["text_label"] }
+      }
+    },
+    "blocks": {
+      "description": "What waits on the answer, copied from the source.",
+      "type": "string",
+      "maxLength": 1000,
+      "x-origin": "source"
+    }
+  }
+}

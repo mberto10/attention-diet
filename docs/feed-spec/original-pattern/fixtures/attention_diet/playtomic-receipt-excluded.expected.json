@@ -1,0 +1,7 @@
+{
+  "fixture_id": "attention_diet/playtomic-receipt-excluded",
+  "events": [],
+  "threads": [],
+  "cards": [],
+  "why": "kept is false (Excluded: receipts that ask nothing of me), so adapters.md 2.1 emits no mail.kept event."
+}

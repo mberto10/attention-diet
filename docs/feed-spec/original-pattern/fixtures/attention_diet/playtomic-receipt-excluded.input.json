@@ -1,0 +1,88 @@
+{
+  "fixture_id": "attention_diet/playtomic-receipt-excluded",
+  "stage": "read",
+  "clock": "2026-12-02T08:14:30Z",
+  "settings": {
+    "timezone": "Europe/Berlin",
+    "model": "recorded",
+    "grace_seconds": 30,
+    "entities": [
+      {
+        "kind": "email_address",
+        "id": "person@example.invalid",
+        "display": "me"
+      },
+      {
+        "kind": "calendar",
+        "id": "primary",
+        "display": "Main calendar"
+      }
+    ],
+    "priorities": {
+      "AD1": 3,
+      "AD2": 1,
+      "AD3": 2
+    },
+    "attention_diet": {
+      "contracts": [
+        "standard_updates"
+      ],
+      "action_lists": [
+        "standard_updates.email.inbox"
+      ],
+      "no_reply_patterns": [
+        "^no-?reply@",
+        "^noreply[.-]",
+        "^notifications?@",
+        "^hit-reply@linkedin\\.com$"
+      ],
+      "reply_sort_rules": []
+    }
+  },
+  "decided_record": {
+    "identifier": "1a235a0e1286cf75",
+    "url": "https://mail.google.com/mail/?authuser=person@example.invalid#all/thread-f:1883413467124232457|msg-f:1883448085657866101",
+    "title": "Event registration completed",
+    "author": "Playtomic <no-reply@playtomic.io>",
+    "published": "2026-12-02T07:21:05+00:00",
+    "text": "Booking confirmation / Receipt Match registration data Name [name redacted] Date 27/12/2026 Time 10:30-12:00 Club Padel Wallau , Court 1 Access code [code redacted] Payment data Paid 12,00 € (taxes included) Payment",
+    "via": "mcp__4dc43b8e-5959-4408-b178-0d3267cac4fc__search_threads",
+    "engagement": null,
+    "proof": "https://mail.google.com/mail/?authuser=person@example.invalid#all/thread-f:1883413467124232457",
+    "image": null,
+    "key": "1a235a0e1286cf75",
+    "list": "standard_updates.email.inbox",
+    "service": "gmail",
+    "classifier": "needs-me",
+    "model": "typesafe/jev-1.13",
+    "scores": {
+      "relevance": 0.85,
+      "best_interest": "deadline",
+      "excluded_by": [
+        "Receipts, shipping and account notices that ask nothing of me."
+      ],
+      "evidence": null,
+      "rank": 0.85
+    },
+    "answers": {
+      "i1": 0.15,
+      "i2": 0.05,
+      "i3": 0.85,
+      "x1": 0.31,
+      "x2": 0.08,
+      "x3": 0.89,
+      "x4": 0.15
+    },
+    "rank": 0.85,
+    "kept": false,
+    "reason": "Excluded: Receipts, shipping and account notices that ask nothing of me.",
+    "held": "Excluded"
+  },
+  "recording": {
+    "from": "~/.local/state/attention-diet/runs/20261202T081430Z-standard-updates/state.json (record key 1a235a0e1286cf75)",
+    "redacted": [
+      "access code and name in text",
+      "the person's Gmail address in url and proof"
+    ]
+  }
+}

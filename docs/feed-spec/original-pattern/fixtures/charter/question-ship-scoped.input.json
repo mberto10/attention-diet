@@ -1,0 +1,91 @@
+{
+  "fixture_id": "charter/question-ship-scoped",
+  "stage": "map",
+  "clock": "2026-11-10T11:50:30Z",
+  "settings": {
+    "timezone": "Europe/Berlin",
+    "model": "recorded",
+    "grace_seconds": 30,
+    "entities": [
+      {
+        "kind": "email_address",
+        "id": "person@example.invalid",
+        "display": "me"
+      },
+      {
+        "kind": "calendar",
+        "id": "primary",
+        "display": "Main calendar"
+      },
+      {
+        "kind": "linear_project",
+        "id": "P-MB90-34",
+        "display": "Goal project"
+      },
+      {
+        "kind": "linear_document",
+        "id": "FIX-DOC-BRIEF",
+        "display": "Brief"
+      },
+      {
+        "kind": "linear_document",
+        "id": "FIX-DOC-DECISIONS",
+        "display": "Decisions"
+      }
+    ],
+    "priorities": {
+      "CH1": 0,
+      "CH2": 0,
+      "CH3": 0
+    },
+    "charter": {
+      "project_id": "P-MB90-34",
+      "brief_document_id": "FIX-DOC-BRIEF",
+      "decisions_document_id": "FIX-DOC-DECISIONS"
+    }
+  },
+  "adapter_rules": "### 1.3 Mapping: rules, no model\n\nEach adapter has an ordered list of rules. For each event, the first rule whose `when` holds decides the outcome. If no rule matches, the outcome is `none`.\n\nA rule has these parts:\n\n| Part | Meaning |\n|---|---|\n| `rule_id`, `rule_version` | The rule's identity. The version goes up whenever the rule's text changes. |\n| `event_kinds` | The event kinds the rule looks at, in order. The first is the rule's primary kind. |\n| `when` | A condition over `event.record.fields`, settings and `now`. Never over `content`, except through a declared derived boolean. |\n| `outcome` | `card`, `watch` or `none` |\n| `card_type` | One of the four types (spec.md 4.1) |\n| `title`, `reason` | Templates (below) |\n| `data` | How each data field is filled, and from where |\n| `deadline` | A formula over fields, or `null` |\n| `priority` | A settings key |\n| `uses_model` | Whether the fill-card call runs (spec.md 4.2) |\n| `actions` | The action rows, from the adapter's effect table (1.5) |\n| `preconditions` | The records re-read on approve (spec.md 5.3) |\n| `supersede` | A condition that moves a thread to `superseded` (T12) |\n| `reopens` | The event kinds that can reopen a terminal thread (T24, spec.md 8.2) |\n\n**Template syntax.** `{path}` inserts a field of the event, for example `{fields.subject}`, or a settings value, for example `{settings.padel.watches[w].watch_id}`. Filters:\n\n| Filter | Result |\n|---|---|\n| `|truncate:N` | If the text is longer than N characters, keep the first N−1 and add \"…\". |\n| `|local:FORMAT` | Renders a timestamp in `settings.timezone`. FORMAT tokens: `ddd` (Mon…Sun), `D` (day without zero), `MMM` (Jan…Dec), `HH:mm` (24-hour). |\n\n| `{n≠1:s}` | Writes \"s\" when the number n is not 1, and nothing otherwise. |\n\nLiteral text is English. Curly quotes “ ” are literal.\n\n**Several events in one thread.** When a rule sees several events of one thread key, `{fields.x}` refers to the event of the rule's first listed event kind. For PC1, that is `availability.observed`.\n\n**Option and field ids** are fixed per rule (for example `o1`, `o2`, … in the order the source lists them). The model never names them.\n\n\n## 3. charter\n\n**What it is.** charter keeps a goal in Linear. Questions, amendments and run stops become issues labelled `needs-you`, assigned to the person, in the goal's project. Outcomes become entries in the project document \"Decisions\". The issue description holds the content, in charter's own format, parsed by charter's `needOf` (hooks/goal.ts:657-705).\n\n**What produces no thread:**\n- Decisions entries, and checkpoint results. These are records of what happened, not asks.\n- Reviewer gaps. These go back to the lead agent, not to the person (hooks/goal.ts:1115-1144). A gap the agent disputes comes back as a question, and so as a thread.\n\n**Reads.** Linear `list_issues` for the project in `settings.charter.project_id` with label `needs-you`, then `get_issue` for each, to get its description. Read only.\n\n**Thread key:** `linear_issue:<issue identifier>`.\n\n### 3.1 Events\n\n| Kind | When |\n|---|---|\n| `need.question` | open issue whose description starts `**Question.**` |\n| `need.amendment` | open issue whose description starts `**Amendment to <Section>.**` |\n| `need.stop` | open issue whose description starts `**Run stopped: <Title>.**` |\n| `need.closed` | a needs-you issue whose state type is completed or canceled |\n\n`record_id` is `linear:issue:<identifier>`. `version` is `updatedAt`.\n\nThe fields are `issue_id`, `project_id`, `milestone_id`, `state_type`, `url`, plus the parsed need. charter generates the description in a fixed format, so its parts are structured fields:\n\n| Need | Parsed fields |\n|---|---|\n| question | `question`, `options[]` (in charter's order, recommended first, without the \" (recommended)\" suffix), `recommended`, `why`, `blocks` |\n| amendment | `section`, `reason`, `proposed_text`, `current_text` |\n| stop | `stop_kind`, `title`, `detail` |\n\nEntity paths: `/fields/issue_id` (linear_issue), `/fields/project_id` (linear_project), `/fields/milestone_id` (linear_project, the milestone's id).\n\n### 3.2 Settings block\n\n```json\n\"charter\": {\n  \"project_id\": \"P-MB90-34\",\n  \"brief_document_id\": \"<Linear document id of Brief>\",\n  \"decisions_document_id\": \"<Linear document id of Decisions>\"\n}\n```\n\n`settings.entities` must list both documents as `linear_document`.\n\n### 3.3 Rules\n\n| rule | when | outcome | card |\n|---|---|---|---|\n| `CH1` question v1 | `need.question` | card | `choice`, single |\n| `CH2` amendment v1 | `need.amendment` | card | `record_change`, update |\n| `CH3` stop v1 | `need.stop` | card | `choice`, single |\n\n**CH1:**\n\n| Part | Value |\n|---|---|\n| title | `Charter: {fields.question|truncate:131}` |\n| reason | `Open needs-you question {fields.issue_id} in goal project {fields.project_id}; the run waits on it.` |\n| question | `/fields/question` |\n| context | `/fields/why` |\n| blocks | `/fields/blocks` |\n| options | one per `fields.options[i]`. `label` is copied: origin source, path `/fields/options/<i>`. The rule sets `option_id` `o<i+1>`, `recommended` = (that option equals `fields.recommended`), and `effect` `charter.answer`, all origin rule. |\n| select | single, min 1, max 1 |\n| deadline | null |\n| priority | `priorities.CH1` (default 0) |\n| `uses_model` | false |\n| actions | approve \"Answer\" → `charter.answer`, open \"Open issue\" (the issue `url`), snooze, mark_done, dismiss, discuss, undo |\n| preconditions | the issue record |\n| supersede | the issue's state type is completed or canceled, and not by this thread's effect |\n| reopens | none: a new question is a new issue |\n\n**CH2:**\n\n| Part | Value |\n|---|---|\n| title | `Charter: amend {fields.section}` |\n| reason | `Open needs-you amendment {fields.issue_id} to the brief section “{fields.section}”.` |\n| operation | update |\n| `target.kind` | `linear_document_section` |\n| `target.record` | the Brief document from `/charter/brief_document_id` (settings) |\n| `target.container` | the project `/charter/project_id` (settings) |\n| fields | one field: `name` `section_text`, `label` `{fields.section}`, `value_type` `long_text`, `from` `/fields/current_text`, `to` `/fields/proposed_text` |\n| comment | none |\n| `uses_model` | false |\n| priority | `priorities.CH2` (default 0) |\n| actions | approve \"Accept\" → `charter.accept_amendment`, decline \"Reject\" → `charter.reject_amendment`, open \"Open issue\", snooze, dismiss, discuss, undo |\n| preconditions | the issue record and the Brief document |\n| supersede, reopens | as CH1 |\n\n**CH3:**\n\n| Part | Value |\n|---|---|\n| question | `Run stopped: {fields.title}` |\n| options | the buttons charter defines for `fields.stop_kind` (hooks/goal.ts:565-573), copied in charter's order |\n| context | `/fields/detail` |\n| actions | approve \"Confirm\" → `charter.resolve_stop` with the chosen button |\n| other parts | as CH1 |\n\n### 3.4 Effects\n\n| id | Target call | Class | Compensation / inverse | Read-back |\n|---|---|---|---|---|\n| `charter.answer` | Does what charter's `answerPress` does (hooks/actions.ts:630-668): a comment `Answered in Charter: <option>` (comment id from the key), the issue state set to completed, and a \"Question answered\" entry in Decisions | irreversible, grace 30 s. The running session acts on the answer at once. | Undo only in grace | The issue is completed, the comment exists, and Decisions has the entry |\n| `charter.accept_amendment` | Does what `amendmentPress` does (hooks/actions.ts:670-700): Brief's section rewritten, comment `Accepted in Charter: the brief is amended.`, state completed, Decisions entry `Amendment … Result: accepted` | compensatable | Compensation: \"A Decisions entry and a comment say the amendment was withdrawn; the brief section returns to its old text.\" Inverse: write `from` back to the section (precondition: the document's `updatedAt` equals the read-back), comment, Decisions entry `Amendment withdrawn` | The section text equals `to`, and the state is completed |\n| `charter.reject_amendment` | comment `Rejected in Charter.`, state canceled, Decisions entry `Result: rejected` | compensatable | Compensation: \"The issue is reopened with a comment saying the rejection was withdrawn.\" | State canceled, comment present |\n| `charter.resolve_stop` | charter's `resumeRun` or `roundsPress` for the chosen button | irreversible, grace 30 s | Undo only in grace | The stop issue is closed |\n\n**What charter must change before this adapter is built.** Today charter tells the running session about an answer only when the person presses a button in charter's own pane. If the issue is closed directly in Linear, no answer reaches the session. The charter adapter therefore needs charter to expose its answer, amendment and stop handlers to the feed, as an entry point, or to treat a completed needs-you issue carrying an `Answered in Charter:` comment as an answer. See README.md, open questions.\n\n",
+  "events": [
+    {
+      "event_id": "charter:need.question:linear:issue:FIX-1:2026-11-10T11:49:57.000Z",
+      "adapter": "charter",
+      "kind": "need.question",
+      "occurred_at": "2026-11-10T11:49:56Z",
+      "observed_at": "2026-11-10T11:50:30Z",
+      "run_id": "fixture-charter-2026-11-10",
+      "record": {
+        "record_id": "linear:issue:FIX-1",
+        "system": "linear",
+        "version": "2026-11-10T11:49:57.000Z",
+        "url": "https://linear.app/fixture/issue/FIX-1",
+        "fields": {
+          "issue_id": "FIX-1",
+          "project_id": "P-MB90-34",
+          "state_type": "unstarted",
+          "url": "https://linear.app/fixture/issue/FIX-1",
+          "question": "You stopped the run to save cost after four review rounds on \"Statements at breadth\". The open corpus meets every bar; on filings never seen, wrong numbers without a flag still turn up. How should the run go on?",
+          "options": [
+            "Ship scoped, plus XBRL check at load",
+            "Ship scoped as it is",
+            "Keep fixing until review passes",
+            "Stop the run here"
+          ],
+          "recommended": "Ship scoped, plus XBRL check at load",
+          "why": "Another round of fixes for unseen layouts has no visible end: each draw of a dozen filings found three to five new ones. Flagging every value that disagrees with its inline XBRL tag closes the silent-error gap for tagged filings, and the report can state plainly that untagged filings outside the checked set are unverified. Then one held-out run and the draft pull request.",
+          "blocks": "Everything left: committing the fourth-round fixes, the checkpoint of milestone 3, the reviews of milestones 4 and 5, the held-out run and the draft pull request."
+        },
+        "content": {}
+      },
+      "recording": {
+        "from": "~/.claude/projects/-Users-m-bruhn-faz-de-Desktop-projects-jev-analyst--claude-worktrees-vigorous-haibt-5892a4/57b2078a-0c3b-4660-96ba-b8fcb2b7a428.jsonl (charter_ask at 2026-11-10T11:49:56Z)",
+        "recorded_at": "2026-11-10T11:49:56Z",
+        "redacted": [],
+        "derived": [
+          "issue_id FIX-1, url and updatedAt: the Linear issue charter created is not recorded locally; fields question/options/recommended/why/blocks are the charter_ask input, which charter writes into the issue and needOf parses back",
+          "state_type unstarted",
+          "observed_at: 34 s after the ask"
+        ]
+      }
+    }
+  ]
+}

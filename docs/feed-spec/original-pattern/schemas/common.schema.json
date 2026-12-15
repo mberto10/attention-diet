@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://proactive-feed.invalid/schemas/common.schema.json",
+  "title": "Shared definitions",
+  "description": "Definitions shared by the card, thread, event, effect and run schemas. Annotation keywords used across the catalog: x-origin says where a field's value must come from (source: copied from a source record's structured fields; model: written by the fill-card model call; rule: produced by the adapter's deterministic mapping; settings: copied from the project's settings; person: typed or chosen by the person). x-entity marks a value that must resolve to an id in the entity index (spec.md section 7.3).",
+  "$defs": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@/+=#|-]*$"
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "system": {
+      "description": "Connected system a record lives in. Closed list; a new system is a spec change.",
+      "enum": ["gmail", "google_calendar", "linear", "playtomic", "bookaball", "supabase", "agent_memory", "attention_diet", "charter", "feed"]
+    },
+    "entity_kind": {
+      "enum": [
+        "email_address",
+        "gmail_thread",
+        "gmail_message",
+        "calendar",
+        "calendar_event",
+        "linear_user",
+        "linear_team",
+        "linear_issue",
+        "linear_project",
+        "linear_document",
+        "linear_label",
+        "playtomic_club",
+        "playtomic_resource",
+        "supabase_table",
+        "supabase_row",
+        "repo_file"
+      ]
+    },
+    "entity_ref": {
+      "description": "A reference to a thing in a target system. (kind, id) must be in the entity index of the thread: the structured fields of the thread's source records plus the project's settings. display is shown to the person and is never used to resolve.",
+      "type": "object",
+      "x-entity": true,
+      "required": ["kind", "id", "display"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "$ref": "#/$defs/entity_kind" },
+        "id": { "$ref": "#/$defs/id" },
+        "display": { "type": "string", "minLength": 1, "maxLength": 200 }
+      }
+    },
+    "plain_text": {
+      "description": "Text shown as text. The renderer never interprets markup, links or HTML in it.",
+      "type": "string",
+      "maxLength": 8000
+    },
+    "reversibility": {
+      "enum": ["reversible", "compensatable", "irreversible", "none"]
+    },
+    "state": {
+      "enum": [
+        "watching",
+        "drafting",
+        "drafted",
+        "waiting_for_me",
+        "snoozed",
+        "pending",
+        "done",
+        "failed",
+        "undone",
+        "stale",
+        "superseded",
+        "expired",
+        "dismissed"
+      ]
+    },
+    "action": {
+      "enum": ["approve", "decline", "edit", "snooze", "mark_done", "dismiss", "undo", "redraft", "retry", "discuss", "open"]
+    },
+    "source_ref": {
+      "description": "A source record the card or thread was built from, with the version seen at the time.",
+      "type": "object",
+      "required": ["record_id", "system", "version", "observed_at"],
+      "additionalProperties": false,
+      "properties": {
+        "record_id": { "$ref": "#/$defs/id" },
+        "system": { "$ref": "#/$defs/system" },
+        "version": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "observed_at": { "$ref": "#/$defs/timestamp" },
+        "url": { "type": "string", "format": "uri", "maxLength": 2000 }
+      }
+    }
+  }
+}

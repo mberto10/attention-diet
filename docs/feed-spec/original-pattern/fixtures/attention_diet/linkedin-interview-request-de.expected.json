@@ -1,0 +1,162 @@
+{
+  "fixture_id": "attention_diet/linkedin-interview-request-de",
+  "threads": [
+    {
+      "thread_id": "attention_diet:gmail_thread:1882778748559155577",
+      "adapter": "attention_diet",
+      "thread_key": "gmail_thread:1882778748559155577",
+      "round": 1,
+      "state": "drafted",
+      "state_since": "2026-11-25T08:13:04Z",
+      "rule_id": "AD1",
+      "card_type": "briefing",
+      "event_ids": [
+        "attention_diet:mail.kept:gmail:thread:1882778748559155577:1a20f94be285e179"
+      ],
+      "sources": [
+        {
+          "record_id": "gmail:thread:1882778748559155577",
+          "system": "gmail",
+          "version": "1a20f94be285e179",
+          "observed_at": "2026-11-25T08:13:04Z",
+          "url": "https://mail.google.com/mail/?authuser=person@example.invalid#all/thread-f:1882778748559155577"
+        }
+      ],
+      "deadline": null,
+      "priority": 3,
+      "first_event_at": "2026-11-24T22:02:16+00:00",
+      "last_event_at": "2026-11-24T22:02:16+00:00",
+      "card_id": "attention_diet:gmail_thread:1882778748559155577/r1/v1",
+      "history": [
+        {
+          "from": null,
+          "to": "drafting",
+          "transition": "T2",
+          "trigger": "agent",
+          "at": "2026-11-25T08:13:04Z"
+        },
+        {
+          "from": "drafting",
+          "to": "drafted",
+          "transition": "T3",
+          "trigger": "agent",
+          "at": "2026-11-25T08:13:04Z"
+        }
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "card_id": "attention_diet:gmail_thread:1882778748559155577/r1/v1",
+      "thread_id": "attention_diet:gmail_thread:1882778748559155577",
+      "card_type": "briefing",
+      "revision": 1,
+      "edited": false,
+      "created_at": "2026-11-25T08:13:04Z",
+      "title": "Masterarbeit (Católica Lisbon) — Kurzes 25–30 Min. Interview zu GenAI & Modellwahl (anonym)",
+      "reason": {
+        "rule_id": "AD1",
+        "rule_version": 1,
+        "event_ids": [
+          "attention_diet:mail.kept:gmail:thread:1882778748559155577:1a20f94be285e179"
+        ],
+        "text": "Kept in “Needs you” (Sorted by linkedin: from has \"linkedin.com\"). The sender hit-reply@linkedin.com takes no replies."
+      },
+      "deadline": null,
+      "sources": [
+        {
+          "record_id": "gmail:thread:1882778748559155577",
+          "system": "gmail",
+          "version": "1a20f94be285e179",
+          "observed_at": "2026-11-25T08:13:04Z",
+          "url": "https://mail.google.com/mail/?authuser=person@example.invalid#all/thread-f:1882778748559155577"
+        }
+      ],
+      "actions": [
+        {
+          "action": "open",
+          "label": "Open in Gmail",
+          "reversibility": "none"
+        },
+        {
+          "action": "snooze",
+          "label": "Remind me later",
+          "reversibility": "none"
+        },
+        {
+          "action": "mark_done",
+          "label": "Done",
+          "reversibility": "none"
+        },
+        {
+          "action": "dismiss",
+          "label": "Dismiss",
+          "reversibility": "none"
+        },
+        {
+          "action": "discuss",
+          "label": "Discuss",
+          "reversibility": "none"
+        }
+      ],
+      "provenance": {
+        "/data": {
+          "origin": "rule",
+          "rule_id": "AD1"
+        },
+        "/data/facts/0/value": {
+          "origin": "source",
+          "record_id": "gmail:thread:1882778748559155577",
+          "path": "/fields/from_address"
+        },
+        "/data/facts/1/value": {
+          "origin": "source",
+          "record_id": "gmail:thread:1882778748559155577",
+          "path": "/fields/subject"
+        },
+        "/data/facts/2/value": {
+          "origin": "source",
+          "record_id": "gmail:thread:1882778748559155577",
+          "path": "/fields/received_at",
+          "transform": "local_time"
+        },
+        "/data/facts/3/value": {
+          "origin": "source",
+          "record_id": "gmail:thread:1882778748559155577",
+          "path": "/fields/kept_reason"
+        },
+        "/data/open/url": {
+          "origin": "source",
+          "record_id": "gmail:thread:1882778748559155577",
+          "path": "/fields/url"
+        }
+      },
+      "data": {
+        "facts": [
+          {
+            "label": "From",
+            "value": "hit-reply@linkedin.com"
+          },
+          {
+            "label": "Subject",
+            "value": "Masterarbeit (Católica Lisbon) — Kurzes 25–30 Min. Interview zu GenAI & Modellwahl (anonym)"
+          },
+          {
+            "label": "Received",
+            "value": "Tue 24 Nov, 23:02"
+          },
+          {
+            "label": "Kept because",
+            "value": "Sorted by linkedin: from has \"linkedin.com\""
+          }
+        ],
+        "open": {
+          "label": "Open in Gmail",
+          "url": "https://mail.google.com/mail/?authuser=person@example.invalid#all/thread-f:1882778748559155577"
+        }
+      }
+    }
+  ],
+  "model_fields": [],
+  "notes": []
+}

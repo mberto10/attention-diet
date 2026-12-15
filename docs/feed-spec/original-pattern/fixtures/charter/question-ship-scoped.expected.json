@@ -1,0 +1,194 @@
+{
+  "fixture_id": "charter/question-ship-scoped",
+  "threads": [
+    {
+      "thread_id": "charter:linear_issue:FIX-1",
+      "adapter": "charter",
+      "thread_key": "linear_issue:FIX-1",
+      "round": 1,
+      "state": "waiting_for_me",
+      "state_since": "2026-11-10T11:50:30Z",
+      "rule_id": "CH1",
+      "card_type": "choice",
+      "event_ids": [
+        "charter:need.question:linear:issue:FIX-1:2026-11-10T11:49:57.000Z"
+      ],
+      "sources": [
+        {
+          "record_id": "linear:issue:FIX-1",
+          "system": "linear",
+          "version": "2026-11-10T11:49:57.000Z",
+          "observed_at": "2026-11-10T11:50:30Z",
+          "url": "https://linear.app/fixture/issue/FIX-1"
+        }
+      ],
+      "deadline": null,
+      "priority": 0,
+      "first_event_at": "2026-11-10T11:49:56Z",
+      "last_event_at": "2026-11-10T11:49:56Z",
+      "card_id": "charter:linear_issue:FIX-1/r1/v1",
+      "history": [
+        {
+          "from": null,
+          "to": "drafting",
+          "transition": "T2",
+          "trigger": "agent",
+          "at": "2026-11-10T11:50:30Z"
+        },
+        {
+          "from": "drafting",
+          "to": "waiting_for_me",
+          "transition": "T4",
+          "trigger": "agent",
+          "at": "2026-11-10T11:50:30Z"
+        }
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "card_id": "charter:linear_issue:FIX-1/r1/v1",
+      "thread_id": "charter:linear_issue:FIX-1",
+      "card_type": "choice",
+      "revision": 1,
+      "edited": false,
+      "created_at": "2026-11-10T11:50:30Z",
+      "title": "Charter: You stopped the run to save cost after four review rounds on \"Statements at breadth\". The open corpus meets every bar; on filings …",
+      "reason": {
+        "rule_id": "CH1",
+        "rule_version": 1,
+        "event_ids": [
+          "charter:need.question:linear:issue:FIX-1:2026-11-10T11:49:57.000Z"
+        ],
+        "text": "Open needs-you question FIX-1 in goal project P-MB90-34; the run waits on it."
+      },
+      "deadline": null,
+      "sources": [
+        {
+          "record_id": "linear:issue:FIX-1",
+          "system": "linear",
+          "version": "2026-11-10T11:49:57.000Z",
+          "observed_at": "2026-11-10T11:50:30Z",
+          "url": "https://linear.app/fixture/issue/FIX-1"
+        }
+      ],
+      "actions": [
+        {
+          "action": "approve",
+          "label": "Answer",
+          "effect": "charter.answer",
+          "reversibility": "irreversible",
+          "grace_seconds": 30
+        },
+        {
+          "action": "open",
+          "label": "Open issue",
+          "reversibility": "none"
+        },
+        {
+          "action": "snooze",
+          "label": "Remind me later",
+          "reversibility": "none"
+        },
+        {
+          "action": "mark_done",
+          "label": "Done",
+          "reversibility": "none"
+        },
+        {
+          "action": "dismiss",
+          "label": "Dismiss",
+          "reversibility": "none"
+        },
+        {
+          "action": "discuss",
+          "label": "Discuss",
+          "reversibility": "none"
+        },
+        {
+          "action": "undo",
+          "label": "Undo",
+          "reversibility": "irreversible",
+          "grace_seconds": 30
+        }
+      ],
+      "provenance": {
+        "/data": {
+          "origin": "rule",
+          "rule_id": "CH1"
+        },
+        "/data/question": {
+          "origin": "source",
+          "record_id": "linear:issue:FIX-1",
+          "path": "/fields/question"
+        },
+        "/data/context": {
+          "origin": "source",
+          "record_id": "linear:issue:FIX-1",
+          "path": "/fields/why"
+        },
+        "/data/blocks": {
+          "origin": "source",
+          "record_id": "linear:issue:FIX-1",
+          "path": "/fields/blocks"
+        },
+        "/data/options/0/label": {
+          "origin": "source",
+          "record_id": "linear:issue:FIX-1",
+          "path": "/fields/options/0"
+        },
+        "/data/options/1/label": {
+          "origin": "source",
+          "record_id": "linear:issue:FIX-1",
+          "path": "/fields/options/1"
+        },
+        "/data/options/2/label": {
+          "origin": "source",
+          "record_id": "linear:issue:FIX-1",
+          "path": "/fields/options/2"
+        },
+        "/data/options/3/label": {
+          "origin": "source",
+          "record_id": "linear:issue:FIX-1",
+          "path": "/fields/options/3"
+        }
+      },
+      "data": {
+        "question": "You stopped the run to save cost after four review rounds on \"Statements at breadth\". The open corpus meets every bar; on filings never seen, wrong numbers without a flag still turn up. How should the run go on?",
+        "context": "Another round of fixes for unseen layouts has no visible end: each draw of a dozen filings found three to five new ones. Flagging every value that disagrees with its inline XBRL tag closes the silent-error gap for tagged filings, and the report can state plainly that untagged filings outside the checked set are unverified. Then one held-out run and the draft pull request.",
+        "select": "single",
+        "min": 1,
+        "max": 1,
+        "options": [
+          {
+            "option_id": "o1",
+            "label": "Ship scoped, plus XBRL check at load",
+            "recommended": true,
+            "effect": "charter.answer"
+          },
+          {
+            "option_id": "o2",
+            "label": "Ship scoped as it is",
+            "recommended": false,
+            "effect": "charter.answer"
+          },
+          {
+            "option_id": "o3",
+            "label": "Keep fixing until review passes",
+            "recommended": false,
+            "effect": "charter.answer"
+          },
+          {
+            "option_id": "o4",
+            "label": "Stop the run here",
+            "recommended": false,
+            "effect": "charter.answer"
+          }
+        ],
+        "blocks": "Everything left: committing the fourth-round fixes, the checkpoint of milestone 3, the reviews of milestones 4 and 5, the held-out run and the draft pull request."
+      }
+    }
+  ],
+  "model_fields": [],
+  "notes": []
+}

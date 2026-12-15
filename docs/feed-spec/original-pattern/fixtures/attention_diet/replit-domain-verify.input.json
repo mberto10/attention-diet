@@ -1,0 +1,84 @@
+{
+  "fixture_id": "attention_diet/replit-domain-verify",
+  "stage": "map",
+  "clock": "2026-12-02T08:14:30Z",
+  "settings": {
+    "timezone": "Europe/Berlin",
+    "model": "recorded",
+    "grace_seconds": 30,
+    "entities": [
+      {
+        "kind": "email_address",
+        "id": "person@example.invalid",
+        "display": "me"
+      },
+      {
+        "kind": "calendar",
+        "id": "primary",
+        "display": "Main calendar"
+      }
+    ],
+    "priorities": {
+      "AD1": 3,
+      "AD2": 1,
+      "AD3": 2
+    },
+    "attention_diet": {
+      "contracts": [
+        "standard_updates"
+      ],
+      "action_lists": [
+        "standard_updates.email.inbox"
+      ],
+      "no_reply_patterns": [
+        "^no-?reply@",
+        "^noreply[.-]",
+        "^notifications?@",
+        "^hit-reply@linkedin\\.com$"
+      ],
+      "reply_sort_rules": []
+    }
+  },
+  "adapter_rules": "### 1.3 Mapping: rules, no model\n\nEach adapter has an ordered list of rules. For each event, the first rule whose `when` holds decides the outcome. If no rule matches, the outcome is `none`.\n\nA rule has these parts:\n\n| Part | Meaning |\n|---|---|\n| `rule_id`, `rule_version` | The rule's identity. The version goes up whenever the rule's text changes. |\n| `event_kinds` | The event kinds the rule looks at, in order. The first is the rule's primary kind. |\n| `when` | A condition over `event.record.fields`, settings and `now`. Never over `content`, except through a declared derived boolean. |\n| `outcome` | `card`, `watch` or `none` |\n| `card_type` | One of the four types (spec.md 4.1) |\n| `title`, `reason` | Templates (below) |\n| `data` | How each data field is filled, and from where |\n| `deadline` | A formula over fields, or `null` |\n| `priority` | A settings key |\n| `uses_model` | Whether the fill-card call runs (spec.md 4.2) |\n| `actions` | The action rows, from the adapter's effect table (1.5) |\n| `preconditions` | The records re-read on approve (spec.md 5.3) |\n| `supersede` | A condition that moves a thread to `superseded` (T12) |\n| `reopens` | The event kinds that can reopen a terminal thread (T24, spec.md 8.2) |\n\n**Template syntax.** `{path}` inserts a field of the event, for example `{fields.subject}`, or a settings value, for example `{settings.padel.watches[w].watch_id}`. Filters:\n\n| Filter | Result |\n|---|---|\n| `|truncate:N` | If the text is longer than N characters, keep the first N−1 and add \"…\". |\n| `|local:FORMAT` | Renders a timestamp in `settings.timezone`. FORMAT tokens: `ddd` (Mon…Sun), `D` (day without zero), `MMM` (Jan…Dec), `HH:mm` (24-hour). |\n\n| `{n≠1:s}` | Writes \"s\" when the number n is not 1, and nothing otherwise. |\n\nLiteral text is English. Curly quotes “ ” are literal.\n\n**Several events in one thread.** When a rule sees several events of one thread key, `{fields.x}` refers to the event of the rule's first listed event kind. For PC1, that is `availability.observed`.\n\n**Option and field ids** are fixed per rule (for example `o1`, `o2`, … in the order the source lists them). The model never names them.\n\n\n## 2. attention_diet\n\n**What it is.** It runs attention checks over coverage threads: accounts, searches, mailbox queries and feeds. Each run writes a state file, `~/.local/state/attention-diet/runs/<run>/state.json`, and appends to `traces.jsonl`.\n\n**What it does not do.** Nothing in it says \"needs action\". The adapter therefore uses the one list the person named \"Needs you\": `standard_updates.email.inbox` in the view `standard-paper`. Its records carry the sort rule or classifier interest that kept them.\n\n**What produces no thread:**\n- every other list: Industry, Tools, Papers, the subreddit, Newsletters, YouTube, GitHub\n- records with `kept: false`, such as the Playtomic receipt that was excluded\n\nThe person reads those; there is nothing for them to decide.\n\n**Reads.** The latest run's `state.json` for each contract in settings. Nothing in Gmail is read during mapping. On approve, Gmail is read for the precondition re-read.\n\n**Thread key:** `gmail_thread:<thread id>`.\n\n### 2.1 Events\n\n| Kind | When | `record_id` | `version` |\n|---|---|---|---|\n| `mail.kept` | A record in a list from `settings.attention_diet.action_lists` with `kept: true` | `gmail:thread:<thread id>` | the record's `identifier` (the latest message id) |\n\nThe thread id is the number after `thread-f:` in the record's `url`.\n\nFields come from the decided record:\n\n| Field | From |\n|---|---|\n| `thread_id` | the thread id above |\n| `message_id` | `identifier` |\n| `from_name`, `from_address` | parsed from `author` \"Name <address>\" (the From header) |\n| `subject` | `title` |\n| `received_at` | `published` |\n| `list` | `list` |\n| `kept_reason` | `reason` |\n| `sort_rule` | `sorted`, or null |\n| `best_interest` | `scores.best_interest`, or null |\n| `run` | the run folder name |\n| `url` | `url` |\n\nContent: `snippet` (`text`).\n\n`occurred_at` is `published`. `observed_at` is the run's `started`. Entity paths: `/fields/from_address` (email_address), `/fields/thread_id` (gmail_thread), `/fields/message_id` (gmail_message).\n\n### 2.2 Settings block\n\n```json\n\"attention_diet\": {\n  \"contracts\": [\"standard_updates\"],\n  \"action_lists\": [\"standard_updates.email.inbox\"],\n  \"no_reply_patterns\": [\"^no-?reply@\", \"^noreply[.-]\", \"^notifications?@\", \"^hit-reply@linkedin\\\\.com$\"],\n  \"reply_sort_rules\": []\n}\n```\n\nThe patterns are case-insensitive regular expressions, matched against `from_address`.\n\n### 2.3 Rules\n\n| rule | when | outcome | card |\n|---|---|---|---|\n| `AD1` no_reply_sender v1 | `mail.kept` and `fields.from_address` matches a `no_reply_patterns` entry | card | `briefing` |\n| `AD2` personal_reply v1 | `mail.kept` and (`fields.best_interest` ∈ {`reply`, `someone_waiting`} or `fields.sort_rule` ∈ `reply_sort_rules`) | card | `reply_draft` |\n| `AD3` other_needs_you v1 | `mail.kept` | card | `briefing` |\n\n**AD1 and AD3 (briefing):**\n\n| Part | Value |\n|---|---|\n| title | `{fields.subject|truncate:140}` |\n| reason, AD1 | `Kept in “Needs you” ({fields.kept_reason}). The sender {fields.from_address} takes no replies.` |\n| reason, AD3 | `Kept in “Needs you” ({fields.kept_reason}).` |\n| facts | From = `/fields/from_address`, Subject = `/fields/subject`, Received = `/fields/received_at` with transform `local_time` rendered `ddd D MMM, HH:mm`, Kept because = `/fields/kept_reason` |\n| open | label \"Open in Gmail\", url `/fields/url` |\n| points | none: `uses_model` is false |\n| deadline | null |\n| priority | AD1 `priorities.AD1` (default 3), AD3 `priorities.AD3` (default 2) |\n| actions | open \"Open in Gmail\" (`fields.url`), snooze, mark_done, dismiss, discuss |\n| preconditions | none (no effect) |\n\n**AD2 (reply_draft):**\n\n| Part | Value |\n|---|---|\n| channel | `email` |\n| `in_reply_to` | gmail_message `/fields/message_id` |\n| `to` | email_address `/fields/from_address` |\n| `cc` | empty |\n| `subject` | `reply_subject(/fields/subject)` |\n| `quoted` | `/content/snippet` |\n| `body`, `language` | model |\n| title | `Reply: {fields.subject|truncate:133}` |\n| reason | `{fields.from_name} wrote to you; kept in “Needs you” ({fields.kept_reason}).` |\n| deadline | null |\n| priority | `priorities.AD2` (default 1) |\n| `uses_model` | true |\n| actions | approve \"Send\" → `attention_diet.send_reply`, edit, open \"Open in Gmail\", snooze, mark_done, dismiss, discuss, undo |\n| preconditions | the `gmail:thread` record |\n\n**Supersede and reopen (all rules):**\n- **supersede:** the latest message in the Gmail thread, read at approve or at the next run, is from an address in `settings.entities` (the person answered elsewhere)\n- **reopens:** `mail.kept` with a new `version` whose `from_address` is not the person's\n\n### 2.4 Effects\n\n| id | Target call | Class | Compensation / inverse | Read-back |\n|---|---|---|---|---|\n| `attention_diet.send_reply` | Gmail: create a draft in the thread (To, Cc, Subject, body, `In-Reply-To` and `References` set to the answered message), then send it at `commit_at` | irreversible, grace 30 s | Undo only in grace: the draft is deleted | The thread holds a message from the person with that body (1.6) |\n\nattention-diet itself is read-only (`account_actions: none`). This effect belongs to the feed adapter and needs a Gmail send scope (see README.md, open questions).\n\n",
+  "events": [
+    {
+      "event_id": "attention_diet:mail.kept:gmail:thread:1883367843110516609:1a23111325fef781",
+      "adapter": "attention_diet",
+      "kind": "mail.kept",
+      "occurred_at": "2026-12-01T10:05:39+00:00",
+      "observed_at": "2026-12-02T08:14:30Z",
+      "run_id": "20261202T081430Z-standard-updates",
+      "record": {
+        "record_id": "gmail:thread:1883367843110516609",
+        "system": "gmail",
+        "version": "1a23111325fef781",
+        "url": "https://mail.google.com/mail/?authuser=person@example.invalid#all/thread-f:1883367843110516609|msg-f:1883367843110516609",
+        "fields": {
+          "thread_id": "1883367843110516609",
+          "message_id": "1a23111325fef781",
+          "from_name": "Replit Domain Services",
+          "from_address": "noreply@name.com",
+          "subject": "[ACTION REQUIRED] – Reminder to Verify Your Domain Contact Information",
+          "received_at": "2026-12-01T10:05:39+00:00",
+          "list": "standard_updates.email.inbox",
+          "kept_reason": "Sorted by action-required: subject has \"action required\"",
+          "sort_rule": "action-required",
+          "best_interest": null,
+          "run": "20261202T081430Z-standard-updates",
+          "url": "https://mail.google.com/mail/?authuser=person@example.invalid#all/thread-f:1883367843110516609|msg-f:1883367843110516609"
+        },
+        "content": {
+          "snippet": "Verify Your Domain Contact Information You're receiving this message because you registered the domain(s) below through Replit Domain Services and have not yet verified your email address. ICANN"
+        }
+      },
+      "recording": {
+        "from": "~/.local/state/attention-diet/runs/20261202T081430Z-standard-updates/state.json (record key 1a23111325fef781)",
+        "recorded_at": "2026-12-02T08:14:30Z",
+        "redacted": [
+          "the person's Gmail address in url (authuser=) → person@example.invalid"
+        ],
+        "derived": []
+      }
+    }
+  ]
+}

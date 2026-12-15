@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://proactive-feed.invalid/schemas/record_change.schema.json",
+  "title": "record_change data",
+  "description": "A prefilled change to one record in a target system: create a record (issue, calendar event, document section) or update fields of an existing one. Each field shows from (current value, update only) and to (proposed value).",
+  "type": "object",
+  "required": ["operation", "target", "fields"],
+  "additionalProperties": false,
+  "properties": {
+    "operation": { "enum": ["create", "update"], "x-origin": "rule" },
+    "target": {
+      "type": "object",
+      "required": ["kind", "container"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "enum": ["linear_issue", "linear_document_section", "calendar_event", "supabase_row"], "x-origin": "rule" },
+        "record": {
+          "description": "The record to update. Required for update, absent for create.",
+          "$ref": "common.schema.json#/$defs/entity_ref",
+          "x-origin": ["source", "settings"]
+        },
+        "container": {
+          "description": "Where the record lives: Linear team or project, calendar, document, table.",
+          "$ref": "common.schema.json#/$defs/entity_ref",
+          "x-origin": "settings"
+        }
+      }
+    },
+    "fields": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "required": ["name", "label", "value_type", "to"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "x-origin": "rule" },
+          "label": { "type": "string", "maxLength": 60, "x-origin": "rule" },
+          "value_type": { "enum": ["text", "long_text", "date", "datetime", "enum", "entity", "number"], "x-origin": "rule" },
+          "from": {
+            "description": "Current value as read from the target. Update only. Origin source.",
+            "x-origin": "source",
+            "oneOf": [
+              { "type": "string", "maxLength": 8000 },
+              { "type": "number" },
+              { "type": "null" },
+              { "$ref": "common.schema.json#/$defs/entity_ref" }
+            ]
+          },
+          "to": {
+            "description": "Proposed value. Its origin (source, model, settings, rule, person) is recorded in provenance.",
+            "x-origin": ["source", "model", "settings", "rule", "person"],
+            "oneOf": [
+              { "type": "string", "maxLength": 8000 },
+              { "type": "number" },
+              { "type": "null" },
+              { "$ref": "common.schema.json#/$defs/entity_ref" }
+            ]
+          },
+          "options": {
+            "description": "For value_type enum: the allowed values, from the target's schema or settings.",
+            "type": "array",
+            "items": { "type": "string" },
+            "x-origin": "settings"
+          }
+        },
+        "allOf": [
+          {
+            "if": { "properties": { "value_type": { "const": "entity" } } },
+            "then": {
+              "properties": {
+                "to": { "oneOf": [{ "$ref": "common.schema.json#/$defs/entity_ref" }, { "type": "null" }] },
+                "from": { "oneOf": [{ "$ref": "common.schema.json#/$defs/entity_ref" }, { "type": "null" }] }
+              }
+            }
+          },
+          {
+            "if": { "properties": { "value_type": { "const": "enum" } } },
+            "then": { "required": ["options"] }
+          }
+        ]
+      }
+    },
+    "comment": {
+      "description": "Optional note posted with the change (for example an issue comment).",
+      "$ref": "common.schema.json#/$defs/plain_text",
+      "x-origin": "model"
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "operation": { "const": "update" } } },
+      "then": {
+        "properties": {
+          "target": { "required": ["record"] },
+          "fields": { "items": { "required": ["from"] } }
+        }
+      },
+      "else": {
+        "properties": {
+          "target": { "not": { "required": ["record"] } },
+          "fields": { "items": { "not": { "required": ["from"] } } }
+        }
+      }
+    }
+  ]
+}

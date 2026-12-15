@@ -1,0 +1,151 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://proactive-feed.invalid/schemas/card.schema.json",
+  "title": "Card envelope",
+  "description": "What the feed renders for one thread. The adapter fills every field except the ones marked x-origin model, which the fill-card model call writes. card_type selects one of four data schemas; no other card type exists.",
+  "type": "object",
+  "required": ["card_id", "thread_id", "card_type", "revision", "created_at", "title", "reason", "sources", "actions", "provenance", "data"],
+  "additionalProperties": false,
+  "properties": {
+    "card_id": {
+      "description": "<thread_id>/r<round>/v<revision>",
+      "$ref": "common.schema.json#/$defs/id",
+      "x-origin": "rule"
+    },
+    "thread_id": { "$ref": "common.schema.json#/$defs/id", "x-origin": "rule" },
+    "card_type": { "enum": ["reply_draft", "record_change", "choice", "briefing"], "x-origin": "rule" },
+    "revision": {
+      "description": "Starts at 1, +1 on every redraft or edit.",
+      "type": "integer",
+      "minimum": 1,
+      "x-origin": "rule"
+    },
+    "edited": {
+      "description": "True once the person changed any field of this round.",
+      "type": "boolean",
+      "default": false,
+      "x-origin": "rule"
+    },
+    "created_at": { "$ref": "common.schema.json#/$defs/timestamp", "x-origin": "rule" },
+    "title": {
+      "description": "Rendered from the rule's title template with source fields; no model text.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 140,
+      "x-origin": "rule"
+    },
+    "summary": {
+      "description": "Optional one line by the model. Shown under the reason, never instead of it.",
+      "type": "string",
+      "maxLength": 160,
+      "x-origin": "model"
+    },
+    "reason": {
+      "type": "object",
+      "required": ["rule_id", "rule_version", "event_ids", "text"],
+      "additionalProperties": false,
+      "x-origin": "rule",
+      "properties": {
+        "rule_id": { "$ref": "common.schema.json#/$defs/id" },
+        "rule_version": { "type": "integer", "minimum": 1 },
+        "event_ids": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "common.schema.json#/$defs/id" }
+        },
+        "text": {
+          "description": "The rule's reason template filled with source fields.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        }
+      }
+    },
+    "deadline": {
+      "description": "When the thread expires. null = no deadline.",
+      "oneOf": [{ "$ref": "common.schema.json#/$defs/timestamp" }, { "type": "null" }],
+      "x-origin": "rule"
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "common.schema.json#/$defs/source_ref" },
+      "x-origin": "rule"
+    },
+    "actions": {
+      "description": "The actions the adapter offers for this card, fixed per card type and adapter. The model never adds or removes one.",
+      "type": "array",
+      "minItems": 1,
+      "x-origin": "rule",
+      "items": {
+        "type": "object",
+        "required": ["action", "label", "reversibility"],
+        "additionalProperties": false,
+        "properties": {
+          "action": { "$ref": "common.schema.json#/$defs/action" },
+          "label": { "type": "string", "minLength": 1, "maxLength": 40 },
+          "effect": {
+            "description": "Adapter effect id this action runs (adapters.md). Absent for actions without an effect in a target system.",
+            "type": "string",
+            "pattern": "^[a-z_]+\\.[a-z_]+$"
+          },
+          "reversibility": { "$ref": "common.schema.json#/$defs/reversibility" },
+          "grace_seconds": { "type": "integer", "minimum": 0, "maximum": 300 },
+          "compensation": {
+            "description": "For compensatable effects: what undo leaves visible to others.",
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "allOf": [
+          {
+            "if": { "properties": { "reversibility": { "const": "irreversible" } } },
+            "then": { "required": ["grace_seconds"], "properties": { "grace_seconds": { "minimum": 1 } } }
+          },
+          {
+            "if": { "properties": { "reversibility": { "const": "compensatable" } } },
+            "then": { "required": ["compensation"] }
+          }
+        ]
+      }
+    },
+    "provenance": {
+      "description": "Per field: where its value came from. Keys are JSON Pointers into this card (RFC 6901). Every leaf under /data must have an entry, and so must /summary when present.",
+      "type": "object",
+      "x-origin": "rule",
+      "propertyNames": { "pattern": "^(/[^/]+)+$" },
+      "additionalProperties": {
+        "type": "object",
+        "required": ["origin"],
+        "additionalProperties": false,
+        "properties": {
+          "origin": { "enum": ["source", "model", "rule", "settings", "person"] },
+          "record_id": { "$ref": "common.schema.json#/$defs/id" },
+          "path": {
+            "description": "origin source: JSON Pointer into the event's record object (starts with /fields/ or /content/; entities only from /fields/). origin settings: JSON Pointer into settings.",
+            "type": "string"
+          },
+          "transform": {
+            "description": "Closed list of allowed transforms from source value to card value.",
+            "enum": ["identity", "reply_subject", "local_time", "local_date", "strip_check_prefix", "join_lines"]
+          },
+          "call_id": { "type": "string" },
+          "rule_id": { "$ref": "common.schema.json#/$defs/id" }
+        },
+        "allOf": [
+          { "if": { "properties": { "origin": { "const": "source" } } }, "then": { "required": ["record_id", "path"] } },
+          { "if": { "properties": { "origin": { "const": "model" } } }, "then": { "required": ["call_id"] } },
+          { "if": { "properties": { "origin": { "const": "settings" } } }, "then": { "required": ["path"] } },
+          { "if": { "properties": { "origin": { "const": "rule" } } }, "then": { "required": ["rule_id"] } }
+        ]
+      }
+    },
+    "data": { "type": "object" }
+  },
+  "allOf": [
+    { "if": { "properties": { "card_type": { "const": "reply_draft" } } }, "then": { "properties": { "data": { "$ref": "reply_draft.schema.json" } } } },
+    { "if": { "properties": { "card_type": { "const": "record_change" } } }, "then": { "properties": { "data": { "$ref": "record_change.schema.json" } } } },
+    { "if": { "properties": { "card_type": { "const": "choice" } } }, "then": { "properties": { "data": { "$ref": "choice.schema.json" } } } },
+    { "if": { "properties": { "card_type": { "const": "briefing" } } }, "then": { "properties": { "data": { "$ref": "briefing.schema.json" } } } }
+  ]
+}

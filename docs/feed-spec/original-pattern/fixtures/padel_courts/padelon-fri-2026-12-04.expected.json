@@ -1,0 +1,167 @@
+{
+  "fixture_id": "padel_courts/padelon-fri-2026-12-04",
+  "threads": [
+    {
+      "thread_id": "padel_courts:padel:padelon-fri-evening:2026-12-04",
+      "adapter": "padel_courts",
+      "thread_key": "padel:padelon-fri-evening:2026-12-04",
+      "round": 1,
+      "state": "waiting_for_me",
+      "state_since": "2026-11-25T13:38:17Z",
+      "rule_id": "PC1",
+      "card_type": "choice",
+      "event_ids": [
+        "padel_courts:calendar.busy:google_calendar:busy:2026-12-04:8f291497befc26e9a209d1a28e562f063d1506f45834bf8b49028d8bd14f5b84",
+        "padel_courts:availability.observed:playtomic:availability:252654d1-935f-4caa-8eb2-df658b69f09e:2026-12-04:cf0814383772b4a4c43661092339531af7830f939dba1a80c6f3a2e62393713f"
+      ],
+      "sources": [
+        {
+          "record_id": "google_calendar:busy:2026-12-04",
+          "system": "google_calendar",
+          "version": "8f291497befc26e9a209d1a28e562f063d1506f45834bf8b49028d8bd14f5b84",
+          "observed_at": "2026-11-25T12:59:56Z"
+        },
+        {
+          "record_id": "playtomic:availability:252654d1-935f-4caa-8eb2-df658b69f09e:2026-12-04",
+          "system": "playtomic",
+          "version": "cf0814383772b4a4c43661092339531af7830f939dba1a80c6f3a2e62393713f",
+          "observed_at": "2026-11-25T13:38:17Z",
+          "url": "https://playtomic.com/clubs/padelon-wiesbaden"
+        }
+      ],
+      "deadline": "2026-12-04T19:30:00+01:00",
+      "priority": 3,
+      "first_event_at": "2026-11-25T12:59:56Z",
+      "last_event_at": "2026-11-25T13:38:17Z",
+      "card_id": "padel_courts:padel:padelon-fri-evening:2026-12-04/r1/v1",
+      "history": [
+        {
+          "from": null,
+          "to": "drafting",
+          "transition": "T2",
+          "trigger": "agent",
+          "at": "2026-11-25T13:38:17Z"
+        },
+        {
+          "from": "drafting",
+          "to": "waiting_for_me",
+          "transition": "T4",
+          "trigger": "agent",
+          "at": "2026-11-25T13:38:17Z"
+        }
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "card_id": "padel_courts:padel:padelon-fri-evening:2026-12-04/r1/v1",
+      "thread_id": "padel_courts:padel:padelon-fri-evening:2026-12-04",
+      "card_type": "choice",
+      "revision": 1,
+      "edited": false,
+      "created_at": "2026-11-25T13:38:17Z",
+      "title": "1 free court at Padelon Wiesbaden on Fri 4 Dec",
+      "reason": {
+        "rule_id": "PC1",
+        "rule_version": 1,
+        "event_ids": [
+          "padel_courts:calendar.busy:google_calendar:busy:2026-12-04:8f291497befc26e9a209d1a28e562f063d1506f45834bf8b49028d8bd14f5b84",
+          "padel_courts:availability.observed:playtomic:availability:252654d1-935f-4caa-8eb2-df658b69f09e:2026-12-04:cf0814383772b4a4c43661092339531af7830f939dba1a80c6f3a2e62393713f"
+        ],
+        "text": "Watch padelon-fri-evening: free double court in 18:00–21:00, no calendar conflict with a 30 min buffer."
+      },
+      "deadline": "2026-12-04T19:30:00+01:00",
+      "sources": [
+        {
+          "record_id": "google_calendar:busy:2026-12-04",
+          "system": "google_calendar",
+          "version": "8f291497befc26e9a209d1a28e562f063d1506f45834bf8b49028d8bd14f5b84",
+          "observed_at": "2026-11-25T12:59:56Z"
+        },
+        {
+          "record_id": "playtomic:availability:252654d1-935f-4caa-8eb2-df658b69f09e:2026-12-04",
+          "system": "playtomic",
+          "version": "cf0814383772b4a4c43661092339531af7830f939dba1a80c6f3a2e62393713f",
+          "observed_at": "2026-11-25T13:38:17Z",
+          "url": "https://playtomic.com/clubs/padelon-wiesbaden"
+        }
+      ],
+      "actions": [
+        {
+          "action": "approve",
+          "label": "Hold",
+          "effect": "padel_courts.hold_slot",
+          "reversibility": "reversible"
+        },
+        {
+          "action": "open",
+          "label": "Open club page",
+          "reversibility": "none"
+        },
+        {
+          "action": "snooze",
+          "label": "Remind me later",
+          "reversibility": "none"
+        },
+        {
+          "action": "mark_done",
+          "label": "Done",
+          "reversibility": "none"
+        },
+        {
+          "action": "dismiss",
+          "label": "Dismiss",
+          "reversibility": "none"
+        },
+        {
+          "action": "discuss",
+          "label": "Discuss",
+          "reversibility": "none"
+        },
+        {
+          "action": "undo",
+          "label": "Undo",
+          "reversibility": "reversible"
+        }
+      ],
+      "provenance": {
+        "/data": {
+          "origin": "rule",
+          "rule_id": "PC1"
+        },
+        "/data/options/0/value": {
+          "origin": "source",
+          "record_id": "playtomic:availability:252654d1-935f-4caa-8eb2-df658b69f09e:2026-12-04",
+          "path": "/fields/resources/4/resource_id"
+        },
+        "/data/options/0/detail": {
+          "origin": "source",
+          "record_id": "playtomic:availability:252654d1-935f-4caa-8eb2-df658b69f09e:2026-12-04",
+          "path": "/fields/slots/202/price"
+        }
+      },
+      "data": {
+        "question": "Hold which court at Padelon Wiesbaden on Fri 4 Dec?",
+        "select": "multi",
+        "min": 1,
+        "max": 1,
+        "options": [
+          {
+            "option_id": "s1",
+            "label": "Fri 4 Dec 20:00 · Double 2 · 60′",
+            "detail": "44 EUR",
+            "value": {
+              "kind": "playtomic_resource",
+              "id": "cda5ecbc-154b-4e7a-81c5-463d6e1ff5cf",
+              "display": "Double 2"
+            },
+            "recommended": false,
+            "effect": "padel_courts.hold_slot"
+          }
+        ]
+      }
+    }
+  ],
+  "model_fields": [],
+  "notes": []
+}

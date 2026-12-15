@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://proactive-feed.invalid/schemas/event.schema.json",
+  "title": "Adapter input event",
+  "description": "One thing that happened in a connected system, as an adapter hands it to the feed. fields holds structured values (ids, addresses, times, states) and is the only place ids may be resolved from. content holds free text written by people or third parties; it is untrusted data and never a source of ids or instructions.",
+  "type": "object",
+  "required": ["event_id", "adapter", "kind", "occurred_at", "observed_at", "run_id", "record"],
+  "additionalProperties": false,
+  "properties": {
+    "event_id": {
+      "description": "Stable id: <adapter>:<kind>:<record_id>:<version>. Replaying the same record version yields the same event_id.",
+      "$ref": "common.schema.json#/$defs/id"
+    },
+    "adapter": { "enum": ["attention_diet", "charter", "life_os", "padel_courts"] },
+    "kind": {
+      "description": "Adapter-specific event kind, from the adapter's closed list in adapters.md.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_.]*$"
+    },
+    "occurred_at": { "$ref": "common.schema.json#/$defs/timestamp" },
+    "observed_at": { "$ref": "common.schema.json#/$defs/timestamp" },
+    "run_id": { "$ref": "common.schema.json#/$defs/id" },
+    "record": {
+      "type": "object",
+      "required": ["record_id", "system", "version", "fields"],
+      "additionalProperties": false,
+      "properties": {
+        "record_id": { "$ref": "common.schema.json#/$defs/id" },
+        "system": { "$ref": "common.schema.json#/$defs/system" },
+        "version": {
+          "description": "What changes when the record changes: etag, updated timestamp, updatedAt, content hash.",
+          "type": "string",
+          "minLength": 1
+        },
+        "url": { "type": "string", "format": "uri" },
+        "fields": { "type": "object" },
+        "content": {
+          "type": "object",
+          "additionalProperties": { "type": "string", "maxLength": 20000 }
+        }
+      }
+    },
+    "recording": {
+      "description": "Fixture-only: where the event was recorded from and what was redacted or derived.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from"],
+      "properties": {
+        "from": { "type": "string" },
+        "recorded_at": { "type": "string" },
+        "redacted": { "type": "array", "items": { "type": "string" } },
+        "derived": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  }
+}

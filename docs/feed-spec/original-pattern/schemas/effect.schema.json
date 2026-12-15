@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://proactive-feed.invalid/schemas/effect.schema.json",
+  "title": "Effect",
+  "description": "One run of an adapter effect after a person's action, from request to read-back. Undo of a committed effect is its own Effect record with undo_of set.",
+  "type": "object",
+  "required": ["effect_id", "thread_id", "card_id", "action", "effect", "reversibility", "idempotency_key", "requested_at", "commit_at", "preconditions", "status"],
+  "additionalProperties": false,
+  "properties": {
+    "effect_id": { "$ref": "common.schema.json#/$defs/id" },
+    "thread_id": { "$ref": "common.schema.json#/$defs/id" },
+    "card_id": {
+      "description": "The exact card revision the person acted on.",
+      "$ref": "common.schema.json#/$defs/id"
+    },
+    "action": { "$ref": "common.schema.json#/$defs/action" },
+    "effect": { "type": "string", "pattern": "^[a-z_]+\\.[a-z_]+$" },
+    "reversibility": { "$ref": "common.schema.json#/$defs/reversibility" },
+    "idempotency_key": {
+      "description": "sha256 hex of '<card_id>|<action>|<effect>|<canonical JSON of payload>' (spec.md 5.4).",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "undo_of": { "$ref": "common.schema.json#/$defs/id" },
+    "requested_at": { "$ref": "common.schema.json#/$defs/timestamp" },
+    "commit_at": {
+      "description": "requested_at + grace_seconds. Nothing reaches the target before it.",
+      "$ref": "common.schema.json#/$defs/timestamp"
+    },
+    "preconditions": {
+      "description": "Versions the target must still have at commit time.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["record_id", "expected_version"],
+        "additionalProperties": false,
+        "properties": {
+          "record_id": { "$ref": "common.schema.json#/$defs/id" },
+          "expected_version": { "type": "string" },
+          "seen_version": { "type": "string" }
+        }
+      }
+    },
+    "payload": { "type": "object" },
+    "status": { "enum": ["waiting_grace", "cancelled", "refused_stale", "committing", "committed", "failed"] },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "target_refs": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/entity_ref" } },
+        "read_back": {
+          "type": "object",
+          "required": ["at", "matches"],
+          "additionalProperties": false,
+          "properties": {
+            "at": { "$ref": "common.schema.json#/$defs/timestamp" },
+            "version": { "type": "string" },
+            "matches": { "type": "boolean" }
+          }
+        },
+        "error": { "type": "string", "maxLength": 500 }
+      }
+    }
+  }
+}

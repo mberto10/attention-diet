@@ -1,0 +1,1422 @@
+{
+  "fixture_id": "padel_courts/padelon-fri-2026-12-04",
+  "stage": "map",
+  "clock": "2026-11-25T13:38:17Z",
+  "settings": {
+    "timezone": "Europe/Berlin",
+    "model": "recorded",
+    "grace_seconds": 30,
+    "entities": [
+      {
+        "kind": "email_address",
+        "id": "person@example.invalid",
+        "display": "me"
+      },
+      {
+        "kind": "calendar",
+        "id": "primary",
+        "display": "Main calendar"
+      }
+    ],
+    "priorities": {
+      "PC1": 3
+    },
+    "padel": {
+      "hold_calendar_id": "primary",
+      "watches": [
+        {
+          "watch_id": "padelon-fri-evening",
+          "clubs": [
+            "padelon-wi"
+          ],
+          "weekdays": [
+            "fri"
+          ],
+          "from": "18:00",
+          "to": "21:00",
+          "durations": [
+            60,
+            90,
+            120
+          ],
+          "court_type": "double",
+          "buffer_min": 30,
+          "horizon_days": 14
+        }
+      ]
+    }
+  },
+  "adapter_rules": "### 1.3 Mapping: rules, no model\n\nEach adapter has an ordered list of rules. For each event, the first rule whose `when` holds decides the outcome. If no rule matches, the outcome is `none`.\n\nA rule has these parts:\n\n| Part | Meaning |\n|---|---|\n| `rule_id`, `rule_version` | The rule's identity. The version goes up whenever the rule's text changes. |\n| `event_kinds` | The event kinds the rule looks at, in order. The first is the rule's primary kind. |\n| `when` | A condition over `event.record.fields`, settings and `now`. Never over `content`, except through a declared derived boolean. |\n| `outcome` | `card`, `watch` or `none` |\n| `card_type` | One of the four types (spec.md 4.1) |\n| `title`, `reason` | Templates (below) |\n| `data` | How each data field is filled, and from where |\n| `deadline` | A formula over fields, or `null` |\n| `priority` | A settings key |\n| `uses_model` | Whether the fill-card call runs (spec.md 4.2) |\n| `actions` | The action rows, from the adapter's effect table (1.5) |\n| `preconditions` | The records re-read on approve (spec.md 5.3) |\n| `supersede` | A condition that moves a thread to `superseded` (T12) |\n| `reopens` | The event kinds that can reopen a terminal thread (T24, spec.md 8.2) |\n\n**Template syntax.** `{path}` inserts a field of the event, for example `{fields.subject}`, or a settings value, for example `{settings.padel.watches[w].watch_id}`. Filters:\n\n| Filter | Result |\n|---|---|\n| `|truncate:N` | If the text is longer than N characters, keep the first N−1 and add \"…\". |\n| `|local:FORMAT` | Renders a timestamp in `settings.timezone`. FORMAT tokens: `ddd` (Mon…Sun), `D` (day without zero), `MMM` (Jan…Dec), `HH:mm` (24-hour). |\n\n| `{n≠1:s}` | Writes \"s\" when the number n is not 1, and nothing otherwise. |\n\nLiteral text is English. Curly quotes “ ” are literal.\n\n**Several events in one thread.** When a rule sees several events of one thread key, `{fields.x}` refers to the event of the rule's first listed event kind. For PC1, that is `availability.observed`.\n\n**Option and field ids** are fixed per rule (for example `o1`, `o2`, … in the order the source lists them). The model never names them.\n\n\n## 5. padel_courts\n\n**What it is.** padel-courts searches free courts on Playtomic and Bookaball and drops slots that clash with Google Calendar. It is on-demand. So the adapter adds **watches** in settings: standing searches the background run repeats.\n\n**Reads:**\n- the same public availability endpoints the CLI uses (`scripts/padel.mjs`)\n- Google Calendar `list_events` on all calendars for each watched date\n\nBoth are read only. The adapter never books: the effect is a calendar hold, and the person books in Playtomic.\n\n**Thread key:** `padel:<watch_id>:<YYYY-MM-DD>`, so the `thread_id` is `padel_courts:padel:<watch_id>:<date>`.\n\n### 5.1 Events\n\n| Kind | One per | `record_id` | `version` |\n|---|---|---|---|\n| `availability.observed` | (club, date) | `playtomic:availability:<tenant_id>:<date>` | sha256 over the canonical JSON of `fields.slots` |\n| `calendar.busy` | date | `google_calendar:busy:<date>` | sha256 over the canonical JSON of `fields.busy` |\n\nSlot `start_time` values are wall-clock times in the club's `timezone`.\n\n**`availability.observed` fields:** `tenant_id`, `club_key`, `club_name`, `slug`, `timezone`, `date`, `resources[]` (`resource_id`, `name`, `features[]`), and `slots[]` (`resource_id`, `start_time`, `duration`, `price`), exactly as Playtomic returns them.\n\n**`calendar.busy` fields:** `date` and `busy[]` (`event_id`, `start`, `end`). The CLI's own rules apply: skip cancelled, free and declined events, and all-day events unless out-of-office.\n\nBoth events of a watch and date join the thread key `padel:<watch_id>:<date>`.\n\nEntity paths: `/fields/tenant_id` (playtomic_club), `/fields/resources/*/resource_id` (playtomic_resource), `/fields/busy/*/event_id` (calendar_event).\n\n### 5.2 Settings block\n\n```json\n\"padel\": {\n  \"hold_calendar_id\": \"primary\",\n  \"watches\": [\n    { \"watch_id\": \"padelon-fri-evening\", \"clubs\": [\"padelon-wi\"], \"weekdays\": [\"fri\"],\n      \"from\": \"18:00\", \"to\": \"21:00\", \"durations\": [60, 90, 120],\n      \"court_type\": \"double\", \"buffer_min\": 30, \"horizon_days\": 14 }\n  ]\n}\n```\n\n### 5.3 Rules\n\nA **candidate slot** for a watch `w` and date `d` is a `slots[]` entry of an `availability.observed` event for one of `w.clubs` and `d` that meets all of these:\n- `d`'s weekday is in `w.weekdays`\n- `w.from ≤ start_time ≤ w.to`\n- `duration` is in `w.durations`\n- its resource's `features` contains `\"Double\"` when `w.court_type` is `double`, or `\"Single\"` when it is `single`\n- `[start − buffer, start + duration + buffer]` does not overlap any `busy[]` interval of `d`\n- `start − buffer > now`\n\n| rule | when | outcome |\n|---|---|---|\n| `PC1` free_slots v1 | event kinds `availability.observed`, `calendar.busy`: at least one candidate slot | card, `choice` multi |\n| `PC2` no_slots v1 | no candidate slot, and `d ≤ today + w.horizon_days` | watch |\n\n**PC1:**\n\n| Part | Value |\n|---|---|\n| title | `{n} free court{n≠1:s} at {fields.club_name} on {d|local:ddd D MMM}`, where n is the number of options |\n| reason | `Watch {w.watch_id}: free {w.court_type} court in {w.from}–{w.to}, no calendar conflict with a {w.buffer_min} min buffer.` |\n| question | `Hold which court at {fields.club_name} on {d|local:ddd D MMM}?`, origin rule |\n| options | one per candidate slot, sorted by (`start_time`, resource `name`, `duration`), at most 12 |\n| select | multi, min 1, max = the smaller of 3 and the number of options |\n| deadline | the latest option's start − `buffer_min` |\n| priority | `priorities.PC1` (default 3) |\n| `uses_model` | false |\n| actions | approve \"Hold\" → one `padel_courts.hold_slot` per selected option, open \"Open club page\" (`https://playtomic.com/clubs/<slug>`), snooze, mark_done, dismiss, discuss, undo |\n| preconditions | the `availability.observed` record of each selected option, and the `calendar.busy` record |\n| supersede | no candidate slot remains, or a `calendar.busy` event contains a hold created by this thread |\n| reopens | `availability.observed` or `calendar.busy` with a new version |\n\nEach option is built like this:\n- `option_id`: `s<k>`, with k counted from 1 in sort order\n- `label`: `{d|local:ddd D MMM} {start_time HH:mm} · {resource name} · {duration}′`, origin rule\n- `detail`: the slot's `price`, copied: origin source, path `/fields/slots/<j>/price`, where j is the slot's index in `fields.slots`\n- `value`: the playtomic_resource entity (`/fields/resources/<i>/resource_id`), with `display` = the resource name\n- `recommended`: false\n\n- `effect`: `padel_courts.hold_slot`\n\nThe time in the label is the date written as `ddd D MMM`, then the start time as `HH:mm`.\n\nThe adapter keeps the map from `option_id` to the slot's index in `fields.slots`, which the `detail` provenance path also records. The hold effect reads the start and duration from that slot.\n\n### 5.4 Effects\n\n| id | Target call | Class | Inverse | Read-back |\n|---|---|---|---|---|\n| `padel_courts.hold_slot` | Calendar `create_event` on `hold_calendar_id`. Summary `Padel hold: <resource name>, <club_name> (not booked)`. Start and end = the slot. Description `Book at https://playtomic.com/clubs/<slug>`. No attendees, busy. Event id from the key (1.6). | reversible | delete the event (precondition: the etag equals the read-back) | Get the event by id. Start, end and summary equal the payload. |\n",
+  "events": [
+    {
+      "event_id": "padel_courts:calendar.busy:google_calendar:busy:2026-12-04:8f291497befc26e9a209d1a28e562f063d1506f45834bf8b49028d8bd14f5b84",
+      "adapter": "padel_courts",
+      "kind": "calendar.busy",
+      "occurred_at": "2026-11-25T12:59:56Z",
+      "observed_at": "2026-11-25T12:59:56Z",
+      "run_id": "fixture-padel-2026-11-25",
+      "record": {
+        "record_id": "google_calendar:busy:2026-12-04",
+        "system": "google_calendar",
+        "version": "8f291497befc26e9a209d1a28e562f063d1506f45834bf8b49028d8bd14f5b84",
+        "fields": {
+          "date": "2026-12-04",
+          "busy": [
+            {
+              "event_id": "rg6fm5r504pq6prr0mjds27nl0_20261204T113000Z",
+              "start": "2026-12-04T12:30:00+01:00",
+              "end": "2026-12-04T13:30:00+01:00"
+            }
+          ]
+        },
+        "content": {}
+      },
+      "recording": {
+        "from": "same Calendar read as the life_os fixtures (primary only; other calendars were not read in that session)",
+        "recorded_at": "2026-11-25T12:59:56Z",
+        "redacted": [],
+        "derived": []
+      }
+    },
+    {
+      "event_id": "padel_courts:availability.observed:playtomic:availability:252654d1-935f-4caa-8eb2-df658b69f09e:2026-12-04:cf0814383772b4a4c43661092339531af7830f939dba1a80c6f3a2e62393713f",
+      "adapter": "padel_courts",
+      "kind": "availability.observed",
+      "occurred_at": "2026-11-25T13:38:17Z",
+      "observed_at": "2026-11-25T13:38:17Z",
+      "run_id": "fixture-padel-2026-11-25",
+      "record": {
+        "record_id": "playtomic:availability:252654d1-935f-4caa-8eb2-df658b69f09e:2026-12-04",
+        "system": "playtomic",
+        "version": "cf0814383772b4a4c43661092339531af7830f939dba1a80c6f3a2e62393713f",
+        "url": "https://playtomic.com/clubs/padelon-wiesbaden",
+        "fields": {
+          "tenant_id": "252654d1-935f-4caa-8eb2-df658b69f09e",
+          "club_key": "padelon-wi",
+          "club_name": "Padelon Wiesbaden",
+          "slug": "padelon-wiesbaden",
+          "timezone": "Europe/Berlin",
+          "date": "2026-12-04",
+          "resources": [
+            {
+              "resource_id": "aaa7ed89-b482-4fd8-9b52-723083647c11",
+              "name": "Single 1",
+              "features": [
+                "Indoor",
+                "Single",
+                "Panoramic"
+              ]
+            },
+            {
+              "resource_id": "ddf42de1-c02d-4633-a568-58258a0d6376",
+              "name": "Single 2",
+              "features": [
+                "Indoor",
+                "Single",
+                "Panoramic"
+              ]
+            },
+            {
+              "resource_id": "ec65fc84-66b8-4e40-8e5a-fcb795a49178",
+              "name": "Single 3",
+              "features": [
+                "Indoor",
+                "Single",
+                "Panoramic"
+              ]
+            },
+            {
+              "resource_id": "7ab8441c-f7f2-48cf-83ff-653c842215ca",
+              "name": "Double 1",
+              "features": [
+                "Indoor",
+                "Double",
+                "Panoramic"
+              ]
+            },
+            {
+              "resource_id": "cda5ecbc-154b-4e7a-81c5-463d6e1ff5cf",
+              "name": "Double 2",
+              "features": [
+                "Indoor",
+                "Double",
+                "Panoramic"
+              ]
+            },
+            {
+              "resource_id": "f1790fcd-4a1a-4391-b54d-f27792ae871d",
+              "name": "Double 3",
+              "features": [
+                "Indoor",
+                "Double",
+                "Panoramic"
+              ]
+            },
+            {
+              "resource_id": "7db5bec7-9dd5-46ac-848b-abb4f2a97a90",
+              "name": "Double 4",
+              "features": [
+                "Indoor",
+                "Double",
+                "Panoramic"
+              ]
+            }
+          ],
+          "slots": [
+            {
+              "resource_id": "f1790fcd-4a1a-4391-b54d-f27792ae871d",
+              "start_time": "07:00:00",
+              "duration": 60,
+              "price": "36 EUR"
+            },
+            {
+              "resource_id": "f1790fcd-4a1a-4391-b54d-f27792ae871d",
+              "start_time": "10:00:00",
+              "duration": 60,
+              "price": "36 EUR"
+            },
+            {
+              "resource_id": "f1790fcd-4a1a-4391-b54d-f27792ae871d",
+              "start_time": "10:00:00",
+              "duration": 90,
+              "price": "54 EUR"
+            },
+            {
+              "resource_id": "f1790fcd-4a1a-4391-b54d-f27792ae871d",
+              "start_time": "10:00:00",
+              "duration": 120,
+              "price": "72 EUR"
+            },
+            {
+              "resource_id": "f1790fcd-4a1a-4391-b54d-f27792ae871d",
+              "start_time": "11:00:00",
+              "duration": 60,
+              "price": "36 EUR"
+            },
+            {
+              "resource_id": "f1790fcd-4a1a-4391-b54d-f27792ae871d",
+              "start_time": "11:00:00",
+              "duration": 120,
+              "price": "72 EUR"
+            },
+            {
+              "resource_id": "f1790fcd-4a1a-4391-b54d-f27792ae871d",
+              "start_time": "11:30:00",
+              "duration": 90,
+              "price": "54 EUR"
+            },
+            {
+              "resource_id": "f1790fcd-4a1a-4391-b54d-f27792ae871d",
+              "start_time": "12:00:00",
+              "duration": 60,
+              "price": "36 EUR"
+            },
+            {
+              "resource_id": "aaa7ed89-b482-4fd8-9b52-723083647c11",
+              "start_time": "07:00:00",
+              "duration": 60,
+              "price": "24 EUR"
+            },
+            {
+              "resource_id": "aaa7ed89-b482-4fd8-9b52-723083647c11",
+              "start_time": "07:00:00",
+              "duration": 90,
+              "price": "36 EUR"
+            },
+            {
+              "resource_id": "aaa7ed89-b482-4fd8-9b52-723083647c11",
+              "start_time": "07:00:00",
+              "duration": 120,
+              "price": "48 EUR"
+            },
+            {
+              "resource_id": "aaa7ed89-b482-4fd8-9b52-723083647c11",
+              "start_time": "08:00:00",
+              "duration": 60,
+              "price": "24 EUR"
+            },
+            {
+              "resource_id": "aaa7ed89-b482-4fd8-9b52-723083647c11",
+              "start_time": "08:00:00",
+              "duration": 90,
+              "price": "36 EUR"
+            },
+            {
+              "resource_id": "aaa7ed89-b482-4fd8-9b52-723083647c11",
+              "start_time": "08:00:00",
+              "duration": 120,
+              "price": "48 EUR"
+            },
+            {
+              "resource_id": "aaa7ed89-b482-4fd8-9b52-723083647c11",
+              "start_time": "08:30:00",
+              "duration": 60,
+              "price": "24 EUR"
+            },
+            {
+              "resource_id": "aaa7ed89-b482-4fd8-9b52-723083647c11",
+              "start_time": "08:30:00",
+              "duration": 90,
+              "price": "36 EUR"
+            },
+            {
+              "resource_id": "aaa7ed89-b482-4fd8-9b52-723083647c11",
+              "start_time": "08:30:00",
+              "duration": 120,
+              "price": "48 EUR"
+            },
+            {
+              "resource_id": "aaa7ed89-b482-4fd8-9b52-723083647c11",
+              "start_time": "09:00:00",
+              "duration": 60,
+              "price": "24 EUR"
+            },
+            {
+              "resource_id": "aaa7ed89-b482-4fd8-9b52-723083647c11",
+              "start_time": "09:00:00",
+              "duration": 90,
+              "price": "36 EUR"
+            },
+            {
+              "resource_id": "aaa7ed89-b482-4fd8-9b52-723083647c11",
+              "start_time": "09:00:00",
+              "duration": 120,
+              "price": "48 EUR"
+            },
+            {
+              "resource_id": "aaa7ed89-b482-4fd8-9b52-723083647c11",
+              "start_time": "09:30:00",
+              "duration": 60,
+              "price": "24 EUR"
+            },
+            {
+              "resource_id": "aaa7ed89-b482-4fd8-9b52-723083647c11",
+              "start_time": "09:30:00",
+              "duration": 90,
+              "price": "36 EUR"
+            },
+            {
+              "resource_id": "aaa7ed89-b482-4fd8-9b52-723083647c11",
+              "start_time": "09:30:00",
+              "duration": 120,
+              "price": "48 EUR"
+            },
+            {
+              "resource_id": "aaa7ed89-b482-4fd8-9b52-723083647c11",
+              "start_time": "10:00:00",
+              "duration": 60,
+              "price": "24 EUR"
+            },
+            {
+              "resource_id": "aaa7ed89-b482-4fd8-9b52-723083647c11",
+              "start_time": "10:00:00",
+              "duration": 90,
+              "price": "36 EUR"
+            },
+            {
+              "resource_id": "aaa7ed89-b482-4fd8-9b52-723083647c11",
+              "start_time": "10:00:00",
+              "duration": 120,
+              "price": "48 EUR"
+            },
+            {
+              "resource_id": "aaa7ed89-b482-4fd8-9b52-723083647c11",
+              "start_time": "10:30:00",
+              "duration": 60,
+              "price": "24 EUR"
+            },
+            {
+              "resource_id": "aaa7ed89-b482-4fd8-9b52-723083647c11",
+              "start_time": "10:30:00",
+              "duration": 90,
+              "price": "36 EUR"
+            },
+            {
+              "resource_id": "aaa7ed89-b482-4fd8-9b52-723083647c11",
+              "start_time": "10:30:00",
+              "duration": 120,
+              "price": "48 EUR"
+            },
+            {
+              "resource_id": "aaa7ed89-b482-4fd8-9b52-723083647c11",
+              "start_time": "11:00:00",
+              "duration": 60,
+              "price": "24 EUR"
+            },
+            {
+              "resource_id": "aaa7ed89-b482-4fd8-9b52-723083647c11",
+              "start_time": "11:00:00",
+              "duration": 90,
+              "price": "36 EUR"
+            },
+            {
+              "resource_id": "aaa7ed89-b482-4fd8-9b52-723083647c11",
+              "start_time": "11:00:00",
+              "duration": 120,
+              "price": "48 EUR"
+            },
+            {
+              "resource_id": "aaa7ed89-b482-4fd8-9b52-723083647c11",
+              "start_time": "11:30:00",
+              "duration": 60,
+              "price": "24 EUR"
+            },
+            {
+              "resource_id": "aaa7ed89-b482-4fd8-9b52-723083647c11",
+              "start_time": "11:30:00",
+              "duration": 90,
+              "price": "36 EUR"
+            },
+            {
+              "resource_id": "aaa7ed89-b482-4fd8-9b52-723083647c11",
+              "start_time": "11:30:00",
+              "duration": 120,
+              "price": "48 EUR"
+            },
+            {
+              "resource_id": "aaa7ed89-b482-4fd8-9b52-723083647c11",
+              "start_time": "12:00:00",
+              "duration": 60,
+              "price": "24 EUR"
+            },
+            {
+              "resource_id": "aaa7ed89-b482-4fd8-9b52-723083647c11",
+              "start_time": "12:00:00",
+              "duration": 90,
+              "price": "36 EUR"
+            },
+            {
+              "resource_id": "aaa7ed89-b482-4fd8-9b52-723083647c11",
+              "start_time": "12:00:00",
+              "duration": 120,
+              "price": "48 EUR"
+            },
+            {
+              "resource_id": "aaa7ed89-b482-4fd8-9b52-723083647c11",
+              "start_time": "12:30:00",
+              "duration": 60,
+              "price": "24 EUR"
+            },
+            {
+              "resource_id": "aaa7ed89-b482-4fd8-9b52-723083647c11",
+              "start_time": "12:30:00",
+              "duration": 90,
+              "price": "36 EUR"
+            },
+            {
+              "resource_id": "aaa7ed89-b482-4fd8-9b52-723083647c11",
+              "start_time": "13:00:00",
+              "duration": 60,
+              "price": "24 EUR"
+            },
+            {
+              "resource_id": "aaa7ed89-b482-4fd8-9b52-723083647c11",
+              "start_time": "13:00:00",
+              "duration": 120,
+              "price": "48 EUR"
+            },
+            {
+              "resource_id": "aaa7ed89-b482-4fd8-9b52-723083647c11",
+              "start_time": "13:30:00",
+              "duration": 90,
+              "price": "36 EUR"
+            },
+            {
+              "resource_id": "aaa7ed89-b482-4fd8-9b52-723083647c11",
+              "start_time": "14:00:00",
+              "duration": 60,
+              "price": "24 EUR"
+            },
+            {
+              "resource_id": "aaa7ed89-b482-4fd8-9b52-723083647c11",
+              "start_time": "18:30:00",
+              "duration": 60,
+              "price": "28 EUR"
+            },
+            {
+              "resource_id": "aaa7ed89-b482-4fd8-9b52-723083647c11",
+              "start_time": "18:30:00",
+              "duration": 90,
+              "price": "42 EUR"
+            },
+            {
+              "resource_id": "aaa7ed89-b482-4fd8-9b52-723083647c11",
+              "start_time": "19:30:00",
+              "duration": 90,
+              "price": "42 EUR"
+            },
+            {
+              "resource_id": "aaa7ed89-b482-4fd8-9b52-723083647c11",
+              "start_time": "20:00:00",
+              "duration": 60,
+              "price": "28 EUR"
+            },
+            {
+              "resource_id": "7db5bec7-9dd5-46ac-848b-abb4f2a97a90",
+              "start_time": "07:00:00",
+              "duration": 60,
+              "price": "36 EUR"
+            },
+            {
+              "resource_id": "7db5bec7-9dd5-46ac-848b-abb4f2a97a90",
+              "start_time": "07:00:00",
+              "duration": 90,
+              "price": "54 EUR"
+            },
+            {
+              "resource_id": "7db5bec7-9dd5-46ac-848b-abb4f2a97a90",
+              "start_time": "07:00:00",
+              "duration": 120,
+              "price": "72 EUR"
+            },
+            {
+              "resource_id": "7db5bec7-9dd5-46ac-848b-abb4f2a97a90",
+              "start_time": "08:00:00",
+              "duration": 60,
+              "price": "36 EUR"
+            },
+            {
+              "resource_id": "7db5bec7-9dd5-46ac-848b-abb4f2a97a90",
+              "start_time": "08:00:00",
+              "duration": 90,
+              "price": "54 EUR"
+            },
+            {
+              "resource_id": "7db5bec7-9dd5-46ac-848b-abb4f2a97a90",
+              "start_time": "08:00:00",
+              "duration": 120,
+              "price": "72 EUR"
+            },
+            {
+              "resource_id": "7db5bec7-9dd5-46ac-848b-abb4f2a97a90",
+              "start_time": "08:30:00",
+              "duration": 60,
+              "price": "36 EUR"
+            },
+            {
+              "resource_id": "7db5bec7-9dd5-46ac-848b-abb4f2a97a90",
+              "start_time": "08:30:00",
+              "duration": 90,
+              "price": "54 EUR"
+            },
+            {
+              "resource_id": "7db5bec7-9dd5-46ac-848b-abb4f2a97a90",
+              "start_time": "08:30:00",
+              "duration": 120,
+              "price": "72 EUR"
+            },
+            {
+              "resource_id": "7db5bec7-9dd5-46ac-848b-abb4f2a97a90",
+              "start_time": "09:00:00",
+              "duration": 60,
+              "price": "36 EUR"
+            },
+            {
+              "resource_id": "7db5bec7-9dd5-46ac-848b-abb4f2a97a90",
+              "start_time": "09:00:00",
+              "duration": 90,
+              "price": "54 EUR"
+            },
+            {
+              "resource_id": "7db5bec7-9dd5-46ac-848b-abb4f2a97a90",
+              "start_time": "09:00:00",
+              "duration": 120,
+              "price": "72 EUR"
+            },
+            {
+              "resource_id": "7db5bec7-9dd5-46ac-848b-abb4f2a97a90",
+              "start_time": "09:30:00",
+              "duration": 60,
+              "price": "36 EUR"
+            },
+            {
+              "resource_id": "7db5bec7-9dd5-46ac-848b-abb4f2a97a90",
+              "start_time": "09:30:00",
+              "duration": 90,
+              "price": "54 EUR"
+            },
+            {
+              "resource_id": "7db5bec7-9dd5-46ac-848b-abb4f2a97a90",
+              "start_time": "09:30:00",
+              "duration": 120,
+              "price": "72 EUR"
+            },
+            {
+              "resource_id": "7db5bec7-9dd5-46ac-848b-abb4f2a97a90",
+              "start_time": "10:00:00",
+              "duration": 60,
+              "price": "36 EUR"
+            },
+            {
+              "resource_id": "7db5bec7-9dd5-46ac-848b-abb4f2a97a90",
+              "start_time": "10:00:00",
+              "duration": 90,
+              "price": "54 EUR"
+            },
+            {
+              "resource_id": "7db5bec7-9dd5-46ac-848b-abb4f2a97a90",
+              "start_time": "10:00:00",
+              "duration": 120,
+              "price": "72 EUR"
+            },
+            {
+              "resource_id": "7db5bec7-9dd5-46ac-848b-abb4f2a97a90",
+              "start_time": "10:30:00",
+              "duration": 60,
+              "price": "36 EUR"
+            },
+            {
+              "resource_id": "7db5bec7-9dd5-46ac-848b-abb4f2a97a90",
+              "start_time": "10:30:00",
+              "duration": 90,
+              "price": "54 EUR"
+            },
+            {
+              "resource_id": "7db5bec7-9dd5-46ac-848b-abb4f2a97a90",
+              "start_time": "10:30:00",
+              "duration": 120,
+              "price": "72 EUR"
+            },
+            {
+              "resource_id": "7db5bec7-9dd5-46ac-848b-abb4f2a97a90",
+              "start_time": "11:00:00",
+              "duration": 60,
+              "price": "36 EUR"
+            },
+            {
+              "resource_id": "7db5bec7-9dd5-46ac-848b-abb4f2a97a90",
+              "start_time": "11:00:00",
+              "duration": 90,
+              "price": "54 EUR"
+            },
+            {
+              "resource_id": "7db5bec7-9dd5-46ac-848b-abb4f2a97a90",
+              "start_time": "11:00:00",
+              "duration": 120,
+              "price": "72 EUR"
+            },
+            {
+              "resource_id": "7db5bec7-9dd5-46ac-848b-abb4f2a97a90",
+              "start_time": "11:30:00",
+              "duration": 60,
+              "price": "36 EUR"
+            },
+            {
+              "resource_id": "7db5bec7-9dd5-46ac-848b-abb4f2a97a90",
+              "start_time": "11:30:00",
+              "duration": 90,
+              "price": "54 EUR"
+            },
+            {
+              "resource_id": "7db5bec7-9dd5-46ac-848b-abb4f2a97a90",
+              "start_time": "12:00:00",
+              "duration": 60,
+              "price": "36 EUR"
+            },
+            {
+              "resource_id": "7db5bec7-9dd5-46ac-848b-abb4f2a97a90",
+              "start_time": "12:00:00",
+              "duration": 120,
+              "price": "72 EUR"
+            },
+            {
+              "resource_id": "7db5bec7-9dd5-46ac-848b-abb4f2a97a90",
+              "start_time": "12:30:00",
+              "duration": 90,
+              "price": "54 EUR"
+            },
+            {
+              "resource_id": "7db5bec7-9dd5-46ac-848b-abb4f2a97a90",
+              "start_time": "13:00:00",
+              "duration": 60,
+              "price": "36 EUR"
+            },
+            {
+              "resource_id": "ddf42de1-c02d-4633-a568-58258a0d6376",
+              "start_time": "07:00:00",
+              "duration": 60,
+              "price": "24 EUR"
+            },
+            {
+              "resource_id": "ddf42de1-c02d-4633-a568-58258a0d6376",
+              "start_time": "07:00:00",
+              "duration": 90,
+              "price": "36 EUR"
+            },
+            {
+              "resource_id": "ddf42de1-c02d-4633-a568-58258a0d6376",
+              "start_time": "07:00:00",
+              "duration": 120,
+              "price": "48 EUR"
+            },
+            {
+              "resource_id": "ddf42de1-c02d-4633-a568-58258a0d6376",
+              "start_time": "08:00:00",
+              "duration": 60,
+              "price": "24 EUR"
+            },
+            {
+              "resource_id": "ddf42de1-c02d-4633-a568-58258a0d6376",
+              "start_time": "08:00:00",
+              "duration": 90,
+              "price": "36 EUR"
+            },
+            {
+              "resource_id": "ddf42de1-c02d-4633-a568-58258a0d6376",
+              "start_time": "08:00:00",
+              "duration": 120,
+              "price": "48 EUR"
+            },
+            {
+              "resource_id": "ddf42de1-c02d-4633-a568-58258a0d6376",
+              "start_time": "08:30:00",
+              "duration": 60,
+              "price": "24 EUR"
+            },
+            {
+              "resource_id": "ddf42de1-c02d-4633-a568-58258a0d6376",
+              "start_time": "08:30:00",
+              "duration": 90,
+              "price": "36 EUR"
+            },
+            {
+              "resource_id": "ddf42de1-c02d-4633-a568-58258a0d6376",
+              "start_time": "08:30:00",
+              "duration": 120,
+              "price": "48 EUR"
+            },
+            {
+              "resource_id": "ddf42de1-c02d-4633-a568-58258a0d6376",
+              "start_time": "09:00:00",
+              "duration": 60,
+              "price": "24 EUR"
+            },
+            {
+              "resource_id": "ddf42de1-c02d-4633-a568-58258a0d6376",
+              "start_time": "09:00:00",
+              "duration": 90,
+              "price": "36 EUR"
+            },
+            {
+              "resource_id": "ddf42de1-c02d-4633-a568-58258a0d6376",
+              "start_time": "09:00:00",
+              "duration": 120,
+              "price": "48 EUR"
+            },
+            {
+              "resource_id": "ddf42de1-c02d-4633-a568-58258a0d6376",
+              "start_time": "09:30:00",
+              "duration": 60,
+              "price": "24 EUR"
+            },
+            {
+              "resource_id": "ddf42de1-c02d-4633-a568-58258a0d6376",
+              "start_time": "09:30:00",
+              "duration": 90,
+              "price": "36 EUR"
+            },
+            {
+              "resource_id": "ddf42de1-c02d-4633-a568-58258a0d6376",
+              "start_time": "09:30:00",
+              "duration": 120,
+              "price": "48 EUR"
+            },
+            {
+              "resource_id": "ddf42de1-c02d-4633-a568-58258a0d6376",
+              "start_time": "10:00:00",
+              "duration": 60,
+              "price": "24 EUR"
+            },
+            {
+              "resource_id": "ddf42de1-c02d-4633-a568-58258a0d6376",
+              "start_time": "10:00:00",
+              "duration": 90,
+              "price": "36 EUR"
+            },
+            {
+              "resource_id": "ddf42de1-c02d-4633-a568-58258a0d6376",
+              "start_time": "10:00:00",
+              "duration": 120,
+              "price": "48 EUR"
+            },
+            {
+              "resource_id": "ddf42de1-c02d-4633-a568-58258a0d6376",
+              "start_time": "10:30:00",
+              "duration": 60,
+              "price": "24 EUR"
+            },
+            {
+              "resource_id": "ddf42de1-c02d-4633-a568-58258a0d6376",
+              "start_time": "10:30:00",
+              "duration": 90,
+              "price": "36 EUR"
+            },
+            {
+              "resource_id": "ddf42de1-c02d-4633-a568-58258a0d6376",
+              "start_time": "10:30:00",
+              "duration": 120,
+              "price": "48 EUR"
+            },
+            {
+              "resource_id": "ddf42de1-c02d-4633-a568-58258a0d6376",
+              "start_time": "11:00:00",
+              "duration": 60,
+              "price": "24 EUR"
+            },
+            {
+              "resource_id": "ddf42de1-c02d-4633-a568-58258a0d6376",
+              "start_time": "11:00:00",
+              "duration": 90,
+              "price": "36 EUR"
+            },
+            {
+              "resource_id": "ddf42de1-c02d-4633-a568-58258a0d6376",
+              "start_time": "11:00:00",
+              "duration": 120,
+              "price": "48 EUR"
+            },
+            {
+              "resource_id": "ddf42de1-c02d-4633-a568-58258a0d6376",
+              "start_time": "11:30:00",
+              "duration": 60,
+              "price": "24 EUR"
+            },
+            {
+              "resource_id": "ddf42de1-c02d-4633-a568-58258a0d6376",
+              "start_time": "11:30:00",
+              "duration": 90,
+              "price": "36 EUR"
+            },
+            {
+              "resource_id": "ddf42de1-c02d-4633-a568-58258a0d6376",
+              "start_time": "11:30:00",
+              "duration": 120,
+              "price": "48 EUR"
+            },
+            {
+              "resource_id": "ddf42de1-c02d-4633-a568-58258a0d6376",
+              "start_time": "12:00:00",
+              "duration": 60,
+              "price": "24 EUR"
+            },
+            {
+              "resource_id": "ddf42de1-c02d-4633-a568-58258a0d6376",
+              "start_time": "12:00:00",
+              "duration": 90,
+              "price": "36 EUR"
+            },
+            {
+              "resource_id": "ddf42de1-c02d-4633-a568-58258a0d6376",
+              "start_time": "12:00:00",
+              "duration": 120,
+              "price": "48 EUR"
+            },
+            {
+              "resource_id": "ddf42de1-c02d-4633-a568-58258a0d6376",
+              "start_time": "12:30:00",
+              "duration": 60,
+              "price": "24 EUR"
+            },
+            {
+              "resource_id": "ddf42de1-c02d-4633-a568-58258a0d6376",
+              "start_time": "12:30:00",
+              "duration": 90,
+              "price": "36 EUR"
+            },
+            {
+              "resource_id": "ddf42de1-c02d-4633-a568-58258a0d6376",
+              "start_time": "12:30:00",
+              "duration": 120,
+              "price": "48 EUR"
+            },
+            {
+              "resource_id": "ddf42de1-c02d-4633-a568-58258a0d6376",
+              "start_time": "13:00:00",
+              "duration": 60,
+              "price": "24 EUR"
+            },
+            {
+              "resource_id": "ddf42de1-c02d-4633-a568-58258a0d6376",
+              "start_time": "13:00:00",
+              "duration": 90,
+              "price": "36 EUR"
+            },
+            {
+              "resource_id": "ddf42de1-c02d-4633-a568-58258a0d6376",
+              "start_time": "13:00:00",
+              "duration": 120,
+              "price": "48 EUR"
+            },
+            {
+              "resource_id": "ddf42de1-c02d-4633-a568-58258a0d6376",
+              "start_time": "13:30:00",
+              "duration": 60,
+              "price": "24 EUR"
+            },
+            {
+              "resource_id": "ddf42de1-c02d-4633-a568-58258a0d6376",
+              "start_time": "13:30:00",
+              "duration": 90,
+              "price": "36 EUR"
+            },
+            {
+              "resource_id": "ddf42de1-c02d-4633-a568-58258a0d6376",
+              "start_time": "13:30:00",
+              "duration": 120,
+              "price": "50 EUR"
+            },
+            {
+              "resource_id": "ddf42de1-c02d-4633-a568-58258a0d6376",
+              "start_time": "14:00:00",
+              "duration": 60,
+              "price": "24 EUR"
+            },
+            {
+              "resource_id": "ddf42de1-c02d-4633-a568-58258a0d6376",
+              "start_time": "14:00:00",
+              "duration": 90,
+              "price": "38 EUR"
+            },
+            {
+              "resource_id": "ddf42de1-c02d-4633-a568-58258a0d6376",
+              "start_time": "14:00:00",
+              "duration": 120,
+              "price": "52 EUR"
+            },
+            {
+              "resource_id": "ddf42de1-c02d-4633-a568-58258a0d6376",
+              "start_time": "14:30:00",
+              "duration": 60,
+              "price": "26 EUR"
+            },
+            {
+              "resource_id": "ddf42de1-c02d-4633-a568-58258a0d6376",
+              "start_time": "14:30:00",
+              "duration": 90,
+              "price": "40 EUR"
+            },
+            {
+              "resource_id": "ddf42de1-c02d-4633-a568-58258a0d6376",
+              "start_time": "14:30:00",
+              "duration": 120,
+              "price": "54 EUR"
+            },
+            {
+              "resource_id": "ddf42de1-c02d-4633-a568-58258a0d6376",
+              "start_time": "15:00:00",
+              "duration": 60,
+              "price": "28 EUR"
+            },
+            {
+              "resource_id": "ddf42de1-c02d-4633-a568-58258a0d6376",
+              "start_time": "15:00:00",
+              "duration": 90,
+              "price": "42 EUR"
+            },
+            {
+              "resource_id": "ddf42de1-c02d-4633-a568-58258a0d6376",
+              "start_time": "15:30:00",
+              "duration": 60,
+              "price": "28 EUR"
+            },
+            {
+              "resource_id": "ddf42de1-c02d-4633-a568-58258a0d6376",
+              "start_time": "15:30:00",
+              "duration": 120,
+              "price": "56 EUR"
+            },
+            {
+              "resource_id": "ddf42de1-c02d-4633-a568-58258a0d6376",
+              "start_time": "16:00:00",
+              "duration": 90,
+              "price": "42 EUR"
+            },
+            {
+              "resource_id": "ddf42de1-c02d-4633-a568-58258a0d6376",
+              "start_time": "16:30:00",
+              "duration": 60,
+              "price": "28 EUR"
+            },
+            {
+              "resource_id": "ddf42de1-c02d-4633-a568-58258a0d6376",
+              "start_time": "19:00:00",
+              "duration": 60,
+              "price": "28 EUR"
+            },
+            {
+              "resource_id": "ddf42de1-c02d-4633-a568-58258a0d6376",
+              "start_time": "19:00:00",
+              "duration": 120,
+              "price": "56 EUR"
+            },
+            {
+              "resource_id": "ddf42de1-c02d-4633-a568-58258a0d6376",
+              "start_time": "20:00:00",
+              "duration": 60,
+              "price": "28 EUR"
+            },
+            {
+              "resource_id": "ec65fc84-66b8-4e40-8e5a-fcb795a49178",
+              "start_time": "07:00:00",
+              "duration": 60,
+              "price": "24 EUR"
+            },
+            {
+              "resource_id": "ec65fc84-66b8-4e40-8e5a-fcb795a49178",
+              "start_time": "07:00:00",
+              "duration": 90,
+              "price": "36 EUR"
+            },
+            {
+              "resource_id": "ec65fc84-66b8-4e40-8e5a-fcb795a49178",
+              "start_time": "07:00:00",
+              "duration": 120,
+              "price": "48 EUR"
+            },
+            {
+              "resource_id": "ec65fc84-66b8-4e40-8e5a-fcb795a49178",
+              "start_time": "08:00:00",
+              "duration": 60,
+              "price": "24 EUR"
+            },
+            {
+              "resource_id": "ec65fc84-66b8-4e40-8e5a-fcb795a49178",
+              "start_time": "08:00:00",
+              "duration": 90,
+              "price": "36 EUR"
+            },
+            {
+              "resource_id": "ec65fc84-66b8-4e40-8e5a-fcb795a49178",
+              "start_time": "08:00:00",
+              "duration": 120,
+              "price": "48 EUR"
+            },
+            {
+              "resource_id": "ec65fc84-66b8-4e40-8e5a-fcb795a49178",
+              "start_time": "08:30:00",
+              "duration": 60,
+              "price": "24 EUR"
+            },
+            {
+              "resource_id": "ec65fc84-66b8-4e40-8e5a-fcb795a49178",
+              "start_time": "08:30:00",
+              "duration": 90,
+              "price": "36 EUR"
+            },
+            {
+              "resource_id": "ec65fc84-66b8-4e40-8e5a-fcb795a49178",
+              "start_time": "08:30:00",
+              "duration": 120,
+              "price": "48 EUR"
+            },
+            {
+              "resource_id": "ec65fc84-66b8-4e40-8e5a-fcb795a49178",
+              "start_time": "09:00:00",
+              "duration": 60,
+              "price": "24 EUR"
+            },
+            {
+              "resource_id": "ec65fc84-66b8-4e40-8e5a-fcb795a49178",
+              "start_time": "09:00:00",
+              "duration": 90,
+              "price": "36 EUR"
+            },
+            {
+              "resource_id": "ec65fc84-66b8-4e40-8e5a-fcb795a49178",
+              "start_time": "09:00:00",
+              "duration": 120,
+              "price": "48 EUR"
+            },
+            {
+              "resource_id": "ec65fc84-66b8-4e40-8e5a-fcb795a49178",
+              "start_time": "09:30:00",
+              "duration": 60,
+              "price": "24 EUR"
+            },
+            {
+              "resource_id": "ec65fc84-66b8-4e40-8e5a-fcb795a49178",
+              "start_time": "09:30:00",
+              "duration": 90,
+              "price": "36 EUR"
+            },
+            {
+              "resource_id": "ec65fc84-66b8-4e40-8e5a-fcb795a49178",
+              "start_time": "09:30:00",
+              "duration": 120,
+              "price": "48 EUR"
+            },
+            {
+              "resource_id": "ec65fc84-66b8-4e40-8e5a-fcb795a49178",
+              "start_time": "10:00:00",
+              "duration": 60,
+              "price": "24 EUR"
+            },
+            {
+              "resource_id": "ec65fc84-66b8-4e40-8e5a-fcb795a49178",
+              "start_time": "10:00:00",
+              "duration": 90,
+              "price": "36 EUR"
+            },
+            {
+              "resource_id": "ec65fc84-66b8-4e40-8e5a-fcb795a49178",
+              "start_time": "10:00:00",
+              "duration": 120,
+              "price": "48 EUR"
+            },
+            {
+              "resource_id": "ec65fc84-66b8-4e40-8e5a-fcb795a49178",
+              "start_time": "10:30:00",
+              "duration": 60,
+              "price": "24 EUR"
+            },
+            {
+              "resource_id": "ec65fc84-66b8-4e40-8e5a-fcb795a49178",
+              "start_time": "10:30:00",
+              "duration": 90,
+              "price": "36 EUR"
+            },
+            {
+              "resource_id": "ec65fc84-66b8-4e40-8e5a-fcb795a49178",
+              "start_time": "10:30:00",
+              "duration": 120,
+              "price": "48 EUR"
+            },
+            {
+              "resource_id": "ec65fc84-66b8-4e40-8e5a-fcb795a49178",
+              "start_time": "11:00:00",
+              "duration": 60,
+              "price": "24 EUR"
+            },
+            {
+              "resource_id": "ec65fc84-66b8-4e40-8e5a-fcb795a49178",
+              "start_time": "11:00:00",
+              "duration": 90,
+              "price": "36 EUR"
+            },
+            {
+              "resource_id": "ec65fc84-66b8-4e40-8e5a-fcb795a49178",
+              "start_time": "11:00:00",
+              "duration": 120,
+              "price": "48 EUR"
+            },
+            {
+              "resource_id": "ec65fc84-66b8-4e40-8e5a-fcb795a49178",
+              "start_time": "11:30:00",
+              "duration": 60,
+              "price": "24 EUR"
+            },
+            {
+              "resource_id": "ec65fc84-66b8-4e40-8e5a-fcb795a49178",
+              "start_time": "11:30:00",
+              "duration": 90,
+              "price": "36 EUR"
+            },
+            {
+              "resource_id": "ec65fc84-66b8-4e40-8e5a-fcb795a49178",
+              "start_time": "11:30:00",
+              "duration": 120,
+              "price": "48 EUR"
+            },
+            {
+              "resource_id": "ec65fc84-66b8-4e40-8e5a-fcb795a49178",
+              "start_time": "12:00:00",
+              "duration": 60,
+              "price": "24 EUR"
+            },
+            {
+              "resource_id": "ec65fc84-66b8-4e40-8e5a-fcb795a49178",
+              "start_time": "12:00:00",
+              "duration": 90,
+              "price": "36 EUR"
+            },
+            {
+              "resource_id": "ec65fc84-66b8-4e40-8e5a-fcb795a49178",
+              "start_time": "12:00:00",
+              "duration": 120,
+              "price": "48 EUR"
+            },
+            {
+              "resource_id": "ec65fc84-66b8-4e40-8e5a-fcb795a49178",
+              "start_time": "12:30:00",
+              "duration": 60,
+              "price": "24 EUR"
+            },
+            {
+              "resource_id": "ec65fc84-66b8-4e40-8e5a-fcb795a49178",
+              "start_time": "12:30:00",
+              "duration": 90,
+              "price": "36 EUR"
+            },
+            {
+              "resource_id": "ec65fc84-66b8-4e40-8e5a-fcb795a49178",
+              "start_time": "12:30:00",
+              "duration": 120,
+              "price": "48 EUR"
+            },
+            {
+              "resource_id": "ec65fc84-66b8-4e40-8e5a-fcb795a49178",
+              "start_time": "13:00:00",
+              "duration": 60,
+              "price": "24 EUR"
+            },
+            {
+              "resource_id": "ec65fc84-66b8-4e40-8e5a-fcb795a49178",
+              "start_time": "13:00:00",
+              "duration": 90,
+              "price": "36 EUR"
+            },
+            {
+              "resource_id": "ec65fc84-66b8-4e40-8e5a-fcb795a49178",
+              "start_time": "13:00:00",
+              "duration": 120,
+              "price": "48 EUR"
+            },
+            {
+              "resource_id": "ec65fc84-66b8-4e40-8e5a-fcb795a49178",
+              "start_time": "13:30:00",
+              "duration": 60,
+              "price": "24 EUR"
+            },
+            {
+              "resource_id": "ec65fc84-66b8-4e40-8e5a-fcb795a49178",
+              "start_time": "13:30:00",
+              "duration": 90,
+              "price": "36 EUR"
+            },
+            {
+              "resource_id": "ec65fc84-66b8-4e40-8e5a-fcb795a49178",
+              "start_time": "13:30:00",
+              "duration": 120,
+              "price": "50 EUR"
+            },
+            {
+              "resource_id": "ec65fc84-66b8-4e40-8e5a-fcb795a49178",
+              "start_time": "14:00:00",
+              "duration": 60,
+              "price": "24 EUR"
+            },
+            {
+              "resource_id": "ec65fc84-66b8-4e40-8e5a-fcb795a49178",
+              "start_time": "14:00:00",
+              "duration": 90,
+              "price": "38 EUR"
+            },
+            {
+              "resource_id": "ec65fc84-66b8-4e40-8e5a-fcb795a49178",
+              "start_time": "14:00:00",
+              "duration": 120,
+              "price": "52 EUR"
+            },
+            {
+              "resource_id": "ec65fc84-66b8-4e40-8e5a-fcb795a49178",
+              "start_time": "14:30:00",
+              "duration": 60,
+              "price": "26 EUR"
+            },
+            {
+              "resource_id": "ec65fc84-66b8-4e40-8e5a-fcb795a49178",
+              "start_time": "14:30:00",
+              "duration": 90,
+              "price": "40 EUR"
+            },
+            {
+              "resource_id": "ec65fc84-66b8-4e40-8e5a-fcb795a49178",
+              "start_time": "14:30:00",
+              "duration": 120,
+              "price": "54 EUR"
+            },
+            {
+              "resource_id": "ec65fc84-66b8-4e40-8e5a-fcb795a49178",
+              "start_time": "15:00:00",
+              "duration": 60,
+              "price": "28 EUR"
+            },
+            {
+              "resource_id": "ec65fc84-66b8-4e40-8e5a-fcb795a49178",
+              "start_time": "15:00:00",
+              "duration": 90,
+              "price": "42 EUR"
+            },
+            {
+              "resource_id": "ec65fc84-66b8-4e40-8e5a-fcb795a49178",
+              "start_time": "15:00:00",
+              "duration": 120,
+              "price": "56 EUR"
+            },
+            {
+              "resource_id": "ec65fc84-66b8-4e40-8e5a-fcb795a49178",
+              "start_time": "15:30:00",
+              "duration": 60,
+              "price": "28 EUR"
+            },
+            {
+              "resource_id": "ec65fc84-66b8-4e40-8e5a-fcb795a49178",
+              "start_time": "15:30:00",
+              "duration": 90,
+              "price": "42 EUR"
+            },
+            {
+              "resource_id": "ec65fc84-66b8-4e40-8e5a-fcb795a49178",
+              "start_time": "16:00:00",
+              "duration": 60,
+              "price": "28 EUR"
+            },
+            {
+              "resource_id": "ec65fc84-66b8-4e40-8e5a-fcb795a49178",
+              "start_time": "16:00:00",
+              "duration": 120,
+              "price": "56 EUR"
+            },
+            {
+              "resource_id": "ec65fc84-66b8-4e40-8e5a-fcb795a49178",
+              "start_time": "16:30:00",
+              "duration": 90,
+              "price": "42 EUR"
+            },
+            {
+              "resource_id": "ec65fc84-66b8-4e40-8e5a-fcb795a49178",
+              "start_time": "17:00:00",
+              "duration": 60,
+              "price": "28 EUR"
+            },
+            {
+              "resource_id": "ec65fc84-66b8-4e40-8e5a-fcb795a49178",
+              "start_time": "20:00:00",
+              "duration": 60,
+              "price": "28 EUR"
+            },
+            {
+              "resource_id": "cda5ecbc-154b-4e7a-81c5-463d6e1ff5cf",
+              "start_time": "09:30:00",
+              "duration": 60,
+              "price": "36 EUR"
+            },
+            {
+              "resource_id": "cda5ecbc-154b-4e7a-81c5-463d6e1ff5cf",
+              "start_time": "09:30:00",
+              "duration": 90,
+              "price": "54 EUR"
+            },
+            {
+              "resource_id": "cda5ecbc-154b-4e7a-81c5-463d6e1ff5cf",
+              "start_time": "09:30:00",
+              "duration": 120,
+              "price": "72 EUR"
+            },
+            {
+              "resource_id": "cda5ecbc-154b-4e7a-81c5-463d6e1ff5cf",
+              "start_time": "10:30:00",
+              "duration": 60,
+              "price": "36 EUR"
+            },
+            {
+              "resource_id": "cda5ecbc-154b-4e7a-81c5-463d6e1ff5cf",
+              "start_time": "10:30:00",
+              "duration": 90,
+              "price": "54 EUR"
+            },
+            {
+              "resource_id": "cda5ecbc-154b-4e7a-81c5-463d6e1ff5cf",
+              "start_time": "10:30:00",
+              "duration": 120,
+              "price": "72 EUR"
+            },
+            {
+              "resource_id": "cda5ecbc-154b-4e7a-81c5-463d6e1ff5cf",
+              "start_time": "11:00:00",
+              "duration": 60,
+              "price": "36 EUR"
+            },
+            {
+              "resource_id": "cda5ecbc-154b-4e7a-81c5-463d6e1ff5cf",
+              "start_time": "11:00:00",
+              "duration": 90,
+              "price": "54 EUR"
+            },
+            {
+              "resource_id": "cda5ecbc-154b-4e7a-81c5-463d6e1ff5cf",
+              "start_time": "11:00:00",
+              "duration": 120,
+              "price": "72 EUR"
+            },
+            {
+              "resource_id": "cda5ecbc-154b-4e7a-81c5-463d6e1ff5cf",
+              "start_time": "11:30:00",
+              "duration": 60,
+              "price": "36 EUR"
+            },
+            {
+              "resource_id": "cda5ecbc-154b-4e7a-81c5-463d6e1ff5cf",
+              "start_time": "11:30:00",
+              "duration": 90,
+              "price": "54 EUR"
+            },
+            {
+              "resource_id": "cda5ecbc-154b-4e7a-81c5-463d6e1ff5cf",
+              "start_time": "12:00:00",
+              "duration": 60,
+              "price": "36 EUR"
+            },
+            {
+              "resource_id": "cda5ecbc-154b-4e7a-81c5-463d6e1ff5cf",
+              "start_time": "12:00:00",
+              "duration": 120,
+              "price": "72 EUR"
+            },
+            {
+              "resource_id": "cda5ecbc-154b-4e7a-81c5-463d6e1ff5cf",
+              "start_time": "12:30:00",
+              "duration": 90,
+              "price": "54 EUR"
+            },
+            {
+              "resource_id": "cda5ecbc-154b-4e7a-81c5-463d6e1ff5cf",
+              "start_time": "13:00:00",
+              "duration": 60,
+              "price": "36 EUR"
+            },
+            {
+              "resource_id": "cda5ecbc-154b-4e7a-81c5-463d6e1ff5cf",
+              "start_time": "20:00:00",
+              "duration": 60,
+              "price": "44 EUR"
+            },
+            {
+              "resource_id": "7ab8441c-f7f2-48cf-83ff-653c842215ca",
+              "start_time": "09:30:00",
+              "duration": 60,
+              "price": "36 EUR"
+            },
+            {
+              "resource_id": "7ab8441c-f7f2-48cf-83ff-653c842215ca",
+              "start_time": "09:30:00",
+              "duration": 120,
+              "price": "72 EUR"
+            },
+            {
+              "resource_id": "7ab8441c-f7f2-48cf-83ff-653c842215ca",
+              "start_time": "10:30:00",
+              "duration": 60,
+              "price": "36 EUR"
+            },
+            {
+              "resource_id": "7ab8441c-f7f2-48cf-83ff-653c842215ca",
+              "start_time": "13:00:00",
+              "duration": 60,
+              "price": "36 EUR"
+            }
+          ]
+        },
+        "content": {}
+      },
+      "recording": {
+        "from": "~/.cache/padel-courts/20c3d728e8ad403c00e175ca0218884d8967320b.json (availability, all 7 courts, 2026-12-04) and fa37f07c4c3be92c00f5a38c1eea1d7eac59f86f.html (club page: courts, features, timezone)",
+        "recorded_at": "2026-11-25T13:38:17Z",
+        "redacted": [],
+        "derived": [
+          "club_key, club_name, slug from plugins/claude/padel-courts/skills/padel-courts/clubs.json"
+        ]
+      }
+    }
+  ]
+}

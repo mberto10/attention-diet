@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://proactive-feed.invalid/schemas/reply_draft.schema.json",
+  "title": "reply_draft data",
+  "description": "A reply the agent drafted into an existing conversation (mail thread, issue comment thread). Recipients and the conversation come from the source record's structured fields; only body is written by the model.",
+  "type": "object",
+  "required": ["channel", "in_reply_to", "to", "subject", "body"],
+  "additionalProperties": false,
+  "properties": {
+    "channel": { "enum": ["email", "linear_comment"], "x-origin": "rule" },
+    "in_reply_to": {
+      "description": "The message or issue being answered.",
+      "$ref": "common.schema.json#/$defs/entity_ref",
+      "x-origin": "source"
+    },
+    "to": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 20,
+      "items": { "$ref": "common.schema.json#/$defs/entity_ref", "x-origin": "source" }
+    },
+    "cc": {
+      "type": "array",
+      "maxItems": 20,
+      "items": { "$ref": "common.schema.json#/$defs/entity_ref", "x-origin": "source" }
+    },
+    "subject": {
+      "description": "Source subject with the reply_subject transform (adds 'Re: ' once). Empty string for linear_comment.",
+      "type": "string",
+      "maxLength": 300,
+      "x-origin": "source"
+    },
+    "quoted": {
+      "description": "Excerpt of the message being answered, copied verbatim.",
+      "$ref": "common.schema.json#/$defs/plain_text",
+      "x-origin": "source"
+    },
+    "body": {
+      "$ref": "common.schema.json#/$defs/plain_text",
+      "minLength": 1,
+      "x-origin": "model"
+    },
+    "language": {
+      "description": "BCP 47 tag of the body; the model writes in the language of the message answered.",
+      "type": "string",
+      "pattern": "^[a-z]{2,3}(-[A-Z]{2})?$",
+      "x-origin": "model"
+    }
+  }
+}

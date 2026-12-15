@@ -1,0 +1,144 @@
+{
+  "fixture_id": "life_os/ankle-tests-unconfirmed",
+  "threads": [
+    {
+      "thread_id": "life_os:calendar_event:6bvto6roq1isqh3qmcdk7nd94s_20261128T110000Z",
+      "adapter": "life_os",
+      "thread_key": "calendar_event:6bvto6roq1isqh3qmcdk7nd94s_20261128T110000Z",
+      "round": 1,
+      "state": "waiting_for_me",
+      "state_since": "2026-11-28T12:00:00Z",
+      "rule_id": "LO1",
+      "card_type": "choice",
+      "event_ids": [
+        "life_os:block.ended:google_calendar:event:6bvto6roq1isqh3qmcdk7nd94s_20261128T110000Z:2026-11-07T13:19:44Z"
+      ],
+      "sources": [
+        {
+          "record_id": "google_calendar:event:6bvto6roq1isqh3qmcdk7nd94s_20261128T110000Z",
+          "system": "google_calendar",
+          "version": "2026-11-07T13:19:44Z",
+          "observed_at": "2026-11-28T12:00:00Z",
+          "url": "https://www.google.com/calendar/event?eid=NmJ2dG82cm9xMWlzcWgzcW1jZGs3bmQ5NHNfMjAyNjExMjhUMTEwMDAwWiBtYXhpbWlsaWFuYnJ1aG4xQG0&ctz=Europe/Berlin"
+        }
+      ],
+      "deadline": "2026-12-05T12:30:00+01:00",
+      "priority": 2,
+      "first_event_at": "2026-11-28T12:30:00+01:00",
+      "last_event_at": "2026-11-28T12:30:00+01:00",
+      "card_id": "life_os:calendar_event:6bvto6roq1isqh3qmcdk7nd94s_20261128T110000Z/r1/v1",
+      "history": [
+        {
+          "from": null,
+          "to": "drafting",
+          "transition": "T2",
+          "trigger": "agent",
+          "at": "2026-11-28T12:00:00Z"
+        },
+        {
+          "from": "drafting",
+          "to": "waiting_for_me",
+          "transition": "T4",
+          "trigger": "agent",
+          "at": "2026-11-28T12:00:00Z"
+        }
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "card_id": "life_os:calendar_event:6bvto6roq1isqh3qmcdk7nd94s_20261128T110000Z/r1/v1",
+      "thread_id": "life_os:calendar_event:6bvto6roq1isqh3qmcdk7nd94s_20261128T110000Z",
+      "card_type": "choice",
+      "revision": 1,
+      "edited": false,
+      "created_at": "2026-11-28T12:00:00Z",
+      "title": "Confirm: 🦶 Ankle tests: weekly check-in",
+      "reason": {
+        "rule_id": "LO1",
+        "rule_version": 1,
+        "event_ids": [
+          "life_os:block.ended:google_calendar:event:6bvto6roq1isqh3qmcdk7nd94s_20261128T110000Z:2026-11-07T13:19:44Z"
+        ],
+        "text": "Main-calendar block ended Sat 28 Nov, 12:30 with no ✓ and no Skipped note."
+      },
+      "deadline": "2026-12-05T12:30:00+01:00",
+      "sources": [
+        {
+          "record_id": "google_calendar:event:6bvto6roq1isqh3qmcdk7nd94s_20261128T110000Z",
+          "system": "google_calendar",
+          "version": "2026-11-07T13:19:44Z",
+          "observed_at": "2026-11-28T12:00:00Z",
+          "url": "https://www.google.com/calendar/event?eid=NmJ2dG82cm9xMWlzcWgzcW1jZGs3bmQ5NHNfMjAyNjExMjhUMTEwMDAwWiBtYXhpbWlsaWFuYnJ1aG4xQG0&ctz=Europe/Berlin"
+        }
+      ],
+      "actions": [
+        {
+          "action": "approve",
+          "label": "Confirm",
+          "reversibility": "reversible"
+        },
+        {
+          "action": "open",
+          "label": "Open in Calendar",
+          "reversibility": "none"
+        },
+        {
+          "action": "snooze",
+          "label": "Remind me later",
+          "reversibility": "none"
+        },
+        {
+          "action": "mark_done",
+          "label": "Done",
+          "reversibility": "none"
+        },
+        {
+          "action": "dismiss",
+          "label": "Dismiss",
+          "reversibility": "none"
+        },
+        {
+          "action": "discuss",
+          "label": "Discuss",
+          "reversibility": "none"
+        },
+        {
+          "action": "undo",
+          "label": "Undo",
+          "reversibility": "reversible"
+        }
+      ],
+      "provenance": {
+        "/data": {
+          "origin": "rule",
+          "rule_id": "LO1"
+        }
+      },
+      "data": {
+        "question": "Did “🦶 Ankle tests: weekly check-in” happen (Sat 28 Nov, 12:00–12:30)?",
+        "select": "single",
+        "min": 1,
+        "max": 1,
+        "options": [
+          {
+            "option_id": "done",
+            "label": "Done",
+            "recommended": false,
+            "effect": "life_os.confirm_block"
+          },
+          {
+            "option_id": "skipped",
+            "label": "Skipped",
+            "recommended": false,
+            "requires_text": true,
+            "text_label": "Why",
+            "effect": "life_os.skip_block"
+          }
+        ]
+      }
+    }
+  ],
+  "model_fields": [],
+  "notes": []
+}

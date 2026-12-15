@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://proactive-feed.invalid/schemas/thread.schema.json",
+  "title": "Thread",
+  "description": "One thing the agent is working on, keyed by the adapter's thread key. Holds the lifecycle state (spec.md section 3) and the current card.",
+  "type": "object",
+  "required": ["thread_id", "adapter", "thread_key", "round", "state", "state_since", "rule_id", "event_ids", "sources", "priority", "first_event_at", "last_event_at", "history"],
+  "additionalProperties": false,
+  "properties": {
+    "thread_id": {
+      "description": "<adapter>:<thread_key>",
+      "$ref": "common.schema.json#/$defs/id"
+    },
+    "adapter": { "enum": ["attention_diet", "charter", "life_os", "padel_courts"] },
+    "thread_key": { "$ref": "common.schema.json#/$defs/id" },
+    "round": {
+      "description": "Starts at 1; +1 when a terminal thread is reopened by a new event (spec.md 3.3).",
+      "type": "integer",
+      "minimum": 1
+    },
+    "state": { "$ref": "common.schema.json#/$defs/state" },
+    "state_since": { "$ref": "common.schema.json#/$defs/timestamp" },
+    "rule_id": { "$ref": "common.schema.json#/$defs/id" },
+    "card_type": { "enum": ["reply_draft", "record_change", "choice", "briefing"] },
+    "event_ids": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "common.schema.json#/$defs/id" }
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "common.schema.json#/$defs/source_ref" }
+    },
+    "deadline": { "oneOf": [{ "$ref": "common.schema.json#/$defs/timestamp" }, { "type": "null" }] },
+    "priority": {
+      "description": "From settings per rule; lower sorts first.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9
+    },
+    "first_event_at": { "$ref": "common.schema.json#/$defs/timestamp" },
+    "last_event_at": { "$ref": "common.schema.json#/$defs/timestamp" },
+    "card_id": { "$ref": "common.schema.json#/$defs/id" },
+    "snoozed_until": { "$ref": "common.schema.json#/$defs/timestamp" },
+    "snoozed_from": { "enum": ["drafted", "waiting_for_me", "stale"] },
+    "failure": {
+      "type": "object",
+      "required": ["phase", "code"],
+      "additionalProperties": false,
+      "properties": {
+        "phase": { "enum": ["draft", "effect"] },
+        "code": { "type": "string" },
+        "detail": { "type": "string", "maxLength": 500 }
+      }
+    },
+    "effect_id": { "$ref": "common.schema.json#/$defs/id" },
+    "dismissal": {
+      "type": "object",
+      "required": ["at", "reason", "source_fingerprint"],
+      "additionalProperties": false,
+      "properties": {
+        "at": { "$ref": "common.schema.json#/$defs/timestamp" },
+        "reason": { "enum": ["not_relevant", "handled_elsewhere", "wrong_draft", "never_for_this_rule"] },
+        "source_fingerprint": {
+          "description": "sha256 over the sorted event_ids of the thread at dismissal.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "card_id": { "$ref": "common.schema.json#/$defs/id" }
+      }
+    },
+    "history": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["from", "to", "transition", "trigger", "at"],
+        "additionalProperties": false,
+        "properties": {
+          "from": { "oneOf": [{ "$ref": "common.schema.json#/$defs/state" }, { "type": "null" }] },
+          "to": { "$ref": "common.schema.json#/$defs/state" },
+          "transition": { "type": "string", "pattern": "^T[0-9]{1,2}[a-z]?$" },
+          "trigger": { "enum": ["agent", "person", "target", "clock"] },
+          "at": { "$ref": "common.schema.json#/$defs/timestamp" },
+          "note": { "type": "string", "maxLength": 300 }
+        }
+      }
+    }
+  }
+}

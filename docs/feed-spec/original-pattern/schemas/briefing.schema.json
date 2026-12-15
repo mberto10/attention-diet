@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://proactive-feed.invalid/schemas/briefing.schema.json",
+  "title": "briefing data",
+  "description": "Something the person has to know or do outside the feed, with no effect the feed can run. Facts are copied; the model may write at most five short points, each tied to a source record.",
+  "type": "object",
+  "required": ["facts"],
+  "additionalProperties": false,
+  "properties": {
+    "facts": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "required": ["label", "value"],
+        "additionalProperties": false,
+        "properties": {
+          "label": { "type": "string", "maxLength": 40, "x-origin": "rule" },
+          "value": { "type": "string", "maxLength": 300, "x-origin": "source" }
+        }
+      }
+    },
+    "points": {
+      "type": "array",
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "required": ["text", "record_id"],
+        "additionalProperties": false,
+        "properties": {
+          "text": { "type": "string", "minLength": 1, "maxLength": 240, "x-origin": "model" },
+          "record_id": {
+            "description": "The source record the point is about; must be one of the card's sources.",
+            "$ref": "common.schema.json#/$defs/id",
+            "x-origin": "rule"
+          }
+        }
+      }
+    },
+    "open": {
+      "description": "Where the person acts. Must be a url of one of the card's sources.",
+      "type": "object",
+      "required": ["label", "url"],
+      "additionalProperties": false,
+      "properties": {
+        "label": { "type": "string", "maxLength": 40, "x-origin": "rule" },
+        "url": { "type": "string", "format": "uri", "x-origin": "source" }
+      }
+    }
+  }
+}

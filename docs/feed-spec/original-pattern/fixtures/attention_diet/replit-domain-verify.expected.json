@@ -1,0 +1,162 @@
+{
+  "fixture_id": "attention_diet/replit-domain-verify",
+  "threads": [
+    {
+      "thread_id": "attention_diet:gmail_thread:1883367843110516609",
+      "adapter": "attention_diet",
+      "thread_key": "gmail_thread:1883367843110516609",
+      "round": 1,
+      "state": "drafted",
+      "state_since": "2026-12-02T08:14:30Z",
+      "rule_id": "AD1",
+      "card_type": "briefing",
+      "event_ids": [
+        "attention_diet:mail.kept:gmail:thread:1883367843110516609:1a23111325fef781"
+      ],
+      "sources": [
+        {
+          "record_id": "gmail:thread:1883367843110516609",
+          "system": "gmail",
+          "version": "1a23111325fef781",
+          "observed_at": "2026-12-02T08:14:30Z",
+          "url": "https://mail.google.com/mail/?authuser=person@example.invalid#all/thread-f:1883367843110516609|msg-f:1883367843110516609"
+        }
+      ],
+      "deadline": null,
+      "priority": 3,
+      "first_event_at": "2026-12-01T10:05:39+00:00",
+      "last_event_at": "2026-12-01T10:05:39+00:00",
+      "card_id": "attention_diet:gmail_thread:1883367843110516609/r1/v1",
+      "history": [
+        {
+          "from": null,
+          "to": "drafting",
+          "transition": "T2",
+          "trigger": "agent",
+          "at": "2026-12-02T08:14:30Z"
+        },
+        {
+          "from": "drafting",
+          "to": "drafted",
+          "transition": "T3",
+          "trigger": "agent",
+          "at": "2026-12-02T08:14:30Z"
+        }
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "card_id": "attention_diet:gmail_thread:1883367843110516609/r1/v1",
+      "thread_id": "attention_diet:gmail_thread:1883367843110516609",
+      "card_type": "briefing",
+      "revision": 1,
+      "edited": false,
+      "created_at": "2026-12-02T08:14:30Z",
+      "title": "[ACTION REQUIRED] – Reminder to Verify Your Domain Contact Information",
+      "reason": {
+        "rule_id": "AD1",
+        "rule_version": 1,
+        "event_ids": [
+          "attention_diet:mail.kept:gmail:thread:1883367843110516609:1a23111325fef781"
+        ],
+        "text": "Kept in “Needs you” (Sorted by action-required: subject has \"action required\"). The sender noreply@name.com takes no replies."
+      },
+      "deadline": null,
+      "sources": [
+        {
+          "record_id": "gmail:thread:1883367843110516609",
+          "system": "gmail",
+          "version": "1a23111325fef781",
+          "observed_at": "2026-12-02T08:14:30Z",
+          "url": "https://mail.google.com/mail/?authuser=person@example.invalid#all/thread-f:1883367843110516609|msg-f:1883367843110516609"
+        }
+      ],
+      "actions": [
+        {
+          "action": "open",
+          "label": "Open in Gmail",
+          "reversibility": "none"
+        },
+        {
+          "action": "snooze",
+          "label": "Remind me later",
+          "reversibility": "none"
+        },
+        {
+          "action": "mark_done",
+          "label": "Done",
+          "reversibility": "none"
+        },
+        {
+          "action": "dismiss",
+          "label": "Dismiss",
+          "reversibility": "none"
+        },
+        {
+          "action": "discuss",
+          "label": "Discuss",
+          "reversibility": "none"
+        }
+      ],
+      "provenance": {
+        "/data": {
+          "origin": "rule",
+          "rule_id": "AD1"
+        },
+        "/data/facts/0/value": {
+          "origin": "source",
+          "record_id": "gmail:thread:1883367843110516609",
+          "path": "/fields/from_address"
+        },
+        "/data/facts/1/value": {
+          "origin": "source",
+          "record_id": "gmail:thread:1883367843110516609",
+          "path": "/fields/subject"
+        },
+        "/data/facts/2/value": {
+          "origin": "source",
+          "record_id": "gmail:thread:1883367843110516609",
+          "path": "/fields/received_at",
+          "transform": "local_time"
+        },
+        "/data/facts/3/value": {
+          "origin": "source",
+          "record_id": "gmail:thread:1883367843110516609",
+          "path": "/fields/kept_reason"
+        },
+        "/data/open/url": {
+          "origin": "source",
+          "record_id": "gmail:thread:1883367843110516609",
+          "path": "/fields/url"
+        }
+      },
+      "data": {
+        "facts": [
+          {
+            "label": "From",
+            "value": "noreply@name.com"
+          },
+          {
+            "label": "Subject",
+            "value": "[ACTION REQUIRED] – Reminder to Verify Your Domain Contact Information"
+          },
+          {
+            "label": "Received",
+            "value": "Tue 1 Dec, 11:05"
+          },
+          {
+            "label": "Kept because",
+            "value": "Sorted by action-required: subject has \"action required\""
+          }
+        ],
+        "open": {
+          "label": "Open in Gmail",
+          "url": "https://mail.google.com/mail/?authuser=person@example.invalid#all/thread-f:1883367843110516609|msg-f:1883367843110516609"
+        }
+      }
+    }
+  ],
+  "model_fields": [],
+  "notes": []
+}

@@ -1,0 +1,76 @@
+{
+  "fixture_id": "life_os/ankle-tests-unconfirmed",
+  "stage": "map",
+  "clock": "2026-11-28T12:00:00Z",
+  "settings": {
+    "timezone": "Europe/Berlin",
+    "model": "recorded",
+    "grace_seconds": 30,
+    "entities": [
+      {
+        "kind": "email_address",
+        "id": "person@example.invalid",
+        "display": "me"
+      },
+      {
+        "kind": "calendar",
+        "id": "primary",
+        "display": "Main calendar"
+      }
+    ],
+    "priorities": {
+      "LO1": 2
+    },
+    "life_os": {
+      "calendar_id": "primary",
+      "fixed_commitment_prefixes": [
+        "[Meetings]"
+      ],
+      "confirm_window_days": 7
+    }
+  },
+  "adapter_rules": "### 1.3 Mapping: rules, no model\n\nEach adapter has an ordered list of rules. For each event, the first rule whose `when` holds decides the outcome. If no rule matches, the outcome is `none`.\n\nA rule has these parts:\n\n| Part | Meaning |\n|---|---|\n| `rule_id`, `rule_version` | The rule's identity. The version goes up whenever the rule's text changes. |\n| `event_kinds` | The event kinds the rule looks at, in order. The first is the rule's primary kind. |\n| `when` | A condition over `event.record.fields`, settings and `now`. Never over `content`, except through a declared derived boolean. |\n| `outcome` | `card`, `watch` or `none` |\n| `card_type` | One of the four types (spec.md 4.1) |\n| `title`, `reason` | Templates (below) |\n| `data` | How each data field is filled, and from where |\n| `deadline` | A formula over fields, or `null` |\n| `priority` | A settings key |\n| `uses_model` | Whether the fill-card call runs (spec.md 4.2) |\n| `actions` | The action rows, from the adapter's effect table (1.5) |\n| `preconditions` | The records re-read on approve (spec.md 5.3) |\n| `supersede` | A condition that moves a thread to `superseded` (T12) |\n| `reopens` | The event kinds that can reopen a terminal thread (T24, spec.md 8.2) |\n\n**Template syntax.** `{path}` inserts a field of the event, for example `{fields.subject}`, or a settings value, for example `{settings.padel.watches[w].watch_id}`. Filters:\n\n| Filter | Result |\n|---|---|\n| `|truncate:N` | If the text is longer than N characters, keep the first N−1 and add \"…\". |\n| `|local:FORMAT` | Renders a timestamp in `settings.timezone`. FORMAT tokens: `ddd` (Mon…Sun), `D` (day without zero), `MMM` (Jan…Dec), `HH:mm` (24-hour). |\n\n| `{n≠1:s}` | Writes \"s\" when the number n is not 1, and nothing otherwise. |\n\nLiteral text is English. Curly quotes “ ” are literal.\n\n**Several events in one thread.** When a rule sees several events of one thread key, `{fields.x}` refers to the event of the rule's first listed event kind. For PC1, that is `availability.observed`.\n\n**Option and field ids** are fixed per rule (for example `o1`, `o2`, … in the order the source lists them). The model never names them.\n\n\n## 4. life_os\n\n**What it is.** The life OS keeps its record in the main Google Calendar.\n- A block that happened gets `✓ ` at the start of its title.\n- A block that did not happen gets `Skipped: <reason>` in its description.\n- Meetings, events with other attendees, and travel count as happened.\n\n(plugins/claude/life-os/reference/sources.md)\n\n**What produces no thread:**\n- Supabase health-journal rows, reflections and Linear MB90. Nothing on this machine records their events. The context query runs live against Supabase, and the spec may not connect to it. Their only candidate threads would be \"habit slipped, plan a block\" and \"mark MB90 issue done\". Both are left out until a run records them (README.md).\n- Gaps of 30 minutes or more. Detecting them needs \"when the day started\", which only the person knows (follow-the-process asks for it).\n\n**Reads.** Google Calendar `list_events` on `settings.life_os.calendar_id` for `[now − 7 days, now]`. Read only.\n\n**Thread key:** `calendar_event:<event id>`.\n\n### 4.1 Events\n\n| Kind | When |\n|---|---|\n| `block.ended` | an event with a `dateTime` start (not all-day), status `confirmed`, and `end ≤ now` |\n| `block.confirmed` | the same event, later read with a title starting `✓ ` or `has_skipped_note` true, or with status `cancelled` |\n\n`record_id` is `google_calendar:event:<id>`. `version` is `etag`, or `updated` if the connector returns no etag.\n\n| Field | From |\n|---|---|\n| `event_id` | `id` |\n| `calendar_id` | the calendar read |\n| `summary` | `summary` |\n| `start`, `end` | `dateTime` |\n| `status` | `status` |\n| `event_type` | `eventType` |\n| `recurring_event_id` | `recurringEventId`, or null |\n| `attendees_other` | attendee emails other than self |\n| `html_link` | `htmlLink` |\n| `has_skipped_note` | derived: true if a description line starts with `Skipped:` |\n\nContent: `description`, `location`.\n\nEntity paths: `/fields/event_id` (calendar_event), `/fields/calendar_id` (calendar).\n\n### 4.2 Settings block\n\n```json\n\"life_os\": {\n  \"calendar_id\": \"primary\",\n  \"fixed_commitment_prefixes\": [\"[Meetings]\"],\n  \"confirm_window_days\": 7\n}\n```\n\nsources.md defines a fixed commitment as \"meetings, events with other attendees, and travel\". Most of the person's recurring meetings carry the title prefix `[Meetings]` and have no other attendees in the API, so the prefix is the deterministic test.\n\n### 4.3 Rules\n\n| rule | when | outcome |\n|---|---|---|\n| `LO0` fixed_commitment v1 | `block.ended` and (`summary` starts with a `fixed_commitment_prefixes` entry, or `attendees_other` is non-empty, or `event_type` ∈ {`outOfOffice`, `workingLocation`, `focusTime`}) | none |\n| `LO1` unconfirmed_block v1 | `block.ended` and `summary` does not start with `✓ ` and `has_skipped_note` is false | card, `choice` single |\n\n**LO1:**\n\n| Part | Value |\n|---|---|\n| title | `Confirm: {fields.summary|truncate:130}` |\n| reason | `Main-calendar block ended {fields.end|local:ddd D MMM, HH:mm} with no ✓ and no Skipped note.` |\n| question | `Did “{fields.summary}” happen ({fields.start|local:ddd D MMM, HH:mm}–{fields.end|local:HH:mm})?`, origin rule |\n| option `done` | label \"Done\", effect `life_os.confirm_block`, `recommended` false |\n| option `skipped` | label \"Skipped\", `requires_text` true, `text_label` \"Why\", effect `life_os.skip_block`, `recommended` false |\n| select | single, min 1, max 1 |\n| deadline | `fields.end` + `confirm_window_days` days |\n| priority | `priorities.LO1` (default 2) |\n| `uses_model` | false |\n| actions | approve \"Confirm\", open \"Open in Calendar\" (`html_link`), snooze, mark_done, dismiss, discuss, undo |\n| preconditions | the event record |\n| supersede | a `block.confirmed` event for the same record |\n| reopens | none |\n\n### 4.4 Effects\n\n| id | Target call | Class | Inverse | Read-back |\n|---|---|---|---|---|\n| `life_os.confirm_block` | Calendar `update_event`: `summary` = `✓ ` + `summary` | reversible | set `summary` back to the `from` value (precondition: the etag equals the read-back) | `summary` starts `✓ ` |\n| `life_os.skip_block` | Calendar `update_event`: `description` = description + `\\n\\nSkipped: <text>` | reversible | set `description` back to the value stored in the effect payload | the description ends with the Skipped line |\n\nThe life-os `log` skill also logs habits in Supabase when a workout is confirmed. The feed adapter writes the calendar only. A habit log is a separate thread, and none is defined yet.\n\n",
+  "events": [
+    {
+      "event_id": "life_os:block.ended:google_calendar:event:6bvto6roq1isqh3qmcdk7nd94s_20261128T110000Z:2026-11-07T13:19:44Z",
+      "adapter": "life_os",
+      "kind": "block.ended",
+      "occurred_at": "2026-11-28T12:30:00+01:00",
+      "observed_at": "2026-11-28T12:00:00Z",
+      "run_id": "fixture-life-os",
+      "record": {
+        "record_id": "google_calendar:event:6bvto6roq1isqh3qmcdk7nd94s_20261128T110000Z",
+        "system": "google_calendar",
+        "version": "2026-11-07T13:19:44Z",
+        "url": "https://www.google.com/calendar/event?eid=NmJ2dG82cm9xMWlzcWgzcW1jZGs3bmQ5NHNfMjAyNjExMjhUMTEwMDAwWiBtYXhpbWlsaWFuYnJ1aG4xQG0&ctz=Europe/Berlin",
+        "fields": {
+          "event_id": "6bvto6roq1isqh3qmcdk7nd94s_20261128T110000Z",
+          "calendar_id": "primary",
+          "summary": "🦶 Ankle tests: weekly check-in",
+          "start": "2026-11-28T12:00:00+01:00",
+          "end": "2026-11-28T12:30:00+01:00",
+          "status": "confirmed",
+          "event_type": "DEFAULT",
+          "recurring_event_id": "6bvto6roq1isqh3qmcdk7nd94s",
+          "attendees_other": [],
+          "html_link": "https://www.google.com/calendar/event?eid=NmJ2dG82cm9xMWlzcWgzcW1jZGs3bmQ5NHNfMjAyNjExMjhUMTEwMDAwWiBtYXhpbWlsaWFuYnJ1aG4xQG0&ctz=Europe/Berlin",
+          "has_skipped_note": false
+        },
+        "content": {
+          "description": "<b>Weekly ankle check-in</b> – send the results to Claude to log in Supabase. Goal: back on the padel court by 31 Dec, Ankle-GO ≥ 20.",
+          "location": ""
+        }
+      },
+      "recording": {
+        "from": "~/.claude/projects/-Users-m-bruhn-faz-de-Desktop-projects-mberto-compound/d2d34405-f85a-473d-b002-8bf5277f17de.jsonl (Google Calendar list_events, primary, 2026-11-25 to 2026-12-09, recorded 2026-11-25T12:59:56Z)",
+        "recorded_at": "2026-11-25T12:59:56Z",
+        "redacted": [
+          "description cut to its first line (health details); Teams join link removed"
+        ],
+        "derived": [
+          "observed_at and run clock 2026-11-28T13:00 Europe/Berlin: the replay assumes the event was not changed between the recording (25 Nov) and 28 Nov"
+        ]
+      }
+    }
+  ]
+}
