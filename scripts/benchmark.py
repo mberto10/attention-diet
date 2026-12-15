@@ -154,6 +154,7 @@ def snapshot(states, view, candidate=None):
             item['text'] = (r.get('text') or '')[:240]
             item['must_show'] = bool(r.get('must_show'))
             item['primary_domain'] = ranking.is_primary_domain(r)
+            item['publisher'] = digest(ranking.publisher(r))
             c_url = ranking.canonical_url(r.get('url'))
             if c_url:
                 item['url_group'] = digest(c_url)

@@ -83,6 +83,10 @@ NAMED_VERSION_RE = re.compile(r'\b([a-z][a-z0-9-]{2,18})[\s-]+(\d{1,3})\b', re.I
 QUARTER_RE = re.compile(r'\bq([1-4])\b', re.IGNORECASE)
 YEAR_RE = re.compile(r'\b(19\d\d|20\d\d)\b')
 TOKEN_RE = re.compile(r'[a-z0-9]{3,}')
+FOLLOW_UP_LABEL_RE = re.compile(
+    r'^(?:update|correction|retraction|postmortem|errata|follow-?up|clarification)\b[^:]{0,12}:', re.IGNORECASE)
+NEGATIONS = {'not', 'no', 'never', 'without', 'cannot', 'nicht', 'kein', 'keine', 'nie', 'ohne'}
+SMALL_WORDS = {'a', 'an', 'as', 'at', 'be', 'by', 'in', 'is', 'it', 'of', 'on', 'or', 'to', 's', 't'}
 DEFAULT_EVIDENCE_LABELS = ('Echo', 'Claim', 'First-hand')
 
 
@@ -372,13 +376,54 @@ def _url_group(record):
     return canonical_url(record.get('url'))
 
 
+def publisher(record):
+    """Who published the record: its site, or its list when it has no link."""
+    if record.get('publisher'):
+        return record['publisher']
+    host = (urlsplit(record.get('url') or '').hostname or '').lower().removeprefix('www.')
+    return host or 'list:' + record['list']
+
+
+def _headline_words(record):
+    """{word: whether it is written as a name} of the title, or of the opening text without one."""
+    raw = str(record.get('title') or '').strip() or str(record.get('text') or '')[:240]
+    raw = re.sub(r"n['’]t\b", ' not', raw)
+    words = {}
+    for word in re.findall(r'\w+', raw):
+        low = word.lower()
+        if low in NEGATIONS or low not in STOP_WORDS | SMALL_WORDS:
+            words[low] = words.get(low, False) or word[0].isupper()
+    return words
+
+
+def _headlines_disagree(a, b, follow_up):
+    """Whether each headline says something the other does not: "passes" against "rejects", one company
+    against another. A headline that only adds words to the other does not disagree, unless it negates it.
+    A labelled follow-up ("Correction: ...") may reword the story, but not swap one name for another."""
+    wa, wb = _headline_words(a), _headline_words(b)
+    if bool(NEGATIONS & set(wa)) != bool(NEGATIONS & set(wb)):
+        return not follow_up
+    only_a, only_b = set(wa) - set(wb), set(wb) - set(wa)
+    if follow_up:
+        labels = set(UPDATE_CUES) | {'retraction', 'clarification'}
+        return any(wa[w] for w in only_a - labels) and any(wb[w] for w in only_b - labels)
+    return bool(only_a and only_b)
+
+
 def _same_story(a, b, threshold):
-    """Whether two records cover the same event across sources/dates, without collapsing distinct versions
-    or short unrelated titles."""
+    """Whether two records cover the same event. A wrong match hides a story and a missed one only shows
+    it twice, so apart from a shared link this needs headlines that agree, not merely similar ones."""
     ug_a, ug_b = _url_group(a), _url_group(b)
     if ug_a and ug_b and ug_a == ug_b:
         return True
+    if a.get('must_show') or b.get('must_show'):
+        return False  # an item the reader asked to always see keeps its own place
     if _discriminators_conflict(a, b):
+        return False
+    follow_up = any(FOLLOW_UP_LABEL_RE.match(str(r.get('title') or '').strip()) for r in (a, b))
+    if publisher(a) == publisher(b) and not follow_up and not (_is_repost(a) or _is_repost(b)):
+        return False  # one publisher's two links are two items, such as notifications or weekly issues
+    if _headlines_disagree(a, b, follow_up):
         return False
     ta, tb = _title_tokens(a), _title_tokens(b)
     if not ta or not tb:

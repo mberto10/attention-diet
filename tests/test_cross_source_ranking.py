@@ -428,6 +428,34 @@ class CrossSourceRankingTests(Homes):
         y26 = rec('y26', 'c.blogs.posts', 'Annual SQLite conference 2026 engineering notes', published_ago=1)
         self.assertFalse(ranking._same_story(y25, y26, 0.55))
 
+    def test_similar_headlines_about_different_things_stay_separate(self):
+        def same(a, b, url_a='https://one.example.org/a', url_b='https://two.example.net/b', **kw):
+            return ranking._same_story(rec('a', 'c.blogs.posts', a, url=url_a), rec('b', 'c.news.web', b, url=url_b, **kw), 0.55)
+
+        for a, b in (
+            ('Senate passes the AI safety bill', 'Senate rejects the AI safety bill'),
+            ('Anthropic raises funding round led by Google', 'Mistral raises funding round led by Google'),
+            ('Anthropic raises funding round led by Google', 'Correction: Mistral raises funding round led by Google'),
+            ('Acme will acquire the Globex storage business', 'Acme will not acquire the Globex storage business'),
+            ("Acme does acquire the Globex storage business", "Acme doesn't acquire the Globex storage business"),
+            ('EU bans facial recognition systems', 'US bans facial recognition systems'),
+            ('Acme login service outage fixed', 'Acme billing service outage fixed'),
+        ):
+            self.assertFalse(same(a, b), (a, b))
+        # The same headline elsewhere, or one that only adds to it, is still one story
+        self.assertTrue(same('Senate passes the AI safety bill', 'Senate passes the AI safety bill'))
+        self.assertTrue(same('Senate passes the AI safety bill', 'Senate passes the AI safety bill after long debate'))
+        # Two links of one publisher are two items, even with one title; a shared link is one
+        title = 'New comment on your pull request'
+        self.assertFalse(same(title, title, 'https://git.example.org/1', 'https://git.example.org/2'))
+        self.assertTrue(same(title, title, 'https://git.example.org/1', 'https://git.example.org/1?utm_source=x'))
+
+    def test_items_that_must_show_each_keep_their_place(self):
+        rows = [dict(rec(f'm{i}', 'c.news.web', 'Production deploy failed again tonight', url=f'https://s{i}.example.org/x'),
+                     section='Web', needs_you=False, first_found=NOW - HOUR, must_show=True) for i in range(8)]
+        out = ranking.rank(VIEW, rows, NOW, {'c': CS_CONTRACT})['ranked']
+        self.assertEqual({r['key'] for r in out}, {r['key'] for r in rows})
+
     def test_contract_validation_and_views_url_sanitization(self):
         bad_legacy = common.read_json(ROOT / 'examples/contracts/github_releases.json')
         bad_legacy['feed'] = {'author_decay': 0.8}

@@ -252,9 +252,36 @@ def _is_essential_label(label, record=None):
     return False
 
 
+def _not_simulated(old, new):
+    """Paths of a proposed change whose effect the replay cannot show, because it needs new reads or new
+    model answers. Feed settings, removed lists and keep rules over stored scores are replayed."""
+    def lists(contract):
+        return {(t, n): spec for t, thread in (contract.get('coverage_threads') or {}).items()
+                for n, spec in (thread.get('lists') or {}).items()}
+
+    before, after = lists(old), lists(new)
+    paths = []
+    for change in contract_api.differences(old, new):
+        path = change['path']
+        parts = path.split('/')[1:]
+        if parts[0] in ('feed', 'revision', 'note', 'memory'):
+            continue
+        if parts[0] == 'coverage_threads':
+            if change['op'] == 'remove' and (len(parts) == 2 or (len(parts) == 4 and parts[2] == 'lists')):
+                continue
+            if len(parts) >= 5 and parts[2] == 'lists' and parts[4] == 'keep':
+                pair = (parts[1], parts[3])
+                if isinstance(before[pair].get('keep'), dict) and isinstance(after[pair].get('keep'), dict):
+                    continue
+        paths.append(path)
+    return paths
+
+
 def _resimulate_states(states, old_contracts, new_contracts):
-    """Re-apply changed list `keep` rules onto a deep copy of historical states without making model calls."""
+    """Drop removed lists and re-apply changed list `keep` rules on a deep copy of historical states,
+    without making model calls."""
     changed_rules = {}
+    removed = set()
     for cid, new_c in new_contracts.items():
         old_c = old_contracts.get(cid) or {}
         for tid, thread in (new_c.get('coverage_threads') or {}).items():
@@ -263,10 +290,15 @@ def _resimulate_states(states, old_contracts, new_contracts):
                 old_spec = old_lists.get(lname) or {}
                 if spec.get('keep') != old_spec.get('keep') and spec.get('keep') not in (None, 'every_post'):
                     changed_rules[f'{cid}.{tid}.{lname}'] = spec['keep']
-    if not changed_rules:
+        for tid, thread in (old_c.get('coverage_threads') or {}).items():
+            new_lists = ((new_c.get('coverage_threads') or {}).get(tid) or {}).get('lists') or {}
+            removed.update(f'{cid}.{tid}.{lname}' for lname in (thread.get('lists') or {}) if lname not in new_lists)
+    if not changed_rules and not removed:
         return states
     sim = copy.deepcopy(states)
     for state in sim:
+        for list_key in removed:
+            (state.get('lists') or {}).pop(list_key, None)
         for list_key, new_rule in changed_rules.items():
             entry = (state.get('lists') or {}).get(list_key)
             if not entry:
@@ -636,6 +668,8 @@ def _why_summary(record, fallback='Ranked by feed score'):
 def _removal_reason(rec_before, after_ranked, after_pos, sim_states):
     if after_pos is not None:
         return f'Moved down to #{after_pos} as stronger items ranked higher'
+    if not any(rec_before['list'] in (st.get('lists') or {}) for st in sim_states):
+        return 'Its list is removed'
     # Check if collapsed into another story (either in alternatives or via identical canonical URL)
     ug = ranking._url_group(rec_before)
     for r in after_ranked:
@@ -950,7 +984,10 @@ def feed_preview(run_id=None, view_id=None, *, proposed=None, instruction=None, 
     reason_text = (f'From {len(matched)} explicit labels'
                    + (f' ("{instruction}")' if instruction else '')
                    + f': {chosen["summary"]}')
-    if not sufficient:
+    not_simulated = _not_simulated(contracts[chosen['contract_id']], chosen['contracts'][chosen['contract_id']])
+    if not_simulated:
+        rec_status = 'incomplete_preview'
+    elif not sufficient:
         rec_status = 'insufficient_evidence_preview_only'
     elif holdout_eval['regressions'] or holdout_eval['missed_essentials']:
         rec_status = 'caution_holdout_regression'
@@ -963,6 +1000,7 @@ def feed_preview(run_id=None, view_id=None, *, proposed=None, instruction=None, 
         'summary': chosen['summary'],
         'reason': reason_text,
         'patch': chosen['patch'],
+        'not_simulated': not_simulated,
         **({'train_before': chosen['train_before'], 'train_after': chosen['train_after']} if 'train_before' in chosen else {}),
     }
     out['diff'] = diff_view
@@ -1012,6 +1050,9 @@ def format_preview_markdown(preview):
         f'- **Contract**: `{prop["contract_id"]}`',
         f'- **Change**: {prop["summary"]}',
     ]
+    if prop.get('not_simulated'):
+        lines.append('- **Not shown below**: this replay cannot simulate ' + ', '.join(f'`{p}`' for p in prop['not_simulated'])
+                     + '. These need new reads or model answers, so the comparison and held-out figures leave them out.')
     d = preview['diff']
     fmt_cell = lambda s: str(s).replace('|', '\\|')
     lines += ['', f'## Side-by-Side Feed Replay (Top {d["top"]})', '', '| Slot | Before | After |', '| ---: | --- | --- |']

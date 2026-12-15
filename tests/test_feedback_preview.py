@@ -184,6 +184,41 @@ class FeedbackPreviewTests(Homes):
         self.assertIsNotNone(d2_rem)
         self.assertIn('Filtered out', d2_rem['reason'])
 
+    def test_proposal_parts_the_replay_cannot_show_are_named(self):
+        data = self.load_demo()
+
+        def preview(change):
+            doc = copy.deepcopy(data['contracts']['builder-demo'])
+            change(doc, doc['coverage_threads']['blogs']['lists'])
+            return calibrate.feed_preview(
+                run_id=data['run'], view=data['view'], states=data['states'], contracts=data['contracts'],
+                explicit_labels=data['labels'], proposed=doc, top=10)
+
+        def every_post(doc, lists):
+            lists['community']['keep'] = 'every_post'
+            lists['community'].pop('classify')
+
+        def interests(doc, lists):
+            doc['classifiers']['builder-value']['interests'][0]['focus'] = 'Knitting'
+
+        def new_list(doc, lists):
+            lists['extra'] = copy.deepcopy(lists['community'])
+
+        for change, path in ((every_post, '/coverage_threads/blogs/lists/community/keep'),
+                             (interests, '/classifiers/builder-value/interests/0/focus'),
+                             (new_list, '/coverage_threads/blogs/lists/extra')):
+            res = preview(change)
+            self.assertEqual(res['recommendation'], 'incomplete_preview')
+            self.assertIn(path, res['proposed_change']['not_simulated'])
+            self.assertIn('cannot simulate', calibrate.format_preview_markdown(res))
+
+        # Removing a list is replayed: its items leave the feed
+        res = preview(lambda doc, lists: lists.pop('community'))
+        self.assertEqual(res['proposed_change']['not_simulated'], [])
+        self.assertTrue(res['diff']['removals'])
+        self.assertEqual({r['reason'] for r in res['diff']['removals']}, {'Its list is removed'})
+        self.assertFalse([r for r in res['diff']['after_order'] if r['list'].endswith('.community')])
+
     def test_unbalanced_multirun_split_and_liked_reordering_and_prepare_markdown(self):
         data = self.load_demo()
         # 1) Unbalanced multi-run labels (e.g. 7 labels on Day 1 + 1 label on Day 2) must NOT falsely fail holdout size!
