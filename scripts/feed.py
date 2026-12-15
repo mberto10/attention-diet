@@ -17,7 +17,7 @@ import urllib.request
 import xml.etree.ElementTree as ET
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # sibling helpers, also when loaded by path
-from common import require, tls_context  # noqa: E402
+from common import require, tls_context, validate_public_https  # noqa: E402
 import item_identity as identity  # noqa: E402
 
 MAX_BYTES = 5 * 1024 * 1024
@@ -160,12 +160,15 @@ def parse(document):
 
 class _HttpsOnly(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
-        require(_https(newurl), 'Feed redirected away from plain https; not followed')
+        try:
+            validate_public_https(newurl)
+        except ValueError:
+            raise ValueError('Feed redirected away from a public https URL; not followed') from None
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
 def download(url, opener=None):
-    require(_https(url), 'Feed URLs must be plain https')
+    validate_public_https(url)
     opener = opener or urllib.request.build_opener(_HttpsOnly(), urllib.request.HTTPSHandler(context=tls_context()))
     request = urllib.request.Request(url, headers={'User-Agent': USER_AGENT,
         'Accept': 'application/atom+xml, application/rss+xml, application/xml;q=0.9, text/xml;q=0.8'})

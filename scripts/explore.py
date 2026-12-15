@@ -136,24 +136,21 @@ def add(run_id, angle_id, view_ids=(), now=None):
     run = contract_api.load('run', run_id)
     angles, angle = decide(run_id, angle_id, 'added', now)
     base = contract_api.load('contract', angle['contract'])
-    prepared = contract_api.prepare({'reason': 'Explore: ' + angle['title'], 'patch': angle['patch']}, angle['contract'],
-                                    expected_digest=digest(base))
-    applied = contract_api.apply_proposal(prepared['proposal'])
-    changed = []
-    for view_id in dict.fromkeys([run['view'], *view_ids]):
-        view = contract_api.load('view', view_id)
-        sections = view['sections']
-        if angle['kind'] == 'add' and not ranking.section_for(view, angle['list']):
-            label = angle['section'] or angle['list'].split('.')[2].replace('-', ' ').capitalize()
-            sections = sections + [{'from': angle['list'], 'label': label}]
-        elif angle['kind'] == 'drop':
-            sections = [s for s in sections if s['from'] != angle['list']]
-        if sections == view['sections']:
-            continue
-        with contract_api.edit_lock():
-            result = contract_api.install_document('view', dict(view, sections=sections))
-            contract_api.log_change('view', view_id, None, 'Explore: ' + angle['title'], result['changes'])
-        changed.append(view_id)
+    target_views = list(dict.fromkeys([run['view'], *view_ids]))
+    labels = {angle['list']: angle['section']} if angle['kind'] == 'add' and angle.get('section') else None
+    prepared = contract_api.prepare(
+        {'reason': 'Explore: ' + angle['title'], 'patch': angle['patch']},
+        angle['contract'],
+        expected_digest=digest(base),
+        only_views=target_views,
+        section_labels=labels,
+    )
+    try:
+        applied = contract_api.apply_proposal(prepared['proposal'], approve_conflicts=True)
+    except ValueError:
+        contract_api.discard_proposal(prepared['proposal'])
+        raise
+    changed = applied.get('updated_views', [])
     write_json(path(run_id), {'angles': angles})
     return {**public(angle), 'revision': applied['revision'], 'views': changed}
 

@@ -21,7 +21,7 @@ import sys
 import uuid
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # sibling helpers, also when loaded by path
-from common import PLUGIN, digest, home, nonempty, read_json, require, write_json, write_private  # noqa: E402
+from common import PLUGIN, digest, home, nonempty, read_json, require, validate_public_https, write_json, write_private  # noqa: E402
 import validation  # noqa: E402
 
 KINDS = {'contract': 'contracts', 'view': 'views', 'run': 'runs', 'source': 'sources'}
@@ -92,6 +92,10 @@ def check_contract(contract, sources=None):
                 named = set(spec['fetch']) - FETCH_EXTRAS
                 require(len(named) == 1 and named <= kinds,
                         f'{where}: fetch names exactly one of {sorted(kinds)} (plus {sorted(FETCH_EXTRAS)})')
+                if source['access']['type'] == 'feed' and 'url' in spec['fetch']:
+                    raw_urls = spec['fetch']['url']
+                    for url in (raw_urls if isinstance(raw_urls, list) else [raw_urls]):
+                        validate_public_https(url, allow_invalid=True)
             else:
                 for other in spec['from']:
                     require(other in lists and other != name and 'fetch' in lists[other],
@@ -330,6 +334,180 @@ def apply_patch(document, operations):
     return document
 
 
+def list_keys(contract):
+    """Ordered list of every contract.thread.list key in a contract."""
+    return [f'{contract["id"]}.{t}.{n}' for t, th in contract['coverage_threads'].items() for n in th['lists']]
+
+
+def _list_signature(contract, key):
+    _, thread_id, name = key.split('.')
+    spec = contract['coverage_threads'][thread_id]['lists'][name]
+    source = contract['coverage_threads'][thread_id]['source']
+    fetch = spec.get('fetch')
+    primary_fetch = {k: v for k, v in fetch.items() if k not in FETCH_EXTRAS} if isinstance(fetch, dict) else fetch
+    basis = {'source': source, 'fetch': primary_fetch, 'from': spec.get('from'),
+             'pool': spec.get('pool'), 'by': spec.get('by')}
+    return json.dumps(basis, sort_keys=True)
+
+
+def _section_label_for(contract, key, override=None):
+    if override:
+        return override[:60]
+    _, thread_id, name = key.split('.')
+    thread = contract['coverage_threads'][thread_id]
+    if thread['source'] == 'feed':
+        catalog_path = PLUGIN / 'presets' / 'catalog.json'
+        if catalog_path.is_file():
+            entry = read_json(catalog_path).get(name)
+            if entry and entry.get('name'):
+                return entry['name'][:60]
+    if thread['source'] == 'gmail' and name == 'inbox':
+        return 'Needs you'
+    return name.replace('-', ' ').title()[:60]
+
+
+def _section_for_new_list(contract, key, override=None):
+    _, thread_id, name = key.split('.')
+    thread = contract['coverage_threads'][thread_id]
+    section = {'from': key, 'label': _section_label_for(contract, key, override)}
+    if thread['source'] == 'gmail' and name == 'inbox':
+        section['layout'] = 'box'
+    return section
+
+
+def _view_covers_key(view, key):
+    contract_id, thread_id, _ = key.split('.')
+    return any(s['from'] in (key, f'{contract_id}.{thread_id}.*') for s in view['sections'])
+
+
+def plan_view_sync(base, document, only_views=None, section_labels=None):
+    """Plan view updates, selective omissions and conflicts when a contract's lists change."""
+    contract_id = document['id']
+    before_keys = list_keys(base)
+    after_keys = list_keys(document)
+    if before_keys == after_keys:
+        return {'updates': [], 'omissions': [], 'conflicts': []}
+
+    before_set, after_set = set(before_keys), set(after_keys)
+    removed = [k for k in before_keys if k not in after_set]
+    added = [k for k in after_keys if k not in before_set]
+
+    # Detect unambiguous same-thread renames (symmetric 1-to-1 matching fetch/pool signature).
+    removed_by_sig, added_by_sig = {}, {}
+    for old_key in removed:
+        sig = (old_key.split('.')[1], _list_signature(base, old_key))
+        removed_by_sig.setdefault(sig, []).append(old_key)
+    for new_key in added:
+        sig = (new_key.split('.')[1], _list_signature(document, new_key))
+        added_by_sig.setdefault(sig, []).append(new_key)
+    renames = {}
+    used_added = set()
+    for sig, old_group in removed_by_sig.items():
+        new_group = added_by_sig.get(sig, [])
+        if len(old_group) == 1 and len(new_group) == 1:
+            renames[old_group[0]] = new_group[0]
+            used_added.add(new_group[0])
+    pure_removed = [k for k in removed if k not in renames]
+    pure_added = [k for k in added if k not in used_added]
+    scope = set(only_views) if only_views is not None else None
+    labels = section_labels or {}
+
+    updates, omissions, conflicts = [], [], []
+    for view_id in listed('view'):
+        try:
+            view = load('view', view_id)
+        except (ValueError, OSError):
+            continue
+        mine = [s for s in view['sections'] if s['from'].startswith(contract_id + '.')]
+        if not mine:
+            continue
+        in_scope = scope is None or view_id in scope
+        selective = any(not _view_covers_key(view, k) for k in before_keys)
+        new_sections = copy.deepcopy(view['sections'])
+        actions = []
+        view_conflicts = []
+
+        # 1. Renames: preserve custom labels, layouts and order in both full and selective views.
+        for old_key, new_key in renames.items():
+            for sec in new_sections:
+                if sec['from'] == old_key:
+                    sec['from'] = new_key
+                    actions.append({'op': 'rename', 'from': old_key, 'to': new_key})
+
+        # 2. Thread wildcard removals: if a whole thread vanished, flag wildcard sections.
+        for sec in list(new_sections):
+            c_id, thread_id, list_name = sec['from'].split('.')
+            if c_id == contract_id and list_name == '*' and thread_id not in document['coverage_threads']:
+                new_sections.remove(sec)
+                view_conflicts.append({
+                    'view': view_id, 'list': sec['from'], 'kind': 'removed_thread_wildcard',
+                    'reason': f'View {view_id} uses wildcard {sec["from"]} whose thread was removed',
+                    'resolvable': in_scope,
+                })
+
+        # 3. Pure removals.
+        for old_key in pure_removed:
+            if any(s['from'] == old_key for s in new_sections):
+                new_sections = [s for s in new_sections if s['from'] != old_key]
+                if not in_scope:
+                    view_conflicts.append({
+                        'view': view_id, 'list': old_key, 'kind': 'unscoped_remove',
+                        'reason': f'View {view_id} still references removed list {old_key}',
+                        'resolvable': False,
+                    })
+                elif selective:
+                    view_conflicts.append({
+                        'view': view_id, 'list': old_key, 'kind': 'selective_remove',
+                        'reason': f'Selective view {view_id} explicitly includes removed list {old_key}',
+                        'resolvable': True,
+                    })
+                else:
+                    actions.append({'op': 'remove', 'list': old_key})
+
+        # 4. Pure additions: auto-add to full/starter views in scope; reveal omission for selective views.
+        if in_scope:
+            for new_key in pure_added:
+                c_id, thread_id, _ = new_key.split('.')
+                covered = any(s['from'] in (new_key, f'{c_id}.{thread_id}.*') for s in new_sections)
+                if covered:
+                    continue
+                if selective and scope is None:
+                    omissions.append({
+                        'view': view_id, 'list': new_key,
+                        'reason': f'View {view_id} is selective (omits existing lists); keeping its sections unchanged',
+                    })
+                else:
+                    new_sections.append(_section_for_new_list(document, new_key, labels.get(new_key)))
+                    actions.append({'op': 'add', 'list': new_key})
+
+        if not new_sections:
+            conflicts.append({
+                'view': view_id,
+                'list': pure_removed[0] if pure_removed else (view_conflicts[0]['list'] if view_conflicts else contract_id),
+                'kind': 'empties_view',
+                'reason': f'Removing those lists would leave view {view_id} with no sections',
+                'resolvable': False,
+            })
+            continue
+
+        if view_conflicts:
+            for item in view_conflicts:
+                item['proposed_sections'] = new_sections
+                item['digest'] = digest(view)
+                conflicts.append(item)
+        elif actions and new_sections != view['sections']:
+            updates.append({
+                'view': view_id, 'digest': digest(view), 'selective': selective,
+                'actions': actions, 'sections': new_sections,
+            })
+    return {'updates': updates, 'omissions': omissions, 'conflicts': conflicts}
+
+
+def _contracts_for_view(view, updated_contract):
+    ids = dict.fromkeys(s['from'].split('.')[0] for s in view['sections'])
+    return [updated_contract if cid == updated_contract['id'] else load('contract', cid) for cid in ids]
+
+
 # Proposals: the only way skills change a contract.
 def proposal_path(proposal_id):
     require(isinstance(proposal_id, str) and bool(re.fullmatch('[a-f0-9]{32}', proposal_id)), 'Invalid proposal ID')
@@ -343,7 +521,7 @@ def blank(contract_id):
     return base
 
 
-def prepare(payload, contract_id, new=False, expected_digest=None):
+def prepare(payload, contract_id, new=False, expected_digest=None, only_views=None, section_labels=None):
     require(isinstance(payload, dict) and set(payload) == {'reason', 'patch'} and nonempty(payload.get('reason')),
             'Supply reason (the user correction) and patch only')
     require(contract_id, '--id is required')
@@ -360,15 +538,22 @@ def prepare(payload, contract_id, new=False, expected_digest=None):
     check('contract', document)
     changes = [c for c in differences(base, document) if c['path'] != '/revision'] if new else diff(base, document)
     require(changes, 'No contract change to prepare')
+    view_sync = ({'updates': [], 'omissions': [], 'conflicts': []} if new
+                 else plan_view_sync(base, document, only_views=only_views, section_labels=section_labels))
     proposal_id = uuid.uuid4().hex
     write_json(proposal_path(proposal_id), {'contract': document, 'base_digest': None if new else digest(base),
                                             'document_digest': digest(document), 'reason': payload['reason'],
-                                            'changes': changes})
-    return {'proposal': proposal_id, 'id': document['id'], 'revision': document['revision'],
-            'changes': changes, 'installed': False}
+                                            'changes': changes, 'view_sync': view_sync,
+                                            'only_views': list(only_views) if only_views is not None else None,
+                                            'section_labels': section_labels or None})
+    result = {'proposal': proposal_id, 'id': document['id'], 'revision': document['revision'],
+              'changes': changes, 'installed': False}
+    if any(view_sync.values()):
+        result['view_sync'] = view_sync
+    return result
 
 
-def apply_proposal(proposal_id):
+def apply_proposal(proposal_id, approve_conflicts=False):
     with edit_lock():
         path = proposal_path(proposal_id)
         require(not path.is_symlink(), 'Proposal must be a helper-owned file')
@@ -381,16 +566,79 @@ def apply_proposal(proposal_id):
         recovering = proposal.get('applying') is True and current_digest == proposal['document_digest']
         require(current_digest == proposal['base_digest'] or recovering,
                 'Contract changed since preparation; resolve and prepare again')
+
+        # Re-check view synchronization and validate all resulting views before writing anything.
+        sync = proposal.get('view_sync') or {'updates': [], 'omissions': [], 'conflicts': []}
+        views_to_write = []
+        if not recovering and current is not None:
+            fresh_sync = plan_view_sync(
+                current, document,
+                only_views=proposal.get('only_views'),
+                section_labels=proposal.get('section_labels'),
+            )
+            hard = [c for c in fresh_sync['conflicts'] if not c.get('resolvable')]
+            require(not hard, '; '.join(c['reason'] for c in hard))
+            soft = [c for c in fresh_sync['conflicts'] if c.get('resolvable')]
+            if soft and not approve_conflicts:
+                reasons = '; '.join(c['reason'] for c in soft)
+                raise ValueError(f'View conflict requires approval ({reasons}). Discard or apply with --approve-conflicts.')
+            planned_digests = {u['view']: u['digest'] for u in sync.get('updates', [])}
+            planned_digests.update({c['view']: c['digest'] for c in sync.get('conflicts', []) if c.get('digest')})
+            by_view = {}
+            for entry in fresh_sync['updates']:
+                by_view[entry['view']] = entry['sections']
+            for entry in soft:
+                by_view[entry['view']] = entry['proposed_sections']
+            # Reject any unreviewed view that appeared or changed between prepare and apply.
+            for view_id, sections in by_view.items():
+                require(view_id in planned_digests,
+                        f'View {view_id} was added or changed since preparation; resolve and prepare again')
+                current_view = load('view', view_id)
+                require(digest(current_view) == planned_digests[view_id],
+                        f'View {view_id} changed since preparation; resolve and prepare again')
+                updated_view = dict(current_view, sections=sections)
+                check('view', updated_view)
+                check_view_against(updated_view, _contracts_for_view(updated_view, document))
+                views_to_write.append(updated_view)
+            # Also ensure no untouched installed view is left broken by this contract revision.
+            written_ids = {v['id'] for v in views_to_write}
+            for view_id in listed('view'):
+                if view_id in written_ids:
+                    continue
+                try:
+                    existing_view = load('view', view_id)
+                except (ValueError, OSError):
+                    continue
+                if any(s['from'].startswith(document['id'] + '.') for s in existing_view['sections']):
+                    check_view_against(existing_view, _contracts_for_view(existing_view, document))
+
+        updated_views = []
         if not recovering:
             proposal['applying'] = True
+            proposal['target_views'] = {v['id']: v for v in views_to_write}
             write_json(path, proposal)
             result = install_document('contract', document)
+            for updated_view in views_to_write:
+                v_res = install_document('view', updated_view)
+                log_change('view', updated_view['id'], None, proposal['reason'], v_res['changes'],
+                           '<!-- attention-edit:' + proposal_id + ' -->')
+                updated_views.append(updated_view['id'])
         else:
             result = {'kind': 'contract', 'id': document['id'], 'path': str(target), 'revision': document['revision']}
+            for view_id, updated_view in (proposal.get('target_views') or {}).items():
+                current_view = load('view', view_id) if path_for('view', view_id).is_file() else None
+                if current_view is None or digest(current_view) != digest(updated_view):
+                    v_res = install_document('view', updated_view)
+                    log_change('view', view_id, None, proposal['reason'], v_res['changes'],
+                               '<!-- attention-edit:' + proposal_id + ' -->')
+                    updated_views.append(view_id)
         changelog = log_change('contract', document['id'], document['revision'], proposal['reason'], proposal['changes'],
                                '<!-- attention-edit:' + proposal_id + ' -->')
         path.unlink()
-        return {**result, 'changes': proposal['changes'], 'changelog': str(changelog), 'proposal_removed': True}
+        out = {**result, 'changes': proposal['changes'], 'changelog': str(changelog), 'proposal_removed': True}
+        if updated_views:
+            out['updated_views'] = updated_views
+        return out
 
 
 def discard_proposal(proposal_id):
@@ -412,6 +660,8 @@ def main():
     parser.add_argument('--input', help='prepare: payload JSON file, or - for stdin')
     parser.add_argument('--expected-digest', help='prepare: digest returned by resolve')
     parser.add_argument('--proposal', help='apply/discard: the id prepare returned')
+    parser.add_argument('--approve-conflicts', action='store_true',
+                        help='apply: also update selective custom views whose referenced list is being removed')
     args = parser.parse_args()
     try:
         if args.command == 'list':
@@ -433,7 +683,7 @@ def main():
             payload = json.load(sys.stdin) if args.input == '-' else read_json(args.input)
             result = prepare(payload, args.id, args.new, args.expected_digest)
         elif args.command == 'apply':
-            result = apply_proposal(args.proposal)
+            result = apply_proposal(args.proposal, approve_conflicts=args.approve_conflicts)
         else:
             result = discard_proposal(args.proposal)
         print(json.dumps(result, ensure_ascii=False, indent=2))

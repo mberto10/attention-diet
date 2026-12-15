@@ -18,6 +18,10 @@ PYTHON SCRIPTS/contract.py prepare --id ID --expected-digest DIGEST --input - <<
 JSON
 ```
 
-5. Show the changes in plain words. Apply with `contract.py apply --proposal P` when the user asked for the change directly; when they asked for options, show the proposal and wait. `discard` drops it.
+5. Show the changes in plain words, including any `view_sync` updates, selective-view omissions or conflicts returned by `prepare`.
+   - Adding, renaming or removing lists automatically keeps full/starter views (both the edition and `-feed` timeline) in sync when `apply` runs, and preserves custom labels/layouts on renames.
+   - Deliberately selective custom views do not auto-add new lists; tell the user about `view_sync.omissions`.
+   - If `view_sync.conflicts` is non-empty (for example removing a list referenced by a selective custom view, or emptying a view), stop and ask the user before applying. If they decline, run `contract.py discard --proposal P` so the contract and all views stay untouched. If they approve updating the affected selective view, apply with `contract.py apply --proposal P --approve-conflicts` (an emptying conflict cannot be applied until the view is edited or removed).
+   - Otherwise apply with `contract.py apply --proposal P` when the user asked for the change directly; when they asked for options, show the proposal and wait. `discard` drops it.
 
 A temporary request ("skip X today") is not a contract change: pass it to the run instead. Views and runs change by installing an edited file: `contract.py install --kind view|run --file F`. Never edit installed files in place.

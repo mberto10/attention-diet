@@ -5,12 +5,14 @@ from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
+import re
 import sys
 import tempfile
+from urllib.parse import urlsplit
 
 import adapters
 import contract as config
-from common import PLUGIN, read_json, require, state_home
+from common import PLUGIN, read_json, require, state_home, validate_public_https
 import feed_server
 import pipeline
 import themes
@@ -53,24 +55,180 @@ def connectors(available):
     return rows
 
 
-def draft(spec, preview=False):
-    """Expand only trusted catalog IDs. Suggestions never grant access to connectors."""
-    validation.validate(spec, 'preset.schema.json')
+def parse_public_urls(entries):
+    """Validate custom public HTTPS feed URLs (URL or slug=URL) and return {slug: url}."""
+    parsed = {}
+    for raw in entries or ():
+        require(isinstance(raw, str) and raw.strip(), 'Public feed URL must be a non-empty string')
+        item = raw.strip()
+        explicit_slug = None
+        lower = item.lower()
+        if '=' in item and not lower.startswith('https://') and not lower.startswith('http://'):
+            explicit_slug, item = item.split('=', 1)
+            explicit_slug = explicit_slug.strip().lower()
+            item = item.strip()
+            require(bool(re.fullmatch(config.ID_PATTERN, explicit_slug)),
+                    f'Invalid feed list id {explicit_slug!r}')
+        validate_public_https(item)
+        parts = urlsplit(item)
+        host = parts.hostname.lower().rstrip('.')
+        if explicit_slug:
+            slug = explicit_slug
+        else:
+            host_clean = re.sub(r'^www\.', '', host)
+            stem = host_clean.split('.')[0]
+            tail = [p for p in parts.path.split('/') if p and p not in ('rss', 'feed', 'atom', 'index.xml', 'feed.xml', 'rss.xml')]
+            base = f'{stem}-{tail[-1]}' if tail and stem in ('feeds', 'blog', 'news', 'rss') else stem
+            slug = re.sub(r'[^a-z0-9_-]+', '-', base.lower()).strip('-_')[:48] or 'feed'
+            if not re.match(r'[a-z0-9]', slug):
+                slug = 'feed-' + slug
+        require(slug not in parsed, f'Duplicate public feed list id {slug}; use slug=URL to disambiguate')
+        parsed[slug] = item
+    return parsed
+
+
+def draft(spec, preview=False, custom_urls=None, gmail=None, parallel=None):
+    """Expand trusted catalog IDs, optional custom public HTTPS feed URLs, and optional
+    approved connector lists (Gmail primary, Parallel secondary). Never invokes a connector."""
+    spec = dict(spec)
     sources = catalog()
-    require(set(spec['sources']) <= sources.keys(), 'Unknown source. Run list for available source IDs.')
+    custom = parse_public_urls(custom_urls)
+    if spec.get('sources'):
+        validation.validate(spec, 'preset.schema.json')
+        require(set(spec['sources']) <= sources.keys(), 'Unknown source. Run list for available source IDs.')
+    else:
+        require(custom or gmail or parallel, 'Choose at least one catalog source, public feed URL or connector.')
+        check_spec = {**spec, 'sources': ['github']}
+        validation.validate(check_spec, 'preset.schema.json')
     ident = spec['id']
-    require(config.load('source', 'feed') == read_json(PLUGIN / 'sources/feed.json'),
-            'The public starter needs the bundled feed adapter. A local override is installed.')
+    if spec.get('sources') or custom or preview:
+        require(config.load('source', 'feed') == read_json(PLUGIN / 'sources/feed.json'),
+                'The public starter needs the bundled feed adapter. A local override is installed.')
     doc = config.blank(ident)
     doc.update(note=spec['focus'], feed=spec.get('feed', {}),
                memory={'traces': True, 'directory': str(state_home().resolve() / ident)})
     # A starting rubric for later tuning. No starter list calls a model.
     doc['classifiers']['interesting']['interests'][0]['focus'] = spec['focus']
-    lists = {k: {'fetch': {'url': sources[k]['url'], 'max': 5}, 'keep': 'every_post'} for k in spec['sources']}
+    lists = {}
+    for k in spec.get('sources') or ():
+        lists[k] = {'fetch': {'url': sources[k]['url'], 'max': 5}, 'keep': 'every_post'}
+    for slug, url in custom.items():
+        require(slug not in lists, f'Public feed URL id {slug!r} collides with catalog source; pass slug=URL')
+        lists[slug] = {'fetch': {'url': url, 'max': 5}, 'keep': 'every_post'}
     if preview:
         lists['sample'] = {'fetch': {'url': 'https://example.invalid/'}, 'keep': 'every_post'}
-    doc['coverage_threads'] = {'feeds': {'source': 'feed', 'lists': lists}}
+    threads = {}
+    if lists:
+        threads['feeds'] = {'source': 'feed', 'lists': lists}
+    if gmail:
+        account = (gmail.get('account') or '').strip() if isinstance(gmail, dict) else str(gmail).strip()
+        local, sep, domain = account.partition('@')
+        require(bool(local) and sep == '@' and '@' not in domain and '.' in domain
+                and not domain.startswith('.') and not domain.endswith('.')
+                and not any(ch.isspace() for ch in account),
+                'Gmail connector requires an account email address (for example reader@example.com)')
+        raw_query = gmail.get('query') if isinstance(gmail, dict) else None
+        query = 'in:inbox newer_than:2d' if raw_query is None else (raw_query.strip() if isinstance(raw_query, str) else '')
+        require(bool(query), 'Gmail query must be non-empty')
+        raw_limit = gmail.get('max') if isinstance(gmail, dict) else None
+        limit = 20 if raw_limit is None else raw_limit
+        require(type(limit) is int and 1 <= limit <= 50, 'Gmail max must be an integer between 1 and 50')
+        threads['email'] = {
+            'source': 'gmail',
+            'account': account,
+            'lists': {'inbox': {'fetch': {'query': query, 'max': limit}, 'keep': 'every_post'}},
+        }
+    if parallel:
+        queries = parallel.get('query') if isinstance(parallel, dict) else list(parallel)
+        require(isinstance(queries, list) and 1 <= len(queries) <= 5 and all(isinstance(q, str) and q.strip() for q in queries),
+                'Parallel connector requires 1 to 5 non-empty search queries')
+        raw_obj = parallel.get('objective') if isinstance(parallel, dict) else None
+        objective = spec['focus'] if raw_obj is None else (raw_obj.strip() if isinstance(raw_obj, str) else '')
+        require(bool(objective), 'Parallel objective must be non-empty')
+        raw_limit = parallel.get('max') if isinstance(parallel, dict) else None
+        limit = 10 if raw_limit is None else raw_limit
+        require(type(limit) is int and 1 <= limit <= 30, 'Parallel max must be an integer between 1 and 30')
+        threads['web'] = {
+            'source': 'parallel-web',
+            'lists': {'searches': {'fetch': {'query': [q.strip() for q in queries], 'objective': objective, 'max': limit},
+                                   'keep': 'every_post'}},
+        }
+    doc['coverage_threads'] = threads
     return config.check('contract', doc)
+
+
+def review_summary(doc, available_tools=None):
+    """Structured pre-read disclosure: proposed sources, account scope, local storage and costs."""
+    known_connectors = {r['source']: r for r in connectors(available_tools)} if available_tools is not None else {}
+    sources_info, accounts = [], []
+    uses_model = False
+    for thread_id, thread in doc['coverage_threads'].items():
+        adapter = config.load('source', thread['source'])
+        reads_by = adapters.reads_by(adapter)
+        if adapter['access']['type'] == 'connector':
+            matched = known_connectors.get(thread['source'])
+            accounts.append({
+                'thread': thread_id,
+                'source': thread['source'],
+                'connector': adapter['access']['connector'],
+                'account': thread.get('account'),
+                'account_actions': adapter['access'].get('account_actions', 'none'),
+                'tools_required': [adapter['access']['tool_namespace'] + '__' + t for t in adapter['access']['tools']],
+                'available_in_host': (not matched['missing']) if matched is not None else None,
+                'lists': {name: {'query': spec['fetch'].get('query'), 'max': adapters.max_items(spec),
+                                 **({'objective': spec['fetch']['objective']} if spec['fetch'].get('objective') else {})}
+                          for name, spec in thread['lists'].items()},
+            })
+        for name, spec in thread['lists'].items():
+            if spec.get('classify'):
+                uses_model = True
+            kind, value = adapters.fetch_kind(spec) if 'fetch' in spec else ('pool', spec.get('from'))
+            sources_info.append({
+                'list': f'{doc["id"]}.{thread_id}.{name}',
+                'source': thread['source'],
+                'service': adapter['service'],
+                'reads_by': reads_by,
+                'fetch_kind': kind,
+                'target': value,
+                'max': adapters.max_items(spec) if 'fetch' in spec else None,
+                'keep': spec.get('keep'),
+                'account': thread.get('account'),
+            })
+    has_public = any(s['reads_by'] == 'python' for s in sources_info)
+    has_agent = any(s['reads_by'] == 'agent' for s in sources_info)
+    if uses_model:
+        cost_note = 'Model classification calls OpenRouter inside the run budget.'
+    elif has_public and has_agent:
+        cost_note = ('No decision-model calls or API keys needed; public feeds make plain HTTPS requests '
+                     'and connected accounts are read through your host connector.')
+    elif has_agent:
+        cost_note = 'No decision-model calls or API keys needed; connected accounts are read through your host connector.'
+    else:
+        cost_note = 'No decision-model calls or API keys needed; public feeds make plain HTTPS requests.'
+    ident = doc['id']
+    return {
+        'id': ident,
+        'sources': sources_info,
+        'accounts': accounts,
+        'storage': {
+            'contract': str(config.path_for('contract', ident)),
+            'views': [str(config.path_for('view', ident)), str(config.path_for('view', ident + '-feed'))],
+            'run': str(config.path_for('run', ident)),
+            'state': doc['memory']['directory'],
+            'traces_enabled': bool(doc['memory'].get('traces')),
+        },
+        'costs': {
+            'model_calls': uses_model,
+            'estimated_usd_per_run': None if uses_model else 0.0,
+            'budget': {'usd': 0.15, 'minutes': 2},
+            'note': cost_note,
+        },
+        'refresh_behavior': {
+            'quick_refresh': 'Reads Python sources (public feeds) only; connected accounts are skipped and keep their last check time.',
+            'full_check': 'Agent run reads both public feeds and connected accounts, reporting unavailable accounts without blocking public feeds.',
+            'needs_agent_check': has_agent,
+        },
+    }
 
 
 def documents(doc, title, preview=False):
@@ -95,8 +253,8 @@ def documents(doc, title, preview=False):
     return [('view', edition), ('view', timeline), ('run', config.check('run', run))]
 
 
-def install(spec, preview=False):
-    doc = draft(spec, preview)
+def install(spec, preview=False, custom_urls=None, gmail=None, parallel=None):
+    doc = draft(spec, preview, custom_urls=custom_urls, gmail=gmail, parallel=parallel)
     docs = documents(doc, spec['title'], preview=preview)
     for kind, body in docs:
         require(not config.path_for(kind, body['id']).exists(), 'Name already in use. Choose another --id.')
@@ -165,17 +323,27 @@ def preview(spec):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, epilog='For feed designs, run start.py theme --help.')
     parser.add_argument('action', choices=['list', 'connectors', 'preview', 'draft', 'adopt', 'refresh', 'finish', 'open'])
-    parser.add_argument('name', nargs='?', help='preset, custom, or installed starter ID for open')
-    parser.add_argument('--sources', nargs='+', help='replace public sources with these catalog IDs')
+    parser.add_argument('name', nargs='?', help='preset, custom, or installed run ID for open/refresh/finish')
+    parser.add_argument('--sources', action='extend', nargs='+', help='replace public sources with these catalog IDs')
+    parser.add_argument('--url', action='extend', nargs='+', help='add public HTTPS feed URLs (URL or slug=URL)')
+    parser.add_argument('--gmail', help='add read-only Gmail inbox coverage for this account email')
+    parser.add_argument('--gmail-query', default='in:inbox newer_than:2d', help='Gmail search query (default: in:inbox newer_than:2d)')
+    parser.add_argument('--gmail-max', type=int, default=20, help='max Gmail threads per check (default: 20)')
+    parser.add_argument('--parallel', action='extend', nargs='+', help='add Parallel web search queries (1 to 5)')
+    parser.add_argument('--parallel-objective', help='Parallel search objective')
+    parser.add_argument('--review', action='store_true', help='draft: include pre-read source, scope, storage and cost summary')
     parser.add_argument('--id', help='install under a different name')
     parser.add_argument('--focus')
     parser.add_argument('--view', help='open an existing feed view (default: RUN-feed)')
     parser.add_argument('--theme', help='try a theme ID on a fictional preview')
     parser.add_argument('--no-browser', action='store_true')
+    parser.add_argument('--no-serve', action='store_true', help='adopt: install and refresh public feeds without starting the HTTP server')
     parser.add_argument('--yes', action='store_true', help='approve the reviewed starter and fetch its public feeds')
     args = parser.parse_args()
     require(not args.view or args.action == 'open', '--view is only for opening an installed run')
     require(not args.theme or args.action == 'preview', '--theme is for previews. Use theme use ID to change your default.')
+    require(not args.review or args.action == 'draft', '--review is only for draft')
+    require(not args.no_serve or args.action == 'adopt', '--no-serve is only for adopt')
     if args.action == 'connectors':
         available = json.load(sys.stdin)
         require(isinstance(available, list) and all(isinstance(t, str) for t in available), 'Supply tool names as a JSON array')
@@ -186,7 +354,7 @@ def main():
         return
     require(args.name, 'Specify a preset or starter ID')
     if args.action in ('open', 'preview', 'finish', 'refresh'):
-        require(not (args.id or args.sources or args.focus), 'Customize with draft or adopt')
+        require(not (args.id or args.sources or args.focus or args.url or args.gmail or args.parallel), 'Customize with draft or adopt')
     if args.action == 'refresh':
         run = config.load('run', args.name)
         result = pipeline.refresh(run)
@@ -217,22 +385,37 @@ def main():
             preview(spec)
             return feed_server.serve(args.name, args.name + '-feed', preview=spec['title'], launch=not args.no_browser)
     if args.name == 'custom':
-        require(args.sources and args.focus, 'Use --sources and --focus for a custom feed')
-        spec = dict(schema='attention-preset/1', id='custom', title='My feed', suggestions=[])
+        require((args.sources or args.url or args.gmail or args.parallel) and args.focus,
+                'Use --sources, --url, --gmail or --parallel together with --focus for a custom feed')
+        spec = dict(schema='attention-preset/1', id='custom', title='My feed', sources=[], suggestions=[])
     else:
         require(args.name in choices, 'Unknown preset')
-        spec = choices[args.name]
+        spec = dict(choices[args.name])
     for field in ('id', 'sources', 'focus'):
         if getattr(args, field):
             spec[field] = getattr(args, field)
+    gmail_spec = {'account': args.gmail, 'query': args.gmail_query, 'max': args.gmail_max} if args.gmail else None
+    parallel_spec = {'query': args.parallel, 'objective': args.parallel_objective} if args.parallel else None
     if args.action == 'draft':
-        print(json.dumps(draft(spec), indent=2))
+        doc = draft(spec, custom_urls=args.url, gmail=gmail_spec, parallel=parallel_spec)
+        out = {'contract': doc, 'review': review_summary(doc)} if args.review else doc
+        print(json.dumps(out, indent=2))
         return
     require(args.yes, 'Review draft first. Adoption stores article text and feedback locally. Use --yes to approve.')
-    run = install(spec)
+    run = install(spec, custom_urls=args.url, gmail=gmail_spec, parallel=parallel_spec)
+    doc = config.load('contract', run['id'])
+    summary_info = review_summary(doc)
     result = pipeline.refresh(run)
     for notice in result['notices']:
         print(notice, file=sys.stderr)
+    if args.no_serve:
+        print(json.dumps({'run': run['id'], 'refresh': result, 'review': summary_info}, indent=2))
+        return
+    if summary_info['refresh_behavior']['needs_agent_check']:
+        has_public = any(s['reads_by'] == 'python' for s in summary_info['sources'])
+        msg = ('Public feeds refreshed. Run a full agent check to read connected accounts.'
+               if has_public else 'Run a full agent check to read connected accounts.')
+        print(msg, file=sys.stderr)
     feed_server.serve(run['id'], run['id'] + '-feed', launch=not args.no_browser)
 
 
