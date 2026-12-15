@@ -24,6 +24,12 @@ Use an installed run and a timeline view. Choose a new ID for every freeze. The 
 "$PYTHON" scripts/benchmark.py report --id first-week
 ```
 
+To compare the opt-in cross-source personal-value ranker (`feed.mode: "cross_source"`) head-to-head against the current baseline in the same blind review, add `--candidate cross_source` to `freeze`:
+
+```sh
+"$PYTHON" scripts/benchmark.py freeze --run builder --view builder-feed --days 8 --holdout 2 --candidate cross_source --id cross-source-check
+```
+
 Use `--through YYYY-MM-DD` on freeze for a fixed cutoff. The snapshot takes the last finished run per UTC day, including completed refreshes. Each day replays the timeline at that run's start using its saved contract settings, the chosen view, and only the history available then. Older records can still appear inside a rolling window. Pins are counted separately before card-state changes. Only the reading feed enters the comparison.
 
 The most recent two days are reserved by default. Earlier editions that share any eligible item keys with reserved items are left out. A sampled reject shared with the reserved set is removed. If all earlier days overlap, include more history. Distinct links about the same event can still cross the split. Only run `review --id first-week --holdout` after choosing the change to test. Ratings and reports for this split are separate.

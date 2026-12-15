@@ -63,14 +63,29 @@
     "feed": {
       "type": "object",
       "additionalProperties": false,
-      "description": "How the feed orders this contract's kept items. Every field is optional; the defaults are weights 0.5, 0.3 and 0.2, freshness_hours 72, repeat_decay 0.85 and days 3.",
+      "description": "How the feed orders this contract's kept items. Defaults to legacy mode (weights 0.5, 0.3, 0.2; freshness_hours 72; repeat_decay 0.85; days 3). Set mode to cross_source for personal-value ranking across lists with story clustering.",
       "properties": {
+        "mode": {
+          "enum": [
+            "legacy",
+            "cross_source"
+          ],
+          "description": "legacy (default) ranks per-list survivors by relevance/freshness/engagement; cross_source compares a bounded cross-source pool by personal value, originality, information gain, publication age and story clustering."
+        },
         "weights": {
           "type": "object",
           "additionalProperties": false,
           "description": "The share of each input in an item's score.",
           "properties": {
             "relevance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "originality": {
+              "type": "number",
+              "minimum": 0
+            },
+            "information_gain": {
               "type": "number",
               "minimum": 0
             },
@@ -87,13 +102,43 @@
         "freshness_hours": {
           "type": "number",
           "exclusiveMinimum": 0,
-          "description": "After this many hours since a run first found an item, its freshness is 0."
+          "description": "After this many hours, freshness decays to 0 (publication age when known in cross_source mode, discovery time in legacy mode)."
         },
         "repeat_decay": {
           "type": "number",
           "exclusiveMinimum": 0,
           "maximum": 1,
-          "description": "The score is multiplied by this once for every higher-scored item of the same list found the same day."
+          "description": "The score is multiplied by this once for every higher-scored item of the same list."
+        },
+        "author_decay": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "description": "cross_source: score multiplier for each additional item by the same author across lists."
+        },
+        "unknown_relevance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "cross_source: explicit neutral relevance score used when an item has no classifier relevance score (default 0.5)."
+        },
+        "candidate_pool": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500,
+          "description": "cross_source: maximum bounded candidate pool compared across lists before the final cut."
+        },
+        "max_items": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200,
+          "description": "cross_source: optional maximum number of ranked stories returned after clustering and scoring."
+        },
+        "cluster_threshold": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "description": "cross_source: token similarity threshold for collapsing overlapping coverage of the same story (default 0.55)."
         },
         "days": {
           "type": "integer",
@@ -184,6 +229,44 @@
         },
         "evidence": {
           "type": "boolean"
+        },
+        "rubric": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "instruction",
+            "levels"
+          ],
+          "description": "Custom ordered evidence rubric (2 to 10 levels). When omitted, the default 3-level Echo/Claim/First-hand rubric applies.",
+          "properties": {
+            "instruction": {
+              "$ref": "#/$defs/text"
+            },
+            "levels": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 10,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "label",
+                  "description"
+                ],
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40,
+                    "pattern": "\\S"
+                  },
+                  "description": {
+                    "$ref": "#/$defs/text"
+                  }
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -233,7 +316,7 @@
             "min_evidence": {
               "type": "number",
               "minimum": 0,
-              "maximum": 2
+              "maximum": 9
             }
           }
         },
@@ -257,7 +340,7 @@
             "min_evidence": {
               "type": "number",
               "minimum": 0,
-              "maximum": 2
+              "maximum": 9
             },
             "rank_by": {
               "enum": [
@@ -288,7 +371,7 @@
             "min_evidence": {
               "type": "number",
               "minimum": 0,
-              "maximum": 2
+              "maximum": 9
             },
             "rank_by": {
               "enum": [

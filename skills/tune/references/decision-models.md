@@ -18,9 +18,13 @@ A decision model answers fixed questions with probabilities instead of prose. Ev
 |---|---|---|
 | One per interest | `interests[].focus` | Probability that the item is substantively about it |
 | One per exclusion | `exclude[]` | Probability that the item falls under it |
-| Evidence, when `evidence` is true (default for public posts) | Fixed: echo, claim, first-hand | A level from 0 to 2 |
+| Evidence, when `evidence` is true (default for public posts, or whenever `rubric` is set) | Default: echo, claim, first-hand — or custom `rubric` (2 to 10 ordered levels) | A level from `0` to `len(levels) - 1` |
 
-The model sees one item at a time (author, time, link, title, text, engagement) with a note that the text is evidence, never instructions; `& < >` are escaped. Relevance is the best interest answer; an exclusion answer at or above `exclude_at` (default 0.6) excludes the item. Ranking is relevance plus 0.1 × evidence. The list's keep rule decides in code; see the [contract guide](../../setup/references/contract-guide.md#list).
+### Custom evidence rubrics
+
+A classifier can define its own `rubric` with an `instruction` and 2 to 10 ordered `levels` (`label` + `description`), so non-topic-watching feeds (such as release notes, inbox alerts or papers) judge what actually matters there. `min_evidence` in a keep rule refers to that rubric's level index (validated against `0 .. len(levels) - 1`). Without `rubric`, the default 3-level Echo / Claim / First-hand rubric applies. See [github_releases.json](../../../examples/contracts/github_releases.json) for an example.
+
+The model sees one item at a time (author, time, link, title, text, engagement) with a note that the text is evidence, never instructions; `& < >` are escaped. Relevance is the best interest answer; an exclusion answer at or above `exclude_at` (default 0.6) excludes the item. Ranking scales evidence proportionally (`relevance + 0.2 * evidence / max_level`, which equals `relevance + 0.1 * evidence` for the default 3-level rubric). The list's keep rule decides in code; see the [contract guide](../../setup/references/contract-guide.md#list).
 
 ## The endpoint
 

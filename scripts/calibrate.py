@@ -75,9 +75,21 @@ def agreement(labels, rows, predicted):
     return round(len(hits) / len(pairs), 3), pairs
 
 
-def candidates(rule):
-    """Keep rules of the same family as the list's rule, with and without an evidence floor."""
-    evidence = [None, 0.5, 1.0, 1.5]
+def evidence_grid(max_level):
+    """Valid candidate min_evidence thresholds for a rubric with levels 0..max_level."""
+    if max_level is None or max_level < 1:
+        return [None]
+    if max_level == 1:
+        return [None, 0.5, 1.0]
+    if max_level == 2:
+        return [None, 0.5, 1.0, 1.5]
+    steps = [float(i) for i in range(1, int(max_level) + 1)]
+    return [None] + sorted(set(steps + [round(max_level - 0.5, 1)]))
+
+
+def candidates(rule, max_evidence=2):
+    """Keep rules of the same family as the list's rule, with and without a valid evidence floor."""
+    evidence = evidence_grid(max_evidence)
     if rule == 'every_post':
         return []
     if 'threshold' in rule:
@@ -121,7 +133,12 @@ def report(contract, list_key):
     best = []
     if spec.get('classify') and labelled:
         scored = [rescore(r, versions) for r in rows]
-        for rule in candidates(spec['keep']):
+        clf = contract['classifiers'][spec['classify']]
+        thread = contract['coverage_threads'][list_key.split('.')[1]]
+        src_content = adapters.load(thread['source'])['content']
+        ev_on = clf.get('evidence', bool(clf.get('rubric')) or src_content == 'public_posts')
+        max_ev = ((len(clf['rubric']['levels']) - 1) if clf.get('rubric') else 2) if ev_on else None
+        for rule in candidates(spec['keep'], max_evidence=max_ev):
             value, _ = agreement(labelled, rows, simulate(rows, rule, scored))
             if value is not None:
                 best.append({'keep': rule, 'agreement': value})

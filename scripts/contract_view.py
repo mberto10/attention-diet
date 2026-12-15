@@ -14,13 +14,14 @@ import contract as contract_api  # noqa: E402
 def keep_words(rule):
     if rule == 'every_post':
         return 'every new item'
+    ev = f', evidence at least {rule["min_evidence"]:g}' if rule.get('min_evidence') is not None else ''
     if 'threshold' in rule:
-        return f'items scoring at least {rule["threshold"]:g}'
+        return f'items scoring at least {rule["threshold"]:g}{ev}'
     floor = f', none below {rule["min"]:g}' if rule.get('min') else ''
     by = ' by upvotes' if rule.get('rank_by') == 'upvotes' else ''
     if 'top_share' in rule:
-        return f'the best {round(rule["top_share"] * 100)}%{by}{floor}'
-    return f'the best {rule["top"]}{by}{floor}'
+        return f'the best {round(rule["top_share"] * 100)}%{by}{floor}{ev}'
+    return f'the best {rule["top"]}{by}{floor}{ev}'
 
 
 def sort_words(rule):
@@ -66,9 +67,15 @@ def outline(run, view, contracts, states, now=None, days=14):
                 judge = f'{ident}/{spec["classify"]}' if spec.get('classify') else None
                 if judge and judge not in judges:
                     classifier = contract['classifiers'][spec['classify']]
-                    judges[judge] = {'id': judge, 'name': spec['classify'], 'model': classifier.get('model'),
-                                     'interests': [i['focus'] for i in classifier['interests']],
-                                     'exclude': list(classifier.get('exclude') or [])}
+                    row = {'id': judge, 'name': spec['classify'], 'model': classifier.get('model'),
+                           'interests': [i['focus'] for i in classifier['interests']],
+                           'exclude': list(classifier.get('exclude') or [])}
+                    if classifier.get('rubric'):
+                        row['rubric'] = {
+                            'instruction': classifier['rubric']['instruction'],
+                            'levels': [lvl['label'] for lvl in classifier['rubric']['levels']],
+                        }
+                    judges[judge] = row
                 section = ranking.section_for(view, key)
                 count = counts.get(key) or {}
                 reads = f'watches "{spec["fetch"]["watch"]}" with {len(watch["questions"])} question(s)' if watch else fetch_words(spec)
@@ -114,16 +121,28 @@ def describe(contract):
             lines.append(f'- **{name}**: {fetch_words(spec)}{sort}{rest}{judge}; keeps {keep_words(spec["keep"])}')
     lines += ['', '## Classifiers']
     for name, c in contract['classifiers'].items():
+        rubric_note = ''
+        if c.get('rubric'):
+            lvl_names = ', '.join(f'{i}:{lvl["label"]}' for i, lvl in enumerate(c['rubric']['levels']))
+            rubric_note = f' Rubric ({c["rubric"]["instruction"]}): {lvl_names}.'
         lines.append(f'- **{name}** ({c["model"]}): ' + '; '.join(i['focus'] for i in c['interests'])
-                     + (' Not: ' + '; '.join(c['exclude']) if c.get('exclude') else ''))
+                     + (' Not: ' + '; '.join(c['exclude']) if c.get('exclude') else '') + rubric_note)
     if contract.get('feed'):
         import ranking  # noqa: E402  (a sibling module)
         feed = ranking.settings(contract)
         total = sum(feed['weights'].values())
         shares = ', '.join(f'{name} {round(100 * value / total)}%' for name, value in feed['weights'].items())
-        lines += ['', '## Feed', f'The feed shows the last {feed["days"]} days and orders by {shares}. Freshness falls to 0 '
-                  f'{feed["freshness_hours"]:g} hours after a run first found the item; each further item of one list found '
-                  f'the same day counts {feed["repeat_decay"]:g} times the one before.']
+        if feed.get('mode') == 'cross_source':
+            cap = f', capped at {feed["max_items"]} stories' if feed.get('max_items') else ''
+            lines += ['', '## Feed',
+                      f'Cross-source mode shows the last {feed["days"]} days (pool up to {feed["candidate_pool"]}{cap}) '
+                      f'and orders by {shares}. Unknown relevance uses neutral {feed["unknown_relevance"]:g}. '
+                      f'Freshness falls to 0 {feed["freshness_hours"]:g} hours after publication (or discovery if undated); '
+                      f'repeated list items decay ×{feed["repeat_decay"]:g} and repeated authors decay ×{feed["author_decay"]:g}.']
+        else:
+            lines += ['', '## Feed', f'The feed shows the last {feed["days"]} days and orders by {shares}. Freshness falls to 0 '
+                      f'{feed["freshness_hours"]:g} hours after a run first found the item; each further item of one list found '
+                      f'the same day counts {feed["repeat_decay"]:g} times the one before.']
     mirror = contract['memory'].get('mirror')
     lines += ['', f'Shown items are remembered in {contract["memory"]["directory"]}'
               + (f' and mirrored to Supermemory space {mirror["space"]}.' if mirror else '.')]

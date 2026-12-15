@@ -116,7 +116,7 @@ function render() {
   if (!item) {
     const n = nextDay();
     el('finished').textContent = date(d) + ' complete';
-    el('note').textContent = n < 0 ? 'All days rated. You can now see how the three orders performed.' :
+    el('note').textContent = n < 0 ? 'All days rated. You can now see how the compared orders performed.' :
       'Your progress is saved. Take a break or continue with the next day.';
     el('next').textContent = n < 0 ? 'Reveal results' : 'Continue with ' + date(days[n]);
     return;
@@ -189,12 +189,18 @@ async function reveal() {
       values.forEach(value => {const cell = document.createElement(tag); cell.textContent = value; tr.appendChild(cell)});
     }
     row(['Order','Worth it','Missed¹','Repeats','Finds'],'th');
-    const names = {ranked:'Ranked',newest:'Newest',rotation:'Rotation'};
+    const names = {ranked:'Ranked',newest:'Newest',rotation:'Rotation',cross_source:'Cross-source'};
+    const labelOf = k => names[k] || k.replace(/_/g, ' ');
     for (const [k,v] of Object.entries(r.complete_totals)) {
-      row([names[k],v.worthwhile+' / '+v.slots,v.missed_essentials,v.repeats,v.discoveries],'td');
+      if (!v) continue;
+      row([labelOf(k),v.worthwhile+' / '+v.slots,v.missed_essentials,v.repeats,v.discoveries],'td');
     }
     el('table').replaceChildren(table);
-    el('pairs').textContent = Object.entries(r.ranked_vs).map(([m,c]) => 'Ranked vs '+names[m]+ ' · '+c.win+' wins, '+c.loss+' losses, '+c.tie+' ties.').join(' ');
+    const pairLines = Object.entries(r.ranked_vs).map(([m,c]) => 'Ranked vs '+labelOf(m)+ ' · '+c.win+' wins, '+c.loss+' losses, '+c.tie+' ties.');
+    if (r.cross_source_vs) {
+      pairLines.push(...Object.entries(r.cross_source_vs).map(([m,c]) => 'Cross-source vs '+labelOf(m)+ ' · '+c.win+' wins, '+c.loss+' losses, '+c.tie+' ties.'));
+    }
+    el('pairs').textContent = pairLines.join(' ');
     el('cost').textContent = '¹ Essential stories outside that top ten among reviewed items only. Replay cost $0. Source charges and timing are in the local report.';
     el('results').scrollIntoView();
   } catch (_) {error()}

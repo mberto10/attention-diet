@@ -67,9 +67,24 @@ def check_source(source):
 
 
 def check_contract(contract, sources=None):
-    weights = (contract.get('feed') or {}).get('weights')
-    require(weights is None or sum({'relevance': 0.5, 'freshness': 0.3, 'engagement': 0.2, **weights}.values()) > 0,
-            'feed.weights: at least one weight must be above 0')
+    feed_block = contract.get('feed') or {}
+    if feed_block.get('mode') != 'cross_source':
+        cross_only = set(feed_block) & {'author_decay', 'unknown_relevance', 'candidate_pool', 'max_items', 'cluster_threshold'}
+        require(not cross_only, f'feed: {", ".join(sorted(cross_only))} require feed.mode "cross_source"')
+    weights = feed_block.get('weights')
+    if weights is not None:
+        if feed_block.get('mode') == 'cross_source':
+            base_weights = {'relevance': 0.35, 'originality': 0.25, 'information_gain': 0.20, 'freshness': 0.15, 'engagement': 0.05}
+        else:
+            extra = set(weights) - {'relevance', 'freshness', 'engagement'}
+            require(not extra, f'feed.weights: {", ".join(sorted(extra))} require feed.mode "cross_source"')
+            base_weights = {'relevance': 0.5, 'freshness': 0.3, 'engagement': 0.2}
+        require(sum({**base_weights, **weights}.values()) > 0, 'feed.weights: at least one weight must be above 0')
+    for cname, clf in contract['classifiers'].items():
+        if clf.get('rubric'):
+            require(clf.get('evidence') is not False, f'classifier {cname}: rubric cannot be combined with evidence: false')
+            labels = [lvl['label'].strip().lower() for lvl in clf['rubric']['levels']]
+            require(len(labels) == len(set(labels)), f'classifier {cname}: rubric level labels must be unique')
     for thread_id, thread in contract['coverage_threads'].items():
         source = (sources or {}).get(thread['source']) or load('source', thread['source'])
         kinds = set(source['fetch'])
@@ -86,6 +101,13 @@ def check_contract(contract, sources=None):
             require(classify is None or classify in contract['classifiers'], f'{where}: unknown classifier {classify}')
             require((spec['keep'] == 'every_post') == (classify is None),
                     f'{where}: every_post needs no classifier; every other keep rule names one')
+            if isinstance(spec['keep'], dict) and spec['keep'].get('min_evidence') is not None:
+                clf = contract['classifiers'][classify]
+                evidence_on = clf.get('evidence', bool(clf.get('rubric')) or source['content'] == 'public_posts')
+                require(evidence_on, f'{where}: min_evidence requires evidence scoring to be enabled for this source')
+                max_level = (len(clf['rubric']['levels']) - 1) if clf.get('rubric') else 2
+                require(spec['keep']['min_evidence'] <= max_level,
+                        f'{where}: min_evidence ({spec["keep"]["min_evidence"]}) exceeds rubric max level ({max_level})')
             rules = [r['name'] for r in spec.get('sort', [])]
             require(len(rules) == len(set(rules)), f'{where}: sort rule names must be unique')
             if 'fetch' in spec:

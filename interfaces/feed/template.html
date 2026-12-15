@@ -1381,11 +1381,33 @@ body[data-view="contract"] .preview { display: none; }
           add(el("div", "marks"), act("plus", "More like this", ICON.plus, null, "More like this"),
               act("minus", "Less like this", ICON.minus, null, "Less like this")), note));
       }
-      if (it.reason) {
+      if (it.reason || (it.why_factors && it.why_factors.length)) {
         acts.appendChild(act("why", "Why this is here", ICON.why, null, "Why"));
-        var because = el("div", "whytext", why(it));
+        var because = el("div", "whytext", it.reason ? why(it) : "Ranked by personal value.");
+        if (it.why_factors && it.why_factors.length) {
+          because.appendChild(el("small", "", "Ranking factors: " + it.why_factors.join(" · ")));
+        }
         if (it.score != null) because.appendChild(el("small", "", "Decision model: " +
           (it.tag ? String(it.tag).replace(/_/g, " ") + " · " : "") + "score " + it.score));
+        if (it.updates && it.updates.length) {
+          it.updates.forEach(function (u) {
+            var row = el("small", "", "Update: ");
+            var label = u.title || "Follow-up";
+            row.appendChild(u.url && String(u.url).indexOf("https://") === 0
+              ? link(el("a", "", label), u.url) : el("span", "", label));
+            because.appendChild(row);
+          });
+        }
+        if (it.alternatives && it.alternatives.length) {
+          var altRow = el("small", "", "Also covered by: ");
+          it.alternatives.forEach(function (alt, idx) {
+            if (idx) altRow.appendChild(document.createTextNode(" · "));
+            var lbl = (alt.section || alt.author || "Source") + (alt.update ? " (update)" : "");
+            altRow.appendChild(alt.url && String(alt.url).indexOf("https://") === 0
+              ? link(el("a", "", lbl), alt.url) : el("span", "", lbl));
+          });
+          because.appendChild(altRow);
+        }
         var reason = reveal("why", because);
       }
       add(acts, link(act("open", "Open the source", ICON.open, "a", "Open"), it.url));
@@ -1708,6 +1730,10 @@ body[data-view="contract"] .preview { display: none; }
       var asked = step("Judged by " + judge.name), two = el("div", "pair");
       two.appendChild(add(el("div"), el("p", "quiet", "Looks for"), bullets(judge.interests)));
       if (judge.exclude.length) two.appendChild(add(el("div"), el("p", "quiet", "Not"), bullets(judge.exclude, "not")));
+      if (judge.rubric && judge.rubric.levels && judge.rubric.levels.length) {
+        asked.appendChild(el("p", "quiet", "Evidence rubric: " + judge.rubric.instruction +
+          " (" + judge.rubric.levels.map(function (lvl, idx) { return idx + ": " + lvl; }).join(" · ") + ")"));
+      }
       add(asked, two, el("p", "quiet", (judge.model ? "Model " + judge.model + ". " : "") +
         (judge.count > 1 ? "Also judges " + count(judge.count - 1, "other list") + ": a change to its wording changes them too." : "")));
     }
