@@ -18,6 +18,18 @@ PYTHON SCRIPTS/contract.py prepare --id ID --expected-digest DIGEST --input - <<
 JSON
 ```
 
-5. Show the changes in plain words. Apply with `contract.py apply --proposal P` when the user asked for the change directly; when they asked for options, show the proposal and wait. `discard` drops it.
+5. Show the changes in plain words, including any `view_sync` updates, selective-view omissions or conflicts returned by `prepare`.
+   - Adding, renaming or removing lists automatically keeps full/starter views (both the edition and `-feed` timeline) in sync when `apply` runs, and preserves custom labels/layouts on renames.
+   - Deliberately selective custom views do not auto-add new lists; tell the user about `view_sync.omissions`.
+   - If `view_sync.conflicts` is non-empty (for example removing a list referenced by a selective custom view, or emptying a view), stop and ask the user before applying. If they decline, run `contract.py discard --proposal P` so the contract and all views stay untouched. If they approve updating the affected selective view, apply with `contract.py apply --proposal P --approve-conflicts` (an emptying conflict cannot be applied until the view is edited or removed).
+   - Otherwise apply with `contract.py apply --proposal P` when the user asked for the change directly; when they asked for options, show the proposal and wait. `discard` drops it.
 
 A temporary request ("skip X today") is not a contract change: pass it to the run instead. Views and runs change by installing an edited file: `contract.py install --kind view|run --file F`. Never edit installed files in place.
+
+## Undo an applied change
+
+Every applied change retains the previous revision under `history/contracts/<id>/`. To reverse an earlier revision while keeping unrelated later edits:
+
+1. `PYTHON SCRIPTS/contract.py history --id ID` to see saved revisions, dates, reasons, changed paths and current `digest`.
+2. `PYTHON SCRIPTS/contract.py undo --id ID --revision R --dry-run` to preview the targeted reversal and check for conflicts with newer edits.
+3. `PYTHON SCRIPTS/contract.py undo --id ID --revision R --expected-digest DIGEST` to prepare a reversal proposal (refuses stale digests or conflicting later edits), show the changes to the user, and run `contract.py apply --proposal P` only after approval (`discard` cancels with no side effects).

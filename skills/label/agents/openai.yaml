@@ -1,0 +1,4 @@
+interface:
+  display_name: "Label Stories"
+  short_description: "Record explicit likes, dislikes and comments on items from your feed"
+  default_prompt: "Use $attention-diet:label to record my feedback on items from my latest feed."

@@ -16,7 +16,7 @@ Access is not a judgement. It decides which candidates exist, so it lives in a s
 
 | Access | Who calls it | For |
 |---|---|---|
-| `connector` | The agent, since only it can call MCP tools | Your own connectors in Claude: Gmail, Parallel, anything you add |
+| `connector` | The agent, since only it can call MCP tools | Your own connectors in Claude Code or Codex: Gmail, Parallel, anything you add |
 | `feed` | Python | RSS and Atom |
 | `github` | Python, through the signed-in `gh` CLI | New or matching repositories, judged by description and README |
 | `youtube` | Python (public channel feeds) | New videos of the channels you name |
@@ -87,7 +87,7 @@ A classifier names its decision model as an OpenRouter id, for example `typesafe
 
 - one question per interest: does the item match it (0 to 1)
 - one question per exclusion: does the item hit it (0 to 1)
-- with `evidence: true`, one more: echo, claim or first-hand
+- with `evidence: true` (or a custom `rubric`), one more: echo, claim or first-hand by default, or the contract's own 2–10 level ordered rubric
 
 Relevance is the best interest answer. An item is excluded when any exclusion answer reaches `exclude_at`. Private mail sets `evidence: false`.
 
@@ -128,7 +128,7 @@ A sorted item's reason names the rule and the words that matched. Dropped items 
 
 A **watch list** (exa source, fetch kind `watch`) takes `watch` instead of `classify`, `keep` and `sort`: questions Exa answers once from its search, the question to show on, and the probability it must reach. It shows one line when the answer is settled and the search found a page you were not shown before. See [Exa](../../tune/references/exa.md).
 
-`keep` is one of four rules. Each is applied after exclusions; every rule except `every_post` also takes `min_evidence` (0 to 2), which drops items whose evidence answer is lower before ranking:
+`keep` is one of four rules. Each is applied after exclusions; every rule except `every_post` also takes `min_evidence` (0 to `len(levels) - 1`, default 0 to 2), which drops items whose evidence answer is lower before ranking:
 
 | Rule | Keeps | Model call |
 |---|---|---|
@@ -137,7 +137,7 @@ A **watch list** (exa source, fetch kind `watch`) takes `watch` instead of `clas
 | `{"top_share": s, "min": m}` | The best ceil(s × judged) items with relevance ≥ m, at least one | One per item |
 | `{"top": n, "min": m}` | The best n items with relevance ≥ m | One per item |
 
-Ranking is relevance plus 0.1 × evidence. `top` and `top_share` also take `"rank_by": "upvotes"`: the items that pass the classifier (and `min`) are ordered by the community's votes the source reports instead, Reddit score, Hugging Face upvotes, X likes or GitHub stars, with relevance breaking ties. Use it where the classifier rates nearly everything alike, such as a subreddit that is all on topic:
+Ranking is `relevance + 0.2 * evidence / max_level` (which equals `relevance + 0.1 * evidence` for the default 3-level rubric). `top` and `top_share` also take `"rank_by": "upvotes"`: the items that pass the classifier (and `min`) are ordered by the community's votes the source reports instead, Reddit score, Hugging Face upvotes, X likes or GitHub stars, with relevance breaking ties. Use it where the classifier rates nearly everything alike, such as a subreddit that is all on topic:
 
 ```json
 "keep": { "top": 5, "min": 0.7, "rank_by": "upvotes" }
@@ -152,6 +152,8 @@ The feed (`feed_server.py serve`) shows the kept items of the last days as one r
 ```
 
 An item's score is the weighted sum of three inputs between 0 and 1. Relevance is the classifier's; an item kept by a sort rule or an `every_post` list counts 1. Freshness is 1 when a run first found the item and falls to 0 at `freshness_hours`. Engagement is the item's place among the kept items of its own list by upvotes or stars: the best gets 1, the worst 1/n, and 0.5 without a figure. The sum is multiplied by `repeat_decay` once for every higher-scored item of the same list found the same day, so one list does not fill the top. `days` is how far back the feed reaches. Items of different contracts are scored with their own contract's block.
+
+Set `"mode": "cross_source"` to opt into cross-source personal-value ranking across lists before the final cut (with inspectable `weights` over `relevance`, `originality`, `information_gain`, `freshness` and `engagement`, explicit `unknown_relevance`, publication-age freshness, `candidate_pool`, `max_items`, `author_decay` and `cluster_threshold` for cross-source story deduplication). Use `benchmark.py freeze --candidate cross_source` to test it blind against the baseline before adopting it.
 
 Like every other field, the block changes only through `contract.py prepare` and `apply`. Labels and clicks never change the order.
 

@@ -379,7 +379,26 @@ def feed_block(view, feed, marks, host, now):
             excerpt = entry['text'] if len(entry['text']) <= 160 else entry['text'][:160].rsplit(' ', 1)[0] + '…'
         entry.update(excerpt=excerpt, section=record['section'], needs_you=record['needs_you'], state='new', found=found,
                      labels=not record.get('watch'), label=mark.get('label'), comment=mark.get('comment'))
-        items.append({k: entry[k] for k in FEED_KEYS})
+        out_item = {k: entry[k] for k in FEED_KEYS}
+        if record.get('why_factors'):
+            out_item['why_factors'] = list(record['why_factors'])
+        if record.get('alternatives'):
+            out_item['alternatives'] = [
+                {
+                    **{k: alt.get(k) for k in ('title', 'section', 'author', 'published', 'update')},
+                    'url': alt.get('url') if isinstance(alt.get('url'), str) and alt.get('url', '').startswith('https://') else None,
+                }
+                for alt in record['alternatives']
+            ]
+        if record.get('updates'):
+            out_item['updates'] = [
+                {
+                    **{k: upd.get(k) for k in ('title', 'published', 'section')},
+                    'url': upd.get('url') if isinstance(upd.get('url'), str) and upd.get('url', '').startswith('https://') else None,
+                }
+                for upd in record['updates']
+            ]
+        items.append(out_item)
     sections = [{'label': s['label'], 'layout': s.get('layout', 'list'),
                  'items': [i for i in items if i['section'] == s['label']]} for s in view['sections']]
     return {'schema': 'attention-page/1',

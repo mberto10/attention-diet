@@ -77,25 +77,36 @@ def coverage(contracts, view, states):
                 section = ranking.section_for(view, key)
                 if 'from' in rule or not section:
                     continue
+                source = contract_api.load('source', spec['source'])
+                is_agent = adapters.reads_by(source) == 'agent'
                 status = 'skipped'
                 checked = None
+                reason = None
                 for state in reversed(states):
                     item = state['lists'].get(key)
                     if not item:
                         continue
                     if item['status'] == 'done':
                         result = 'partial' if item.get('errors') or item.get('coverage', {}).get('failed') else 'checked'
+                    elif item['status'] == 'skipped':
+                        result = 'skipped'
+                    elif item['status'] == 'unavailable' and is_agent:
+                        result = 'unavailable'
                     else:
-                        result = 'skipped' if item['status'] == 'skipped' else 'failed'
+                        result = 'failed'
                     if state is states[-1]:
                         status = result
+                        if result in ('unavailable', 'failed') and item.get('reason'):
+                            reason = item['reason']
                     if result == 'checked':
                         checked = iso(item.get('checked_at', state['started']))
                         break
-                source = contract_api.load('source', spec['source'])
-                rows.append({'name': section['label'] if section['from'] == key else section['label'] + ' / ' + name,
-                             'source': spec['source'], 'service': source['service'], 'label': adapters.display(source),
-                             'agent': adapters.reads_by(source) == 'agent', 'status': status, 'checked': checked})
+                row = {'name': section['label'] if section['from'] == key else section['label'] + ' / ' + name,
+                       'source': spec['source'], 'service': source['service'], 'label': adapters.display(source),
+                       'agent': is_agent, 'status': status, 'checked': checked}
+                if reason:
+                    row['reason'] = reason
+                rows.append(row)
     return rows
 
 
@@ -123,11 +134,17 @@ class Feed:
     def contracts(self):
         return {c: contract_api.load('contract', c) for c in self.run['contracts']}
 
+    def _current_view(self):
+        if not self.preview and contract_api.path_for('view', self.view['id']).is_file():
+            self.view = contract_api.load('view', self.view['id'])
+        return self.view
+
     def data(self):
         now = self.clock()
         contracts = self.contracts()
+        view = self._current_view()
         history = ranking.run_states(self.run['id'])
-        feed = ranking.order(self.run['id'], self.view, now, contracts, states=history)
+        feed = ranking.order(self.run['id'], view, now, contracts, states=history)
         states = self.states()
         feed['pinned'] = [r for r in feed['pinned'] if not self.hidden(states.get(r['key']), now)]
         marks = {key: row for contract in contracts.values() for key, row in traces.labels(contract).items()}
@@ -136,19 +153,22 @@ class Feed:
         if self.preview:
             host.update(preview=self.preview, refresh=False, last_checked=None)
         else:
-            host['coverage'] = coverage(contracts, self.view, history)
+            host['coverage'] = coverage(contracts, view, history)
             # A Refresh reads what Python reads. The reader hands this request to an agent for the other lists.
             host['usage'] = True
             host['contract'] = True
             host['run'] = self.run['id']
             host['explore'] = sum(1 for a in explore.stored(self.run['id'], now) if a['status'] == 'open')
             host['full_check'] = f'Run the attention-diet check for run {self.run["id"]}.'
+            if history and history[-1].get('refresh') == 'done':
+                host['last_run_kind'] = 'refresh'
             if (self.refreshed or {}).get('error'):
                 host['refresh_failed'] = True
-        return views.feed_block(self.view, feed, marks, host, datetime.fromtimestamp(now, timezone.utc))
+        return views.feed_block(view, feed, marks, host, datetime.fromtimestamp(now, timezone.utc))
 
     def page(self):
-        return views.feed_page(self.view, self.data(), datetime.fromtimestamp(self.clock()).astimezone())
+        data = self.data()
+        return views.feed_page(self._current_view(), data, datetime.fromtimestamp(self.clock()).astimezone())
 
     def states(self):
         """{key: {state, until, at}} of the pinned items that were snoozed, done or dismissed."""
@@ -166,7 +186,7 @@ class Feed:
         """One card state {key, state, until} for a pinned item of this feed; written to feed/state.json."""
         require(isinstance(row, dict) and row.get('state') in STATES, 'state is one of ' + ', '.join(STATES))
         now = self.clock()
-        pinned = {r['key'] for r in ranking.order(self.run['id'], self.view, now, self.contracts())['pinned']}
+        pinned = {r['key'] for r in ranking.order(self.run['id'], self._current_view(), now, self.contracts())['pinned']}
         require(row.get('key') in pinned, 'Only an item that needs you has a state')
         until = None
         if row['state'] == 'snoozed':
@@ -183,11 +203,11 @@ class Feed:
 
     def usage(self):
         """What the run's lists read, kept and cost in the last days (usage.py)."""
-        return usage.report(self.run, self.view, self.contracts(), ranking.run_states(self.run['id']), self.clock())
+        return usage.report(self.run, self._current_view(), self.contracts(), ranking.run_states(self.run['id']), self.clock())
 
     def contract(self):
         """The run's contracts as the page draws them (contract_view.outline). Read only."""
-        return contract_view.outline(self.run, self.view, self.contracts(), ranking.run_states(self.run['id']), self.clock())
+        return contract_view.outline(self.run, self._current_view(), self.contracts(), ranking.run_states(self.run['id']), self.clock())
 
     def angles(self):
         """The open angles of this run (explore.py), for the reader to add or turn down."""

@@ -1048,7 +1048,7 @@ body[data-view="contract"] .preview { display: none; }
   function handOff(text, done) {
     function shown() { tell("Couldn’t copy. Select it here: " + text, true); }
     if (!navigator.clipboard) { shown(); return; }
-    navigator.clipboard.writeText(text).then(function () { tell(done || "Copied for your agent. Paste it into Claude."); }, shown);
+    navigator.clipboard.writeText(text).then(function () { tell(done || "Copied for your agent. Paste it into your agent chat."); }, shown);
   }
 
   // What a theme may arrange: which controls show and in which order, and what a story's row holds.
@@ -1188,7 +1188,7 @@ body[data-view="contract"] .preview { display: none; }
       var from = library.items.find(function (item) { return item.id === draft.id; }) || library.items[0];
       handOff("Make a new Attention Diet feed theme, starting from " + from.name +
         ". Ask me what it should look like, show it on a sample feed, and apply it when I say so.",
-        "Copied for your agent. Paste it into Claude and describe the look.");
+        "Copied for your agent. Paste it into your agent chat and describe the look.");
     });
     picker.addEventListener("change", function () {
       draft = { id: picker.elements.design.value, mode: picker.elements.mode.value };
@@ -1381,11 +1381,33 @@ body[data-view="contract"] .preview { display: none; }
           add(el("div", "marks"), act("plus", "More like this", ICON.plus, null, "More like this"),
               act("minus", "Less like this", ICON.minus, null, "Less like this")), note));
       }
-      if (it.reason) {
+      if (it.reason || (it.why_factors && it.why_factors.length)) {
         acts.appendChild(act("why", "Why this is here", ICON.why, null, "Why"));
-        var because = el("div", "whytext", why(it));
+        var because = el("div", "whytext", it.reason ? why(it) : "Ranked by personal value.");
+        if (it.why_factors && it.why_factors.length) {
+          because.appendChild(el("small", "", "Ranking factors: " + it.why_factors.join(" · ")));
+        }
         if (it.score != null) because.appendChild(el("small", "", "Decision model: " +
           (it.tag ? String(it.tag).replace(/_/g, " ") + " · " : "") + "score " + it.score));
+        if (it.updates && it.updates.length) {
+          it.updates.forEach(function (u) {
+            var row = el("small", "", "Update: ");
+            var label = u.title || "Follow-up";
+            row.appendChild(u.url && String(u.url).indexOf("https://") === 0
+              ? link(el("a", "", label), u.url) : el("span", "", label));
+            because.appendChild(row);
+          });
+        }
+        if (it.alternatives && it.alternatives.length) {
+          var altRow = el("small", "", "Also covered by: ");
+          it.alternatives.forEach(function (alt, idx) {
+            if (idx) altRow.appendChild(document.createTextNode(" · "));
+            var lbl = (alt.section || alt.author || "Source") + (alt.update ? " (update)" : "");
+            altRow.appendChild(alt.url && String(alt.url).indexOf("https://") === 0
+              ? link(el("a", "", lbl), alt.url) : el("span", "", lbl));
+          });
+          because.appendChild(altRow);
+        }
         var reason = reveal("why", because);
       }
       add(acts, link(act("open", "Open the source", ICON.open, "a", "Open"), it.url));
@@ -1708,6 +1730,10 @@ body[data-view="contract"] .preview { display: none; }
       var asked = step("Judged by " + judge.name), two = el("div", "pair");
       two.appendChild(add(el("div"), el("p", "quiet", "Looks for"), bullets(judge.interests)));
       if (judge.exclude.length) two.appendChild(add(el("div"), el("p", "quiet", "Not"), bullets(judge.exclude, "not")));
+      if (judge.rubric && judge.rubric.levels && judge.rubric.levels.length) {
+        asked.appendChild(el("p", "quiet", "Evidence rubric: " + judge.rubric.instruction +
+          " (" + judge.rubric.levels.map(function (lvl, idx) { return idx + ": " + lvl; }).join(" · ") + ")"));
+      }
       add(asked, two, el("p", "quiet", (judge.model ? "Model " + judge.model + ". " : "") +
         (judge.count > 1 ? "Also judges " + count(judge.count - 1, "other list") + ": a change to its wording changes them too." : "")));
     }
@@ -1725,7 +1751,7 @@ body[data-view="contract"] .preview { display: none; }
     ask.addEventListener("click", function () {
       handOff("Change my Attention Diet contract " + row.contract + ", list " + row.list +
         (row.section ? " (“" + row.section + "” in the feed)" : "") + ": ",
-        "Copied for your agent. Paste it into Claude and say what should change.");
+        "Copied for your agent. Paste it into your agent chat and say what should change.");
     });
     box.appendChild(add(el("div", "btns"), ask));
     byId("contract-map").hidden = true;
@@ -1813,7 +1839,7 @@ body[data-view="contract"] .preview { display: none; }
     var open = box.querySelectorAll(".angle .btns").length;
     byId("explore-dot").hidden = !open;
     byId("explore-sub").textContent = open ? open + " to decide" : "";
-    if (!box.childElementCount) box.appendChild(el("p", "sub", "No angles yet. Ask your agent above and paste the request into Claude."));
+    if (!box.childElementCount) box.appendChild(el("p", "sub", "No angles yet. Ask your agent above and paste the request into your agent chat."));
   }
   function explore() {
     var box = byId("angles");
@@ -1829,7 +1855,7 @@ body[data-view="contract"] .preview { display: none; }
   byId("explore-ask").addEventListener("click", function () {
     var topic = byId("explore-topic").value.trim();
     handOff("Explore new angles for my Attention Diet feed, run " + host.run + "." + (topic ? " I am curious about: " + topic : ""),
-            "Copied for your agent. Paste it into Claude; the angles appear here.");
+            "Copied for your agent. Paste it into your agent chat; the angles appear here.");
   });
 
   // ---- usage: what the run's lists read, kept and cost. Read from the host each time the view opens.
@@ -1952,14 +1978,19 @@ body[data-view="contract"] .preview { display: none; }
       var incomplete = host.refresh_failed || ok < rows.length;
       byId("closing").textContent = incomplete ? "Some sources need a check" :
         (items.length || held.length ? "You're all caught up" : "No new items");
+      var hasAgent = rows.some(function (row) { return row.agent; });
+      var runLabel = host.last_run_kind === "refresh" && hasAgent
+        ? "in the last quick refresh (connected accounts need a full agent check)"
+        : "in the last run";
       byId("checked").textContent = host.refresh_failed ? "Refresh failed. Showing previous results." :
-        ok + " of " + rows.length + " lists checked in the last run";
+        ok + " of " + rows.length + " lists checked " + runLabel;
       byId("coverage").hidden = !rows.length;
       var sources = byId("sources");
       sources.textContent = "";
       rows.forEach(function (row) {
         var last = row.checked ? new Date(row.checked).toLocaleString() : "never";
-        sources.appendChild(el("p", "", row.name + " (" + row.source + ") · " + row.status + " · Last success " + last));
+        var detail = row.status + (row.reason ? " (" + row.reason + ")" : "");
+        sources.appendChild(el("p", "", row.name + " (" + row.source + ") · " + detail + " · Last success " + last));
       });
     } else if (!isNaN(checked)) {
       var d = new Date(checked);
@@ -1990,7 +2021,8 @@ body[data-view="contract"] .preview { display: none; }
     refresh.hidden = !host.refresh && !rows.length;
     refresh.dataset.tip = "Refresh" + (trouble ? " · " + trouble : said ? " · " + said.toLowerCase() : "");
     refresh.setAttribute("aria-label", refresh.dataset.tip);
-    refreshMenu.querySelector('[data-do="quick"]').hidden = !host.refresh;
+    var allAgent = rows.length > 0 && rows.every(function (row) { return row.agent; });
+    refreshMenu.querySelector('[data-do="quick"]').hidden = !host.refresh || allAgent;
     filter.hidden = !items.length;
     var agents = [];
     rows.forEach(function (row) { if (row.agent) agents.push(row.name); });
@@ -2029,7 +2061,7 @@ body[data-view="contract"] .preview { display: none; }
     (host.coverage || []).forEach(function (row) {
       var s = row.service || "";
       if (!(s in counts)) counts[s] = 0;
-      if (row.status !== "checked") notes[s] = row.status === "partial" ? "partly read" : row.status === "skipped" ? "skipped" : "failed";
+      if (row.status !== "checked") notes[s] = row.status === "partial" ? "partly read" : row.status === "skipped" ? "skipped" : row.status === "unavailable" ? "unavailable" : "failed";
     });
     filterMenu.textContent = "";
     var all = el("button", "", "All sources");
@@ -2083,7 +2115,7 @@ body[data-view="contract"] .preview { display: none; }
     if (!choice) return;
     closeMenus();
     if (choice.dataset.do === "full") {  // only an agent reads these lists: the reader hands it the request
-      handOff(host.full_check, "Copied for your agent. Paste it into Claude to run the full check.");
+      handOff(host.full_check, "Copied for your agent. Paste it into your agent chat to run the full check.");
       return;
     }
     if (choice.dataset.do === "quick") startRefresh(); else details();

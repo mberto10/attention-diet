@@ -1,6 +1,6 @@
 # Attention Diet: working on the plugin
 
-Reference docs the skills read live next to them in `skills/*/references/`. The README is the user-facing doc. Run the tests with `~/.cache/attention-diet-venv/bin/python -m unittest discover -s tests`. `tests/test_browser.py` drives the feed page in Chromium and is skipped without Playwright (`pip install playwright && playwright install chromium` in that environment); run it for any change to `interfaces/feed/template.html`, and keep the `data-part` and `data-control` names it checks stable, because shared themes rely on them. Bump the version in `.claude-plugin/plugin.json` for each release.
+Reference docs the skills read live next to them in `skills/*/references/`. The README is the user-facing doc. Run the tests with `~/.cache/attention-diet-venv/bin/python -m unittest discover -s tests`. `tests/test_browser.py` drives the feed page in Chromium and is skipped without Playwright (`pip install playwright && playwright install chromium` in that environment); run it for any change to `interfaces/feed/template.html`, and keep the `data-part` and `data-control` names it checks stable, because shared themes rely on them. Bump the version in both `.claude-plugin/plugin.json` and `.codex-plugin/plugin.json` for each release.
 
 ## Architecture
 
@@ -43,7 +43,7 @@ adapter.fetch or the agent's items ─► drop shown and already taken ─► cl
 
 ### What the agent does
 
-`start` prints a task per connector or browser list: the exact tool call with its arguments, the proof field, the account to check and the window. The agent confirms the tools exist, calls them, and hands the items to `ingest`; `ingest` rejects items without proof, with another account, or from another tool. A connector's tools carry another namespace in each host (a UUID where a scheduled task runs, `mcp__claude_ai_Gmail` in Claude Code), so beside the adapter's pinned names the same tool under a namespace that names the connector counts (`adapters.connector_tool`). A list it cannot read is reported with `--unavailable`, which shows as an alert on the page.
+`start` prints a task per connector or browser list: the exact tool call with its arguments, the proof field, the account to check and the window. The agent confirms the tools exist, calls them, and hands the items to `ingest`; `ingest` rejects items without proof, with another account, or from another tool. A connector's tools carry another namespace in each host (a UUID where a scheduled task runs, `mcp__claude_ai_Gmail` in Claude Code, or `mcp__gmail` / `functions.mcp__gmail` in Codex), so beside the adapter's pinned names the same tool under a namespace that names the connector counts (`adapters.connector_tool`). A list it cannot read is reported with `--unavailable`, which shows as an alert on the page.
 
 ### Budget
 
@@ -51,7 +51,7 @@ A run's budget (dollars and minutes) is checked before each list. Treg calls and
 
 ### What is not here
 
-No scheduler (a scheduled task in Claude calls the run skill), no learning from clicks (explore reads marks and comments only), no account actions, no source-specific code beyond the adapters and the X link normalization in `item_identity.py`.
+No scheduler (a scheduled task in Claude Code or Codex calls the run skill), no learning from clicks (explore reads marks and comments only), no account actions, no source-specific code beyond the adapters and the X link normalization in `item_identity.py`.
 
 ## Commands
 

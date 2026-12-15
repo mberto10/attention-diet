@@ -4,7 +4,7 @@ The [feed shell](../../../interfaces/feed/template.html) keeps the stories in or
 
 ## Try a look
 
-Open the palette icon beside the feed on desktop or in the top row on a phone. Click a name or use the arrow keys. The feed changes as you choose. **Apply** saves the choice across local feeds, even when the server starts on a different port. **Cancel** or Escape restores the previous look. In a preset preview, your choice lasts only until you stop the preview. Designs you made are marked “yours”. **New theme with your agent** copies a request to paste into Claude; the finished design appears in the list when you reopen it.
+Open the palette icon beside the feed on desktop or in the top row on a phone. Click a name or use the arrow keys. The feed changes as you choose. **Apply** saves the choice across local feeds, even when the server starts on a different port. **Cancel** or Escape restores the previous look. In a preset preview, your choice lasts only until you stop the preview. Designs you made are marked “yours”. **New theme with your agent** copies a request to paste into your agent chat; the finished design appears in the list when you reopen it.
 
 | Start from | Reading style |
 |---|---|
@@ -14,7 +14,7 @@ Open the palette icon beside the feed on desktop or in the top row on a phone. C
 
 ## Make a theme
 
-Attach a reference to your coding agent and describe what you want to keep. In Claude Code, you can use `/attention-diet:compose`. In another coding tool, point the agent to this guide.
+Attach a reference to your coding agent and describe what you want to keep. In Claude Code, use `/attention-diet:compose`; in Codex, use `$attention-diet:compose`. In another coding tool, point the agent to this guide.
 
 > Start from Folio and make a theme called Sunday. Match the paper and ink in this screenshot. Keep the text a bit smaller and use the thumbnails from Index. Try it on the Builder sample and leave my current theme selected.
 

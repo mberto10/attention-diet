@@ -1,0 +1,4 @@
+interface:
+  display_name: "Calibrate Feed"
+  short_description: "Compare ranking with a blind review or preview changes from explicit feedback"
+  default_prompt: "Use $attention-diet:calibrate to review my explicit feedback and preview a ranking or keep-rule change."

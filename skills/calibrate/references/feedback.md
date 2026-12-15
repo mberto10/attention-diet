@@ -29,7 +29,7 @@ The newspaper reads the same layouts as an edition: a masthead and section index
 
 ## Labels
 
-On the newspaper, + and − are kept in the browser, and a **Tune preferences** button at the top saves them as `labels-<run>.json` to your Downloads. The next run imports every such file at its start (`labels.py collect`), moves it out of Downloads and says how many labels it saved; `/attention-diet:calibrate` imports them too before it measures. No server, nothing running in the background.
+On the newspaper, + and − are kept in the browser, and a **Tune preferences** button at the top saves them as `labels-<run>.json` to your Downloads. The next run imports every such file at its start (`labels.py collect`), moves it out of Downloads and says how many labels it saved; `/attention-diet:calibrate` (Claude Code) or `$attention-diet:calibrate` (Codex) imports them too before it measures. No server, nothing running in the background.
 
 On the feed (`feed_server.py serve`), a click on + or − is written to `labels.jsonl` at once, and the same click again withdraws it (a `clear` row). The server runs only while you keep it running.
 

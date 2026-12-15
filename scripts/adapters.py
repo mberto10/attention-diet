@@ -43,14 +43,20 @@ def connector_tool(connector, tools, name):
     """The pinned tool that `name` stands for, or None.
 
     One connector carries another namespace in each host: a UUID where a scheduled task runs,
-    mcp__claude_ai_Gmail in Claude Code. So beside the pinned names in `tools`, a tool counts when it has
-    the same tool name under an MCP namespace that names the connector as a word. Any other tool is
-    refused, and every item still needs the adapter's proof field."""
+    mcp__claude_ai_Gmail in Claude Code, or mcp__gmail / functions.mcp__gmail in Codex.
+    So beside the pinned names in `tools`, a tool counts when it has the same tool name under
+    an MCP namespace that names the connector as a word. Any other tool is refused, and every
+    item still needs the adapter's proof field."""
     if name in tools:
         return name
-    if not isinstance(name, str) or not name.startswith('mcp__') or not connector:
+    if not isinstance(name, str) or not connector:
         return None
-    namespace, _, tool = name[5:].rpartition('__')
+    normalized = name.removeprefix('functions.') if name.startswith('functions.mcp__') else name
+    if normalized in tools:
+        return normalized
+    if not normalized.startswith('mcp__'):
+        return None
+    namespace, _, tool = normalized[5:].rpartition('__')
     if not namespace or _words(connector) not in _words(namespace):
         return None
     return next((pinned for pinned in tools if pinned.rpartition('__')[2] == tool), None)
