@@ -1,0 +1,404 @@
+{
+  "schema": "attention-feedback-demo/1",
+  "run": "builder-demo",
+  "instruction": "more first-hand work, fewer announcements",
+  "top": 5,
+  "view": {
+    "schema": "attention-view/2.0",
+    "id": "builder-demo-feed",
+    "title": "Builder Starter Demo",
+    "template": "custom",
+    "template_path": "plugin:feed",
+    "target": "server",
+    "sections": [
+      {"from": "builder-demo.blogs.engineering", "label": "Engineering"},
+      {"from": "builder-demo.blogs.community", "label": "Community"}
+    ]
+  },
+  "contracts": {
+    "builder-demo": {
+      "schema": "attention-contract/2.0",
+      "id": "builder-demo",
+      "revision": 1,
+      "note": "Synthetic starter fixture based on the builder preset for demonstrating whole-feed feedback previews.",
+      "memory": {"directory": "~/.local/state/attention-diet/builder-demo", "traces": true},
+      "feed": {"days": 1},
+      "classifiers": {
+        "builder-value": {
+          "model": "typesafe/jev-1.13",
+          "interests": [
+            {"id": "first-hand", "focus": "First-hand engineering write-ups, postmortems, measurements and small working tools."}
+          ],
+          "exclude": ["Sponsored webinars and hiring threads."]
+        }
+      },
+      "coverage_threads": {
+        "blogs": {
+          "source": "feed",
+          "lists": {
+            "engineering": {
+              "fetch": {"url": "https://simonwillison.net/atom/everything/", "max": 10},
+              "classify": "builder-value",
+              "keep": {"top": 3, "min": 0.5}
+            },
+            "community": {
+              "fetch": {"url": "https://github.blog/engineering/feed/", "max": 10},
+              "classify": "builder-value",
+              "keep": {"top": 4, "min": 0.5}
+            }
+          }
+        }
+      }
+    }
+  },
+  "states": [
+    {
+      "name": "20260101T080000Z-builder-demo",
+      "started": 1767254400,
+      "run": {"id": "builder-demo"},
+      "charged_micro": 0,
+      "rendered": true,
+      "sources": {"feed": {"content": "public_posts"}},
+      "lists": {
+        "builder-demo.blogs.engineering": {
+          "records": [
+            {
+              "key": "d1-sqlite",
+              "list": "builder-demo.blogs.engineering",
+              "title": "A search engine in a single SQLite file",
+              "text": "The trick was keeping the index next to the notes. Here is what broke when the collection grew from ten thousand documents to a million.",
+              "url": "https://notes.example.org/sqlite-search",
+              "author": "Starter Author A",
+              "published": "2026-01-01T02:00:00+00:00",
+              "kept": true,
+              "scores": {"relevance": 0.84, "evidence": 2.0},
+              "engagement": {"likes": 35}
+            },
+            {
+              "key": "d1-dns",
+              "list": "builder-demo.blogs.engineering",
+              "title": "The 40 milliseconds hiding in a DNS lookup",
+              "text": "One trace across two continents explains why a faster cache made a dashboard slower.",
+              "url": "https://traces.example.org/dns-40ms",
+              "author": "Starter Author B",
+              "published": "2026-01-01T01:00:00+00:00",
+              "kept": true,
+              "scores": {"relevance": 0.82, "evidence": 2.0},
+              "engagement": {"likes": 28}
+            },
+            {
+              "key": "d1-ann-eng",
+              "list": "builder-demo.blogs.engineering",
+              "title": "Acme Cloud announces next-generation AI platform vision for 2026",
+              "text": "Today we are excited to unveil our unified cloud roadmap and enterprise partnership ecosystem.",
+              "url": "https://pr.example.org/acme-vision",
+              "author": "Acme PR",
+              "published": "2026-01-01T07:30:00+00:00",
+              "kept": true,
+              "scores": {"relevance": 0.80, "evidence": 0.0},
+              "engagement": {"likes": 6200}
+            },
+            {
+              "key": "d1-notebook",
+              "list": "builder-demo.blogs.engineering",
+              "title": "My debugging notebook is a command line tool",
+              "text": "Every failing example becomes a runnable note. A month later, those notes became a regression suite.",
+              "url": "https://cli.example.org/debug-notebook",
+              "author": "Starter Author C",
+              "published": "2025-12-31T22:00:00+00:00",
+              "kept": false,
+              "held": "Below the cut of its list",
+              "reason": "Below the cut of its list",
+              "scores": {"relevance": 0.83, "evidence": 2.0},
+              "engagement": {"likes": 19}
+            }
+          ]
+        },
+        "builder-demo.blogs.community": {
+          "records": [
+            {
+              "key": "d1-cache",
+              "list": "builder-demo.blogs.community",
+              "title": "Measuring cold-start cache misses across 50 small services",
+              "text": "Raw latency histograms and the two configuration flags that cut tail spikes in half.",
+              "url": "https://bench.example.org/cold-cache",
+              "author": "Starter Author J",
+              "published": "2026-01-01T01:30:00+00:00",
+              "kept": true,
+              "scores": {"relevance": 0.81, "evidence": 2.0},
+              "engagement": {"likes": 40}
+            },
+            {
+              "key": "d1-ann-fund",
+              "list": "builder-demo.blogs.community",
+              "title": "VectorCorp raises Series C to accelerate developer synergy",
+              "text": "Funding announcement covering new offices, executive hires and broad category momentum.",
+              "url": "https://pr.example.org/vectorcorp-series-c",
+              "author": "VectorCorp PR",
+              "published": "2026-01-01T07:00:00+00:00",
+              "kept": true,
+              "scores": {"relevance": 0.79, "evidence": 0.0},
+              "engagement": {"likes": 4800}
+            },
+            {
+              "key": "d1-ann-rebrand",
+              "list": "builder-demo.blogs.community",
+              "title": "Introducing our refreshed brand identity and annual summit dates",
+              "text": "A quick announcement about our new logo, keynote waitlist and partner tiers.",
+              "url": "https://pr.example.org/summit-brand",
+              "author": "Summit Team",
+              "published": "2026-01-01T06:30:00+00:00",
+              "kept": true,
+              "scores": {"relevance": 0.77, "evidence": 0.0},
+              "engagement": {"likes": 3100}
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "20260103T080000Z-builder-demo",
+      "started": 1767427200,
+      "run": {"id": "builder-demo"},
+      "charged_micro": 0,
+      "rendered": true,
+      "sources": {"feed": {"content": "public_posts"}},
+      "lists": {
+        "builder-demo.blogs.engineering": {
+          "records": [
+            {
+              "key": "d2-ci",
+              "list": "builder-demo.blogs.engineering",
+              "title": "What happened when we deleted half the CI jobs",
+              "text": "Three years of test timings revealed which checks caught new failures and which ones mostly ran twice.",
+              "url": "https://eng.example.org/deleted-ci-jobs",
+              "author": "Starter Author D",
+              "published": "2026-01-03T02:00:00+00:00",
+              "kept": true,
+              "scores": {"relevance": 0.85, "evidence": 2.0},
+              "engagement": {"likes": 42}
+            },
+            {
+              "key": "d2-parser",
+              "list": "builder-demo.blogs.engineering",
+              "title": "Building a tiny parser with useful errors",
+              "text": "An annotated walk through error recovery, from the first misplaced comma to a readable diagnostic.",
+              "url": "https://rust.example.org/tiny-parser",
+              "author": "Starter Author E",
+              "published": "2026-01-03T01:00:00+00:00",
+              "kept": true,
+              "scores": {"relevance": 0.83, "evidence": 2.0},
+              "engagement": {"likes": 31}
+            },
+            {
+              "key": "d2-ann-sdk",
+              "list": "builder-demo.blogs.engineering",
+              "title": "MegaSuite announces general availability of enterprise observability suite",
+              "text": "Press release detailing pricing tiers, analyst quotes and upcoming webinar series.",
+              "url": "https://pr.example.org/megasuite-ga",
+              "author": "MegaSuite PR",
+              "published": "2026-01-03T07:30:00+00:00",
+              "kept": true,
+              "scores": {"relevance": 0.81, "evidence": 0.0},
+              "engagement": {"likes": 7100}
+            },
+            {
+              "key": "d2-small-model",
+              "list": "builder-demo.blogs.engineering",
+              "title": "Can a small model sort a reading list?",
+              "text": "We compared a local model with a keyword filter on 200 bookmarks. The disagreements were the most useful part.",
+              "url": "https://ml.example.org/small-model-reading",
+              "author": "Starter Author F",
+              "published": "2026-01-02T23:00:00+00:00",
+              "kept": false,
+              "held": "Below the cut of its list",
+              "reason": "Below the cut of its list",
+              "scores": {"relevance": 0.84, "evidence": 2.0},
+              "engagement": {"likes": 25}
+            }
+          ]
+        },
+        "builder-demo.blogs.community": {
+          "records": [
+            {
+              "key": "d2-queue",
+              "list": "builder-demo.blogs.community",
+              "title": "Replacing a distributed queue with one Postgres table",
+              "text": "Load test numbers, lock contention graphs and failure modes after six months in production.",
+              "url": "https://db.example.org/postgres-queue",
+              "author": "Starter Author K",
+              "published": "2026-01-03T01:30:00+00:00",
+              "kept": true,
+              "scores": {"relevance": 0.82, "evidence": 2.0},
+              "engagement": {"likes": 38}
+            },
+            {
+              "key": "d2-ann-partner",
+              "list": "builder-demo.blogs.community",
+              "title": "Partner spotlight: bringing agentic workflows to global enterprises",
+              "text": "Joint marketing announcement celebrating our strategic go-to-market collaboration.",
+              "url": "https://pr.example.org/partner-spotlight",
+              "author": "Partner Desk",
+              "published": "2026-01-03T07:00:00+00:00",
+              "kept": true,
+              "scores": {"relevance": 0.80, "evidence": 0.0},
+              "engagement": {"likes": 5300}
+            },
+            {
+              "key": "d2-ann-awards",
+              "list": "builder-demo.blogs.community",
+              "title": "Named a leader in the 2026 developer productivity wave",
+              "text": "Read our complimentary analyst reprint to learn why customers love our vision.",
+              "url": "https://pr.example.org/analyst-wave",
+              "author": "Marketing Team",
+              "published": "2026-01-03T06:30:00+00:00",
+              "kept": true,
+              "scores": {"relevance": 0.78, "evidence": 0.0},
+              "engagement": {"likes": 4100}
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "20260105T080000Z-builder-demo",
+      "started": 1767600000,
+      "run": {"id": "builder-demo"},
+      "charged_micro": 0,
+      "rendered": true,
+      "sources": {"feed": {"content": "public_posts"}},
+      "lists": {
+        "builder-demo.blogs.engineering": {
+          "records": [
+            {
+              "key": "d3-wal",
+              "list": "builder-demo.blogs.engineering",
+              "title": "Profiling SQLite WAL checkpoints under write-heavy load",
+              "text": "Measured tail latency across 12 checkpoint intervals with reproducible scripts and flamegraphs.",
+              "url": "https://eng.example.org/sqlite-wal-profiling",
+              "author": "Starter Author G",
+              "published": "2026-01-05T02:00:00+00:00",
+              "kept": true,
+              "scores": {"relevance": 0.86, "evidence": 2.0},
+              "engagement": {"likes": 48}
+            },
+            {
+              "key": "d3-fuzz",
+              "list": "builder-demo.blogs.engineering",
+              "title": "What a weekend fuzzer found in our HTTP range parser",
+              "text": "Six minimal reproducers and the exact off-by-one bug that broke resumable downloads.",
+              "url": "https://eng.example.org/http-range-fuzzer",
+              "author": "Starter Author H",
+              "published": "2026-01-05T01:00:00+00:00",
+              "kept": true,
+              "scores": {"relevance": 0.83, "evidence": 2.0},
+              "engagement": {"likes": 36}
+            },
+            {
+              "key": "d3-ann-keynote",
+              "list": "builder-demo.blogs.engineering",
+              "title": "HyperScale announces spring keynote and new cloud tier names",
+              "text": "Register now for our spring product showcase and partner certification announcements.",
+              "url": "https://pr.example.org/hyperscale-keynote",
+              "author": "HyperScale PR",
+              "published": "2026-01-05T07:30:00+00:00",
+              "kept": true,
+              "scores": {"relevance": 0.82, "evidence": 0.0},
+              "engagement": {"likes": 8200}
+            },
+            {
+              "key": "d3-held-gem",
+              "list": "builder-demo.blogs.engineering",
+              "title": "Zero-copy log compaction in 300 lines of Python",
+              "text": "First-hand benchmarks showing memory usage dropping by 70 percent with mmap slices.",
+              "url": "https://eng.example.org/mmap-log-compaction",
+              "author": "Starter Author I",
+              "published": "2026-01-05T00:00:00+00:00",
+              "kept": false,
+              "held": "Below the cut of its list",
+              "reason": "Below the cut of its list",
+              "scores": {"relevance": 0.85, "evidence": 2.0},
+              "engagement": {"likes": 22}
+            }
+          ]
+        },
+        "builder-demo.blogs.community": {
+          "records": [
+            {
+              "key": "d3-tls",
+              "list": "builder-demo.blogs.community",
+              "title": "Why TLS handshakes stalled on our dual-stack load balancer",
+              "text": "Packet captures and kernel sysctl changes that eliminated 1.5-second stalls.",
+              "url": "https://net.example.org/tls-dual-stack",
+              "author": "Starter Author L",
+              "published": "2026-01-05T01:30:00+00:00",
+              "kept": true,
+              "scores": {"relevance": 0.82, "evidence": 2.0},
+              "engagement": {"likes": 44}
+            },
+            {
+              "key": "d3-ann-roadmap",
+              "list": "builder-demo.blogs.community",
+              "title": "Our bold vision for autonomous software teams in 2026",
+              "text": "Executive blog post sharing high-level predictions and an upcoming waitlist announcement.",
+              "url": "https://pr.example.org/autonomous-vision",
+              "author": "Exec Comms",
+              "published": "2026-01-05T07:00:00+00:00",
+              "kept": true,
+              "scores": {"relevance": 0.81, "evidence": 0.0},
+              "engagement": {"likes": 6400}
+            },
+            {
+              "key": "d3-ann-milestone",
+              "list": "builder-demo.blogs.community",
+              "title": "Celebrating one million community signups with a limited badge",
+              "text": "Thank you to our vibrant ecosystem for hitting this exciting growth milestone together.",
+              "url": "https://pr.example.org/million-signups",
+              "author": "Community PR",
+              "published": "2026-01-05T06:30:00+00:00",
+              "kept": true,
+              "scores": {"relevance": 0.78, "evidence": 0.0},
+              "engagement": {"likes": 5100}
+            },
+            {
+              "key": "d3-echo-wal",
+              "list": "builder-demo.blogs.community",
+              "title": "RT @hypebot Profiling SQLite WAL checkpoints under write-heavy load",
+              "text": "RT @hypebot great thread on SQLite WAL checkpoints!",
+              "url": "https://eng.example.org/sqlite-wal-profiling?utm_source=social",
+              "author": "Hypebot",
+              "published": "2026-01-05T06:00:00+00:00",
+              "kept": true,
+              "scores": {"relevance": 0.79, "evidence": 0.0},
+              "engagement": {"likes": 3900}
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "labels": [
+    {"at": "2026-01-01T09:00:00+00:00", "run": "20260101T080000Z-builder-demo", "list": "builder-demo.blogs.engineering", "key": "d1-sqlite", "label": "like", "comment": "Great first-hand SQLite measurements"},
+    {"at": "2026-01-01T09:03:00+00:00", "run": "20260101T080000Z-builder-demo", "list": "builder-demo.blogs.engineering", "key": "d1-dns", "label": "like", "comment": "Essential first-hand latency trace"},
+    {"at": "2026-01-01T09:05:00+00:00", "run": "20260101T080000Z-builder-demo", "list": "builder-demo.blogs.community", "key": "d1-cache", "label": "like", "comment": "Solid first-hand cache measurements"},
+    {"at": "2026-01-01T09:08:00+00:00", "run": "20260101T080000Z-builder-demo", "list": "builder-demo.blogs.engineering", "key": "d1-notebook", "label": "like", "comment": "First-hand CLI workflow rescued from held-back"},
+    {"at": "2026-01-01T09:10:00+00:00", "run": "20260101T080000Z-builder-demo", "list": "builder-demo.blogs.engineering", "key": "d1-ann-eng", "label": "dislike", "comment": "Product announcement hype, skip"},
+    {"at": "2026-01-01T09:12:00+00:00", "run": "20260101T080000Z-builder-demo", "list": "builder-demo.blogs.community", "key": "d1-ann-fund", "label": "dislike", "comment": "Funding announcement without technical substance"},
+    {"at": "2026-01-01T09:15:00+00:00", "run": "20260101T080000Z-builder-demo", "list": "builder-demo.blogs.community", "key": "d1-ann-rebrand", "label": "dislike", "comment": "Brand announcement"},
+    {"at": "2026-01-03T09:00:00+00:00", "run": "20260103T080000Z-builder-demo", "list": "builder-demo.blogs.engineering", "key": "d2-ci", "label": "like", "comment": "Concrete first-hand engineering data"},
+    {"at": "2026-01-03T09:03:00+00:00", "run": "20260103T080000Z-builder-demo", "list": "builder-demo.blogs.engineering", "key": "d2-parser", "label": "like", "comment": "Strong first-hand parser walk-through"},
+    {"at": "2026-01-03T09:05:00+00:00", "run": "20260103T080000Z-builder-demo", "list": "builder-demo.blogs.community", "key": "d2-queue", "label": "like", "comment": "First-hand production load test"},
+    {"at": "2026-01-03T09:08:00+00:00", "run": "20260103T080000Z-builder-demo", "list": "builder-demo.blogs.engineering", "key": "d2-small-model", "label": "like", "comment": "Held-back gem with real benchmark data"},
+    {"at": "2026-01-03T09:10:00+00:00", "run": "20260103T080000Z-builder-demo", "list": "builder-demo.blogs.engineering", "key": "d2-ann-sdk", "label": "dislike", "comment": "Press release announcement"},
+    {"at": "2026-01-03T09:12:00+00:00", "run": "20260103T080000Z-builder-demo", "list": "builder-demo.blogs.community", "key": "d2-ann-partner", "label": "dislike", "comment": "Marketing announcement"},
+    {"at": "2026-01-03T09:14:00+00:00", "run": "20260103T080000Z-builder-demo", "list": "builder-demo.blogs.community", "key": "d2-ann-awards", "label": "dislike", "comment": "Analyst reprint announcement"},
+    {"at": "2026-01-05T09:00:00+00:00", "run": "20260105T080000Z-builder-demo", "list": "builder-demo.blogs.engineering", "key": "d3-wal", "label": "like", "comment": "Essential first-hand SQLite benchmarks"},
+    {"at": "2026-01-05T09:03:00+00:00", "run": "20260105T080000Z-builder-demo", "list": "builder-demo.blogs.engineering", "key": "d3-fuzz", "label": "like", "comment": "Great first-hand bug report"},
+    {"at": "2026-01-05T09:05:00+00:00", "run": "20260105T080000Z-builder-demo", "list": "builder-demo.blogs.community", "key": "d3-tls", "label": "like", "comment": "Essential first-hand packet capture write-up"},
+    {"at": "2026-01-05T09:07:00+00:00", "run": "20260105T080000Z-builder-demo", "list": "builder-demo.blogs.engineering", "key": "d3-held-gem", "label": "like", "comment": "Essential first-hand benchmark rescued from held-back"},
+    {"at": "2026-01-05T09:10:00+00:00", "run": "20260105T080000Z-builder-demo", "list": "builder-demo.blogs.engineering", "key": "d3-ann-keynote", "label": "dislike", "comment": "Keynote announcement"},
+    {"at": "2026-01-05T09:12:00+00:00", "run": "20260105T080000Z-builder-demo", "list": "builder-demo.blogs.community", "key": "d3-ann-roadmap", "label": "dislike", "comment": "Vision announcement without evidence"},
+    {"at": "2026-01-05T09:14:00+00:00", "run": "20260105T080000Z-builder-demo", "list": "builder-demo.blogs.community", "key": "d3-ann-milestone", "label": "dislike", "comment": "Vanity milestone announcement"},
+    {"at": "2026-01-05T09:16:00+00:00", "run": "20260105T080000Z-builder-demo", "list": "builder-demo.blogs.community", "key": "d3-echo-wal", "label": "dislike", "comment": "Repost echo of the SQLite article"}
+  ]
+}

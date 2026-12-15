@@ -11,7 +11,23 @@ description: Run a blind comparison of feed ranking against newest-first, or imp
 
 Use the [blind review](../../evals/feed/README.md) when asked to compare the timeline with other orders. For a new set, resolve the installed run and server view and run `PYTHON SCRIPTS/benchmark.py freeze --run RUN --view VIEW --id ID`. To start or resume, run `PYTHON SCRIPTS/benchmark.py review --id ID` and give the reader the local address. Only the reader rates cards. Keep held-out days reserved until explicitly requested. Use `PYTHON SCRIPTS/benchmark.py report --id ID` to report sample sizes, ties, losses and pending or inconclusive days. Keep excerpts private. Stop here for a comparison.
 
-For a list change use traces and labels as below. Every proposed contract change needs the user's approval.
+## For a whole-feed feedback preview
+
+When the user asks how their explicit feedback would change the whole feed (for example "more first-hand work, fewer announcements", "preview what my labels would change"), first import any pending labels with `PYTHON SCRIPTS/labels.py collect`, then run:
+
+```sh
+PYTHON SCRIPTS/calibrate.py feed-preview --run RUN [--view VIEW] [--instruction "..."] [--markdown]
+```
+
+- Uses **explicit marks and comments only** — never clicks, opens, or time spent.
+- Includes `held_back_review` (optional review of non-excluded public items held back below a list's cut) unless `--no-held` is passed.
+- Explains clearly when there is too little explicit evidence to recommend a change (`evidence.sufficient: false`).
+- Proposes one understandable rule or weight change (or tests a specific `--file` / `--proposal`), replays the exact same historical candidates side by side (`entrants`, `removals`, `movers`, and plain-English reasons), and evaluates on **separate held-out judgments** (`regressions`, `missed_essentials`, and `uncertainty`) before any approval.
+- Never applies automatically. To turn an inspected preview into a pending proposal for approval, run with `--prepare`, then `contract.py apply --proposal P` after explicit user approval (or `contract.py discard --proposal P` to reject with zero side effects).
+- To reverse an applied change later while keeping unrelated later edits, inspect saved history with `contract.py history --id C` and run `contract.py undo --id C --revision R --expected-digest DIGEST`, review the diff, and apply after approval.
+- To see or share a synthetic before-and-after example with zero private traces or credentials: `PYTHON SCRIPTS/calibrate.py demo --markdown` (saved in [feedback-preview-demo.md](../../evals/feed/feedback-preview-demo.md)).
+
+For a per-list change use traces and labels as below. Every proposed contract change needs the user's approval.
 
 ## 1. Measure
 

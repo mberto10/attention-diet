@@ -30,6 +30,18 @@ To compare the opt-in cross-source personal-value ranker (`feed.mode: "cross_sou
 "$PYTHON" scripts/benchmark.py freeze --run builder --view builder-feed --days 8 --holdout 2 --candidate cross_source --id cross-source-check
 ```
 
+Note: when `--candidate cross_source` clusters a developing story with a newer update, the shared card text appends a compact `[Updates: ...]` note so reviewers can judge the surfaced update alongside the primary story.
+
+## Preview explicit feedback on the starter fixture
+
+To reproduce the publishable before-and-after whole-feed feedback preview (with synthetic builder stories and explicit labels only — no private traces or credentials):
+
+```sh
+"$PYTHON" scripts/calibrate.py demo --markdown
+```
+
+See [feedback-preview-demo.md](feedback-preview-demo.md) for the rendered walkthrough.
+
 Use `--through YYYY-MM-DD` on freeze for a fixed cutoff. The snapshot takes the last finished run per UTC day, including completed refreshes. Each day replays the timeline at that run's start using its saved contract settings, the chosen view, and only the history available then. Older records can still appear inside a rolling window. Pins are counted separately before card-state changes. Only the reading feed enters the comparison.
 
 The most recent two days are reserved by default. Earlier editions that share any eligible item keys with reserved items are left out. A sampled reject shared with the reserved set is removed. If all earlier days overlap, include more history. Distinct links about the same event can still cross the split. Only run `review --id first-week --holdout` after choosing the change to test. Ratings and reports for this split are separate.

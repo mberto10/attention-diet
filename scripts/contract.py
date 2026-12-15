@@ -7,6 +7,7 @@ Installed files live in the config home (~/.config/attention-diet):
   runs/<id>.json        which contracts and view a scheduled run uses, with its budget
   sources/<id>.json     your own source adapters; the plugin's sources/ folder ships the rest
 A contract changes only through prepare (a proposal you look at) and apply (a new revision).
+Saved revisions can be inspected with history and reversed cleanly through undo (which prepares a proposal).
 """
 import argparse
 import copy
@@ -672,16 +673,316 @@ def discard_proposal(proposal_id):
     return {'discarded': proposal_id}
 
 
+class UndoConflictError(ValueError):
+    def __init__(self, message, conflicts):
+        super().__init__(message)
+        self.conflicts = conflicts
+
+
+def load_revision(contract_id, revision):
+    """Load an exact historical or current revision of a contract."""
+    require(isinstance(revision, int) and not isinstance(revision, bool) and revision >= 1,
+            'Revision must be a positive integer')
+    current = load('contract', contract_id)
+    if revision == current['revision']:
+        return current
+    path = history_dir('contract', contract_id) / f'{revision}.json'
+    require(path.is_file() and not path.is_symlink(), f'No saved history for {contract_id} revision {revision}')
+    doc = read_json(path)
+    require(doc.get('id') == contract_id and doc.get('revision') == revision,
+            f'Corrupt history file for {contract_id} revision {revision}')
+    return doc
+
+
+def _changelog_by_revision(contract_id):
+    path = history_dir('contract', contract_id) / 'changelog.md'
+    if not path.is_file():
+        return {}
+    entries = {}
+    pat = re.compile(r'^- (\d{4}-\d{2}-\d{2}) · revision (\d+): (.*?)(?: \(([^)]*)\))?(?: <!--.*-->)?$')
+    for line in path.read_text().splitlines():
+        m = pat.match(line.strip())
+        if m:
+            entries[int(m.group(2))] = {
+                'date': m.group(1),
+                'reason': m.group(3).strip(),
+                'paths': [p.strip() for p in (m.group(4) or '').split(',') if p.strip()],
+            }
+    return entries
+
+
+def history(contract_id):
+    """List saved revisions of a contract with changelog notes and per-revision diffs."""
+    current = load('contract', contract_id)
+    hdir = history_dir('contract', contract_id)
+    saved = {current['revision']: current}
+    if hdir.is_dir():
+        for p in hdir.glob('*.json'):
+            if p.stem.isdigit() and not p.is_symlink():
+                try:
+                    doc = read_json(p)
+                    rev_num = doc.get('revision')
+                    if (doc.get('id') == contract_id and isinstance(rev_num, int)
+                            and rev_num == int(p.stem) and rev_num != current['revision']):
+                        saved[rev_num] = doc
+                except (ValueError, OSError):
+                    continue
+    notes = _changelog_by_revision(contract_id)
+    rows = []
+    for rev in sorted(saved):
+        entry = {'revision': rev, 'current': rev == current['revision']}
+        if rev in notes:
+            entry['date'] = notes[rev]['date']
+            entry['reason'] = notes[rev]['reason']
+            entry['paths'] = notes[rev]['paths']
+        if rev >= 2 and (rev - 1) in saved:
+            changes = [c for c in differences(saved[rev - 1], saved[rev]) if c['path'] != '/revision']
+            entry['changes'] = changes
+            entry.setdefault('paths', list(dict.fromkeys(c['path'] for c in changes)))
+            try:
+                undo_plan = plan_undo(contract_id, rev)
+                entry['can_undo'] = bool(undo_plan['can_undo'])
+                if undo_plan['conflicts']:
+                    entry['undo_conflicts'] = len(undo_plan['conflicts'])
+            except ValueError:
+                entry['can_undo'] = False
+        else:
+            entry['can_undo'] = False
+        rows.append(entry)
+    return {'id': contract_id, 'current_revision': current['revision'], 'digest': digest(current), 'revisions': rows}
+
+
+def _same_val(a, b):
+    return type(a) is type(b) and a == b
+
+
+def _reverse_merge_list(before, after, current, revision, path):
+    """Reverse a list change from `before -> after` onto `current`, preserving unrelated later edits
+    or flagging conflicts when touched elements were modified/removed/re-added later."""
+    key_of = lambda v: json.dumps(v, sort_keys=True)
+    bk, ak = [key_of(v) for v in before], [key_of(v) for v in after]
+    opcodes = SequenceMatcher(None, bk, ak, autojunk=False).get_opcodes()
+    tags = {t for t, *_ in opcodes}
+    out = copy.deepcopy(current)
+    conflicts = []
+
+    if tags <= {'equal', 'insert'}:
+        # Revision only added elements: remove those exact elements if still present beyond `before`'s count.
+        added = [after[j] for tag, _, _, j1, j2 in opcodes if tag == 'insert' for j in range(j1, j2)]
+        for item in reversed(added):
+            ik = key_of(item)
+            matches = [idx for idx, val in enumerate(out) if key_of(val) == ik]
+            before_count = sum(key_of(v) == ik for v in before)
+            if len(matches) <= before_count:
+                conflicts.append({
+                    'path': path, 'before': before, 'after': after, 'current': current,
+                    'reason': f'Item added in revision {revision} was already modified or removed by a later revision',
+                })
+                return copy.deepcopy(current), conflicts
+            out.pop(matches[-1])
+        return out, []
+
+    if tags <= {'equal', 'delete'}:
+        # Revision only removed elements: restore them unless re-added by a later revision.
+        for tag, i1, i2, _, _ in opcodes:
+            if tag != 'delete':
+                continue
+            removed = before[i1:i2]
+            for item in removed:
+                ik = key_of(item)
+                if sum(key_of(v) == ik for v in out) > sum(key_of(v) == ik for v in after):
+                    conflicts.append({
+                        'path': path, 'before': before, 'after': after, 'current': current,
+                        'reason': f'Item removed in revision {revision} was already re-added by a later revision',
+                    })
+                    return copy.deepcopy(current), conflicts
+            insert_at = min(i1, len(out))
+            if i1 > 0:
+                prev_k = key_of(before[i1 - 1])
+                idxs = [idx for idx, val in enumerate(out) if key_of(val) == prev_k]
+                if idxs:
+                    insert_at = idxs[0] + 1
+            elif i2 < len(before):
+                next_k = key_of(before[i2])
+                idxs = [idx for idx, val in enumerate(out) if key_of(val) == next_k]
+                if idxs:
+                    insert_at = idxs[0]
+            for offset, item in enumerate(removed):
+                out.insert(insert_at + offset, copy.deepcopy(item))
+        return out, []
+
+    if tags <= {'equal', 'replace'} and all((i2 - i1) == (j2 - j1) for tag, i1, i2, j1, j2 in opcodes if tag == 'replace'):
+        # 1-to-1 element replacements
+        for tag, i1, i2, j1, j2 in opcodes:
+            if tag != 'replace':
+                continue
+            for old_v, new_v, pos in zip(before[i1:i2], after[j1:j2], range(j1, j2)):
+                nk = key_of(new_v)
+                if pos < len(out) and key_of(out[pos]) == nk:
+                    out[pos] = copy.deepcopy(old_v)
+                else:
+                    matches = [idx for idx, val in enumerate(out) if key_of(val) == nk]
+                    if len(matches) == 1:
+                        out[matches[0]] = copy.deepcopy(old_v)
+                    else:
+                        conflicts.append({
+                            'path': f'{path}/{pos}', 'before': old_v, 'after': new_v,
+                            'current': out[pos] if pos < len(out) else None,
+                            'reason': f'Element changed in revision {revision} was modified or removed by a later revision',
+                        })
+                        return copy.deepcopy(current), conflicts
+        return out, []
+
+    conflicts.append({
+        'path': path, 'before': before, 'after': after, 'current': current,
+        'reason': f'List at {path} changed again after revision {revision}; resolve manually',
+    })
+    return copy.deepcopy(current), conflicts
+
+
+def reverse_merge(before, after, current, revision, path=''):
+    """Three-way reverse merge: undo changes made in `before -> after` against `current` while
+    preserving unrelated later edits and reporting any conflicting later edits."""
+    if _same_val(before, after):
+        return copy.deepcopy(current), []
+    if _same_val(current, after):
+        return copy.deepcopy(before), []
+    if isinstance(before, dict) and isinstance(after, dict) and isinstance(current, dict):
+        merged = {}
+        conflicts = []
+        for key in sorted(set(before) | set(after) | set(current)):
+            if path == '' and key == 'revision':
+                merged['revision'] = current['revision']
+                continue
+            loc = path + '/' + pointer_part(key)
+            in_b, in_a, in_c = key in before, key in after, key in current
+            if in_b == in_a and (not in_b or _same_val(before[key], after[key])):
+                if in_c:
+                    merged[key] = copy.deepcopy(current[key])
+                continue
+            if not in_b and in_a:
+                # Key was added in `revision`
+                if not in_c:
+                    conflicts.append({'path': loc, 'before': None, 'after': after[key], 'current': None,
+                                      'reason': f'Field {loc} added in revision {revision} was removed by a later revision'})
+                elif _same_val(current[key], after[key]):
+                    continue  # cleanly remove it
+                else:
+                    conflicts.append({'path': loc, 'before': None, 'after': after[key], 'current': current[key],
+                                      'reason': f'Field {loc} added in revision {revision} was modified by a later revision'})
+                    merged[key] = copy.deepcopy(current[key])
+            elif in_b and not in_a:
+                # Key was removed in `revision`
+                if not in_c:
+                    merged[key] = copy.deepcopy(before[key])
+                else:
+                    conflicts.append({'path': loc, 'before': before[key], 'after': None, 'current': current[key],
+                                      'reason': f'Field {loc} removed in revision {revision} was re-added by a later revision'})
+                    merged[key] = copy.deepcopy(current[key])
+            else:
+                # Key was modified in `revision`
+                if not in_c:
+                    conflicts.append({'path': loc, 'before': before[key], 'after': after[key], 'current': None,
+                                      'reason': f'Field {loc} changed in revision {revision} was removed by a later revision'})
+                else:
+                    val, sub = reverse_merge(before[key], after[key], current[key], revision, loc)
+                    merged[key] = val
+                    conflicts.extend(sub)
+        return merged, conflicts
+    if isinstance(before, list) and isinstance(after, list) and isinstance(current, list):
+        return _reverse_merge_list(before, after, current, revision, path)
+    return copy.deepcopy(current), [{
+        'path': path, 'before': before, 'after': after, 'current': current,
+        'reason': f'Field {path} changed in revision {revision} was modified again by a later revision',
+    }]
+
+
+def patch_from_diff(old, new, path=''):
+    """Generate RFC 6902 JSON Patch operations (add/replace/remove) turning `old` into `new`,
+    skipping top-level /revision (owned by prepare)."""
+    if _same_val(old, new):
+        return []
+    if isinstance(old, dict) and isinstance(new, dict):
+        ops = []
+        for key in sorted(set(old) | set(new)):
+            if path == '' and key == 'revision':
+                continue
+            loc = path + '/' + pointer_part(key)
+            if key not in new:
+                ops.append({'op': 'remove', 'path': loc})
+            elif key not in old:
+                ops.append({'op': 'add', 'path': loc, 'value': copy.deepcopy(new[key])})
+            else:
+                ops.extend(patch_from_diff(old[key], new[key], loc))
+        return ops
+    return [{'op': 'replace', 'path': path, 'value': copy.deepcopy(new)}]
+
+
+def plan_undo(contract_id, revision, only_views=None, section_labels=None):
+    """Inspect a conflict-safe reversal of `revision` without mutating any file or creating a proposal."""
+    current = load('contract', contract_id)
+    require(isinstance(revision, int) and not isinstance(revision, bool) and 2 <= revision <= current['revision'],
+            f'Revision must be between 2 and {current["revision"]} (cannot undo initial revision 1)')
+    before_doc = load_revision(contract_id, revision - 1)
+    after_doc = load_revision(contract_id, revision)
+    merged, conflicts = reverse_merge(before_doc, after_doc, current, revision)
+    if conflicts:
+        return {'can_undo': False, 'id': contract_id, 'revision': revision,
+                'current_revision': current['revision'], 'digest': digest(current),
+                'conflicts': conflicts, 'changes': []}
+    patch = patch_from_diff(current, merged)
+    require(patch, f'Revision {revision} has no remaining changes to undo')
+    candidate = apply_patch(current, patch)
+    candidate['revision'] = current['revision'] + 1
+    try:
+        check('contract', candidate)
+    except ValueError as err:
+        return {
+            'can_undo': False, 'id': contract_id, 'revision': revision,
+            'current_revision': current['revision'], 'digest': digest(current),
+            'conflicts': [{'path': '', 'before': None, 'after': None, 'current': None,
+                           'reason': f'Reversing revision {revision} conflicts with a later edit: {err}'}],
+            'changes': [],
+        }
+    changes = diff(current, candidate)
+    view_sync = plan_view_sync(current, candidate, only_views=only_views, section_labels=section_labels)
+    out = {'can_undo': True, 'id': contract_id, 'revision': revision,
+           'current_revision': current['revision'], 'next_revision': candidate['revision'],
+           'digest': digest(current), 'conflicts': [], 'changes': changes, 'patch': patch}
+    if any(view_sync.values()):
+        out['view_sync'] = view_sync
+    return out
+
+
+def prepare_undo(contract_id, revision, expected_digest, reason=None, only_views=None, section_labels=None):
+    """Turn a saved revision into a reviewed reversal proposal; refuses stale digests or conflicting later edits."""
+    current = load('contract', contract_id)
+    require(expected_digest is not None and expected_digest == digest(current),
+            'Contract changed or base digest missing; resolve again before preparing undo')
+    plan = plan_undo(contract_id, revision, only_views=only_views, section_labels=section_labels)
+    if not plan['can_undo']:
+        reasons = '; '.join(c['reason'] for c in plan['conflicts'])
+        raise UndoConflictError(f'Cannot undo revision {revision} cleanly: {reasons}', plan['conflicts'])
+    label = (reason or f'Undo revision {revision}').strip()
+    proposal = prepare({'reason': label, 'patch': plan['patch']}, contract_id, new=False,
+                       expected_digest=expected_digest, only_views=only_views, section_labels=section_labels)
+    proposal['undoes_revision'] = revision
+    return proposal
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('command', choices=['list', 'resolve', 'validate', 'install', 'remove', 'prepare', 'apply', 'discard'])
+    parser.add_argument('command', choices=['list', 'resolve', 'validate', 'install', 'remove', 'prepare', 'apply', 'discard', 'history', 'undo'])
     parser.add_argument('--kind', choices=sorted(KINDS), default='contract')
     parser.add_argument('--id', help='Installed id')
     parser.add_argument('--file', help='A document to validate or install')
     parser.add_argument('--new', action='store_true', help='prepare: start from the blank template; refuse an existing id')
     parser.add_argument('--input', help='prepare: payload JSON file, or - for stdin')
-    parser.add_argument('--expected-digest', help='prepare: digest returned by resolve')
+    parser.add_argument('--expected-digest', help='prepare/undo: digest returned by resolve or history')
     parser.add_argument('--proposal', help='apply/discard: the id prepare returned')
+    parser.add_argument('--revision', type=int, help='undo: historical revision number to reverse')
+    parser.add_argument('--reason', help='undo: optional reason for the changelog')
+    parser.add_argument('--dry-run', action='store_true', help='undo: inspect reversal changes and conflicts without preparing a proposal')
     parser.add_argument('--approve-conflicts', action='store_true',
                         help='apply: also update selective custom views whose referenced list is being removed')
     args = parser.parse_args()
@@ -706,9 +1007,24 @@ def main():
             result = prepare(payload, args.id, args.new, args.expected_digest)
         elif args.command == 'apply':
             result = apply_proposal(args.proposal, approve_conflicts=args.approve_conflicts)
+        elif args.command == 'history':
+            require(args.kind == 'contract', 'history only supports --kind contract')
+            require(args.id, '--id is required')
+            result = history(args.id)
+        elif args.command == 'undo':
+            require(args.kind == 'contract', 'undo only supports --kind contract')
+            require(args.id, '--id is required')
+            require(args.revision is not None, '--revision is required')
+            if args.dry_run:
+                result = plan_undo(args.id, args.revision)
+            else:
+                result = prepare_undo(args.id, args.revision, args.expected_digest, reason=args.reason)
         else:
             result = discard_proposal(args.proposal)
         print(json.dumps(result, ensure_ascii=False, indent=2))
+    except UndoConflictError as error:
+        print(json.dumps({'error': str(error), 'conflicts': error.conflicts}, ensure_ascii=False, indent=2), file=sys.stderr)
+        return 1
     except (ValueError, OSError, TypeError, KeyError) as error:
         print(json.dumps({'error': str(error)}), file=sys.stderr)
         return 1
