@@ -16,7 +16,7 @@ Access is not a judgement. It decides which candidates exist, so it lives in a s
 
 | Access | Who calls it | For |
 |---|---|---|
-| `connector` | The agent, since only it can call MCP tools | Your own connectors in Claude: Gmail, Parallel, anything you add |
+| `connector` | The agent, since only it can call MCP tools | Your own connectors in Claude Code or Codex: Gmail, Parallel, anything you add |
 | `feed` | Python | RSS and Atom |
 | `github` | Python, through the signed-in `gh` CLI | New or matching repositories, judged by description and README |
 | `youtube` | Python (public channel feeds) | New videos of the channels you name |

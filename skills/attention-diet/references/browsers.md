@@ -4,7 +4,7 @@ A browser source is read by the agent in an isolated browser, as a last resort w
 
 | `access.provider` | Guide | Needs |
 |---|---|---|
-| `claude_browser` | [Claude Browser](browser-claude.md) | Claude Code with the desktop Browser pane tools |
-| `agent_browser` | [agent-browser](browser-agent-browser.md) | The local CLI, a browser runtime and a visible window for sign-in |
+| `claude_browser` | [Claude Browser](browser-claude.md) | Claude Code with the desktop Browser pane tools (Claude Code only) |
+| `agent_browser` | [agent-browser](browser-agent-browser.md) | The local CLI, a browser runtime and a visible window for sign-in (works in both Claude Code and Codex) |
 
 Rules every browser shares: a task-owned tab in a dedicated environment, sign-in by the user only, read-only interaction (no replies, reactions, follows or settings), bounded reading with the [extraction helper](browser-extraction.md), and cleanup of the tabs the task opened. If the browser's tools are missing, report the list as unavailable; never switch to another browser or to the user's everyday browser. Check a service's terms before adding it: most feed platforms prohibit automated access.

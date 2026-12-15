@@ -1,0 +1,4 @@
+interface:
+  display_name: "View Contract"
+  short_description: "Read your attention contract in plain words without changing it"
+  default_prompt: "Use $attention-diet:view-contract to show what my feed currently checks and keeps."

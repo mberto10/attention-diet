@@ -1,0 +1,38 @@
+{
+  "name": "attention-diet",
+  "version": "2.35.0",
+  "description": "Build a finite personal feed. Preview a preset, customize it or choose your own sources and connectors. Read, rank and give feedback locally.",
+  "author": {
+    "name": "Maximilian Bruhn"
+  },
+  "homepage": "https://github.com/mberto10/attention-diet",
+  "repository": "https://github.com/mberto10/attention-diet",
+  "license": "MIT",
+  "keywords": [
+    "attention",
+    "briefing",
+    "feeds",
+    "personalisation",
+    "read-only"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Attention Diet",
+    "shortDescription": "Build your own finite local feed from the places you already check.",
+    "longDescription": "Bring public blogs, papers, feeds and connected accounts into one finite local timeline you can refresh, reshape and return to. Preview a bundled preset without credentials, combine public feeds with approved connectors, inspect why stories appear and tune rules only through explicit feedback.",
+    "developerName": "Maximilian Bruhn",
+    "category": "Productivity",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://github.com/mberto10/attention-diet",
+    "privacyPolicyURL": "https://github.com/mberto10/attention-diet/blob/main/skills/setup/references/data-handling.md",
+    "defaultPrompt": [
+      "Use $attention-diet:setup to preview the Builder feed or build my own feed.",
+      "Use $attention-diet:attention-diet to run a full check of my feed.",
+      "Use $attention-diet:tune to change my sources or keep rules."
+    ]
+  }
+}

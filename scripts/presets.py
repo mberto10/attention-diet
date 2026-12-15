@@ -164,7 +164,7 @@ def preview(spec):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, epilog='For feed designs, run start.py theme --help.')
-    parser.add_argument('action', choices=['list', 'connectors', 'preview', 'draft', 'adopt', 'finish', 'open'])
+    parser.add_argument('action', choices=['list', 'connectors', 'preview', 'draft', 'adopt', 'refresh', 'finish', 'open'])
     parser.add_argument('name', nargs='?', help='preset, custom, or installed starter ID for open')
     parser.add_argument('--sources', nargs='+', help='replace public sources with these catalog IDs')
     parser.add_argument('--id', help='install under a different name')
@@ -185,15 +185,27 @@ def main():
         print(json.dumps({'presets': bundled(), 'catalog': catalog()}, indent=2))
         return
     require(args.name, 'Specify a preset or starter ID')
-    if args.action in ('open', 'preview', 'finish'):
+    if args.action in ('open', 'preview', 'finish', 'refresh'):
         require(not (args.id or args.sources or args.focus), 'Customize with draft or adopt')
+    if args.action == 'refresh':
+        run = config.load('run', args.name)
+        result = pipeline.refresh(run)
+        for notice in result['notices']:
+            print(notice, file=sys.stderr)
+        print(json.dumps(result, indent=2))
+        return
     if args.action == 'finish':
         doc = config.load('contract', args.name)
         require(traces.enabled(doc), 'Enable memory.traces through a reviewed proposal first')
         print(json.dumps(finish(documents(doc, args.name.replace('-', ' ').title()))))
         return
     if args.action == 'open':
-        return feed_server.serve(args.name, args.view or args.name + '-feed', launch=not args.no_browser)
+        view_id = args.view
+        if not view_id:
+            run = config.load('run', args.name)
+            run_view = config.load('view', run['view'])
+            view_id = run['view'] if run_view.get('target') == 'server' else args.name + '-feed'
+        return feed_server.serve(args.name, view_id, launch=not args.no_browser)
     choices = bundled()
     if args.action == 'preview':
         require(args.name in choices, 'Choose a bundled preset')

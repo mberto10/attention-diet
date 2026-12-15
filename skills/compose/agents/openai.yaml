@@ -1,0 +1,4 @@
+interface:
+  display_name: "Compose Feed"
+  short_description: "Switch or design a theme or custom view for your Attention Diet feed"
+  default_prompt: "Use $attention-diet:compose to switch my feed theme or preview a new layout."

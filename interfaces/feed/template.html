@@ -1048,7 +1048,7 @@ body[data-view="contract"] .preview { display: none; }
   function handOff(text, done) {
     function shown() { tell("Couldn’t copy. Select it here: " + text, true); }
     if (!navigator.clipboard) { shown(); return; }
-    navigator.clipboard.writeText(text).then(function () { tell(done || "Copied for your agent. Paste it into Claude."); }, shown);
+    navigator.clipboard.writeText(text).then(function () { tell(done || "Copied for your agent. Paste it into your agent chat."); }, shown);
   }
 
   // What a theme may arrange: which controls show and in which order, and what a story's row holds.
@@ -1188,7 +1188,7 @@ body[data-view="contract"] .preview { display: none; }
       var from = library.items.find(function (item) { return item.id === draft.id; }) || library.items[0];
       handOff("Make a new Attention Diet feed theme, starting from " + from.name +
         ". Ask me what it should look like, show it on a sample feed, and apply it when I say so.",
-        "Copied for your agent. Paste it into Claude and describe the look.");
+        "Copied for your agent. Paste it into your agent chat and describe the look.");
     });
     picker.addEventListener("change", function () {
       draft = { id: picker.elements.design.value, mode: picker.elements.mode.value };
@@ -1725,7 +1725,7 @@ body[data-view="contract"] .preview { display: none; }
     ask.addEventListener("click", function () {
       handOff("Change my Attention Diet contract " + row.contract + ", list " + row.list +
         (row.section ? " (“" + row.section + "” in the feed)" : "") + ": ",
-        "Copied for your agent. Paste it into Claude and say what should change.");
+        "Copied for your agent. Paste it into your agent chat and say what should change.");
     });
     box.appendChild(add(el("div", "btns"), ask));
     byId("contract-map").hidden = true;
@@ -1813,7 +1813,7 @@ body[data-view="contract"] .preview { display: none; }
     var open = box.querySelectorAll(".angle .btns").length;
     byId("explore-dot").hidden = !open;
     byId("explore-sub").textContent = open ? open + " to decide" : "";
-    if (!box.childElementCount) box.appendChild(el("p", "sub", "No angles yet. Ask your agent above and paste the request into Claude."));
+    if (!box.childElementCount) box.appendChild(el("p", "sub", "No angles yet. Ask your agent above and paste the request into your agent chat."));
   }
   function explore() {
     var box = byId("angles");
@@ -1829,7 +1829,7 @@ body[data-view="contract"] .preview { display: none; }
   byId("explore-ask").addEventListener("click", function () {
     var topic = byId("explore-topic").value.trim();
     handOff("Explore new angles for my Attention Diet feed, run " + host.run + "." + (topic ? " I am curious about: " + topic : ""),
-            "Copied for your agent. Paste it into Claude; the angles appear here.");
+            "Copied for your agent. Paste it into your agent chat; the angles appear here.");
   });
 
   // ---- usage: what the run's lists read, kept and cost. Read from the host each time the view opens.
@@ -2083,7 +2083,7 @@ body[data-view="contract"] .preview { display: none; }
     if (!choice) return;
     closeMenus();
     if (choice.dataset.do === "full") {  // only an agent reads these lists: the reader hands it the request
-      handOff(host.full_check, "Copied for your agent. Paste it into Claude to run the full check.");
+      handOff(host.full_check, "Copied for your agent. Paste it into your agent chat to run the full check.");
       return;
     }
     if (choice.dataset.do === "quick") startRefresh(); else details();

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Set Up Attention Diet"
+  short_description: "Preview a preset or build your personal feed from public feeds and connectors"
+  default_prompt: "Use $attention-diet:setup to preview the Builder feed or build my own feed from the places I already check."

@@ -39,6 +39,19 @@ Start a new session and run `/attention-diet:setup`. **Customize a preset** or *
 
 > I want to follow advances in space science, and see messages where someone needs my decision.
 
+## Install in Codex
+
+From a local checkout or Git repository:
+
+```sh
+codex plugin marketplace add mberto10/attention-diet
+codex plugin add attention-diet@attention-diet
+```
+
+For a local checkout (or an isolated test profile with `CODEX_HOME`), pass the checkout directory to `codex plugin marketplace add /path/to/attention-diet`. Start a new Codex session and run `$attention-diet:setup` to preview the Builder feed or build your own feed.
+
+Both hosts reuse the same feed runtime, contracts and state (`~/.config/attention-diet` and `~/.local/state/attention-diet`). Existing reader configurations are preserved; set `ATTENTION_DIET_HOME` and `ATTENTION_DIET_STATE` to test in an isolated profile.
+
 ## Make it yours
 
 Review a selection before fetching anything. From a checkout, try
@@ -56,7 +69,17 @@ To approve that selection, fetch live RSS and open the feed, run
 python3 scripts/start.py adopt builder --sources github cloudflare go --yes
 ```
 
-Later, use `python3 scripts/start.py open builder`. For a custom feed and connector setup, run `/attention-diet:setup`.
+Later, refresh or reopen your saved timeline:
+
+- **In Claude Code** (marketplace install): run `/attention-diet:setup` ("reopen my builder feed") or `/attention-diet:attention-diet` for a full check.
+- **In Codex** (marketplace install): run `$attention-diet:setup` ("reopen my builder feed") or `$attention-diet:attention-diet` for a full check.
+- **From a local checkout**:
+  ```sh
+  python3 scripts/start.py refresh builder
+  python3 scripts/start.py open builder
+  ```
+
+For a custom feed and connector setup, run `/attention-diet:setup` in Claude Code or `$attention-diet:setup` in Codex.
 
 ## How it works
 
@@ -84,7 +107,7 @@ The [contract guide](skills/setup/references/contract-guide.md) explains every f
 
 | Access | Who reads | For |
 |---|---|---|
-| `connector` | The agent, through your connectors in Claude | Gmail, Parallel, anything you add |
+| `connector` | The agent, through your connectors in Claude Code or Codex | Gmail, Parallel, anything you add |
 | `feed` | Python | RSS and Atom |
 | `github` | Python, through the signed-in `gh` CLI | New or matching repositories, judged by description and README |
 | `youtube` | Python (public channel feeds) | New videos of the channels you name |
@@ -103,13 +126,15 @@ When enabled, each decision model is called through OpenRouter's decisions endpo
 
 ## Use it
 
-- **Set up**: ask for a first contract, or use `/attention-diet:setup`. Setup writes the contract through a proposal you look at, plus a view and a run.
-- **Run**: ask for a check, or let a scheduled task run `/attention-diet:attention-diet` with a run id. The page is written to the run's `out`.
-- **Tune**: tell it what to change ("show every post from @someone", "add a search for agent memory", "fewer following posts"); `/attention-diet:tune` prepares the change and applies it after you agree.
-- **Explore**: ask what you are missing, or name a curiosity; `/attention-diet:explore` tries a few new searches or sources against your feed, and proposes lists to tighten or drop. You add or turn down each one in the feed's Explore view.
-- **Read the contract**: `/attention-diet:view-contract` describes it in plain words. The feed's Contract view draws it: what each list reads, which classifier judges it, and what reaches the feed.
-- **Shape the page**: `/attention-diet:compose` builds a view, including a page of your own with like, dislike and comment buttons, as a local file or a claude.ai Artifact.
-- **Learn from feedback**: `/attention-diet:label` records your likes and dislikes; `/attention-diet:calibrate` measures a list against them and proposes a better keep rule or wording. See [feedback and calibration](skills/calibrate/references/feedback.md).
+Commands work in both Claude Code (`/attention-diet:<skill>`) and Codex (`$attention-diet:<skill>`):
+
+- **Set up**: ask for a first contract, or use `/attention-diet:setup` (Claude Code) / `$attention-diet:setup` (Codex). Setup writes the contract through a proposal you look at, plus a view and a run.
+- **Run**: ask for a check, or let a scheduled task run `/attention-diet:attention-diet` / `$attention-diet:attention-diet` with a run id. The page is written to the run's `out` (or served in the local timeline).
+- **Tune**: tell it what to change ("show every post from @someone", "add a search for agent memory", "fewer following posts"); `/attention-diet:tune` / `$attention-diet:tune` prepares the change and applies it after you agree.
+- **Explore**: ask what you are missing, or name a curiosity; `/attention-diet:explore` / `$attention-diet:explore` tries a few new searches or sources against your feed, and proposes lists to tighten or drop. You add or turn down each one in the feed's Explore view.
+- **Read the contract**: `/attention-diet:view-contract` / `$attention-diet:view-contract` describes it in plain words. The feed's Contract view draws it: what each list reads, which classifier judges it, and what reaches the feed.
+- **Shape the page**: `/attention-diet:compose` / `$attention-diet:compose` builds a view or feed theme, including a page of your own with like, dislike and comment buttons, as a local file or (in Claude) a claude.ai Artifact.
+- **Learn from feedback**: `/attention-diet:label` / `$attention-diet:label` records your likes and dislikes; `/attention-diet:calibrate` / `$attention-diet:calibrate` measures a list against them and proposes a better keep rule or wording. See [feedback and calibration](skills/calibrate/references/feedback.md).
 - **Test your ranking** with a [blind review](evals/feed/README.md). Compare your first ten picks with newest-first and list rotation on the same saved items.
 
 ## Runtime setup
@@ -121,7 +146,7 @@ python3 -m venv ~/.cache/attention-diet-venv
 ~/.cache/attention-diet-venv/bin/python -m pip install -r requirements.txt
 ```
 
-For model filtering, put your OpenRouter key in `~/.config/attention-diet/.env` as `OPENROUTER_API_KEY=…`, or in the environment. For X, sign in to the `treg` CLI; for exa lists, add `EXA_API_KEY=…` to the same file; for Gmail and Parallel, add those connectors in Claude. Run the tests with `~/.cache/attention-diet-venv/bin/python -m unittest discover -s tests`.
+For model filtering, put your OpenRouter key in `~/.config/attention-diet/.env` as `OPENROUTER_API_KEY=…`, or in the environment. For X, sign in to the `treg` CLI; for exa lists, add `EXA_API_KEY=…` to the same file; for Gmail and Parallel, add those connectors in Claude Code or Codex. Run the tests with `~/.cache/attention-diet-venv/bin/python -m unittest discover -s tests`.
 
 ## Safety
 
