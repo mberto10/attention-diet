@@ -4,6 +4,8 @@ Reference docs the skills read live next to them in `skills/*/references/`. The 
 
 ## Architecture
 
+Diagrams: [docs/architecture.drawio](docs/architecture.drawio), three pages (Architecture, How a run works, Attention contract). Open the file in draw.io or with the drawio tools' `load_diagram`, and save changes back to it.
+
 One pipeline, small modules, each with one job. The agent does only what Python cannot: call connectors, read a browser, and write one line per kept item.
 
 | Module | Job |
