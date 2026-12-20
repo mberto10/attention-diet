@@ -940,8 +940,8 @@ body[data-view="contract"] .preview { display: none; }
         </form></div>
       <p class="sub" id="contract-sub" role="status">Loading…</p>
       <div class="caps"><span>Read <b id="contract-read"></b></span><span>Classified</span><span>In your feed <b class="kept" id="contract-kept"></b></span></div>
-      <svg id="flow" role="group" aria-label="What each stream read, which classifier it went to and what reached the feed"></svg>
-      <p class="hint" id="contract-hint" hidden>Hover a source, a classifier or a section to trace it. A click opens its rules.</p>
+      <svg id="flow" role="group" aria-label="What each stream read, what your rules and each classifier decided and what reached the feed"></svg>
+      <p class="hint" id="contract-hint" hidden>Hover a source, your rules, a classifier or a section to trace it. A click opens its rules.</p>
     </div>
     <div id="contract-list" hidden></div>
   </section>
@@ -1641,22 +1641,31 @@ body[data-view="contract"] .preview { display: none; }
     drawnAt = W;
     var y = 6;
     lists.forEach(function (l) { l.y = y; l.h = tall(l.judged); y += l.h + gap; });
-    var bottom = y - gap, judges = [], by = {};
+    // The middle column: each classifier, and one gate for what the reader's sort rules decided without it.
+    // A list's items split there; a path through the rules has an id of its own, so it can be traced alone.
+    var bottom = y - gap, gates = [], by = {}, streams = {}, RULES = "#rules";
+    function pass(l, id, name, read, kept, path) {
+      if (!by[id]) gates.push(by[id] = { name: name, parts: [], read: 0, kept: 0 });
+      by[id].parts.push({ l: l, read: read, kept: kept, path: path });
+      by[id].read += read;
+      by[id].kept += kept;
+    }
     lists.forEach(function (l) {
+      if (l.ruled) pass(l, RULES, "By your rules", l.ruled, l.ruled_kept, l.list + RULES);
       if (!l.judge) return;
-      if (!by[l.judge]) judges.push(by[l.judge] = { id: l.judge, lists: [], read: 0, kept: 0 });
-      by[l.judge].lists.push(l);
-      by[l.judge].read += l.judged;
-      by[l.judge].kept += l.kept;
+      streams[l.judge] = (streams[l.judge] || 0) + 1;
+      var known = outline.judges.filter(function (c) { return c.id === l.judge; })[0] || { name: l.judge };
+      pass(l, l.judge, known.name, l.judged - l.ruled, l.kept - l.ruled_kept, l.list);
     });
-    var used = judges.reduce(function (s, j) { return s + tall(j.read); }, 0);
-    var between = judges.length > 1 ? Math.max(4, (bottom - 6 - used) / (judges.length - 1)) : 0;
+    var used = gates.reduce(function (s, g) { return s + tall(g.read); }, 0);
+    var between = gates.length > 1 ? Math.max(4, (bottom - 6 - used) / (gates.length - 1)) : 0;
     y = 6;
-    judges.forEach(function (j) { j.y = y; j.h = tall(j.read); y += j.h + between; });
+    gates.forEach(function (g) { g.y = y; g.h = tall(g.read); y += g.h + between; });
+    var middle = y - between;
     y = 6;
     lists.forEach(function (l) { l.ky = y; l.kh = tall(l.kept); y += Math.max(l.kh, 6) + 14; });
     var dropped = read - lists.reduce(function (s, l) { return s + l.kept; }, 0), sinkY = y + 14, sinkH = dropped * k, sinkAt = sinkY;
-    var H = Math.max(bottom, y, dropped ? sinkY + sinkH : 0) + 8;
+    var H = Math.max(bottom, middle, y, dropped ? sinkY + sinkH : 0) + 8;
     flow.setAttribute("height", H);
     flow.setAttribute("viewBox", "0 0 " + W + " " + H);
     function away(x, from, to, n, ids) {  // what was read and not shown falls to one band
@@ -1664,24 +1673,35 @@ body[data-view="contract"] .preview { display: none; }
       if (n > 0) band(x, from, to, xR, sinkAt, sinkAt + part, "rdrop", ids);
       sinkAt += part;
     }
-    judges.forEach(function (j) {
-      var into = j.y, out = j.y, ids = j.lists.map(function (l) { return l.list; }), per = j.h / Math.max(j.read, 1);
-      j.lists.forEach(function (l) { band(xL + bar, l.y, l.y + l.h, xM, into, into + per * l.judged, "rin", [l.list]); into += per * l.judged; });
-      j.lists.forEach(function (l) { band(xM + bar, out, out + per * l.kept, xR, l.ky, l.ky + l.kh, "rkept", [l.list]); out += per * l.kept; });
-      away(xM + bar, out, j.y + j.h, j.read - j.kept, ids);
-      shape("rect", { "class": "node", x: xM, y: j.y, width: bar, height: j.h, rx: 2 });
-      var known = outline.judges.filter(function (c) { return c.id === j.id; })[0] || { name: j.id };
-      tag(narrow ? xM - 6 : xM + bar + 7, j.y + j.h / 2, narrow ? "end" : "start", known.name, j.read, "mid", ids);
-      hit(xM - 12, j.y - 3, bar + 24, j.h + 6, ids);
+    lists.forEach(function (l) {  // how tall one item is at each end, and how far each end is filled
+      l.outEach = l.h / Math.max(l.judged, 1); l.inEach = l.kh / Math.max(l.kept, 1);
+      l.outAt = l.y; l.inAt = l.ky;
+    });
+    function shownFrom(x, from, to, l, n, path) {
+      if (n > 0) band(x, from, to, xR, l.inAt, l.inAt + l.inEach * n, "rkept", [path]);
+      l.inAt += l.inEach * n;
+    }
+    gates.forEach(function (g) {
+      var into = g.y, out = g.y, per = g.h / Math.max(g.read, 1), ids = g.parts.map(function (p) { return p.path; });
+      g.parts.forEach(function (p) {
+        if (p.read > 0) band(xL + bar, p.l.outAt, p.l.outAt + p.l.outEach * p.read, xM, into, into + per * p.read, "rin", [p.path]);
+        p.l.outAt += p.l.outEach * p.read;
+        into += per * p.read;
+      });
+      g.parts.forEach(function (p) { shownFrom(xM + bar, out, out + per * p.kept, p.l, p.kept, p.path); out += per * p.kept; });
+      away(xM + bar, out, g.y + g.h, g.read - g.kept, ids);
+      shape("rect", { "class": "node", x: xM, y: g.y, width: bar, height: g.h, rx: 2 });
+      tag(narrow ? xM - 6 : xM + bar + 7, g.y + g.h / 2, narrow ? "end" : "start", g.name, g.read, "mid", ids);
+      hit(xM - 12, g.y - 3, bar + 24, g.h + 6, ids);
     });
     lists.forEach(function (l) {
-      var name = twice[sourceName(l)] > 1 ? readsTitle(l) : sourceName(l), ids = [l.list];
-      var judge = l.judge ? Object.assign({ count: by[l.judge].lists.length }, outline.judges.filter(function (c) { return c.id === l.judge; })[0]) : null;
+      var name = twice[sourceName(l)] > 1 ? readsTitle(l) : sourceName(l), ids = [l.list, l.list + RULES];
+      var judge = l.judge ? Object.assign({ count: streams[l.judge] }, outline.judges.filter(function (c) { return c.id === l.judge; })[0]) : null;
       var open = function () { openList(l, judge, outline); };
-      if (!l.judge) {  // no classifier: every item is kept, or a watch answers by itself
-        var share = l.h * l.kept / Math.max(l.judged, 1);
-        band(xL + bar, l.y, l.y + share, xR, l.ky, l.ky + l.kh, "rkept", ids);
-        away(xL + bar, l.y + share, l.y + l.h, l.judged - l.kept, ids);
+      if (!l.judge) {  // no classifier: every item no rule decided is kept, or a watch answers by itself
+        var kept = l.kept - l.ruled_kept, rest = l.judged - l.ruled, until = l.outAt + l.outEach * kept;
+        shownFrom(xL + bar, l.outAt, until, l, kept, l.list);
+        away(xL + bar, until, l.outAt + l.outEach * rest, rest - kept, [l.list]);
       }
       shape("rect", { "class": "node", x: xL, y: l.y, width: bar, height: l.h, rx: 2 });
       tag(xL - 8, l.y + l.h / 2, "end", fit(name), l.judged, "", ids);
@@ -1689,7 +1709,8 @@ body[data-view="contract"] .preview { display: none; }
         .appendChild(document.createElementNS(SVG, "title")).textContent = "The last read of this stream " + (l.status === "failed" ? "failed" : "was not complete");
       shape("rect", { "class": "node kept", x: xR, y: l.ky, width: bar, height: l.kh, rx: 1.5 });
       tag(xR + bar + 8, l.ky + l.kh / 2, "start", fit(l.section || l.name.replace(/[-_]/g, " ")), l.kept, l.section ? "" : "quiet", ids);
-      hit(0, l.y - gap / 2, xL + bar + 24, l.h + gap, ids, name + ": " + l.judged + " read, " + l.kept + " kept. Open its rules.", open);
+      hit(0, l.y - gap / 2, xL + bar + 24, l.h + gap, ids, name + ": " + l.judged + " read, " +
+        (l.ruled ? l.ruled + " decided by your rules, " : "") + l.kept + " kept. Open its rules.", open);
       hit(xR - 24, l.ky - 7, W - xR + 24, Math.max(l.kh, 6) + 14, ids);
       flow.lastChild.addEventListener("click", open);
       flow.lastChild.classList.remove("still");
@@ -1703,7 +1724,7 @@ body[data-view="contract"] .preview { display: none; }
     var ids = e.target.classList && e.target.classList.contains("hit") ? e.target.dataset.ids.split(" ") : [];
     flow.classList.toggle("focus", ids.length > 0);
     flow.querySelectorAll("[data-ids]").forEach(function (node) {
-      var mine = node.dataset.ids.split(" "), shared = mine.length > 1;
+      var mine = node.dataset.ids.split(" "), shared = new Set(mine.map(function (id) { return id.split("#")[0]; })).size > 1;
       var touches = ids.some(function (id) { return mine.indexOf(id) !== -1; });
       node.classList.toggle("on", touches && (!shared || node.classList.contains("rdrop") || node.classList.contains("mid")));
     });
@@ -1740,7 +1761,8 @@ body[data-view="contract"] .preview { display: none; }
         mine.forEach(function (r) { var chip = el("span", "", r.name); chip.title = r.says; chips.appendChild(chip); });
         pair.appendChild(add(el("div"), el("p", "quiet", kind[1] + " (" + count(mine.length, "rule") + ")"), chips));
       });
-      add(rules, pair, el("p", "quiet", "No model is asked. The first rule that matches decides; hover a rule to see what it matches."));
+      add(rules, pair, el("p", "quiet", (row.ruled ? "They decided " + row.ruled.toLocaleString("en-GB") + " of " +
+        row.judged.toLocaleString("en-GB") + " items in this time. " : "") + "No model is asked. The first rule that matches decides; hover a rule to see what it matches."));
     }
     if (judge) {
       var asked = step("Classified by " + judge.name), two = el("div", "pair");

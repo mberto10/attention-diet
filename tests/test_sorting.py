@@ -5,6 +5,7 @@ import unittest
 from helpers import NOW, Homes, common, decider, example, pipeline, post, treg_runner
 import calibrate
 import contract_view
+import contract_view
 import sorting
 import traces
 
@@ -66,6 +67,17 @@ class SortInRunTests(Homes):
             mail('m2', 'Ben <ben@news.example>', 'Weekly newsletter', 'please reply'),
             mail('m3', 'Clara <clara@example.com>', 'Can you reply?', 'please reply by Friday')]}, http=self.http, now=NOW)
         return {r['identifier']: r for r in state['lists']['morning_attention.email.inbox']['records']}
+
+    def test_the_contract_outline_counts_what_rules_decided(self):
+        state = self.start()
+        records = self.ingest_mail(state)
+        outline = contract_view.outline(pipeline.contract_api.load('run', 'morning'), pipeline.contract_api.load('view', 'morning'),
+                                        {'morning_attention': self.contract}, [state], NOW)
+        row = next(r for r in outline['lists'] if r['name'] == 'inbox')
+        ruled = [r for r in records.values() if r.get('sorted')]
+        self.assertEqual((row['judged'], row['ruled'], row['ruled_kept']), (3, len(ruled), sum(r['kept'] for r in ruled)))
+        self.assertEqual((row['ruled'], row['ruled_kept']), (2, 1))
+        self.assertTrue(all(r['ruled'] <= r['judged'] and r['ruled_kept'] <= r['kept'] for r in outline['lists']))
 
     def test_sorted_mail_skips_the_model_and_the_rest_is_judged(self):
         state = self.start()

@@ -210,6 +210,25 @@ class BrowserTests(FeedbackRun):
         self.assertEqual(page.evaluate('document.getElementById("theme-css").textContent'), '')
         self.assertEqual(self.errors, [])
 
+    def test_what_rules_decided_has_a_path_of_its_own(self):
+        path, = (common.state_home() / 'runs').glob('*/state.json')
+        state = common.read_json(path)
+        records = state['lists']['xonly.x.search']['records']
+        for record in [next(r for r in records if r['kept']), *[r for r in records if not r['kept']][:2]]:
+            record['sorted'] = 'mine'
+        common.write_json(path, state)
+        page = self.open()
+        page.click('[data-control="contract"]')
+        page.wait_for_selector('#flow path')
+        middle = page.eval_on_selector_all('#flow text.mid', 'nodes => nodes.map(node => node.textContent)')
+        self.assertEqual(middle, ['By your rules 3', f'agent-builders {len(records) - 3}'])
+        lit = '#flow path.on'
+        page.locator('#flow rect.hit.still').first.hover()  # the rules alone, without the classifier's path
+        self.assertEqual(set(page.eval_on_selector_all(lit, 'nodes => nodes.map(node => node.dataset.ids)')), {'xonly.x.search#rules'})
+        page.locator('#flow rect.hit[role="button"]').first.hover()  # the source: both paths
+        self.assertEqual(page.locator(lit).count(), page.locator('#flow path').count())
+        self.assertEqual(self.errors, [])
+
     def test_a_phone_gets_every_control_in_one_row(self):
         page = self.open(width=390)
         widths = page.eval_on_selector('.rail', 'rail => [rail.scrollWidth, rail.clientWidth, document.documentElement.scrollWidth]')
