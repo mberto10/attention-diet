@@ -28,12 +28,23 @@ The model sees one item at a time (author, time, link, title, text, engagement) 
 
 ## The endpoint
 
-Every model is called through `POST https://openrouter.ai/api/alpha/decisions` with `OPENROUTER_API_KEY` from the environment or `~/.config/attention-diet/.env`. Never through treg. The classifier names any decision model OpenRouter serves, as its page names it:
+Every model is called through `POST https://openrouter.ai/api/alpha/decisions` with `OPENROUTER_API_KEY` from the environment or `~/.config/attention-diet/.env`. Never through treg. The classifier names any decision model OpenRouter serves. Each classifier can use a different one. The ready-made classifiers use `typesafe/jev-1.13`.
 
-| Model | Note |
-|---|---|
-| `typesafe/jev-1.13` | About $0.00002 per item |
-| `perplexity/pplx-decider-v1.3:free` | Free tier |
-| `google/gemini-decision-1` | About $0.00005 per item |
+## Choose a model
 
-OpenRouter does not list decision models in its `/models` catalog, so the plugin keeps no list. The reply's `model` must start with the requested id (a `:free` suffix aside); otherwise the item stays unjudged and counts as held back. The charge comes from the reply's `usage.cost` and counts against the run's budget. HTTPS uses Python's certificates, or the system's when Python has none.
+```sh
+python3 SCRIPTS/start.py model list                                   # what OpenRouter offers now, cheapest first; no key needed
+python3 SCRIPTS/start.py model test google/gemini-decision-2          # does it work? two fictional items
+python3 SCRIPTS/start.py model test google/gemini-decision-2 --contract ID --classifier C   # with that classifier's own questions
+```
+
+`test` saves nothing and prints what it charged. It exits with status 1 when the model does not work. Test a model before you put it in a contract: an id that is wrong or does not fit passes validation, and then leaves every item unjudged.
+
+- **Chat models do not work.** The endpoint serves decision models only.
+- **Some decision models do not fit.** They want another kind of input, or refuse the evidence question. For the second, `test` says `works_without_evidence`: set `evidence` to `false` in the classifier, and remove its `rubric` and any `min_evidence` in the streams it judges.
+- **Aliases** (`~google/gemini-decision-latest`) follow the maker's newest model, so scores can shift without a change to the contract. Name a fixed version for a classifier you calibrate.
+- **Scores differ between models.** After a switch, the same threshold can keep more or less. With labelled items, compare first with `calibrate.py rejudge`.
+
+## Checks and cost
+
+The reply's `model` must start with the requested id (a `:free` suffix aside). For an alias, it must come from the same maker. Otherwise the item stays unjudged and counts as held back. The charge comes from the reply's `usage.cost` and counts against the run's budget, also when the answer is not used. HTTPS uses Python's certificates, or the system's when Python has none.

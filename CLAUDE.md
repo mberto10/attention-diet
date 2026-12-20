@@ -25,6 +25,7 @@ One pipeline, small modules, each with one job. The agent does only what Python 
 | `scripts/item_identity.py` | One stable identity per item; normalizes X links. |
 | `scripts/sorting.py` | A stream's sort rules, applied before the decision model. |
 | `scripts/classify.py` | Classifier questions, the OpenRouter decisions call, and the keep rules. |
+| `scripts/models.py` | The decision models OpenRouter offers, and a test of one against a classifier's questions. |
 | `scripts/memory.py` | The local store of shown items; documents for an optional Supermemory mirror. |
 | `scripts/interfaces.py` | The interfaces (Feed, Newspaper, Front page, Briefing, List) from `interfaces/catalog.json`, and the template each uses per target. |
 | `scripts/views.py` | One renderer for every view: an interface or a template of your own. |
@@ -142,6 +143,15 @@ python3 SCRIPTS/start.py theme check FILE
 python3 SCRIPTS/start.py preview builder --theme sunday
 python3 SCRIPTS/start.py theme use sunday --view VIEW --mode system
 python3 SCRIPTS/start.py theme install FILE
+```
+
+### Decision models
+
+See [decision models](skills/tune/references/decision-models.md#choose-a-model).
+
+```sh
+python3 SCRIPTS/start.py model list
+python3 SCRIPTS/start.py model test MODEL --contract ID --classifier C   # without the two flags: a sample classifier
 ```
 
 ### Contracts, views, runs, sources

@@ -240,6 +240,7 @@ def classifier_review(doc):
         unchanged = bool(item) and all(version(classifier, keep) == version(item['classifier'], item['keep'])
                                        for keep in keeps.values())
         rows.append({'id': name, 'title': item['title'] if item else 'In your words', 'streams': list(keeps),
+                     'model': classifier['model'],
                      'keeps': [i['focus'] for i in classifier['interests']], 'drops': classifier.get('exclude', []),
                      'ready_made': unchanged, 'calibration': item.get('calibration') if unchanged else None})
     return rows
