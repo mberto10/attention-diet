@@ -38,7 +38,15 @@ A theme changes how a page looks. An **interface** changes how you read it:
 | Briefing | One column from top to bottom, what needs you first |
 | List | A plain list by section, with or without ratings |
 
-Every theme works in every interface. Ask your agent to switch, for example "show my morning run as a newspaper". `python3 scripts/start.py interface list` says where each one can be shown.
+Every theme works in every interface. Try any pair on fictional stories first:
+
+```sh
+python3 scripts/start.py preview researcher --page newspaper --theme folio
+```
+
+Leave out `--page` for the live feed, and add `--mode light` or `--mode dark` to fix the colour mode.
+
+ Ask your agent to switch, for example "show my morning run as a newspaper". `python3 scripts/start.py interface list` says where each one can be shown.
 
 ## Install in Claude Code
 

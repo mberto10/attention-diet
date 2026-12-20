@@ -4,6 +4,8 @@ from datetime import datetime, timezone
 from io import StringIO
 import json
 import re
+import threading
+import urllib.request
 from unittest.mock import patch
 
 from helpers import Homes, common, contract_api, views
@@ -127,3 +129,59 @@ class PageThemeTests(Homes):
         self.assertEqual(set(common.read_json(self.home / 'appearance.json')['views']), {'builder', 'builder-feed'})
         self.assertEqual(themes.library()['id'], 'timeline')
         self.assertIn('data-theme-id="folio"', views.render(contract_api.load('view', 'builder'), []))
+
+    def preview(self, *args):
+        """What `start.py preview` serves on its first load, and after an action taken while it is open."""
+        shown = []
+
+        def run(server, launch=False):
+            threading.Thread(target=server.serve_forever, kwargs={'poll_interval': 0.02}, daemon=True).start()
+            try:
+                with urllib.request.urlopen(f'http://127.0.0.1:{server.server_address[1]}/') as response:
+                    shown.append((response.read().decode(), response.headers['Content-Security-Policy']))
+            finally:
+                server.shutdown()
+                server.server_close()
+
+        with patch('sys.argv', ['start.py', 'preview', *args, '--no-browser']), patch('presets.feed_server.run_server', run):
+            presets.main()
+        return shown[0]
+
+    def test_every_preset_previews_in_every_interface_and_theme_and_leaves_nothing_behind(self):
+        titles = {name: json.loads((presets.ROOT / name / 'preview.json').read_text())[0]['title'] for name in presets.bundled()}
+        designs = [t['id'] for t in themes.library(local=False)['items']]
+        for name, title in titles.items():
+            for page in presets.pages():
+                for design in designs:
+                    with self.subTest(preset=name, page=page, theme=design):
+                        html, policy = self.preview(name, '--page', page, '--theme', design, '--mode', 'dark')
+                        self.assertIn(title, html)
+                        self.assertIn(f'data-theme-id="{design}"', html)
+                        self.assertIn('<html lang="en" data-theme="dark">', html)
+                        self.assertIn('Preview with fictional stories', html)
+                        self.assertIn('font-src data:', policy)
+                        self.assertNotIn('connect-src', policy)
+            html, _ = self.preview(name, '--theme', 'folio')  # without --page: the live feed
+            self.assertIn('id="appearance-data"', html)
+        self.assertNotIn('data-theme-id', self.preview('builder', '--page', 'newspaper')[0])  # its own look
+        self.assertFalse(self.home.exists() or self.state.exists())
+
+    def test_an_edited_theme_shows_when_the_page_is_loaded_again(self):
+        self.command('new', 'mine', '--from', 'folio')
+        path, design = themes.resolve('mine')
+        with presets.sandbox():
+            themes.preview(path, 'system', ('builder',))
+            state = presets.preview(presets.bundled()['builder'], 'briefing')
+            before = presets.preview_page(state)
+            common.write_json(path, dict(design, light=dict(design['light'], background='#fff8e7')))
+            self.assertNotIn('#fff8e7', before)
+            self.assertIn('#fff8e7', presets.preview_page(state, 'mine'))
+            common.write_json(path, dict(design, light=dict(design['light'], text='#fbf8f0')))
+            page = presets.preview_page(state, 'mine')
+            self.assertIn('The theme mine cannot be shown yet: light.text needs at least 4.5:1 contrast', page)
+            self.assertNotIn('data-theme-id', page)
+
+    def test_options_that_do_not_fit_are_refused(self):
+        for args, message in ((['open', 'builder', '--page', 'list'], '--page is for'), (['preview', 'builder', '--mode', 'dark'], 'goes with --theme')):
+            with self.subTest(args=args), patch('sys.argv', ['start.py', *args]), self.assertRaisesRegex(ValueError, message):
+                presets.main()

@@ -228,14 +228,15 @@ def install(theme):
     return path
 
 
-def preview(source):
+def preview(source, mode='system', view_ids=()):
     if source.parent != BUNDLED:
         # A link only to this design lets the agent keep editing it. The picker writes
         # its selection separately, inside the temporary profile, and never writes a theme.
         folder = home() / 'themes'
         folder.mkdir(parents=True, mode=0o700, exist_ok=True)
         (folder / source.name).symlink_to(source)
-    select({'id': source.stem, 'mode': 'system'})
+    for view_id in (None, *view_ids):
+        select({'id': source.stem, 'mode': mode}, view_id)
 
 
 def main():

@@ -130,6 +130,7 @@ An **interface** is how a reader reads (structure and controls); a **theme** is 
 
 ```sh
 python3 SCRIPTS/start.py interface list
+python3 SCRIPTS/start.py preview researcher --page newspaper --theme folio --mode dark   # fictional stories; without --page, the live feed
 ```
 
 ### Feed themes

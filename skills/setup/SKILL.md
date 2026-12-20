@@ -49,7 +49,7 @@ Ask two questions in one `AskUserQuestion` call.
 
 **Calibrated** is a claim about evidence. Call a filter calibrated only when its `calibration` is not null, and give its numbers ("agrees with 92% of 40 labelled stories"). Otherwise call it ready-made and say it gets better with their feedback. Adding the user's own words makes it a new filter: the review then shows `calibration: null`.
 
-To show a preset or theme first, run `python3 SCRIPTS/start.py preview NAME [--theme ID]` as a session-bound background command and give the printed link. Its stories are fictional, and previewing is not choosing. Stop it before opening the real feed.
+To show a preset in an interface and theme first, run `python3 SCRIPTS/start.py preview NAME [--page INTERFACE] [--theme ID] [--mode light|dark]` (without `--page`: the live feed) as a session-bound background command and give the printed link. Its stories are fictional, and previewing is not choosing. Stop it before opening the real feed.
 
 ## 4. Settle what is open and agree
 
