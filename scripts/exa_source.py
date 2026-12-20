@@ -18,7 +18,7 @@ from urllib.parse import urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # sibling helpers, also when loaded by path
 import classify  # noqa: E402  (key lookup shared with the decision models)
-from common import require, tls_context, web_link  # noqa: E402
+from common import again, refused_for_now, require, tls_context, web_link  # noqa: E402
 import item_identity as identity  # noqa: E402
 
 SEARCH_URL = 'https://api.exa.ai/search'
@@ -35,9 +35,11 @@ def post(payload, opener=None):
     request = urllib.request.Request(SEARCH_URL, data=json.dumps(payload).encode(), method='POST', headers={
         'x-api-key': key, 'Content-Type': 'application/json', 'Accept': 'application/json'})
     opener = opener or urllib.request.build_opener(urllib.request.HTTPSHandler(context=tls_context()))
-    try:
+    def read():
         with opener.open(request, timeout=TIMEOUT_SECONDS) as response:
             return json.loads(response.read())
+    try:
+        return again(read, passing=refused_for_now)  # a search that timed out may have run, and is paid for
     except urllib.error.HTTPError as error:
         detail = error.read(2000).decode('utf-8', 'replace')
         raise ValueError(f'Exa answered {error.code}: {detail}') from None

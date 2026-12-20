@@ -100,6 +100,27 @@ class FilteredSetupTests(Homes):
         shown = feed_server.Feed('builder', 'builder-feed', clock=lambda: NOW + 10).data()['feed']
         self.assertEqual([(i['service'], i['needs_you']) for i in shown], [('gmail', True)])
 
+    def test_any_installed_source_becomes_a_stream_and_mail_is_judged_as_mail(self):
+        drafted = run_cli('draft', 'custom', '--id', 'mine', '--focus', 'SQLite internals', '--filter',
+                          '--connector', 'gmail', 'in:inbox label:work', '--account', 'gmail=reader@example.com',
+                          '--connector', 'github', 'sqlite', 'duckdb', '--connector-max', '7',
+                          '--connector', 'parallel-web', 'sqlite essays')
+        threads = drafted['coverage_threads']
+        self.assertEqual(threads['gmail']['account'], 'reader@example.com')
+        self.assertEqual(threads['gmail']['lists']['query']['fetch'], {'query': 'in:inbox label:work', 'max': 7})
+        self.assertEqual(threads['gmail']['lists']['query']['classify'], 'needs-me')  # the adapter says it is mail
+        # a tool that takes the queries as one list gets a list of one, and the objective, as --parallel gives it
+        self.assertEqual(threads['parallel-web']['lists']['query']['fetch'],
+                         {'query': ['sqlite essays'], 'max': 7, 'objective': 'SQLite internals'})
+        kind, stream = next(iter(threads['github']['lists'].items()))
+        self.assertEqual(stream['fetch'][kind], ['sqlite', 'duckdb'])
+        self.assertEqual(stream['classify'], 'interesting')
+        for wrong, message in ((['--connector', 'gmail', 'in:inbox'], 'checks an account'),
+                               (['--connector', 'slack', 'general'], 'No installed source slack'),
+                               (['--connector', 'github'], 'needs what to read')):
+            with self.assertRaisesRegex(ValueError, message):
+                run_cli('draft', 'custom', '--id', 'mine', '--focus', 'x', *wrong)
+
     def test_the_review_shows_the_questions_word_for_word_and_how_to_word_them(self):
         doc = presets.draft(dict(BUILDER, id='mine'), judge={'focus': 'First-hand reports of running agents', 'exclude': ['Launch posts']})
         review = presets.review_summary(doc)

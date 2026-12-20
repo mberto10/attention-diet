@@ -74,7 +74,7 @@ A source names its adapter by id, in its `source` field. A view references strea
 |---|---|---|---|---|---|
 | email | gmail | inbox | query `in:inbox newer_than:2d -category:promotions -category:forums` | needs-me | threshold 0.7 |
 | x | x-treg | people | 3 accounts | none | every post |
-| x | x-treg | following | the accounts @Max684229882063 follows | agent-builders | top 20%, min 0.5 |
+| x | x-treg | following | the accounts @your_handle follows | agent-builders | top 20%, min 0.5 |
 | x | x-treg | agent-search | the agent keyword search, min_faves:50 | agent-builders | top 20%, min 0.5 |
 | x | x-treg | off-map | what following and agent-search did not keep | off-map | top 2, min 0.6 |
 | web | parallel-web | inspiring-posts | one search through your Parallel connector, 3 queries, last 7 days | inspiring | top 3, min 0.6 |

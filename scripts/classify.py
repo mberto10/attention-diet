@@ -25,7 +25,7 @@ import urllib.error
 import urllib.request
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # sibling helpers, also when loaded by path
-from common import home, require, tls_context  # noqa: E402
+from common import RETRY_STATUS, home, require, tls_context  # noqa: E402
 
 DECISIONS_URL = 'https://openrouter.ai/api/alpha/decisions'
 KEY_ENV = 'OPENROUTER_API_KEY'
@@ -38,7 +38,6 @@ DIRECT = {'typesafe': {'url': 'https://api.typesafe.ai/v1/systemone', 'key': 'TY
 SAME_AT_MAKER = re.compile(r'typesafe/(jev-\d+\.\d+)(\.\d+)?(?::[a-z]+)?')  # OpenRouter's name for a Jev version
 TIMEOUT_SECONDS = 60
 WORKERS = 4
-RETRY_STATUS = {408, 425, 429, 500, 502, 503, 504, 529}  # answers that say "not now", not "never"
 RETRY_WAITS = (1, 4)   # seconds before the second and the third try
 RETRY_WAIT_MAX = 20    # the longest a Retry-After is honoured
 GIVE_UP_AFTER = 3      # failed items in a row before a model is left alone for the rest of a stream

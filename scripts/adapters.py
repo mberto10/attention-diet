@@ -4,6 +4,7 @@ An adapter (sources/<id>.json) says how one service is read. Python reads `treg`
 and arXiv), `github`, `huggingface` and `exa` sources itself. `connector` and `browser` sources are read by the agent, which only it can do, and handed
 back through `pipeline.py ingest` with the adapter's proof field on every item.
 """
+from collections import namedtuple
 from pathlib import Path
 import re
 import sys
@@ -21,7 +22,6 @@ import item_identity as identity  # noqa: E402
 import treg_source  # noqa: E402
 import youtube_channels  # noqa: E402
 
-PYTHON_ACCESS = {'treg', 'feed', 'github', 'huggingface', 'exa'}
 DEFAULT_MAX = 30
 sleep = time.sleep  # replaced in tests
 
@@ -58,6 +58,12 @@ def names_account(proof, value, account):
     """Whether the proof link names exactly this account."""
     values = parse_qs(urlsplit(value).query).get(account_param(proof), [])
     return bool(values) and all(v.strip().lower() == account.strip().lower() for v in values)
+
+
+def service_name(source):
+    """A service as a reader writes it, for an item without an author: X, Reddit."""
+    service = source['service']
+    return service.upper() if len(service) <= 2 else service.title()
 
 
 def display(source):
@@ -118,7 +124,7 @@ def connector_tool(connector, tools, name):
 
 
 def reads_by(source):
-    return 'python' if source['access']['type'] in PYTHON_ACCESS else 'agent'
+    return 'python' if source['access']['type'] in READERS else 'agent'
 
 
 def fetch_kind(spec):
@@ -179,26 +185,45 @@ def fetch(source, spec, seen=(), read_elsewhere=(), runner=None, opener=None, no
     require(reads_by(source) == 'python', f'{source["id"]} is read by the agent; hand its items over with ingest')
     kind, value = fetch_kind(spec)
     require(kind in source['fetch'], f'{source["id"]} has no fetch kind {kind}')
-    template, hours, limit = source['fetch'][kind], window_hours(source, spec), max_items(spec)
-    if source['access']['type'] == 'treg':
-        got = treg_source.fetch_calls(template, value_sets(kind, template, value, read_elsewhere),
-                                      source['service'].upper() if len(source['service']) <= 2 else source['service'].title(),
-                                      hours, limit, seen, runner, now, source['access'].get('retry', 1))
-    elif source['access']['type'] == 'github':
-        got = github_source.fetch(kind, value, hours, limit, seen, runner, now, source['access'].get('retry', 1))
-    elif source['access']['type'] == 'huggingface':
-        got = hf_papers.fetch(value, hours, limit, seen, opener, now)
-    elif source['access']['type'] == 'exa':
-        options = {k: spec['fetch'][k] for k in contract_api.EXA_EXTRAS if k in spec['fetch']}
-        got = exa_source.fetch(kind, value, hours, limit, options, seen, spec.get('watch'), opener, now,
-                               (lambda payload: http(exa_source.SEARCH_URL, exa_source.KEY_ENV, payload)) if http else None)
-    else:
-        windowed = any(spec['fetch'].get(k) for k in ('window_hours', 'window_days')) or \
-            any(source.get(k) for k in ('window_hours', 'window_days'))
-        got = read_feeds(template, value, limit, seen, hours if windowed else None, opener, now)
+    template = source['fetch'][kind]
+    got = READERS[source['access']['type']](Read(
+        source, spec, kind, value, template, window_hours(source, spec), max_items(spec), seen, read_elsewhere,
+        source['access'].get('retry', 1), runner, opener, now, http))
     for entry in got['entries'] + got.get('pages', []):
         entry['via'] = template.get('catalog_id') or source['access']['type']
     return got
+
+
+# One read of one list, as every reader gets it: what to read, how much of it, and the test doubles.
+Read = namedtuple('Read', 'source spec kind value template hours limit seen read_elsewhere retries runner opener now http')
+
+
+def read_treg(r):
+    return treg_source.fetch_calls(r.template, value_sets(r.kind, r.template, r.value, r.read_elsewhere),
+                                   service_name(r.source), r.hours, r.limit, r.seen, r.runner, r.now, r.retries)
+
+
+def read_github(r):
+    return github_source.fetch(r.kind, r.value, r.hours, r.limit, r.seen, r.runner, r.now, r.retries)
+
+
+def read_huggingface(r):
+    return hf_papers.fetch(r.value, r.hours, r.limit, r.seen, r.opener, r.now)
+
+
+def read_exa(r):
+    options = {k: r.spec['fetch'][k] for k in contract_api.EXA_EXTRAS if k in r.spec['fetch']}
+    return exa_source.fetch(r.kind, r.value, r.hours, r.limit, options, r.seen, r.spec.get('watch'), r.opener, r.now,
+                            (lambda payload: r.http(exa_source.SEARCH_URL, exa_source.KEY_ENV, payload)) if r.http else None)
+
+
+def read_feed(r):
+    windowed = any(r.spec['fetch'].get(k) or r.source.get(k) for k in ('window_hours', 'window_days'))
+    return read_feeds(r.template, r.value, r.limit, r.seen, r.hours if windowed else None, r.opener, r.now)
+
+
+# The sources Python reads, by access type. A new one is a module with a fetch, a function above and a line here.
+READERS = {'treg': read_treg, 'github': read_github, 'huggingface': read_huggingface, 'exa': read_exa, 'feed': read_feed}
 
 
 def feed_url(template, value, limit, opener=None):

@@ -1,10 +1,12 @@
 """YouTube channels, arXiv, Hugging Face daily papers and Reddit through treg. No network."""
 import io
 import json
+import unittest.mock
 import urllib.error
 
 from helpers import NOW, Homes, decider, example, pipeline
 import adapters
+import common
 import hf_papers
 import youtube_channels
 
@@ -159,3 +161,57 @@ class RedditTests(Homes):
         contract['coverage_threads'] = {'papers': {'source': 'huggingface-papers', 'lists': {'daily': {
             'fetch': {'daily': 20, 'max': 5}, 'classify': 'agent-builders', 'keep': {'top': 3}}}}}
         self.assertIn('daily: 20 (up to 5)', contract_view.describe(pipeline.contract_api.check('contract', contract)))
+
+
+class Flaky(Opener):
+    """Fails each route's first calls with the errors given, then answers."""
+
+    def __init__(self, routes, errors):
+        super().__init__(routes)
+        self.errors = list(errors)
+
+    def open(self, request, timeout):
+        if self.errors:
+            self.urls.append(request.full_url)
+            raise self.errors.pop(0)
+        return super().open(request, timeout)
+
+
+class RetryTests(Homes):
+    def setUp(self):
+        super().setUp()
+        self.pauses = []
+        common.sleep = self.pauses.append
+        self.addCleanup(setattr, common, 'sleep', __import__('time').sleep)
+
+    @staticmethod
+    def busy(code=503):
+        return urllib.error.HTTPError('https://example.com/', code, 'Busy', {}, io.BytesIO(b''))
+
+    def test_a_feed_that_is_busy_once_is_read_on_the_second_try(self):
+        opener = Flaky({'example.com/feed': ATOM.format(title='Blog', prefix='https://example.com/p/')}, [self.busy()])
+        got = adapters.fetch(adapters.load('feed'), {'fetch': {'url': 'https://example.com/feed', 'max': 5}}, opener=opener, now=NOW)
+        self.assertTrue(got['entries'])
+        self.assertEqual((len(opener.urls), self.pauses), (2, [3]))
+
+    def test_a_missing_feed_is_not_asked_twice_and_a_busy_one_only_once_more(self):
+        for errors, calls in (([self.busy(404)], 1), ([self.busy(), self.busy()], 2), ([TimeoutError('timed out')] * 2, 2)):
+            opener = Flaky({}, errors)
+            with self.assertRaises((ValueError, OSError)):
+                adapters.fetch(adapters.load('feed'), {'fetch': {'url': 'https://example.com/feed'}}, opener=opener, now=NOW)
+            self.assertEqual(len(opener.urls), calls)
+
+    def test_a_paid_search_is_asked_again_when_refused_but_not_after_a_timeout(self):
+        import exa_source
+        with unittest.mock.patch.dict('os.environ', {'EXA_API_KEY': 'k'}):
+            refused = Flaky({'exa.ai': json.dumps({'results': []})}, [self.busy(429)])
+            exa_source.post({'query': 'q'}, refused)
+            self.assertEqual(len(refused.urls), 2)
+            silent = Flaky({'exa.ai': json.dumps({'results': []})}, [TimeoutError('timed out')])
+            with self.assertRaises(TimeoutError):
+                exa_source.post({'query': 'q'}, silent)
+            self.assertEqual(len(silent.urls), 1)
+            cut = Flaky({'exa.ai': json.dumps({'results': []})}, [ConnectionResetError('reset while reading')])
+            with self.assertRaises(ConnectionResetError):
+                exa_source.post({'query': 'q'}, cut)  # it may have run
+            self.assertEqual(len(cut.urls), 1)

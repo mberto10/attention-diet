@@ -16,7 +16,7 @@ import urllib.request
 import xml.etree.ElementTree as ET
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # sibling helpers, also when loaded by path
-from common import require, tls_context, validate_public_https, web_link  # noqa: E402
+from common import again, require, tls_context, validate_public_https, web_link  # noqa: E402
 import item_identity as identity  # noqa: E402
 
 MAX_BYTES = 5 * 1024 * 1024
@@ -161,13 +161,17 @@ class _HttpsOnly(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
+def read(opener, request):
+    with opener.open(request, timeout=TIMEOUT_SECONDS) as response:
+        return response.read(MAX_BYTES + 1)
+
+
 def download(url, opener=None):
     validate_public_https(url)
     opener = opener or urllib.request.build_opener(_HttpsOnly(), urllib.request.HTTPSHandler(context=tls_context()))
     request = urllib.request.Request(url, headers={'User-Agent': USER_AGENT,
         'Accept': 'application/atom+xml, application/rss+xml, application/xml;q=0.9, text/xml;q=0.8'})
-    with opener.open(request, timeout=TIMEOUT_SECONDS) as response:
-        body = response.read(MAX_BYTES + 1)
+    body = again(lambda: read(opener, request))
     require(len(body) <= MAX_BYTES, 'Feed document exceeds 5 MB; not read')
     return body
 
