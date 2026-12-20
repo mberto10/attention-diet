@@ -94,7 +94,7 @@ Run `PYTHON SCRIPTS/contract_view.py --id ID` and explain it in five or six shor
 - **Memory**: what was shown does not come back.
 - **Next**: mark a few stories + or −, including wrong ones. From 20 marks on a stream, `calibrate` can measure its filter and propose a better rule.
 
-Report any source that failed. Then offer two things: to change something (tune), and a daily check. Schedule only if they say yes.
+Report any source that failed. Mention that `explore` adds an interest later: they name it, pick from examples, and agree to the stream. Then offer two things: to change something (tune), and a daily check. Schedule only if they say yes.
 
 ## Draft an adapter for a connected service
 

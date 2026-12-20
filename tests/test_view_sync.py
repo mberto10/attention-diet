@@ -197,18 +197,14 @@ class ViewSyncTests(Homes):
         for vid in ('builder', 'builder-feed'):
             self.assertIn('builder.feeds.rust', [s['from'] for s in contract_api.load('view', vid)['sections']])
 
-    def test_explore_drop_refuses_to_break_another_installed_view(self):
-        import explore
-        angle = explore.propose('builder', {
-            'title': 'Drop GitHub', 'why': 'Testing conflict guard', 'kind': 'drop',
-            'contract': 'builder', 'list': 'builder.feeds.github',
-            'patch': [{'op': 'remove', 'path': '/coverage_threads/feeds/lists/github'}],
-        }, now=NOW)
-        # Dropping github would empty custom-only AND break builder-feed when not passed in --view
+    def test_a_drop_scoped_to_one_view_refuses_to_break_another(self):
+        current = contract_api.load('contract', 'builder')
+        prepared = contract_api.prepare(
+            {'reason': 'Drop GitHub', 'patch': [{'op': 'remove', 'path': '/coverage_threads/feeds/lists/github'}]},
+            'builder', expected_digest=common.digest(current), only_views=['builder'])
         with self.assertRaises(ValueError):
-            explore.add('builder', angle['id'], now=NOW)
+            contract_api.apply_proposal(prepared['proposal'], approve_conflicts=True)
         self.assertIn('github', contract_api.load('contract', 'builder')['coverage_threads']['feeds']['lists'])
-        self.assertEqual([a['status'] for a in explore.listing('builder', NOW)['angles']], ['open'])
 
     def test_ambiguous_many_to_one_signature_is_not_treated_as_rename(self):
         # Add a duplicate-URL list so two lists share the exact same fetch signature

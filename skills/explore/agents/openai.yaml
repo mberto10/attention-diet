@@ -1,4 +1,4 @@
 interface:
-  display_name: "Explore Angles"
-  short_description: "Trial new sources or searches and review streams to tighten or drop"
-  default_prompt: "Use $attention-diet:explore to suggest new angles or sources worth trying for my feed."
+  display_name: "Explore Interests"
+  short_description: "Name an interest, pick from real examples, and add a stream that finds more"
+  default_prompt: "Use $attention-diet:explore to expand my attention contract with something I am curious about."

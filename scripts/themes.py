@@ -67,7 +67,7 @@ def page_style(theme):
             f':root[data-theme=dark]{{{dark}}}</style>')
 
 
-CONTROLS = ('hide', 'feed', 'needs', 'edition', 'sources', 'refresh', 'contract', 'usage', 'explore', 'theme')
+CONTROLS = ('hide', 'feed', 'needs', 'edition', 'sources', 'refresh', 'contract', 'usage', 'theme')
 ACTIONS = ('rate', 'why', 'open', 'copy')
 # A shared theme is data from someone else. Its CSS may restyle and move what the shell draws; it may not
 # load anything, write text onto the page or hide what it does behind an escape.
@@ -102,7 +102,7 @@ def notes(theme):
     if gone:
         out.append("Leaves out of a story's row: " + ', '.join(gone))
     if theme.get('css'):
-        out.append('Carries its own CSS. While it is active, the feed asks in a browser dialog before a contract change.')
+        out.append('Carries its own CSS.')
     return out
 
 

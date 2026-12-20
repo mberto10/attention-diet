@@ -1,5 +1,5 @@
 ---
-description: "A request for new angles reaches explore."
+description: "A request to find something new reaches explore."
 tags: [routing]
 max_turns: 12
 timeout_seconds: 300

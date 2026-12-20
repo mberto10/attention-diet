@@ -625,27 +625,6 @@ body[data-view="usage"] .status, body[data-view="usage"] .preview { display: non
 .ukey i { display: inline-block; width: 10px; height: 10px; margin-right: 5px; border-radius: 2px; background: color-mix(in srgb, var(--text) 13%, transparent); vertical-align: -1px; }
 .ukey i.kept { background: var(--accent); }
 
-/* explore: angles an agent tried, for the reader to add or turn down */
-#explore { display: none; padding: 20px 16px 96px; }
-body[data-view="explore"] #explore { display: block; }
-body[data-view="explore"] #feed, body[data-view="explore"] .more, body[data-view="explore"] .end,
-body[data-view="explore"] .status, body[data-view="explore"] .preview { display: none; }
-#explore .ask { display: flex; gap: 8px; margin-bottom: 18px; }
-#explore .ask input { flex: 1; min-width: 0; height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: transparent; font-size: 14px; }
-#explore .ask .btn { height: 40px; flex: none; }
-.angle { padding: 16px 0; border-top: 1px solid var(--line); }
-.angle .kind { color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; }
-.angle h2 { margin: 2px 0 4px; font-size: 16px; font-weight: 700; }
-.angle p { margin: 0 0 8px; color: var(--muted); font-size: 13.5px; line-height: 1.45; }
-.angle .facts { color: var(--text); font-size: 12.5px; }
-.angle ul { margin: 0 0 10px; padding: 0; list-style: none; font-size: 13.5px; }
-.angle li { padding: 6px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
-.angle li a { color: var(--accent); }
-.angle .btns { margin-top: 10px; }
-.angle .btn:disabled { opacity: 0.6; cursor: wait; }
-.angle .result { margin: 10px 0 0; font-size: 13px; color: var(--text); }
-.angle .result.bad { color: var(--need); }
-
 /* contract: what is read, what classifies it and what reaches the feed, then one list opened */
 #contract { display: none; padding: 20px 16px 96px; }
 body[data-view="contract"] #contract { display: block; }
@@ -852,10 +831,6 @@ body[data-view="contract"] .preview { display: none; }
   <button data-control="usage" data-name="Usage" data-view="usage" id="show-usage" aria-pressed="false" aria-label="Usage" data-tip="Usage" hidden>
     <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-9M12 20V4M19 20v-6"/></svg>
   </button>
-  <button data-control="explore" data-name="Explore" data-view="explore" id="show-explore" aria-pressed="false" aria-label="Explore" data-tip="Explore" hidden>
-    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>
-    <span class="dot" id="explore-dot" hidden></span>
-  </button>
   <span class="rule" aria-hidden="true"></span>
   <button type="button" data-control="theme" data-name="Theme" id="choose-theme" popovertarget="theme-picker" aria-label="Change theme" data-tip="Theme" hidden>
     <span id="theme-name"></span>
@@ -920,15 +895,6 @@ body[data-view="contract"] .preview { display: none; }
     <p class="ukey" aria-hidden="true"><span><i></i>read</span><span><i class="kept"></i>kept</span></p>
     <div class="ubars" id="usage-bars" role="table" aria-label="Per stream: read, kept and cost"></div>
     <p class="hint" id="usage-foot"></p>
-  </section>
-  <section id="explore" class="view" data-part="explore" aria-label="Explore">
-    <div class="vtop"><h1>Explore</h1><p class="sub" id="explore-sub" role="status"></p></div>
-    <p class="lede">Angles your agent tried against your feed: a stream to add, change or drop. Nothing changes until you choose.</p>
-    <div class="ask">
-      <input type="text" id="explore-topic" maxlength="200" placeholder="What are you curious about lately?" aria-label="Topic to explore">
-      <button type="button" class="btn primary" id="explore-ask">Ask your agent</button>
-    </div>
-    <div id="angles"></div>
   </section>
   <section id="contract" class="view" data-part="contract" aria-label="Attention Contract">
     <div id="contract-map">
@@ -1068,9 +1034,9 @@ body[data-view="contract"] .preview { display: none; }
   }
 
   // What a theme may arrange: which controls show and in which order, and what a story's row holds.
-  var CONTROLS = ["hide", "feed", "needs", "edition", "divider", "sources", "refresh", "divider", "contract", "usage", "explore", "divider", "theme"];
+  var CONTROLS = ["hide", "feed", "needs", "edition", "divider", "sources", "refresh", "divider", "contract", "usage", "divider", "theme"];
   var ACTIONS = ["rate", "why", "open", "copy"];
-  var actionOrder, guarded = false;  // guarded: the theme carries its own CSS, so a contract change is confirmed outside the page
+  var actionOrder;
   function arrangePost(post) {
     var acts = post.querySelector(".acts");
     if (!acts) return;
@@ -1105,7 +1071,6 @@ body[data-view="contract"] .preview { display: none; }
     actionOrder = want.actions || ACTIONS;
     document.querySelectorAll(".post").forEach(arrangePost);
     byId("theme-css").textContent = design.css || "";
-    guarded = !!design.css;
   }
 
   // The shell owns the DOM and every action. A theme only selects known styles.
@@ -1588,7 +1553,6 @@ body[data-view="contract"] .preview { display: none; }
     updateRequests();
     if ((b.dataset.view === "needs" || b.dataset.view === "edition") && shown < queue.length) append(queue.length);
     if (b.dataset.view === "usage") usage();
-    if (b.dataset.view === "explore") explore();
     if (b.dataset.view === "contract") contractView();
     window.scrollTo({ top: b.dataset.view === before ? 0 : places[b.dataset.view] || 0 });
   });
@@ -1833,85 +1797,6 @@ body[data-view="contract"] .preview { display: none; }
   function redraw() { if (flow.clientWidth !== drawnAt) drawFlow(); }  // its own height changing is no reason
   if (window.ResizeObserver) new ResizeObserver(redraw).observe(flow);
   else window.addEventListener("resize", redraw);
-
-  // ---- explore: the angles an agent stored for this run. Adding one changes the contract through a proposal.
-  byId("show-explore").hidden = host.explore == null;
-  byId("explore-dot").hidden = !host.explore;
-  var VERB = { add: ["New stream", "Add to feed", "Added. It is read from the next run on."],
-               change: ["Change", "Apply change", "Changed. It counts from the next run on."],
-               drop: ["Drop", "Drop stream", "Dropped. Its stories leave the feed."] };
-  function facts(f) {
-    var parts = [];
-    if (f.source) parts.push(f.source);
-    if (f.per_week != null) parts.push("about " + f.per_week + " a week");
-    if (f.cost_week_usd != null) parts.push(f.cost_week_usd ? "about " + money(f.cost_week_usd) + " a week" : "free");
-    if (f.trial_judged != null) parts.push("trial kept " + (f.trial_kept || 0) + " of " + f.trial_judged);
-    return parts.join(" · ");
-  }
-  function angle(a) {
-    var verb = VERB[a.kind] || VERB.change, card = el("article", "angle");
-    add(card, el("div", "kind", verb[0] + (a.section ? " · " + a.section : "")), el("h2", "", a.title), el("p", "", a.why));
-    var line = facts(a.facts || {});
-    if (line) card.appendChild(el("p", "facts", line));
-    if ((a.samples || []).length) {
-      var list = el("ul");
-      a.samples.forEach(function (s) {
-        var row = el("li"), anchor = link(el("a", "", s.title), s.url);
-        if (anchor) row.appendChild(anchor); else row.textContent = s.title;
-        list.appendChild(row);
-      });
-      card.appendChild(list);
-    }
-    var yes = el("button", "btn primary", verb[1]), no = el("button", "btn", "Not this"), result = el("p", "result");
-    yes.type = no.type = "button";
-    result.setAttribute("role", "status");
-    function send(action, done) {
-      yes.disabled = no.disabled = true;
-      result.className = "result";
-      fetch("/explore", { method: "POST", headers: { "Content-Type": "application/json", "X-Attention-Token": host.token },
-                          body: JSON.stringify({ id: a.id, action: action }) })
-        .then(function (r) { return r.json().then(function (body) { if (!r.ok) throw new Error(body.error || ""); }); })
-        .then(function () {
-          if (action === "dismiss") { card.remove(); empty(); return; }
-          yes.parentNode.remove();
-          result.textContent = done;
-        }).catch(function (error) {
-          yes.disabled = no.disabled = false;
-          result.className = "result bad";
-          result.textContent = "Couldn’t " + (action === "add" ? "apply" : "save") + " this." + (error.message ? " " + error.message : "");
-        });
-    }
-    yes.addEventListener("click", function () {
-      // A theme with its own CSS could make this button look like another: the browser's own dialog cannot be restyled.
-      if (guarded && !window.confirm(verb[1] + ": " + a.title + "\n\nThis changes your contract. Go ahead?")) return;
-      send("add", verb[2]);
-    });
-    no.addEventListener("click", function () { send("dismiss"); });
-    return add(card, add(el("div", "btns"), yes, no), result);
-  }
-  function empty() {
-    var box = byId("angles");
-    var open = box.querySelectorAll(".angle .btns").length;
-    byId("explore-dot").hidden = !open;
-    byId("explore-sub").textContent = open ? open + " to decide" : "";
-    if (!box.childElementCount) box.appendChild(el("p", "sub", "No angles yet. Ask your agent above and paste the request into your agent chat."));
-  }
-  function explore() {
-    var box = byId("angles");
-    fetch("/explore").then(function (r) { if (!r.ok) throw new Error(); return r.json(); }).then(function (body) {
-      box.textContent = "";
-      body.angles.forEach(function (a) { box.appendChild(angle(a)); });
-      empty();
-    }).catch(function () {
-      box.textContent = "";
-      box.appendChild(el("p", "sub", "Couldn’t load the angles. Open the view again to retry."));
-    });
-  }
-  byId("explore-ask").addEventListener("click", function () {
-    var topic = byId("explore-topic").value.trim();
-    handOff("Explore new angles for my Attention Diet feed, run " + host.run + "." + (topic ? " I am curious about: " + topic : ""),
-            "Copied for your agent. Paste it into your agent chat; the angles appear here.");
-  });
 
   // ---- usage: what the run's lists read, kept and cost. Read from the host each time the view opens.
   byId("show-usage").hidden = !host.usage;

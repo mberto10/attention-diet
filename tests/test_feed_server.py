@@ -75,7 +75,7 @@ class FeedServerTests(FeedbackRun):
                                                          'status': 'checked', 'checked': '2027-01-15T08:00:00+00:00'}])
         self.assertEqual(block['host'], {'labels': 'server', 'states': True, 'rail': 'on', 'refresh': True, 'refreshing': False, 'token': self.token,
                                          'last_checked': '2027-01-15T08:00:00+00:00',
-                                         'usage': True, 'contract': True, 'run': 'daily', 'explore': 0, 'full_check': 'Run the attention-diet check for run daily.'})
+                                         'usage': True, 'contract': True, 'run': 'daily', 'full_check': 'Run the attention-diet check for run daily.'})
         self.assertEqual(self.feed()['feed'], block['feed'])
         self.assertEqual([(s['label'], s['items']) for s in block['sections']], [('Search', block['feed'])])
         self.assertNotIn('<script src', html)
