@@ -1,21 +1,89 @@
 """Small helpers every script shares: errors, JSON files, fingerprints and the plugin's folders."""
 import hashlib
+import ipaddress
 import json
 import os
 from pathlib import Path
+import socket
 import ssl
 import tempfile
+from urllib.parse import urlsplit, urlunsplit
 
 PLUGIN = Path(__file__).resolve().parents[1]
+LOCAL_HOST_SUFFIXES = ('.localhost', '.local', '.localdomain', '.internal', '.home.arpa')
+
+
+def _parse_ip(host):
+    """Parse standard IPv4/IPv6 as well as shorthand, octal or hex IPv4 forms."""
+    try:
+        return ipaddress.ip_address(host)
+    except ValueError:
+        pass
+    try:
+        return ipaddress.IPv4Address(socket.inet_aton(host))
+    except OSError:
+        return None
+
+
+def validate_public_https(value, allow_invalid=False):
+    """Ensure value is a plain public https:// URL without credentials, whitespace or private hosts."""
+    require(isinstance(value, str) and bool(value), 'Public feed URL must be a non-empty string')
+    require(not any(ch.isspace() or ord(ch) < 32 or ord(ch) == 127 for ch in value),
+            f'Public feed URL must not contain whitespace or control characters: {value}')
+    parts = urlsplit(value)
+    require(parts.scheme.lower() == 'https' and bool(parts.hostname),
+            f'Public feed URL must be an https:// address: {value}')
+    require(parts.username is None and parts.password is None,
+            'Public feed URL must not include credentials')
+    try:
+        _ = parts.port
+    except ValueError:
+        raise ValueError(f'Public feed URL has an invalid port: {value}') from None
+    host = parts.hostname.lower().rstrip('.')
+    require(host != 'localhost' and not any(host.endswith(suffix) for suffix in LOCAL_HOST_SUFFIXES),
+            f'Public feed URL must point to a public host: {value}')
+    if not allow_invalid:
+        require(host != 'invalid' and not host.endswith('.invalid'),
+                f'Public feed URL must point to a public host: {value}')
+    ip = _parse_ip(host)
+    if ip is not None:
+        require(ip.is_global and not ip.is_multicast,
+                f'Public feed URL must not target a private or multicast address: {value}')
+    else:
+        require('.' in host, f'Public feed URL needs a domain name: {value}')
+    return value
+
+
+def web_link(value):
+    """A story's link as https, or None when it cannot be one. Pages only link to https, and sources
+    still report http addresses of sites that serve https, so a public http address is upgraded.
+    One with its own port is not: https would not answer there."""
+    try:
+        parts = urlsplit(value.strip() if isinstance(value, str) else '')
+        port = parts.port
+    except ValueError:
+        return None
+    if not parts.hostname or parts.username or parts.password:
+        return None
+    if parts.scheme == 'https':
+        return value.strip()
+    if parts.scheme != 'http' or port not in (None, 80) or '.' not in parts.hostname:
+        return None
+    return urlunsplit(parts._replace(scheme='https', netloc=parts.netloc.removesuffix(':80').removesuffix(':')))
+
+
+SYSTEM_ROOTS = '/etc/ssl/cert.pem'  # macOS ships this bundle; python.org builds do not look there
 
 
 def tls_context():
-    """certifi's CA bundle when installed: python.org builds on macOS ship without system roots."""
-    try:
-        import certifi
-    except ImportError:
-        return ssl.create_default_context()
-    return ssl.create_default_context(cafile=certifi.where())
+    """The default certificates, else the system's own bundle for a Python that was installed without any."""
+    context = ssl.create_default_context()
+    folder = ssl.get_default_verify_paths().capath  # read lazily, so its certificates are not counted as loaded
+    if not context.cert_store_stats()['x509_ca'] and not (folder and any(Path(folder).iterdir())):
+        require(Path(SYSTEM_ROOTS).is_file(),
+                'This Python has no certificates for HTTPS. Set SSL_CERT_FILE to a certificate bundle.')
+        context.load_verify_locations(cafile=SYSTEM_ROOTS)
+    return context
 
 
 def require(condition, message):

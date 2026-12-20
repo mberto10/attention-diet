@@ -1,0 +1,73 @@
+"""The interfaces: the ways to read a feed, and the template behind each.
+
+An interface is how you read (structure and controls); a theme is how it looks. A view names an
+interface by ID. interfaces/catalog.json says where each can be shown and which template draws it there.
+Views that name a template instead keep working, and a template of your own is still `custom`.
+"""
+import argparse
+import json
+
+from common import PLUGIN, read_json, require
+import validation
+
+TARGETS = {'html': 'a local page', 'artifact': 'a claude.ai page', 'server': 'the live feed'}
+
+
+def catalog():
+    return validation.validate(read_json(PLUGIN / 'interfaces/catalog.json'), 'interfaces.schema.json')
+
+
+def wired(view):
+    """The view with the template its interface uses for this target and feedback; any other view unchanged."""
+    if 'interface' not in view:
+        return view
+    known = catalog()
+    ident, target = view['interface'], view.get('target', 'html')
+    require(ident in known, f'Unknown interface {ident}. Choose one of: ' + ', '.join(known))
+    entry = known[ident]
+    pages = [p for p in entry['pages'] if p['target'] == target]
+    targets = dict.fromkeys(p['target'] for p in entry['pages'])
+    require(pages, f'The {entry["name"]} interface cannot be shown with target {target}. Set target to: ' + ', '.join(targets))
+    feedback = (view.get('feedback') or {}).get('enabled', False)
+    page = next((p for p in pages if p.get('feedback', feedback) == feedback), None)
+    require(page, f'The {entry["name"]} interface has no feedback buttons' if feedback
+            else f'The {entry["name"]} interface needs feedback turned on')
+    template = page['template']
+    chosen = {'template': 'custom', 'template_path': template} if template.startswith('plugin:') else {'template': template}
+    return {**{k: v for k, v in view.items() if k != 'interface'}, **chosen}
+
+
+def name_of(view):
+    """The ID of the interface a view shows, also for a view that names one of its templates; None for your own."""
+    if 'interface' in view:
+        return view['interface']
+    template = view['template_path'] if view['template'] == 'custom' else view['template']
+    return next((ident for ident, entry in catalog().items() if any(p['template'] == template for p in entry['pages'])), None)
+
+
+def listing():
+    return {ident: {'name': entry['name'], 'description': entry['description'],
+                    'targets': {t: TARGETS[t] for t in dict.fromkeys(p['target'] for p in entry['pages'])},
+                    'feedback': any(p['target'] == 'server' or p.get('feedback', True) for p in entry['pages'])}
+            for ident, entry in catalog().items()}
+
+
+def use(ident, view_id):
+    """Show an installed view through another interface. Its streams, sections and theme stay."""
+    import contract  # noqa: E402  (only needed to change a view)
+    with contract.edit_lock():
+        view = contract.load('view', view_id)
+        changed = {**{k: v for k, v in view.items() if k not in ('template', 'template_path')}, 'interface': ident}
+        contract.install_document('view', changed)
+    return {'view': view_id, 'interface': ident, 'before': name_of(view)}
+
+
+def main():
+    parser = argparse.ArgumentParser(description='The ways to read a feed.', prog='start.py interface')
+    commands = parser.add_subparsers(dest='action', required=True)
+    commands.add_parser('list', help='describe them')
+    switch = commands.add_parser('use', help='show an installed view through another interface')
+    switch.add_argument('id')
+    switch.add_argument('--view', required=True, help='a view ID, from contract.py list')
+    args = parser.parse_args()
+    print(json.dumps(listing() if args.action == 'list' else use(args.id, args.view), indent=2))

@@ -1,7 +1,0 @@
-# Data handling
-
-**What leaves your machine.** Source content reaches the services each adapter names: treg and its vendor receive the X calls and bill them; a feed's site receives one plain request per feed; Exa receives an exa list's queries, domains and watch questions, on its default (not its EU) endpoint; your connectors (Gmail, Parallel) are called by the agent with the arguments the task names. For each judged item, its text, author, time, link and engagement counts go to OpenRouter and the decision model's maker (TypeSafe AI, Perplexity, Google, …). The host model processes what the agent reads and writes. With a Supermemory mirror, one short document per shown item goes to your Supermemory space.
-
-**What stays local.** Contracts, views, runs, history and the key file under `~/.config/attention-diet`; run folders (full run state, including item text), imported following lists and the memory store of shown items under `~/.local/state/attention-diet`. Files are written readable by you only. Delete old run folders when you no longer need them.
-
-**What is never done.** No account actions: nothing is sent, replied to, labelled, archived, marked read, liked or followed. No credentials in contracts. No learning from what you open or click. Host conversation history, tool logs and provider retention are governed separately by those products.

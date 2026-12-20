@@ -1,0 +1,4 @@
+interface:
+  display_name: "Attention Diet"
+  short_description: "Run a full attention check across public feeds and connected accounts"
+  default_prompt: "Use $attention-diet:attention-diet to run a full check of my feed and report any skipped sources."

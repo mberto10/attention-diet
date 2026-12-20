@@ -27,7 +27,7 @@ from urllib.parse import unquote
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # sibling helpers, also when loaded by path
 import adapters  # noqa: E402
 import classify  # noqa: E402
-from common import read_json, require, state_home, write_json, write_private  # noqa: E402
+from common import read_json, require, state_home, web_link, write_json, write_private  # noqa: E402
 import contract as contract_api  # noqa: E402
 import exa_source  # noqa: E402
 import item_identity as identity  # noqa: E402
@@ -52,25 +52,35 @@ def test_view(contracts, only=None):
             'sections': sections, 'empty_section': 'show', 'item': {'line': 'text', 'reasons': 'toggle'}}
 
 
-def new_state(run=None, contract_ids=(), view_id=None, test=False, only=None, now=None, view_file=None, refresh=False):
+def new_state(run=None, contract_ids=(), view_id=None, test=False, only=None, now=None, view_file=None, refresh=False,
+              drafts=None):
+    """`drafts` maps a contract id to a document to read instead of the installed one, for a test run only."""
     now = time.time() if now is None else now
+    require(not drafts or test, 'Only a test run reads a contract that is not installed')
     if run:
         contract_ids, view_id = run['contracts'], run['view']
     require(contract_ids, 'Name a run, or contracts and a view')
-    contracts = [contract_api.load('contract', c) for c in contract_ids]
+    contracts = [(drafts or {}).get(c) or contract_api.load('contract', c) for c in contract_ids]
     if test and not view_id and not view_file:
         view = test_view(contracts, only)
     else:
         require(view_id or view_file, '--view is required without --run')
         view = contract_api.check('view', read_json(view_file)) if view_file else contract_api.load('view', view_id)
         contract_api.check_view_against(view, contracts)
-        require(view.get('target') != 'server', f'View {view["id"]} is a feed view (target server): feed_server.py serves it, '
-                                                'no run renders it. Name the view the run writes.')
+        require(view.get('target') != 'server' or run, f'View {view["id"]} is a feed view (target server): the feed '
+                                                       'shows the runs of one run definition. Start it with --run.')
+        if test and view.get('target') == 'server':
+            view = test_view(contracts, only)  # a test previews its lists on a page; the feed never shows a test
     sources = {t['source']: adapters.load(t['source']) for c in contracts for t in c['coverage_threads'].values()}
     stamp = datetime.fromtimestamp(now, timezone.utc).strftime('%Y%m%dT%H%M%SZ')
     name = f'{stamp}-{run["id"] if run else ("test" if test else view_id)}' + ('-refresh' if refresh else '')
     folder = state_home() / 'runs' / name
-    out = folder / 'test.html' if test else Path((run or {}).get('out') or folder / 'view.html').expanduser()
+    if test:
+        out = folder / 'test.html'
+    elif view.get('target') == 'server':
+        out = None  # the feed serves the run; no page is written
+    else:
+        out = Path((run or {}).get('out') or folder / 'view.html').expanduser()
     shown = set() if test else {k for c in contracts for k in memory.seen(c)}
     wanted = None
     if only:
@@ -89,7 +99,7 @@ def new_state(run=None, contract_ids=(), view_id=None, test=False, only=None, no
                     continue  # a Refresh reads what Python reads; pools, watches and the agent's lists wait for a run
                 lists[key] = {'contract': c['id'], 'thread': thread_id, 'list': list_name, 'status': 'pending',
                               'reads_by': 'pool' if 'from' in spec else adapters.reads_by(source), 'records': []}
-    return {'dir': str(folder), 'run': run, 'test': test, 'view': view, 'out': str(out), 'started': now,
+    return {'dir': str(folder), 'run': run, 'test': test, 'view': view, 'out': str(out) if out else None, 'started': now,
             'budget': (run or {}).get('budget') or {'usd': 1.0, 'minutes': 10}, 'charged_micro': 0,
             'contracts': {c['id']: c for c in contracts}, 'sources': sources, 'shown': sorted(shown),
             'lists': lists, 'notices': [], 'lines': {}}
@@ -149,6 +159,7 @@ def decide(state, key, entries, http=None):
         classifier = contract['classifiers'][spec['classify']]
         judged, charged, errors = classify.judge(classifier, content, rest, http)
         state['charged_micro'] += charged
+        entry['charged_micro'] = entry.get('charged_micro', 0) + charged
     decided = iter(zip(judged, classify.keep(spec['keep'], judged)))
     records = []
     for item, by_rule in zip(entries, sorted_):
@@ -181,6 +192,8 @@ def read_python_list(state, key, runner=None, opener=None, http=None, now=None):
         state['notices'].append(f'{key} was not read: {error}')
         return
     state['charged_micro'] += got['charged_micro']
+    entry['charged_micro'] = entry.get('charged_micro', 0) + got['charged_micro']
+    entry['checked_at'] = time.time() if now is None else now
     entry['coverage'] = got['coverage']
     coverage = got['coverage']
     for failure in coverage.get('failed', []):
@@ -295,7 +308,7 @@ def normalize(item, proof, account, via):
                     f'{identifier}: {proof["field"]} names another account than {account}')
     text = ' '.join(str(item.get('text') or '').split())
     published = treg_source.moment(item.get('published'))
-    return {'identifier': identity.canonical_identifier(identifier), 'url': treg_source._https(item.get('url')),
+    return {'identifier': identity.canonical_identifier(identifier), 'url': web_link(item.get('url')),
             'title': ' '.join(str(item.get('title') or '').split())[:300] or None, 'author': item.get('author'),
             'published': published.isoformat() if published else None,
             'text': text[:TEXT_LIMIT] + ('…' if len(text) > TEXT_LIMIT else ''), 'via': via,
@@ -314,7 +327,8 @@ def ingest(state, key, payload=None, unavailable=None, http=None, now=None):
         return
     require(isinstance(payload, dict) and isinstance(payload.get('items'), list), 'Supply {"via": tool, "items": [...]}')
     via = payload.get('via')
-    require(not task.get('tools') or via in task['tools'], f'via must be one of {task.get("tools")}')
+    require(not task.get('tools') or adapters.connector_tool(task.get('connector'), task['tools'], via),
+            f'via must be one of {task.get("tools")}, or the same tool under a namespace that names {task.get("connector")}')
     cutoff = (time.time() if now is None else now) - task['window_hours'] * 3600
     taken, entries, older = claimed(state), [], 0
     for raw in payload['items']:
@@ -327,6 +341,7 @@ def ingest(state, key, payload=None, unavailable=None, http=None, now=None):
         if key_ not in taken:
             taken.add(key_)
             entries.append(item)
+    entry['checked_at'] = time.time() if now is None else now
     entry['coverage'] = {'handed_over': len(payload['items']), 'outside_window': older,
                          'more_available': len(entries) > task['fetch']['max']}
     decide(state, key, entries[:task['fetch']['max']], http)
@@ -383,7 +398,7 @@ def render(state, lines=None, http=None, now=None):
             entry.update(status='unavailable', reason='the agent did not hand over its items')
             state['notices'].append(f'{key} not checked: the agent did not hand over its items')
         elif entry['status'] == 'pending':
-            entry.update(status='skipped', reason='its lists were not finished')
+            entry.update(status='skipped', reason='its streams were not finished')
     settle_pools(state, http)
     state['lines'].update({k: ' '.join(str(v).split())[:200] for k, v in (lines or {}).items() if isinstance(v, str)})
     records = kept_records(state)
@@ -391,11 +406,15 @@ def render(state, lines=None, http=None, now=None):
     run_id = Path(state['dir']).name
     feedback = (view.get('feedback') or {}).get('enabled', False)
     borderline = borderline_records(state, (view.get('feedback') or {}).get('held_per_list', 2)) if feedback else []
-    page = views.build(view, records, held_counts(state), state['notices'],
-                       datetime.fromtimestamp(now).astimezone() if now else None, run_id, borderline, state['contracts'])
-    write_private(state['out'], page['html'])
-    state['page'] = page['page']
     result = {'out': state['out'], 'kept': len(records), 'notices': state['notices']}
+    if view.get('target') == 'server':  # a feed run: the feed server shows it, so no page is written
+        result['feed'] = {'run': state['run']['id'], 'view': view['id'],
+                          'serve': f'feed_server.py serve --run {state["run"]["id"]}'}
+    else:
+        page = views.build(view, records, held_counts(state), state['notices'],
+                           datetime.fromtimestamp(now).astimezone() if now else None, run_id, borderline, state['contracts'])
+        write_private(state['out'], page['html'])
+        state['page'] = page['page']
     if view.get('target') == 'artifact':
         known = state_home() / 'views' / f'{view["id"]}.json'
         result['publish'] = {'target': 'artifact', 'file': state['out'], 'capabilities': {'db': {}},
@@ -423,8 +442,22 @@ def render(state, lines=None, http=None, now=None):
 REFRESH_MEMORY_DAYS = 14
 
 
-def refreshed_path():
-    return state_home() / 'feed' / 'refreshed.json'
+def refreshed_path(run_id):
+    # A new feed may subscribe to the same articles as an existing one.
+    return state_home() / 'feed' / 'refreshed' / (run_id + '.json')
+
+
+def refreshed_keys(run_id, cutoff):
+    path = refreshed_path(run_id)
+    if path.is_file():
+        return {k: at for k, at in read_json(path).items() if at > cutoff}
+    if not (state_home() / 'feed' / 'refreshed.json').is_file():
+        return {}
+    # Pre-2.20 caches combined all feeds. Recover just this run from its finished refreshes.
+    from ranking import run_states
+    return {record['key']: state['started'] for state in run_states(run_id)
+            if state.get('refresh') == 'done' and state['started'] > cutoff
+            for entry in state['lists'].values() for record in entry['records']}
 
 
 def refresh(run, now=None, runner=None, opener=None, http=None):
@@ -433,13 +466,17 @@ def refresh(run, now=None, runner=None, opener=None, http=None):
     feed counts it. No page is written and nothing is remembered as shown: the next scheduled run
     judges the same items with everything else. Keys an earlier Refresh judged are skipped at the
     source, so a Refresh with nothing new makes no decision call."""
+    fixed_time = now
     now = time.time() if now is None else now
     state = new_state(run, now=now, refresh=True)
-    path = refreshed_path()
+    # A second click inside one second must not overwrite the populated first run.
+    if Path(state['dir']).exists():
+        state['dir'] += '-' + str(time.time_ns())
+    path = refreshed_path(run['id'])
     cutoff = now - REFRESH_MEMORY_DAYS * 86400
-    before = {k: at for k, at in (read_json(path) if path.is_file() else {}).items() if at > cutoff}
+    before = refreshed_keys(run['id'], cutoff)
     state['shown'] = sorted(set(state['shown']) | set(before))
-    collect(state, runner, opener, http, now)
+    collect(state, runner, opener, http, fixed_time)
     run_id = Path(state['dir']).name
     kept = kept_records(state)
     result = {'dir': state['dir'], 'kept': len(kept), 'lists': summary(state)['lists'],

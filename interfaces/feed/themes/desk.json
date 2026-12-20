@@ -1,0 +1,27 @@
+{
+  "schema": "attention-theme/1",
+  "id": "desk",
+  "name": "Desk",
+  "layout": {
+    "width": 720, "padding": 20, "avatar": "square",
+    "media": "thumbnail", "radius": 10, "actions": "spread"
+  },
+  "type": {
+    "font": "system", "size": 17, "weight": 600, "lineHeight": 1.3, "metadata": "normal"
+  },
+  "light": {
+    "background": "#f3f4f6", "text": "#171a1f", "muted": "#5b6472", "line": "#d9dde3", "accent": "#0f6b5c"
+  },
+  "dark": {
+    "background": "#14161a", "text": "#eef0f3", "muted": "#a3acb9", "line": "#2c313a", "accent": "#6fd3c1"
+  },
+  "arrange": {
+    "sidebar": "top",
+    "labels": "always",
+    "controls": ["feed", "needs", "edition", "divider", "sources", "refresh", "divider", "contract", "usage", "divider", "theme"],
+    "actions": ["open", "rate", "why", "copy"],
+    "action_labels": "text",
+    "figures": "row"
+  },
+  "css": "[data-part=\"column\"] { border: 0; }\n[data-part=\"story\"] { margin: 12px 0; border: 1px solid var(--line); border-radius: 14px; background: color-mix(in srgb, var(--bg) 55%, white 45%); }\n:root[data-theme=\"dark\"] [data-part=\"story\"] { background: color-mix(in srgb, var(--bg) 88%, white 12%); }\n[data-part=\"story\"] [data-part=\"actions\"] { margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--line); }\n[data-part=\"story\"][data-service=\"gmail\"] { border-left: 3px solid var(--accent); }\n"
+}

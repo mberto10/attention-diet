@@ -16,7 +16,7 @@
     "fallback": "none"
   },
   "reads_by": "agent",
-  "preflight": "Confirm web_search of this namespace is loaded in the session. If not, ingest the list as unavailable with the reason; use no other search tool.",
+  "preflight": "Confirm the Parallel connector's web_search is loaded in the session: the task's tool, or the same tool under a namespace that names Parallel. If not, ingest the list as unavailable with the reason; use no other search tool.",
   "window_days": 7,
   "fetch": {
     "query": {

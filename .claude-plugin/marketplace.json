@@ -4,13 +4,13 @@
     "name": "Maximilian Bruhn"
   },
   "metadata": {
-    "description": "Attention Diet: an attention contract per occasion, a daily page of what deserves attention, and a local ranked feed."
+    "description": "Build a finite personal feed. Preview a preset, customize it or choose your own sources and connectors. Read, rank and give feedback locally."
   },
   "plugins": [
     {
       "name": "attention-diet",
       "source": "./",
-      "description": "An attention contract per occasion: coverage threads with lists (accounts, searches, mailbox queries, feeds), each read through a source adapter, judged by an OpenRouter decision model and kept by a rule, shown on one offline page.",
+      "description": "Build a finite personal feed. Preview a preset, customize it or choose your own sources and connectors. Read, rank and give feedback locally.",
       "author": {
         "name": "Maximilian Bruhn"
       },

@@ -1,0 +1,22 @@
+{
+  "schema": "attention-preset/1",
+  "id": "researcher",
+  "title": "The Researcher",
+  "focus": "New methods, careful replications and accessible explanations of research results.",
+  "classifier": "research",
+  "sources": [
+    "ai",
+    "mit",
+    "research",
+    "bair",
+    "deepmind"
+  ],
+  "suggestions": [
+    "papers",
+    "web search"
+  ],
+  "feed": {
+    "days": 3,
+    "repeat_decay": 0.8
+  }
+}

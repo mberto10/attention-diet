@@ -1,0 +1,570 @@
+"""Preview a bundled preset or adopt a selection of public feeds."""
+import argparse
+from contextlib import contextmanager
+from datetime import datetime, timezone
+import json
+import os
+from pathlib import Path
+import re
+import sys
+import tempfile
+from urllib.parse import urlsplit
+
+import adapters
+import contract as config
+import classify
+from common import PLUGIN, digest, read_json, require, state_home, validate_public_https
+import feed_server
+import interfaces
+import pipeline
+import themes
+import traces
+import validation
+import views
+
+ROOT = PLUGIN / 'presets'
+
+
+def catalog():
+    return read_json(ROOT / 'catalog.json')
+
+
+def library():
+    """The ready-made classifiers. One counts as calibrated only while it is exactly what was measured."""
+    items = validation.validate(read_json(ROOT / 'classifiers.json'), 'classifiers.schema.json')
+    for ident, item in items.items():
+        measured = item.get('calibration')
+        require(not measured or measured['version'] == version(item['classifier'], item['keep']),
+                f'Classifier {ident} changed after it was calibrated; measure it again or remove calibration')
+    return items
+
+
+def version(classifier, keep):
+    return digest({'classifier': classifier, 'keep': keep})
+
+
+def pages():
+    """The interfaces a full check can write as a local page, beside the live feed."""
+    return {ident: entry for ident, entry in interfaces.listing().items() if 'html' in entry['targets']}
+
+
+def live():
+    """The interfaces of the live feed."""
+    return {ident: entry for ident, entry in interfaces.listing().items() if 'server' in entry['targets']}
+
+
+def offers():
+    """What setup can propose: presets, their sources, classifiers in plain words, and how the feed can look."""
+    return {
+        'presets': bundled(),
+        'catalog': catalog(),
+        'classifiers': {k: {**{f: v[f] for f in ('title', 'reads', 'keeps', 'drops')}, 'calibration': v.get('calibration')}
+                        for k, v in library().items()},
+        'interfaces': interfaces.listing(),
+        'themes': {t['id']: t['name'] for t in themes.library()['items']},
+        'filtering_key': bool(classify.api_key(classify.KEY_ENV)),
+    }
+
+
+def bundled():
+    result = {}
+    for path in sorted(ROOT.glob('*/preset.json')):
+        spec = validation.validate(read_json(path), 'preset.schema.json')
+        require(spec['id'] == path.parent.name, 'Preset id must match its folder')
+        require(set(spec['sources']) <= catalog().keys(), 'Unknown catalog source in ' + spec['id'])
+        require(spec.get('classifier') is None or spec['classifier'] in library(), 'Unknown classifier in ' + spec['id'])
+        result[spec['id']] = spec
+    return result
+
+
+def connectors(available):
+    """Match the tool names the host advertises: the pinned ones, or the same tools under a namespace
+    that names the connector (`found` says which). Never invoke a connector."""
+    rows = []
+    for ident in config.listed('source'):
+        access = config.load('source', ident)['access']
+        if access['type'] != 'connector':
+            continue
+        required = [access['tool_namespace'] + '__' + tool for tool in access['tools']]
+        found = {}
+        for name in available:
+            pinned = adapters.connector_tool(access['connector'], required, name)
+            if pinned and found.get(pinned) != pinned:  # the pinned name itself wins over another namespace
+                found[pinned] = name
+        rows.append({'source': ident, 'connector': access['connector'], 'required': required, 'found': found,
+                     'missing': [tool for tool in required if tool not in found]})
+    return rows
+
+
+def parse_public_urls(entries):
+    """Validate custom public HTTPS feed URLs (URL or slug=URL) and return {slug: url}."""
+    parsed = {}
+    for raw in entries or ():
+        require(isinstance(raw, str) and raw.strip(), 'Public feed URL must be a non-empty string')
+        item = raw.strip()
+        explicit_slug = None
+        lower = item.lower()
+        if '=' in item and not lower.startswith('https://') and not lower.startswith('http://'):
+            explicit_slug, item = item.split('=', 1)
+            explicit_slug = explicit_slug.strip().lower()
+            item = item.strip()
+            require(bool(re.fullmatch(config.ID_PATTERN, explicit_slug)),
+                    f'Invalid feed list id {explicit_slug!r}')
+        validate_public_https(item)
+        parts = urlsplit(item)
+        host = parts.hostname.lower().rstrip('.')
+        if explicit_slug:
+            slug = explicit_slug
+        else:
+            host_clean = re.sub(r'^www\.', '', host)
+            stem = host_clean.split('.')[0]
+            tail = [p for p in parts.path.split('/') if p and p not in ('rss', 'feed', 'atom', 'index.xml', 'feed.xml', 'rss.xml')]
+            base = f'{stem}-{tail[-1]}' if tail and stem in ('feeds', 'blog', 'news', 'rss') else stem
+            slug = re.sub(r'[^a-z0-9_-]+', '-', base.lower()).strip('-_')[:48] or 'feed'
+            if not re.match(r'[a-z0-9]', slug):
+                slug = 'feed-' + slug
+        require(slug not in parsed, f'Duplicate public feed list id {slug}; use slug=URL to disambiguate')
+        parsed[slug] = item
+    return parsed
+
+
+def draft(spec, preview=False, custom_urls=None, gmail=None, parallel=None, judge=None):
+    """Expand trusted catalog IDs, optional custom public HTTPS feed URLs, and optional
+    approved connector lists (Gmail primary, Parallel secondary). Never invokes a connector.
+    judge turns filtering on: {'classifier': library id or None, 'focus': the reader's words, 'exclude': [...]}."""
+    spec = dict(spec)
+    sources = catalog()
+    custom = parse_public_urls(custom_urls)
+    if spec.get('sources'):
+        validation.validate(spec, 'preset.schema.json')
+        require(set(spec['sources']) <= sources.keys(), 'Unknown source. Run list for available source IDs.')
+    else:
+        require(custom or gmail or parallel, 'Choose at least one catalog source, public feed URL or connector.')
+        check_spec = {**spec, 'sources': ['github']}
+        validation.validate(check_spec, 'preset.schema.json')
+    ident = spec['id']
+    if spec.get('sources') or custom or preview:
+        require(config.load('source', 'feed') == read_json(PLUGIN / 'sources/feed.json'),
+                'The public starter needs the bundled feed adapter. A local override is installed.')
+    doc = config.blank(ident)
+    doc.update(note=spec['focus'], feed=spec.get('feed', {}),
+               memory={'traces': True, 'directory': str(state_home().resolve() / ident)})
+    # A starting rubric for later tuning. No starter list calls a model.
+    doc['classifiers']['interesting']['interests'][0]['focus'] = spec['focus']
+    lists = {}
+    for k in spec.get('sources') or ():
+        lists[k] = {'fetch': {'url': sources[k]['url'], 'max': 5}, 'keep': 'every_post'}
+    for slug, url in custom.items():
+        require(slug not in lists, f'Public feed URL id {slug!r} collides with catalog source; pass slug=URL')
+        lists[slug] = {'fetch': {'url': url, 'max': 5}, 'keep': 'every_post'}
+    if preview:
+        lists['sample'] = {'fetch': {'url': 'https://example.invalid/'}, 'keep': 'every_post'}
+    threads = {}
+    if lists:
+        threads['feeds'] = {'source': 'feed', 'lists': lists}
+    if gmail:
+        account = (gmail.get('account') or '').strip() if isinstance(gmail, dict) else str(gmail).strip()
+        local, sep, domain = account.partition('@')
+        require(bool(local) and sep == '@' and '@' not in domain and '.' in domain
+                and not domain.startswith('.') and not domain.endswith('.')
+                and not any(ch.isspace() for ch in account),
+                'Gmail connector requires an account email address (for example reader@example.com)')
+        raw_query = gmail.get('query') if isinstance(gmail, dict) else None
+        query = 'in:inbox newer_than:2d' if raw_query is None else (raw_query.strip() if isinstance(raw_query, str) else '')
+        require(bool(query), 'Gmail query must be non-empty')
+        raw_limit = gmail.get('max') if isinstance(gmail, dict) else None
+        limit = 20 if raw_limit is None else raw_limit
+        require(type(limit) is int and 1 <= limit <= 50, 'Gmail max must be an integer between 1 and 50')
+        threads['email'] = {
+            'source': 'gmail',
+            'account': account,
+            'lists': {'inbox': {'fetch': {'query': query, 'max': limit}, 'keep': 'every_post'}},
+        }
+    if parallel:
+        queries = parallel.get('query') if isinstance(parallel, dict) else list(parallel)
+        require(isinstance(queries, list) and 1 <= len(queries) <= 5 and all(isinstance(q, str) and q.strip() for q in queries),
+                'Parallel connector requires 1 to 5 non-empty search queries')
+        raw_obj = parallel.get('objective') if isinstance(parallel, dict) else None
+        objective = spec['focus'] if raw_obj is None else (raw_obj.strip() if isinstance(raw_obj, str) else '')
+        require(bool(objective), 'Parallel objective must be non-empty')
+        raw_limit = parallel.get('max') if isinstance(parallel, dict) else None
+        limit = 10 if raw_limit is None else raw_limit
+        require(type(limit) is int and 1 <= limit <= 30, 'Parallel max must be an integer between 1 and 30')
+        threads['web'] = {
+            'source': 'parallel-web',
+            'lists': {'searches': {'fetch': {'query': [q.strip() for q in queries], 'objective': objective, 'max': limit},
+                                   'keep': 'every_post'}},
+        }
+    doc['coverage_threads'] = threads
+    if judge:
+        add_filter(doc, judge)
+    return config.check('contract', doc)
+
+
+def add_filter(doc, judge):
+    """Judge every stream: mail by needs-me, everything else by one public classifier plus the reader's own words."""
+    ready = library()
+    threads = doc['coverage_threads']
+    used = {}
+    if set(threads) - {'email'}:
+        name, focus, exclude = judge.get('classifier'), judge.get('focus'), judge.get('exclude') or []
+        require(name or focus, 'Filtering needs a classifier or a focus in the reader\'s words')
+        require(not name or name in ready, 'Unknown classifier. Run list for the ready-made ones.')
+        require(not name or ready[name]['reads'] == 'public_posts', f'{name} judges mail, not public sources')
+        if name:
+            classifier, keep = ready[name]['classifier'], ready[name]['keep']
+            if focus:
+                classifier['interests'].append({'id': 'in-your-words', 'focus': focus})
+        else:
+            name, keep = 'interesting', {'threshold': 0.6}
+            classifier = doc['classifiers'][name]
+            classifier['interests'] = [{'id': 'in-your-words', 'focus': focus}]
+        if exclude:
+            classifier['exclude'] = [*classifier.get('exclude', []), *exclude]
+        used[name] = classifier
+        for thread, coverage in threads.items():
+            if thread != 'email':
+                for stream in coverage['lists'].values():
+                    stream.update(classify=name, keep=keep)
+                    if coverage['source'] == 'feed':
+                        stream['fetch']['max'] = 10
+    if 'email' in threads:
+        used['needs-me'] = ready['needs-me']['classifier']
+        threads['email']['lists']['inbox'].update(classify='needs-me', keep=ready['needs-me']['keep'])
+    doc['classifiers'] = used
+
+
+def classifier_review(doc):
+    """The classifiers in use, and whether each is still the one that was calibrated."""
+    ready, rows = library(), []
+    for name, classifier in doc['classifiers'].items():
+        keeps = {f'{doc["id"]}.{thread}.{stream}': spec['keep'] for thread, coverage in doc['coverage_threads'].items()
+                 for stream, spec in coverage['lists'].items() if spec.get('classify') == name}
+        if not keeps:
+            continue
+        item = ready.get(name)
+        unchanged = bool(item) and all(version(classifier, keep) == version(item['classifier'], item['keep'])
+                                       for keep in keeps.values())
+        rows.append({'id': name, 'title': item['title'] if item else 'In your words', 'streams': list(keeps),
+                     'model': classifier['model'],
+                     'keeps': [i['focus'] for i in classifier['interests']], 'drops': classifier.get('exclude', []),
+                     'ready_made': unchanged, 'calibration': item.get('calibration') if unchanged else None})
+    return rows
+
+
+def review_summary(doc, available_tools=None):
+    """Structured pre-read disclosure: proposed sources, account scope, local storage and costs."""
+    known_connectors = {r['source']: r for r in connectors(available_tools)} if available_tools is not None else {}
+    sources_info, accounts = [], []
+    uses_model = False
+    for thread_id, thread in doc['coverage_threads'].items():
+        adapter = config.load('source', thread['source'])
+        reads_by = adapters.reads_by(adapter)
+        if adapter['access']['type'] == 'connector':
+            matched = known_connectors.get(thread['source'])
+            accounts.append({
+                'thread': thread_id,
+                'source': thread['source'],
+                'connector': adapter['access']['connector'],
+                'account': thread.get('account'),
+                'account_actions': adapter['access'].get('account_actions', 'none'),
+                'tools_required': [adapter['access']['tool_namespace'] + '__' + t for t in adapter['access']['tools']],
+                'available_in_host': (not matched['missing']) if matched is not None else None,
+                'lists': {name: {'query': spec['fetch'].get('query'), 'max': adapters.max_items(spec),
+                                 **({'objective': spec['fetch']['objective']} if spec['fetch'].get('objective') else {})}
+                          for name, spec in thread['lists'].items()},
+            })
+        for name, spec in thread['lists'].items():
+            if spec.get('classify'):
+                uses_model = True
+            kind, value = adapters.fetch_kind(spec) if 'fetch' in spec else ('pool', spec.get('from'))
+            sources_info.append({
+                'list': f'{doc["id"]}.{thread_id}.{name}',
+                'source': thread['source'],
+                'service': adapter['service'],
+                'reads_by': reads_by,
+                'fetch_kind': kind,
+                'target': value,
+                'max': adapters.max_items(spec) if 'fetch' in spec else None,
+                'keep': spec.get('keep'),
+                'account': thread.get('account'),
+            })
+    has_public = any(s['reads_by'] == 'python' for s in sources_info)
+    has_agent = any(s['reads_by'] == 'agent' for s in sources_info)
+    if uses_model:
+        cost_note = 'Model classification calls OpenRouter inside the run budget.'
+    elif has_public and has_agent:
+        cost_note = ('No decision-model calls or API keys needed; public feeds make plain HTTPS requests '
+                     'and connected accounts are read through your host connector.')
+    elif has_agent:
+        cost_note = 'No decision-model calls or API keys needed; connected accounts are read through your host connector.'
+    else:
+        cost_note = 'No decision-model calls or API keys needed; public feeds make plain HTTPS requests.'
+    ident = doc['id']
+    return {
+        'id': ident,
+        'sources': sources_info,
+        'accounts': accounts,
+        'classifiers': classifier_review(doc),
+        'storage': {
+            'contract': str(config.path_for('contract', ident)),
+            'views': [str(config.path_for('view', ident)), str(config.path_for('view', ident + '-feed'))],
+            'run': str(config.path_for('run', ident)),
+            'state': doc['memory']['directory'],
+            'traces_enabled': bool(doc['memory'].get('traces')),
+        },
+        'costs': {
+            'model_calls': uses_model,
+            'filtering_key': bool(classify.api_key(classify.KEY_ENV)),
+            'estimated_usd_per_run': None if uses_model else 0.0,
+            'budget': {'usd': 0.15, 'minutes': 2},
+            'note': cost_note,
+        },
+        'refresh_behavior': {
+            'quick_refresh': 'Reads Python sources (public feeds) only; connected accounts are skipped and keep their last check time.',
+            'full_check': 'Agent run reads both public feeds and connected accounts, reporting unavailable accounts without blocking public feeds.',
+            'needs_agent_check': has_agent,
+        },
+    }
+
+
+def documents(doc, title, preview=False, page='front-page', reader='feed'):
+    ident = doc['id']
+    sources = catalog()
+    sections = []
+    for thread, coverage in doc['coverage_threads'].items():
+        for name in coverage['lists']:
+            source = sources.get(name, {}) if coverage['source'] == 'feed' else {}
+            label = source.get('name', name.replace('-', ' ').title())
+            section = {'from': f'{ident}.{thread}.{name}', 'label': label}
+            # Only judged mail is known to need the reader; an unfiltered inbox is just an inbox.
+            judged_inbox = coverage['source'] == 'gmail' and name == 'inbox' and coverage['lists'][name].get('classify')
+            if (preview and name == 'sample') or judged_inbox:
+                section.update(label='Needs you', layout='box')
+            sections.append(section)
+    require(page in pages(), 'Unknown page. Choose ' + ', '.join(pages()))
+    require(reader in live(), 'Unknown live interface. Choose ' + ', '.join(live()))
+    edition = {'schema': 'attention-view/2.0', 'id': ident, 'title': title, 'interface': page, 'sections': sections}
+    if pages()[page]['feedback']:
+        lead = next((s for s in sections if 'layout' not in s), None)
+        edition.update(target='html', feedback={'enabled': True, 'held_per_list': 1},
+                       sections=sorted([dict(s, layout='lead') if s is lead else s for s in sections],
+                                       key=lambda s: s.get('layout') != 'box'))  # what needs the reader comes first
+    timeline = {'schema': 'attention-view/2.0', 'id': ident + '-feed', 'title': title, 'interface': reader,
+                'sections': sections, 'target': 'server'}
+    run = {'schema': 'attention-run/2.0', 'id': ident, 'view': ident, 'contracts': [ident],
+           'budget': {'usd': 0.15, 'minutes': 2}, 'out': str(state_home().resolve() / 'latest' / (ident + '.html'))}
+    for view in (edition, timeline):
+        config.check_view_against(config.check('view', view), [doc])
+    return [('view', edition), ('view', timeline), ('run', config.check('run', run))]
+
+
+def install(spec, preview=False, custom_urls=None, gmail=None, parallel=None, judge=None, page='front-page', reader='feed'):
+    doc = draft(spec, preview, custom_urls=custom_urls, gmail=gmail, parallel=parallel, judge=judge)
+    docs = documents(doc, spec['title'], preview=preview, page=page, reader=reader)
+    for kind, body in docs:
+        require(not config.path_for(kind, body['id']).exists(), 'Name already in use. Choose another --id.')
+    patch = [{'op': 'add', 'path': '/' + k, 'value': doc[k]}
+             for k in ('note', 'memory', 'classifiers', 'coverage_threads', 'feed')]
+    proposal = config.prepare({'reason': 'Create ' + spec['title'], 'patch': patch}, doc['id'], new=True)
+    config.apply_proposal(proposal['proposal'])
+    return finish(docs)
+
+
+def finish(docs):
+    # Also used after an agent applies a reviewed connector-inclusive proposal.
+    with config.edit_lock():
+        for kind, body in docs:
+            path = config.path_for(kind, body['id'])
+            require(not path.exists() or interfaces.wired(read_json(path)) == interfaces.wired(body), 'Run or view already installed')
+        for kind, body in docs:
+            if not config.path_for(kind, body['id']).exists():
+                config.install_document(kind, body)
+    return docs[-1][1]
+
+
+@contextmanager
+def sandbox():
+    keys = ('ATTENTION_DIET_HOME', 'ATTENTION_DIET_STATE')
+    original = {key: os.getenv(key) for key in keys}
+    with tempfile.TemporaryDirectory(prefix='attention-preview-') as base:
+        try:
+            for key in keys:
+                os.environ[key] = str(Path(base) / key)
+            yield
+        finally:
+            for key, value in original.items():
+                if value is None:
+                    os.environ.pop(key, None)
+                else:
+                    os.environ[key] = value
+
+
+def preview(spec, page='front-page', reader='feed'):
+    """Create a finished local run from synthetic items without calling any source. Returns its state."""
+    run = install(spec, preview=True, page=page, reader=reader)
+    state = pipeline.new_state(run)
+    stories = read_json(ROOT / spec['id'] / 'preview.json')
+    stories.append({'source': 'sample', 'title': 'Which story should we discuss on Friday?',
+                    'text': 'A sample request from your reading group. Try Snooze or Done.'})
+    records = []
+    for key, entry in state['lists'].items():
+        name = entry['list']
+        items = [{'identifier': f'preview-{i}', 'author': 'Reading group' if name == 'sample' else 'Sample story',
+                  'title': s['title'], 'text': s['text'],
+                  'published': datetime.fromtimestamp(state['started'] - 1800 * (i + 1), timezone.utc).isoformat()}
+                 for i, s in enumerate(stories) if s['source'] == name]
+        require(items, 'Missing preview item for ' + name)
+        pipeline.decide(state, key, items)
+        entry['status'] = 'done'
+        for record in entry['records']:
+            record['reason'] = 'Pinned as a request for you.' if name == 'sample' else spec['focus']
+            records.append(record)
+    traces.write(state['contracts'][run['id']], state['sources'], Path(state['dir']).name, records,
+                 {r['key'] for r in records})
+    state['refresh'] = 'done'
+    pipeline.save(state)
+    return state
+
+
+def preview_page(state, theme=None):
+    """The page a full check of this preview would write, with the theme as it is now."""
+    ident = state['run']['id']
+    notices = ['Preview with fictional stories. Marks you make here are not used.']
+    try:
+        theme and themes.resolve(theme)
+    except (ValueError, OSError, RecursionError) as error:  # a half-finished edit: say why the page shows its own look
+        notices.append(f'The theme {theme} cannot be shown yet: {error}')
+    return views.build(config.load('view', ident), pipeline.kept_records(state), pipeline.held_counts(state), notices,
+                       run=Path(state['dir']).name, contracts=state['contracts'])['html']
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, epilog='For feed designs, run start.py theme --help.')
+    parser.add_argument('action', choices=['list', 'connectors', 'preview', 'draft', 'adopt', 'refresh', 'finish', 'open'])
+    parser.add_argument('name', nargs='?', help='preset, custom, or installed run ID for open/refresh/finish')
+    parser.add_argument('--sources', action='extend', nargs='+', help='replace public sources with these catalog IDs')
+    parser.add_argument('--url', action='extend', nargs='+', help='add public HTTPS feed URLs (URL or slug=URL)')
+    parser.add_argument('--gmail', help='add read-only Gmail inbox coverage for this account email')
+    parser.add_argument('--gmail-query', default='in:inbox newer_than:2d', help='Gmail search query (default: in:inbox newer_than:2d)')
+    parser.add_argument('--gmail-max', type=int, default=20, help='max Gmail threads per check (default: 20)')
+    parser.add_argument('--parallel', action='extend', nargs='+', help='add Parallel web search queries (1 to 5)')
+    parser.add_argument('--parallel-objective', help='Parallel search objective')
+    parser.add_argument('--review', action='store_true', help='draft: include pre-read source, scope, storage and cost summary')
+    parser.add_argument('--id', help='install under a different name')
+    parser.add_argument('--focus', help="what deserves attention, in the reader's words")
+    parser.add_argument('--filter', action='store_true', help='draft, adopt: judge items instead of keeping every one (needs OPENROUTER_API_KEY)')
+    parser.add_argument('--classifier', help="with --filter: a ready-made classifier (default: the preset's own)")
+    parser.add_argument('--exclude', action='extend', nargs='+', help='with --filter: what the reader is tired of, one phrase each')
+    parser.add_argument('--interface', '--page', choices=interfaces.catalog(), metavar='INTERFACE',
+                        help='how to read it: ' + ', '.join(live()) + ' for the live feed (default: feed); ' + ', '.join(pages())
+                             + ' for the page a full check writes (default: front-page). preview shows the one you name')
+    parser.add_argument('--view', help='open an existing feed view (default: RUN-feed)')
+    parser.add_argument('--theme', help='preview: try this theme. adopt: use it for the new feed and its page')
+    parser.add_argument('--mode', choices=themes.MODES, help='with --theme: light, dark or your system setting (default)')
+    parser.add_argument('--no-browser', action='store_true')
+    parser.add_argument('--no-serve', action='store_true', help='adopt: install and refresh public feeds without starting the HTTP server')
+    parser.add_argument('--yes', action='store_true', help='approve the reviewed starter and fetch its public feeds')
+    args = parser.parse_args()
+    require(not args.view or args.action == 'open', '--view is only for opening an installed run')
+    require(not args.theme or args.action in ('preview', 'adopt'), '--theme is for preview and adopt. Use theme use ID --view VIEW for an installed feed.')
+    require(not args.mode or args.theme, '--mode goes with --theme')
+    require(not args.interface or args.action in ('preview', 'draft', 'adopt', 'finish'),
+            '--interface is for preview, draft, adopt and finish. Use interface use ID --view VIEW for an installed feed.')
+    page = args.interface if args.interface in pages() else 'front-page'
+    reader = args.interface if args.interface in live() else 'feed'
+    require(not args.review or args.action == 'draft', '--review is only for draft')
+    require(not args.no_serve or args.action == 'adopt', '--no-serve is only for adopt')
+    require(args.filter or not (args.classifier or args.exclude), '--classifier and --exclude go with --filter')
+    if args.action == 'connectors':
+        available = json.load(sys.stdin)
+        require(isinstance(available, list) and all(isinstance(t, str) for t in available), 'Supply tool names as a JSON array')
+        print(json.dumps(connectors(available), indent=2))
+        return
+    if args.action == 'list':
+        print(json.dumps(offers(), indent=2))
+        return
+    require(args.name, 'Specify a preset or starter ID')
+    if args.action in ('open', 'preview', 'finish', 'refresh'):
+        require(not (args.id or args.sources or args.focus or args.url or args.gmail or args.parallel or args.filter),
+                'Customize with draft or adopt')
+    if args.action == 'refresh':
+        run = config.load('run', args.name)
+        result = pipeline.refresh(run)
+        for notice in result['notices']:
+            print(notice, file=sys.stderr)
+        print(json.dumps(result, indent=2))
+        return
+    if args.action == 'finish':
+        doc = config.load('contract', args.name)
+        require(traces.enabled(doc), 'Enable memory.traces through a reviewed proposal first')
+        print(json.dumps(finish(documents(doc, args.name.replace('-', ' ').title(), page=page, reader=reader))))
+        return
+    if args.action == 'open':
+        view_id = args.view
+        if not view_id:
+            run = config.load('run', args.name)
+            run_view = config.load('view', run['view'])
+            view_id = run['view'] if run_view.get('target') == 'server' else args.name + '-feed'
+        return feed_server.serve(args.name, view_id, launch=not args.no_browser)
+    choices = bundled()
+    if args.action == 'preview':
+        require(args.name in choices, 'Choose a bundled preset')
+        design = themes.resolve(args.theme)[0] if args.theme else None
+        with sandbox():
+            if design:
+                themes.preview(design, args.mode or 'system', (args.name, args.name + '-feed'))
+            spec = choices[args.name]
+            state = preview(spec, page, reader)
+            if args.interface in pages():
+                return feed_server.run_server(feed_server.make_page_server(lambda: preview_page(state, args.theme)), launch=not args.no_browser)
+            return feed_server.serve(args.name, args.name + '-feed', preview=spec['title'], launch=not args.no_browser)
+    if args.name == 'custom':
+        require((args.sources or args.url or args.gmail or args.parallel) and args.focus,
+                'Use --sources, --url, --gmail or --parallel together with --focus for a custom feed')
+        spec = dict(schema='attention-preset/1', id='custom', title='My feed', sources=[], suggestions=[])
+    else:
+        require(args.name in choices, 'Unknown preset')
+        spec = dict(choices[args.name])
+    for field in ('id', 'sources', 'focus'):
+        if getattr(args, field):
+            spec[field] = getattr(args, field)
+    gmail_spec = {'account': args.gmail, 'query': args.gmail_query, 'max': args.gmail_max} if args.gmail else None
+    parallel_spec = {'query': args.parallel, 'objective': args.parallel_objective} if args.parallel else None
+    judge = {'classifier': args.classifier or spec.get('classifier'), 'focus': args.focus,
+             'exclude': args.exclude} if args.filter else None
+    if args.action == 'draft':
+        doc = draft(spec, custom_urls=args.url, gmail=gmail_spec, parallel=parallel_spec, judge=judge)
+        out = {'contract': doc, 'review': review_summary(doc)} if args.review else doc
+        print(json.dumps(out, indent=2))
+        return
+    require(args.yes, 'Review draft first. Adoption stores article text and feedback locally. Use --yes to approve.')
+    require(not judge or classify.api_key(classify.KEY_ENV),
+            f'Filtering needs {classify.KEY_ENV} in {classify.key_file()} or the environment. Without it, adopt without --filter.')
+    if args.theme:
+        themes.resolve(args.theme)  # an unknown theme stops here, before anything is installed
+    run = install(spec, custom_urls=args.url, gmail=gmail_spec, parallel=parallel_spec, judge=judge, page=page, reader=reader)
+    if args.theme:
+        for view_id in (run['id'], run['id'] + '-feed'):
+            themes.select({'id': args.theme, 'mode': args.mode or 'system'}, view_id)
+    doc = config.load('contract', run['id'])
+    summary_info = review_summary(doc)
+    result = pipeline.refresh(run)
+    for notice in result['notices']:
+        print(notice, file=sys.stderr)
+    if args.no_serve:
+        print(json.dumps({'run': run['id'], 'refresh': result, 'review': summary_info}, indent=2))
+        return
+    if summary_info['refresh_behavior']['needs_agent_check']:
+        has_public = any(s['reads_by'] == 'python' for s in summary_info['sources'])
+        msg = ('Public feeds refreshed. Run a full agent check to read connected accounts.'
+               if has_public else 'Run a full agent check to read connected accounts.')
+        print(msg, file=sys.stderr)
+    feed_server.serve(run['id'], run['id'] + '-feed', launch=not args.no_browser)
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except (ValueError, OSError, KeyError, TypeError) as error:
+        sys.exit(str(error))

@@ -1,0 +1,22 @@
+{
+  "schema": "attention-preset/1",
+  "id": "builder",
+  "title": "The Builder",
+  "focus": "First-hand engineering reports, small tools and experiments I can reproduce.",
+  "classifier": "engineering",
+  "sources": [
+    "simon",
+    "github",
+    "cloudflare",
+    "rust",
+    "huggingface"
+  ],
+  "suggestions": [
+    "repositories",
+    "web search"
+  ],
+  "feed": {
+    "days": 3,
+    "repeat_decay": 0.8
+  }
+}

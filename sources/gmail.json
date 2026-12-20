@@ -17,7 +17,7 @@
     "fallback": "none"
   },
   "reads_by": "agent",
-  "preflight": "Confirm search_threads and get_thread of this namespace are loaded in the session. If not, ingest the list as unavailable with the reason; use no other mail tool.",
+  "preflight": "Confirm the Gmail connector's search_threads and get_thread are loaded in the session: the task's tools, or the same two tools under a namespace that names Gmail. If not, ingest the list as unavailable with the reason; use no other mail tool.",
   "window_hours": 48,
   "fetch": {
     "query": {

@@ -2,8 +2,7 @@
   "schema": "attention-view/2.0",
   "id": "feed-artifact",
   "title": "Feed",
-  "template": "custom",
-  "template_path": "plugin:feed",
+  "interface": "feed",
   "target": "artifact",
   "feedback": {
     "enabled": true,

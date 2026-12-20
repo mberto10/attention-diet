@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en"$scheme><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>$title</title>
+<style>
+:root{--bg:#F3F6F4;--ink:#13211B;--muted:#52625A;--line:#D0DBD5;--card:#E7EDEA;--accent:#17624A;--on-accent:#F3F6F4;
+--serif:"Avenir Next","Segoe UI",system-ui,sans-serif;--sans:system-ui,-apple-system,"Segoe UI",sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#101714;--ink:#E6EFEA;--muted:#9BAFA5;--line:#2A3832;--card:#1A2420;--accent:#7FD3B2;--on-accent:#101714;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#101714;--ink:#E6EFEA;--muted:#9BAFA5;--line:#2A3832;--card:#1A2420;--accent:#7FD3B2;--on-accent:#101714;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans)}
+header,main,.bar{width:100%;max-width:720px;margin:0 auto;padding-left:20px;padding-right:20px}
+header{padding-top:16px}
+.where{display:flex;justify-content:space-between;gap:16px;font-size:14px;color:var(--muted)}
+.where h1{margin:0;font:inherit;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#count{flex:none;font-variant-numeric:tabular-nums}
+#track{height:3px;margin-top:10px;background:var(--line);border-radius:2px;overflow:hidden}
+#fill{height:100%;width:0;background:var(--accent);transition:width .25s ease}
+#notes p{margin:12px 0 0;padding:8px 12px;border-left:3px solid var(--accent);background:var(--card);font-size:14px}
+main{flex:1;display:flex;flex-direction:column;justify-content:center;padding-top:28px;padding-bottom:28px;touch-action:pan-y}
+.from{margin:0 0 12px;font-size:14px;color:var(--muted);overflow-wrap:anywhere}
+.from b{font-weight:600;color:var(--accent)}
+h2{margin:0;font:var(--weight,600) clamp(26px,5.6vw,40px)/1.18 var(--serif);letter-spacing:-.01em;text-wrap:balance;overflow-wrap:anywhere}
+h2 a{color:inherit;text-decoration:none}
+h2 a:hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.14em;text-decoration-color:var(--accent)}
+.text,.end p{font-family:var(--serif)}
+.text{margin:16px 0 0;font-size:18px;line-height:1.55;overflow-wrap:anywhere}
+.picture{display:block;max-width:100%;max-height:36vh;margin:20px 0 0;border-radius:6px;background:var(--card)}
+.why{margin:18px 0 0;font-size:14px;color:var(--muted)}
+.comment{display:block;margin-top:20px;font-size:14px;color:var(--muted)}
+input{display:block;width:100%;min-height:44px;margin-top:6px;padding:8px 12px;border:1px solid var(--muted);border-radius:8px;background:var(--bg);color:var(--ink);font:16px var(--sans)}
+button,.open{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px 16px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:500 15px/1.2 var(--sans);text-decoration:none;cursor:pointer}
+button:hover,.open:hover{border-color:var(--muted)}
+button.main,button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+button:disabled{opacity:.5;cursor:default}
+button.plain{min-height:32px;padding:4px 8px;border-color:transparent;background:none;color:var(--accent);text-decoration:underline;text-underline-offset:.2em}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+h2:focus-visible{outline:0} /* focused only so a screen reader starts here */
+.bar{position:sticky;bottom:0;padding-top:8px;padding-bottom:max(16px,env(safe-area-inset-bottom));background:var(--bg)}
+#status{min-height:32px;display:flex;align-items:center;flex-wrap:wrap;gap:4px;font-size:14px;color:var(--muted)}
+.keys{display:flex;flex-wrap:wrap;gap:8px}
+.keys .main{margin-left:auto}
+kbd{display:none;font:12px/1 var(--sans);opacity:.75}
+@media (hover:hover) and (pointer:fine){kbd{display:inline}}
+.end p{margin:14px 0 0;font-size:17px}
+.end .soft{font-size:14px;color:var(--muted)}
+.end .keys{margin-top:24px}
+main.in{animation:in .2s ease}
+@keyframes in{from{opacity:0;transform:translateX(var(--from,16px))}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){main.in{animation:none}#fill{transition:none}}
+@media (max-width:520px){.keys{display:grid;grid-template-columns:1fr 1fr}.keys .main{margin:0}.keys .main:nth-child(5){grid-column:1/-1}.keys.three{grid-template-columns:1fr 1fr 1fr}.keys.three .main:nth-child(5){grid-column:span 2}.keys>*{padding:8px}.text{font-size:17px}}
+</style>$theme</head>
+<body>
+<header><div class="where"><h1>$title</h1><span id="count"></span></div><div id="track" aria-hidden="true"><div id="fill"></div></div><div id="notes"></div></header>
+<main id="card"></main>
+<div class="bar"><div id="status" role="status"></div><div class="keys" id="actions" role="group" aria-label="This story"></div></div>
+<script type="application/json" id="attention-data">$data</script>
+<script>
+(function () {
+  "use strict";
+  var data = JSON.parse(document.getElementById("attention-data").textContent);
+  var host = data.host || {}, card = document.getElementById("card"), bar = document.getElementById("actions");
+  var status = document.getElementById("status"), count = document.getElementById("count"), fill = document.getElementById("fill");
+  var queue = [], known = {}, at = 0, busy = false, checking = false;
+  var resting = false;  // at the end, with new stories waiting: they never pull the reader back in
+  function current() { return resting ? undefined : queue[at]; }
+
+  function el(tag, cls, text) { var x = document.createElement(tag); if (cls) x.className = cls; if (text != null) x.textContent = text; return x; }
+  function button(text, action, key, cls) {
+    var b = el("button", cls, text); b.type = "button"; b.addEventListener("click", action);
+    if (key) { b.appendChild(el("kbd", "", key)); b.setAttribute("aria-label", text); }
+    return b;
+  }
+  function tell(text, extra) { status.textContent = text || ""; if (extra) status.appendChild(extra); }
+  function plural(n, word) { return n + " " + (n === 1 ? word : word === "story" ? "stories" : word + "s"); }
+  function ago(time) {
+    var minutes = Math.max(0, Math.round((Date.now() - Date.parse(time)) / 60000));
+    if (isNaN(minutes)) return "";
+    return minutes < 60 ? minutes + " min ago" : minutes < 1440 ? Math.round(minutes / 60) + " h ago" : plural(Math.round(minutes / 1440), "day") + " ago";
+  }
+  function post(path, body) {
+    return fetch(path, { method: "POST", headers: { "Content-Type": "application/json", "X-Attention-Token": host.token }, body: JSON.stringify(body) })
+      .then(function (r) { if (!r.ok && r.status !== 409) throw new Error(); return r.json(); });
+  }
+
+  // A story is behind you once you moved past it or rated it. What needs you stays until you settle it.
+  function take(feed, seen) {
+    var fresh = 0;
+    feed.forEach(function (item) {
+      if (known[item.key]) return;
+      known[item.key] = true;
+      if (!item.needs_you && (seen.indexOf(item.key) !== -1 || item.label)) return;
+      queue.push(item); fresh += 1;
+    });
+    return fresh;
+  }
+
+  function show(direction) {
+    card.textContent = ""; bar.textContent = ""; bar.className = "keys";
+    card.classList.remove("in"); void card.offsetWidth;
+    card.style.setProperty("--from", direction < 0 ? "-16px" : "16px");
+    if (direction) card.classList.add("in");
+    var ended = !current();
+    progress();
+    card.className = card.className.replace(/ ?end/, "") + (ended ? " end" : "");
+    if (ended) end(); else story(queue[at]);
+    window.scrollTo(0, 0);
+    if (direction) card.querySelector("h2").focus({ preventScroll: true });
+  }
+
+  function progress() {
+    count.textContent = current() ? (at + 1) + " of " + queue.length : "";
+    fill.style.width = (current() ? at / queue.length * 100 : 100) + "%";
+  }
+
+  function story(item) {
+    var from = el("p", "from"); from.appendChild(el("b", "", item.needs_you ? "Needs you" : item.section));
+    var figures = [item.stars && plural(item.stars, "star"), item.likes && plural(item.likes, "like"), item.comments && plural(item.comments, "comment")];
+    [item.needs_you && item.section !== "Needs you" && item.section, item.author, item.published && ago(item.published)].concat(figures)
+      .filter(Boolean).forEach(function (part) { from.appendChild(document.createTextNode(" · " + part)); });
+    card.appendChild(from);
+    var head = el("h2"), url = /^https:\/\//.test(item.url || "") ? item.url : null; head.tabIndex = -1;
+    if (url) { var link = el("a", "", item.title); link.href = url; link.target = "_blank"; link.rel = "noopener noreferrer"; head.appendChild(link); }
+    else head.textContent = item.title;
+    card.appendChild(head);
+    if (item.text && item.text.indexOf(item.title.replace(/…$/, "")) !== 0) card.appendChild(el("p", "text", item.text));
+    if (/^https:\/\//.test(item.image || "")) {
+      var picture = el("img", "picture"); picture.alt = ""; picture.referrerPolicy = "no-referrer";
+      picture.addEventListener("error", function () { picture.remove(); }); picture.src = item.image; card.appendChild(picture);
+    }
+    if (item.reason) card.appendChild(el("p", "why", "Why it is here: " + item.reason));
+    if (item.label) {
+      var label = el("label", "comment", item.label === "like" ? "Why more like this? (optional)" : "Why less like this? (optional)");
+      var input = el("input"); input.id = "comment"; input.value = item.comment || ""; input.maxLength = 500;
+      input.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); comment(item, input.value).then(function (ok) { if (ok) move(1); }); } });
+      input.addEventListener("change", function () { comment(item, input.value); });
+      label.appendChild(input); card.appendChild(label);
+    }
+    var back = button("Back", function () { move(-1); }, "←"); back.disabled = !at; bar.appendChild(back);
+    if (item.needs_you && host.states) {
+      bar.classList.add("three");
+      [["Done", "done", "D"], ["Tomorrow", "snoozed", "T"], ["Dismiss", "dismissed", "X"]].forEach(function (row) {
+        var b = button(row[0], function () { settle(item, row[1]); }, row[2]); b.dataset.state = row[1];
+        b.setAttribute("aria-pressed", String(item.state === row[1])); bar.appendChild(b);
+      });
+    } else if (item.labels !== false && host.labels === "server") {
+      [["Less like this", "dislike", "−"], ["More like this", "like", "+"]].forEach(function (row) {
+        var b = button(row[0], function () { rate(item, row[1]); }, row[2]); b.dataset.feedback = row[1]; b.dataset.key = item.key; b.dataset.run = item.run;
+        b.setAttribute("aria-pressed", String(item.label === row[1])); bar.appendChild(b);
+      });
+    }
+    if (url) { var open = el("a", "open", "Open"); open.id = "open"; open.href = url; open.target = "_blank"; open.rel = "noopener noreferrer";
+      open.setAttribute("aria-label", "Open in a new tab"); open.appendChild(el("kbd", "", "O")); bar.appendChild(open); }
+    bar.appendChild(button(at + 1 < queue.length ? "Next" : "Finish", function () { move(1); }, "→", "main"));
+  }
+
+  function end() {
+    var fresh = queue.length - at, waiting = queue.filter(function (i) { return i.needs_you && i.state === "new"; });
+    var likes = queue.filter(function (i) { return i.label === "like"; }).length, less = queue.filter(function (i) { return i.label === "dislike"; }).length;
+    var head = el("h2", "", at ? "That’s everything" : "Nothing new right now"); head.tabIndex = -1; card.appendChild(head);
+    if (at) card.appendChild(el("p", "", "You went through " + plural(at, "story") + (likes || less ? ": " + likes + " more like this, " + less + " less." : ".")));
+    if (waiting.length) card.appendChild(el("p", "", plural(waiting.length, "request") + " still " + (waiting.length === 1 ? "needs" : "need") + " you."));
+    var missed = (host.coverage || []).filter(function (c) { return c.status !== "checked"; }).map(function (c) { return c.name; });
+    if (missed.length) card.appendChild(el("p", "soft", "Not read last time: " + missed.join(", ") + "."));
+    var keys = el("div", "keys"); card.appendChild(keys);
+    if (fresh) keys.appendChild(button(fresh === 1 ? "Read 1 new story" : "Read " + fresh + " new stories", function () { move(1); }, "→", "main"));
+    if (waiting.length) keys.appendChild(button("Go to what needs you", function () { resting = false; at = queue.indexOf(waiting[0]); tell(""); show(-1); }));
+    if (host.refresh) { var check = button(checking ? "Checking…" : "Check for new stories", refresh); check.id = "check"; check.disabled = checking; keys.appendChild(check); }
+    if (at) keys.appendChild(button("Go through them again", function () { resting = false; at = 0; tell(""); show(-1); }));
+    if (missed.length && host.full_check) keys.appendChild(button("Copy request for a full check", function () {
+      function failed() { tell("Couldn’t copy. Ask your agent: " + host.full_check); }
+      if (!navigator.clipboard) { failed(); return; }
+      navigator.clipboard.writeText(host.full_check).then(function () { tell("Copied. Paste it into your agent chat."); }, failed);
+    }));
+  }
+
+  function move(step) {
+    if (busy) return;
+    if (resting && step > 0) { resting = false; tell(""); show(step); return; }
+    if (at + step < 0 || at + step > queue.length) return;
+    var item = current(); tell(""); resting = false;
+    if (step > 0 && item && !item.needs_you && !item.passed) {
+      item.passed = true;
+      post("/seen", { key: item.key }).catch(function () { item.passed = false; tell("Couldn’t save your place. This story may come back."); });
+    }
+    at += step; show(step);
+  }
+  function saving(request, done) {
+    busy = true;
+    return request.then(function () { busy = false; done(); return true; }, function () { busy = false; tell("Couldn’t save. Is the feed still running? Try again."); return false; });
+  }
+  function rate(item, kind) {
+    if (busy) return;
+    var clear = item.label === kind, text = item.comment || null;
+    saving(post("/labels", { key: item.key, list: item.list, run: item.run, label: clear ? "clear" : kind, comment: clear ? null : text }), function () {
+      item.label = clear ? null : kind; if (clear) { item.comment = null; tell("Mark removed."); show(0); return; }
+      move(1);
+      tell(kind === "like" ? "Saved: more like this." : "Saved: less like this.", button("Say why", function () { move(-1); var c = document.getElementById("comment"); if (c) c.focus(); }, "", "plain"));
+    });
+  }
+  function comment(item, value) {
+    var text = value.trim() || null;
+    if (text === (item.comment || null)) return Promise.resolve(true);
+    return post("/labels", { key: item.key, list: item.list, run: item.run, label: item.label, comment: text }).then(function () {
+      item.comment = text; tell("Reason saved."); return true;
+    }, function () { tell("Couldn’t save the reason. Go back to try again."); return false; });
+  }
+  function settle(item, state) {
+    if (busy) return;
+    var next = item.state === state ? "new" : state, until = null;
+    if (next === "snoozed") { until = new Date(); until.setDate(until.getDate() + 1); until.setHours(8, 0, 0, 0); until = until.toISOString(); }
+    saving(post("/state", { key: item.key, state: next, until: until }), function () {
+      item.state = next;
+      if (next === "new") { tell("Back on your list."); show(0); return; }
+      move(1); tell({ done: "Marked done.", snoozed: "Back tomorrow at 8.", dismissed: "Dismissed." }[next]);
+    });
+  }
+
+  // New stories join at the end, so the one you are reading never moves.
+  function look() {
+    return fetch("/feed").then(function (r) { if (!r.ok) throw new Error(); return r.json(); }).then(function (latest) {
+      host = latest.host; var ended = !current(), fresh = take(latest.feed, host.seen || []);
+      if (ended && fresh) { resting = true; show(0); }
+      else if (fresh) {  // only the count and the last button change under the reader
+        progress(); bar.querySelector(".main").firstChild.data = "Next"; bar.querySelector(".main").setAttribute("aria-label", "Next");
+        tell(fresh === 1 ? "1 new story added at the end." : fresh + " new stories added at the end.");
+      }
+      return fresh;
+    });
+  }
+  function refresh() {
+    checking = true; show(0); tell("");
+    function finish(text) { checking = false; return look().then(function (fresh) { if (!fresh) { if (!current()) show(0); tell(text); } }); }
+    function wait() {
+      return fetch("/refresh").then(function (r) { return r.json(); }).then(function (now) {
+        if (now.running) { setTimeout(function () { wait().catch(failed); }, 1500); return; }
+        return finish(now.last && now.last.error ? "The check failed. Try again later." : "No new stories.");
+      });
+    }
+    function failed() { checking = false; show(0); tell("Couldn’t check. Is the feed still running?"); }
+    post("/refresh", {}).then(wait).catch(failed);
+  }
+
+  document.addEventListener("keydown", function (e) {
+    if (e.metaKey || e.ctrlKey || e.altKey || e.target.tagName === "INPUT") return;
+    var item = current(), rating = item && !item.needs_you && item.labels !== false && host.labels === "server", open = document.getElementById("open");
+    var key = e.key.toLowerCase(), todo = { d: "done", t: "snoozed", x: "dismissed" }[key];
+    if (e.repeat) return;
+    if (key === " " && /^(A|BUTTON)$/.test(e.target.tagName)) return;
+    if ((key === "arrowright" || (key === " " && !e.shiftKey)) && (item || resting)) move(1);
+    else if (key === "arrowleft") move(-1);
+    else if ((key === "+" || key === "=") && rating) rate(item, "like");
+    else if ((key === "-" || key === "−") && rating) rate(item, "dislike");
+    else if (key === "o" && open) open.click();
+    else if (todo && item && item.needs_you && host.states) settle(item, todo);
+    else return;
+    e.preventDefault();
+  });
+  // A swipe turns the page. It never rates, so a slip costs nothing.
+  var start = null;
+  card.addEventListener("touchstart", function (e) { start = e.touches.length === 1 ? e.touches[0] : null; }, { passive: true });
+  card.addEventListener("touchend", function (e) {
+    if (!start) return;
+    var x = e.changedTouches[0].clientX - start.clientX, y = e.changedTouches[0].clientY - start.clientY; start = null;
+    if (Math.abs(x) < 60 || Math.abs(x) < 2 * Math.abs(y)) return;
+    if (x < 0) move(1); else if (x > 0) move(-1);
+  });
+
+  if (host.preview) document.getElementById("notes").appendChild(el("p", "", "Preview with fictional stories. Your marks disappear when it stops."));
+  (data.notices || []).forEach(function (n) { document.getElementById("notes").appendChild(el("p", "", n)); });
+  take(data.feed, host.seen || []); show(0);
+  if (host.labels === "server") setInterval(function () { if (!document.hidden && !busy && !checking && document.activeElement.tagName !== "INPUT") look().catch(function () {}); }, 60000);
+})();
+</script>
+</body></html>

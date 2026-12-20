@@ -1,0 +1,4 @@
+interface:
+  display_name: "Set Up Attention Diet"
+  short_description: "Say what deserves your attention and get a filtered personal feed"
+  default_prompt: "Use $attention-diet:setup to set up a feed of what deserves my attention."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Tune Attention Diet"
+  short_description: "Make a reviewed lasting change to your sources, exclusions or keep rules"
+  default_prompt: "Use $attention-diet:tune to add or remove a source or adjust what my feed keeps."

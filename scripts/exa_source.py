@@ -18,7 +18,7 @@ from urllib.parse import urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # sibling helpers, also when loaded by path
 import classify  # noqa: E402  (key lookup shared with the decision models)
-from common import require, tls_context  # noqa: E402
+from common import require, tls_context, web_link  # noqa: E402
 import item_identity as identity  # noqa: E402
 
 SEARCH_URL = 'https://api.exa.ai/search'
@@ -60,8 +60,8 @@ def body(query, hours, results, options, now, watch=None):
 
 
 def entry(row, request_id):
-    url = row.get('url')
-    if not isinstance(url, str) or not url.startswith('https://'):
+    url = web_link(row.get('url'))
+    if not url:
         return None
     text = ' '.join(' '.join(str(h) for h in row.get('highlights') or [] if h).split()) or ' '.join(str(row.get('text') or '').split())
     host = (urlsplit(url).hostname or '').removeprefix('www.')

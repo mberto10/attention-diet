@@ -1,2 +1,0 @@
-jsonschema[format-nongpl]==4.26.0
-certifi==2025.10.5

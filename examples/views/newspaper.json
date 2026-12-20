@@ -2,8 +2,7 @@
   "schema": "attention-view/2.0",
   "id": "newspaper",
   "title": "Standard Updates",
-  "template": "custom",
-  "template_path": "plugin:newspaper",
+  "interface": "newspaper",
   "target": "html",
   "feedback": {
     "enabled": true,

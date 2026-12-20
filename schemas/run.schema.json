@@ -9,8 +9,7 @@
     "id",
     "contracts",
     "view",
-    "budget",
-    "out"
+    "budget"
   ],
   "properties": {
     "schema": {
@@ -53,7 +52,8 @@
     },
     "out": {
       "type": "string",
-      "pattern": "^(/|~/).*\\.html$"
+      "pattern": "^(/|~/).*\\.html$",
+      "description": "The page the run writes. Not used when the view is a feed view (target server); a run with an html or artifact view and no out writes view.html in its run folder."
     }
   }
 }

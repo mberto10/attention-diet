@@ -1,4 +1,5 @@
 """The feed server: one ranked page on 127.0.0.1, and labels that save as they are clicked. Local socket only."""
+from datetime import datetime, timedelta
 import json
 from pathlib import Path
 import threading
@@ -70,8 +71,11 @@ class FeedServerTests(FeedbackRun):
         run = Path(self.run_state['dir']).name
         self.assertEqual([(i['title'], i['run'], i['section']) for i in block['feed']],
                          [('agent memory paper with numbers', run, 'Search'), ('ROADMAP hype thread on agents', run, 'Search')])
-        self.assertEqual(block['host'], {'labels': 'server', 'states': True, 'refresh': True, 'refreshing': False, 'token': self.token,
-                                         'last_checked': '2027-01-15T08:00:00+00:00'})
+        self.assertEqual(block['host'].pop('coverage'), [{'name': 'Search', 'source': 'x-treg', 'service': 'x', 'label': None, 'agent': False,
+                                                         'status': 'checked', 'checked': '2027-01-15T08:00:00+00:00'}])
+        self.assertEqual(block['host'], {'labels': 'server', 'states': True, 'rail': 'on', 'refresh': True, 'refreshing': False, 'token': self.token,
+                                         'last_checked': '2027-01-15T08:00:00+00:00',
+                                         'usage': True, 'contract': True, 'run': 'daily', 'full_check': 'Run the attention-diet check for run daily.'})
         self.assertEqual(self.feed()['feed'], block['feed'])
         self.assertEqual([(s['label'], s['items']) for s in block['sections']], [('Search', block['feed'])])
         self.assertNotIn('<script src', html)
@@ -82,6 +86,22 @@ class FeedServerTests(FeedbackRun):
         self.real_run(render=False, now=NOW + 120)
         self.assertEqual(len(list((self.state / 'runs').iterdir())), 3)
         self.assertEqual(self.feed()['feed'], before)
+
+    def test_theme_selection_persists_across_ports_without_changing_the_feed(self):
+        before = self.feed()
+        choice = {'id': 'folio', 'mode': 'dark'}
+        self.assertEqual(self.call('POST', '/theme', choice, token=False)[0], 403)
+        for bad in [dict(choice, id='../other'), dict(choice, id='absent'), dict(choice, mode='unknown'),
+                    dict(choice, css='body{}'), {'id': 'index'}, []]:
+            self.assertEqual(self.call('POST', '/theme', bad)[0], 400)
+        self.assertFalse((self.home / 'appearance.json').exists())
+        self.assertEqual(self.call('POST', '/theme', choice)[0], 200)
+        self.assertEqual(self.feed(), before)
+        self.assertEqual(json.loads(self.call('GET', '/themes')[1])['id'], 'folio')
+        self.assertEqual(common.read_json(self.home / 'appearance.json'), {'views': {'feed': choice}})  # this feed only
+        page = self.serve('feed').feed.page()
+        appearance = json.loads(page.split('id="appearance-data">')[1].split('</script>')[0])
+        self.assertEqual((appearance['id'], appearance['mode']), ('folio', 'dark'))
 
     def test_a_click_is_a_row_in_labels_jsonl_and_the_same_click_again_withdraws_it(self):
         first = self.feed()['feed'][0]
@@ -195,6 +215,68 @@ class FeedServerTests(FeedbackRun):
         self.assertFalse((self.state / 'feed' / 'state.json').exists())
         self.assertEqual(len(self.feed()['feed']), 2)
 
+    def test_the_hidden_sidebar_is_remembered(self):
+        self.assertEqual(self.call('POST', '/prefs', {'rail': 'gone'})[0], 400)
+        self.assertEqual(self.call('POST', '/prefs', {'rail': 'off'}, token='guess')[0], 403)
+        self.assertEqual(json.loads(self.call('POST', '/prefs', {'rail': 'off'})[1]), {'rail': 'off'})
+        self.assertEqual(self.feed()['host']['rail'], 'off')
+        self.assertEqual(self.serve('feed').feed.prefs(), {'rail': 'off'})  # another start, another port
+
+    def test_the_contract_outline_names_what_each_list_reads_judges_and_keeps(self):
+        outline = json.loads(self.call('GET', '/contract')[1])
+        self.assertEqual((outline['run'], outline['days'], outline['budget_usd']), ('daily', 14, 1.0))
+        self.assertEqual([(c['id'], c['revision']) for c in outline['contracts']], [('xonly', self.contract['revision'])])
+        row, = outline['lists']
+        records = self.run_state['lists']['xonly.x.search']['records']
+        self.assertEqual((row['list'], row['name'], row['service'], row['agent'], row['section'], row['judge']),
+                         ('xonly.x.search', 'search', 'x', False, 'Search', 'xonly/agent-builders'))
+        self.assertEqual((row['label'], row['from']), (None, []))
+        self.assertEqual((row['reads'], row['keep'], row['rules'], row['status']), ('query: agents (up to 30)', 'the best 2', [], 'checked'))
+        self.assertEqual((row['judged'], row['kept']), (len(records), sum(r['kept'] for r in records)))
+        judge, = outline['judges']
+        classifier = self.contract['classifiers']['agent-builders']
+        self.assertEqual((judge['id'], judge['name'], judge['model']), ('xonly/agent-builders', 'agent-builders', classifier['model']))
+        self.assertEqual(judge['interests'], [i['focus'] for i in classifier['interests']])
+
+    def test_the_reader_sets_how_far_back_the_contract_counts(self):
+        today = datetime.fromtimestamp(self.clock[0]).date()
+        first = json.loads(self.call('GET', '/contract')[1])
+        self.assertEqual((first['days'], first['since']), (14, (today - timedelta(days=14)).isoformat()))
+        self.clock[0] += 20 * 86400  # the run is older than 14 days now
+        today += timedelta(days=20)
+        read = lambda: json.loads(self.call('GET', '/contract')[1])  # noqa: E731
+        self.assertEqual(read()['lists'][0]['judged'], 0)
+        self.assertEqual(self.call('POST', '/prefs', {'contract': {'days': 30}})[0], 200)
+        self.assertEqual((read()['days'], read()['lists'][0]['judged']), (30, first['lists'][0]['judged']))
+        since = (today - timedelta(days=21)).isoformat()
+        self.assertEqual(self.call('POST', '/prefs', {'contract': {'since': since}})[0], 200)
+        self.assertEqual((read()['days'], read()['since'], read()['lists'][0]['judged']), (21, since, first['lists'][0]['judged']))
+        self.call('POST', '/prefs', {'contract': {'since': today.isoformat()}})
+        self.assertEqual((read()['since'], read()['lists'][0]['judged']), (today.isoformat(), 0))
+        # the sidebar and the time do not overwrite each other, and a wrong time changes nothing
+        self.call('POST', '/prefs', {'rail': 'off'})
+        for wrong in ({'days': 0}, {'days': True}, {'days': 1, 'since': since}, {'since': 'soon'}, {'since': 5}, {},
+                      {'since': (today + timedelta(days=1)).isoformat()}):
+            self.assertEqual(self.call('POST', '/prefs', {'contract': wrong})[0], 400, wrong)
+        self.assertEqual(self.serve('feed').feed.prefs(), {'rail': 'off', 'contract': {'since': today.isoformat()}})
+
+    def test_usage_counts_what_each_list_judged_kept_and_cost(self):
+        report = json.loads(self.call('GET', '/usage')[1])
+        self.assertEqual((report['run'], report['days'], report['runs'], report['refreshes']), ('daily', 14, 1, 0))
+        self.assertEqual((report['lists_read'], report['lists_total'], report['budget_usd']), (1, 1, 1.0))
+        row, = report['lists']
+        records = self.run_state['lists']['xonly.x.search']['records']
+        self.assertEqual((row['list'], row['name'], row['service'], row['agent'], row['status']),
+                         ('xonly.x.search', 'Search', 'x', False, 'checked'))
+        self.assertEqual((row['judged'], row['kept']), (len(records), sum(r['kept'] for r in records)))
+        self.assertEqual((report['judged'], report['kept']), (row['judged'], row['kept']))
+        # the list's own charge is the run's whole charge here: one list read it all
+        self.assertEqual(row['charged_usd'], report['charged_usd'])
+        self.assertEqual(report['cost_since'], self.run_state['started'])
+        self.clock[0] += 15 * 86400  # the run has left the window
+        later = json.loads(self.call('GET', '/usage')[1])
+        self.assertEqual((later['runs'], later['judged'], later['lists'][0]['charged_usd']), (0, 0, None))
+
     def test_one_refresh_runs_at_a_time_and_its_items_join_the_feed(self):
         go, calls = threading.Event(), []
 
@@ -252,12 +334,24 @@ class FeedServerTests(FeedbackRun):
         self.assertTrue(html.startswith('<title>My feed</title>'))
         self.assertEqual(len(json.loads(html.split('id="attention-data">')[1].split('</script>')[0])['feed']), 2)
 
-    def test_the_server_serves_feed_views_only_and_no_run_renders_one(self):
+    def test_the_server_serves_feed_views_only(self):
         with self.assertRaisesRegex(ValueError, 'not a feed view'):
             feed_server.make_server('daily', FEEDBACK_VIEW['id'])
-        self.install('run', dict(self.run_def, id='wrong', view='feed'))
-        with self.assertRaisesRegex(ValueError, 'no run renders it'):
-            pipeline.new_state(contract_api.load('run', 'wrong'), now=NOW)
+        with self.assertRaisesRegex(ValueError, 'Start it with --run'):
+            pipeline.new_state(contract_ids=['xonly'], view_id='feed', now=NOW)
+
+    def test_a_feed_run_writes_no_page_and_the_feed_shows_it(self):
+        self.run_def = self.install('run', dict(RUN, id='daily', view='feed'))
+        state = self.real_run(now=NOW + 1800)
+        self.assertIsNone(state['out'])
+        self.assertTrue(state['rendered'])
+        self.assertNotIn('page', state)
+        server = feed_server.make_server('daily', None, clock=lambda: self.clock[0])  # the run's own view
+        self.addCleanup(server.server_close)
+        self.assertEqual(server.feed.view['id'], 'feed')
+        self.assertTrue(server.feed.data()['feed'])
+        preview = pipeline.new_state(self.run_def, test=True, now=NOW)  # a test still previews on a page
+        self.assertTrue(preview['out'].endswith('test.html'))
 
 
 if __name__ == '__main__':

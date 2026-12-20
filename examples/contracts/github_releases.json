@@ -1,0 +1,110 @@
+{
+  "schema": "attention-contract/2.0",
+  "id": "github_releases",
+  "revision": 1,
+  "note": "Track key library releases and matching repositories, keeping breaking changes, migrations or security fixes using a custom 4-level rubric.",
+  "memory": {
+    "directory": "~/.local/state/attention-diet/github_releases",
+    "traces": true
+  },
+  "feed": {
+    "mode": "cross_source",
+    "weights": {
+      "relevance": 0.35,
+      "originality": 0.3,
+      "information_gain": 0.15,
+      "freshness": 0.15,
+      "engagement": 0.05
+    },
+    "freshness_hours": 96,
+    "repeat_decay": 0.9,
+    "author_decay": 0.9,
+    "unknown_relevance": 0.5,
+    "candidate_pool": 60,
+    "days": 5
+  },
+  "classifiers": {
+    "release-impact": {
+      "model": "typesafe/jev-1.13",
+      "interests": [
+        {
+          "id": "runtime-upgrade",
+          "focus": "Releases of Python, SQLite or HTTP libraries that require code changes, dependency updates or security patching."
+        }
+      ],
+      "exclude": [
+        "Release candidates, nightly snapshots or automated dependency-bump changelogs with no user-facing impact."
+      ],
+      "exclude_at": 0.65,
+      "rubric": {
+        "instruction": "How significant is this software release for teams running it in production?",
+        "levels": [
+          {
+            "label": "Noise",
+            "description": "Internal refactor, CI tweak or chore with no user-visible change."
+          },
+          {
+            "label": "Maintenance",
+            "description": "Routine bug fix or minor performance improvement without action needed."
+          },
+          {
+            "label": "Feature",
+            "description": "New user-facing capability or flag worth knowing about, no migration needed."
+          },
+          {
+            "label": "Breaking or security",
+            "description": "Breaking API change, deprecation removal, data-format change or security vulnerability fix."
+          }
+        ]
+      }
+    }
+  },
+  "coverage_threads": {
+    "releases": {
+      "source": "feed",
+      "lists": {
+        "python-releases": {
+          "fetch": {
+            "url": "https://blog.python.org/feeds/posts/default",
+            "max": 10
+          },
+          "classify": "release-impact",
+          "keep": {
+            "top": 5,
+            "min": 0.5,
+            "min_evidence": 2
+          }
+        },
+        "httpx-releases": {
+          "fetch": {
+            "url": "https://github.com/encode/httpx/releases.atom",
+            "max": 5
+          },
+          "classify": "release-impact",
+          "keep": {
+            "top": 3,
+            "min": 0.5,
+            "min_evidence": 2
+          }
+        }
+      }
+    },
+    "repos": {
+      "source": "github",
+      "lists": {
+        "python-runtime": {
+          "fetch": {
+            "query": "python sqlite migration OR security",
+            "max": 10
+          },
+          "classify": "release-impact",
+          "keep": {
+            "top": 3,
+            "min": 0.5,
+            "min_evidence": 2
+          }
+        }
+      }
+    }
+  }
+}

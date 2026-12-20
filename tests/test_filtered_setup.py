@@ -1,0 +1,116 @@
+"""Setup with filtering: ready-made classifiers, the reader's own words, and honest calibration claims."""
+import copy
+import io
+import json
+from unittest.mock import patch
+
+from helpers import Homes, NOW, contract_api, decider, pipeline
+from test_mixed_setup import gmail_items
+from test_presets import FixtureFeeds
+import feed_server
+import presets
+
+BUILDER = dict(presets.bundled()['builder'], sources=['github'])
+MAIL = {'account': 'reader@example.com'}
+
+
+def run_cli(*argv):
+    out = io.StringIO()
+    with patch('sys.argv', ['start.py', *argv]), patch('sys.stdout', out):
+        presets.main()
+    return json.loads(out.getvalue())
+
+
+class FilteredSetupTests(Homes):
+    def test_list_offers_classifiers_and_interfaces_without_claiming_calibration(self):
+        offers = run_cli('list')
+        self.assertEqual({p['classifier'] for p in offers['presets'].values()}, {'engineering', 'research', 'curiosity'})
+        self.assertIn('needs-me', offers['classifiers'])
+        for ident, item in offers['classifiers'].items():
+            self.assertEqual(item['calibration'], presets.library()[ident].get('calibration'))
+        self.assertIn('timeline', offers['themes'])
+        self.assertEqual(set(offers['interfaces']), {*presets.live(), *presets.pages()})
+
+    def test_calibration_holds_only_for_the_wording_that_was_measured(self):
+        items = copy.deepcopy(presets.library())
+        item = items['engineering']
+        item['calibration'] = {'labels': 40, 'agreement': 0.9, 'date': '2026-12-20',
+                               'version': presets.version(item['classifier'], item['keep'])}
+        real = presets.read_json
+        fake = lambda path: copy.deepcopy(items) if path.name == 'classifiers.json' else real(path)  # noqa: E731
+        with patch('presets.read_json', side_effect=fake):
+            judge = {'classifier': 'engineering'}
+            row = presets.review_summary(presets.draft(BUILDER, judge=judge))['classifiers'][0]
+            self.assertTrue(row['ready_made'])
+            self.assertEqual(row['calibration']['labels'], 40)
+            row = presets.review_summary(presets.draft(BUILDER, judge={**judge, 'focus': 'SQLite internals'}))['classifiers'][0]
+            self.assertFalse(row['ready_made'])
+            self.assertIsNone(row['calibration'])
+            item['keep'] = {'threshold': 0.1}
+            with self.assertRaisesRegex(ValueError, 'changed after it was calibrated'):
+                presets.library()
+
+    def test_draft_judges_public_sources_and_mail_with_the_readers_words(self):
+        drafted = run_cli('draft', 'builder', '--sources', 'github', '--gmail', 'reader@example.com', '--parallel', 'sqlite essays',
+                          '--filter', '--focus', 'SQLite internals', '--exclude', 'Release notes.', '--review')
+        doc = drafted['contract']
+        self.assertEqual(set(doc['classifiers']), {'engineering', 'needs-me'})
+        self.assertEqual(doc['classifiers']['engineering']['interests'][-1], {'id': 'in-your-words', 'focus': 'SQLite internals'})
+        self.assertIn('Release notes.', doc['classifiers']['engineering']['exclude'])
+        self.assertNotIn('Release notes.', doc['classifiers']['needs-me']['exclude'])
+        used = {f'{t}.{n}': s['classify'] for t, c in doc['coverage_threads'].items() for n, s in c['lists'].items()}
+        self.assertEqual(used, {'feeds.github': 'engineering', 'email.inbox': 'needs-me', 'web.searches': 'engineering'})
+        self.assertTrue(drafted['review']['costs']['model_calls'])
+        self.assertIn('filtering_key', drafted['review']['costs'])
+        self.assertFalse(self.home.exists())
+
+    def test_custom_focus_alone_and_mail_alone(self):
+        custom = dict(schema='attention-preset/1', id='mine', title='My feed', sources=['github'], suggestions=[], focus='Bees')
+        doc = presets.draft(custom, judge={'focus': 'Bees'})
+        self.assertEqual([i['focus'] for i in doc['classifiers']['interesting']['interests']], ['Bees'])
+        mail = presets.draft(dict(custom, sources=[]), gmail=MAIL, judge={'focus': 'Bees'})
+        self.assertEqual(set(mail['classifiers']), {'needs-me'})
+
+    def test_wrong_filter_choices_are_refused(self):
+        for judge in ({'classifier': 'needs-me'}, {'classifier': 'nope'}, {}):
+            with self.assertRaises(ValueError):
+                presets.draft(BUILDER, judge=judge or {'classifier': None})
+        with self.assertRaisesRegex(ValueError, 'go with --filter'):
+            run_cli('draft', 'builder', '--exclude', 'x')
+
+    def test_adopting_a_filter_without_a_key_installs_nothing(self):
+        with patch('presets.classify.api_key', return_value=None), patch('pipeline.refresh', side_effect=AssertionError):
+            with self.assertRaisesRegex(ValueError, 'OPENROUTER_API_KEY'):
+                run_cli('adopt', 'builder', '--filter', '--yes', '--no-serve')
+        self.assertFalse(contract_api.path_for('contract', 'builder').exists())
+
+    def test_filtered_feed_holds_back_stories_and_pins_only_judged_mail(self):
+        run = presets.install(BUILDER, gmail=MAIL, judge={'classifier': 'engineering'}, page='newspaper')
+        http = decider({'approve the renewal': 0.9})
+        state = pipeline.new_state(run, now=NOW)
+        pipeline.collect(state, opener=FixtureFeeds(), http=http, now=NOW)
+        mail = gmail_items()
+        mail['items'].append(dict(mail['items'][0], identifier='msg-102', title='Weekly digest', text='Ten links.',
+                                  url=mail['items'][0]['url'].replace('t101', 't102'),
+                                  view_url=mail['items'][0]['url'].replace('t101', 't102')))
+        pipeline.ingest(state, 'builder.email.inbox', mail, http=http, now=NOW)
+        pipeline.render(state, now=NOW)
+        pipeline.save(state)
+        self.assertTrue(state['lists']['builder.feeds.github']['records'])
+        shown = feed_server.Feed('builder', 'builder-feed', clock=lambda: NOW + 10).data()['feed']
+        self.assertEqual([(i['service'], i['needs_you']) for i in shown], [('gmail', True)])
+
+    def test_pages_are_valid_and_the_feed_always_comes_with_them(self):
+        doc = presets.draft(BUILDER, gmail=MAIL, judge={'classifier': 'engineering'})
+        for page in presets.pages():
+            edition, feed = (body for kind, body in presets.documents(doc, 'Mine', page=page) if kind == 'view')
+            self.assertEqual((feed['interface'], feed['target']), ('feed', 'server'))
+            self.assertNotIn('feedback', feed)
+            if page != 'front-page':
+                self.assertEqual(edition['interface'], page)
+                self.assertEqual([(s['label'], s['layout']) for s in edition['sections']], [('Needs you', 'box'), ('GitHub Blog', 'lead')])
+
+
+if __name__ == '__main__':
+    import unittest
+    unittest.main()

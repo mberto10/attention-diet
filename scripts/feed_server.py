@@ -9,16 +9,17 @@
 The page is ordered by ranking.py. A click on + or - is written to the traces' labels.jsonl at once
 (see traces.py); the same click again withdraws it. The server binds 127.0.0.1 only, answers 403 to
 a request for another host, and makes a new token at each start that every write must carry. It
-runs in the foreground: no login item, no background service. It changes no contract. It writes
-labels.jsonl and, for the items that need you, feed/state.json in the state home: snoozed, done or
-dismissed.
+runs in the foreground: no login item, no background service. It writes labels.jsonl and, for the
+items that need you, feed/state.json in the state home: snoozed, done or dismissed. It never
+changes a contract.
 
 It reads sources only when Refresh is clicked: one Refresh run at a time (pipeline.refresh) reads
-the lists Python reads, inside the run's budget, and its kept items join the feed. The page asks
+the lists Python reads, inside the run's budget, and its kept items join the feed. Lists an agent
+reads wait for a run: the page offers the request to copy. The page asks
 for the feed again once a minute, so the items of a scheduled run arrive without a reload.
 """
 import argparse
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import hmac
 import json
@@ -32,17 +33,24 @@ from urllib.parse import urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # sibling helpers, also when loaded by path
 from common import read_json, require, state_home, write_json  # noqa: E402
+import adapters  # noqa: E402
 import contract as contract_api  # noqa: E402
+import contract_view  # noqa: E402
 import labels as labels_api  # noqa: E402
 import pipeline  # noqa: E402
 import ranking  # noqa: E402
+import themes  # noqa: E402
 import traces  # noqa: E402
+import usage  # noqa: E402
 import views  # noqa: E402
 
 MAX_BODY = 64 * 1024
 POLICY = ("default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; "
           'img-src ' + ' '.join('https://' + host for host in views.IMAGE_HOSTS) + '; '
           "base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+
+# A finished page talks to no server; it may bring its own fonts inside the file.
+PAGE_POLICY = POLICY.replace("connect-src 'self'", 'font-src data:')
 
 
 STATES = ('new', 'snoozed', 'done', 'dismissed')
@@ -52,15 +60,68 @@ def states_path():
     return state_home() / 'feed' / 'state.json'
 
 
+def prefs_path():
+    return state_home() / 'feed' / 'prefs.json'
+
+
+def seen_path(run_id):
+    return state_home() / 'feed' / 'seen' / f'{run_id}.json'
+
+
 def iso(seconds):
     return datetime.fromtimestamp(seconds, timezone.utc).isoformat(timespec='seconds') if seconds is not None else None
+
+
+def coverage(contracts, view, states):
+    """Report each configured source list, retaining its last success across partial runs."""
+    rows = []
+    for ident, contract in contracts.items():
+        for thread, spec in contract['coverage_threads'].items():
+            for name, rule in spec['lists'].items():
+                key = f'{ident}.{thread}.{name}'
+                section = ranking.section_for(view, key)
+                if 'from' in rule or not section:
+                    continue
+                source = contract_api.load('source', spec['source'])
+                is_agent = adapters.reads_by(source) == 'agent'
+                status = 'skipped'
+                checked = None
+                reason = None
+                for state in reversed(states):
+                    item = state['lists'].get(key)
+                    if not item:
+                        continue
+                    if item['status'] == 'done':
+                        result = 'partial' if item.get('errors') or item.get('coverage', {}).get('failed') else 'checked'
+                    elif item['status'] == 'skipped':
+                        result = 'skipped'
+                    elif item['status'] == 'unavailable' and is_agent:
+                        result = 'unavailable'
+                    else:
+                        result = 'failed'
+                    if state is states[-1]:
+                        status = result
+                        if result in ('unavailable', 'failed') and item.get('reason'):
+                            reason = item['reason']
+                    if result == 'checked':
+                        checked = iso(item.get('checked_at', state['started']))
+                        break
+                row = {'name': section['label'] if section['from'] == key else section['label'] + ' / ' + name,
+                       'source': spec['source'], 'service': source['service'], 'label': adapters.display(source),
+                       'agent': is_agent, 'status': status, 'checked': checked}
+                if reason:
+                    row['reason'] = reason
+                rows.append(row)
+    return rows
 
 
 class Feed:
     """One run's feed: the data block the page reads, and the labels it writes."""
 
     def __init__(self, run_id, view_id, clock=time.time, refresher=pipeline.refresh):
+        self.preview = None
         self.run = contract_api.load('run', run_id)
+        view_id = view_id or self.run['view']
         self.view = contract_api.load('view', view_id)
         require(self.view.get('target') == 'server', f'View {view_id} is not a feed view: the feed serves a view with '
                                                      'target "server", such as examples/views/feed.json')
@@ -78,19 +139,43 @@ class Feed:
     def contracts(self):
         return {c: contract_api.load('contract', c) for c in self.run['contracts']}
 
+    def _current_view(self):
+        if not self.preview and contract_api.path_for('view', self.view['id']).is_file():
+            self.view = contract_api.load('view', self.view['id'])
+        return self.view
+
     def data(self):
         now = self.clock()
         contracts = self.contracts()
-        feed = ranking.order(self.run['id'], self.view, now, contracts)
+        view = self._current_view()
+        history = ranking.run_states(self.run['id'])
+        feed = ranking.order(self.run['id'], view, now, contracts, states=history)
         states = self.states()
         feed['pinned'] = [r for r in feed['pinned'] if not self.hidden(states.get(r['key']), now)]
         marks = {key: row for contract in contracts.values() for key, row in traces.labels(contract).items()}
-        host = {'labels': 'server', 'states': True, 'refresh': True, 'refreshing': self.refresh_status()['running'], 'last_checked': iso(feed['last_checked']),
+        host = {'labels': 'server', 'states': True, 'rail': self.prefs()['rail'], 'refresh': True, 'refreshing': self.refresh_status()['running'], 'last_checked': iso(feed['last_checked']),
                 'token': self.token}
-        return views.feed_block(self.view, feed, marks, host, datetime.fromtimestamp(now, timezone.utc))
+        if self.preview:
+            host.update(preview=self.preview, refresh=False, last_checked=None)
+        else:
+            host['coverage'] = coverage(contracts, view, history)
+            # A Refresh reads what Python reads. The reader hands this request to an agent for the other lists.
+            host['usage'] = True
+            host['contract'] = True
+            host['run'] = self.run['id']
+            host['full_check'] = f'Run the attention-diet check for run {self.run["id"]}.'
+            if history and history[-1].get('refresh') == 'done':
+                host['last_run_kind'] = 'refresh'
+            if (self.refreshed or {}).get('error'):
+                host['refresh_failed'] = True
+        if not views.shows_feed(view):  # the Feed shows every story; other live pages go on where the reader stopped
+            seen = self.seen()
+            host['seen'] = [r['key'] for r in feed['ranked'] if r['key'] in seen]
+        return views.feed_block(view, feed, marks, host, datetime.fromtimestamp(now, timezone.utc))
 
     def page(self):
-        return views.feed_page(self.view, self.data(), datetime.fromtimestamp(self.clock()).astimezone())
+        data = self.data()
+        return views.feed_page(self._current_view(), data, datetime.fromtimestamp(self.clock()).astimezone())
 
     def states(self):
         """{key: {state, until, at}} of the pinned items that were snoozed, done or dismissed."""
@@ -108,7 +193,7 @@ class Feed:
         """One card state {key, state, until} for a pinned item of this feed; written to feed/state.json."""
         require(isinstance(row, dict) and row.get('state') in STATES, 'state is one of ' + ', '.join(STATES))
         now = self.clock()
-        pinned = {r['key'] for r in ranking.order(self.run['id'], self.view, now, self.contracts())['pinned']}
+        pinned = {r['key'] for r in ranking.order(self.run['id'], self._current_view(), now, self.contracts())['pinned']}
         require(row.get('key') in pinned, 'Only an item that needs you has a state')
         until = None
         if row['state'] == 'snoozed':
@@ -123,11 +208,72 @@ class Feed:
             write_json(states_path(), states)
         return {'key': row['key'], 'state': row['state'], 'until': until}
 
+    def seen(self):
+        """{key: when} of the stories the reader moved past. Only the reader's place: nothing ranks or learns from it."""
+        path = seen_path(self.run['id'])
+        return read_json(path) if path.is_file() else {}
+
+    def set_seen(self, row):
+        """{key}: the reader moved past this story of the feed; written to feed/seen/<run>.json."""
+        require(isinstance(row, dict) and isinstance(row.get('key'), str), 'Supply the key of a story')
+        now = self.clock()
+        ranked = {r['key'] for r in ranking.order(self.run['id'], self._current_view(), now, self.contracts())['ranked']}
+        require(row['key'] in ranked, 'Not a story of this feed')
+        with self.lock:
+            kept = {k: v for k, v in self.seen().items() if k in ranked}  # a story that left the feed needs no entry
+            write_json(seen_path(self.run['id']), {**kept, row['key']: iso(now)})
+        return {'key': row['key']}
+
+    def usage(self):
+        """What the run's lists read, kept and cost in the last days (usage.py)."""
+        return usage.report(self.run, self._current_view(), self.contracts(), ranking.run_states(self.run['id']), self.clock())
+
+    def contract(self):
+        """The run's contracts as the page draws them (contract_view.outline). Read only."""
+        now = self.clock()
+        today = datetime.fromtimestamp(now).date()
+        span = self.prefs().get('contract') or {'days': usage.DAYS}
+        since = date.fromisoformat(span['since']) if 'since' in span else today - timedelta(days=span['days'])
+        start = datetime.combine(since, datetime.min.time()).timestamp()  # midnight where the reader is
+        drawn = contract_view.outline(self.run, self._current_view(), self.contracts(), ranking.run_states(self.run['id']),
+                                      now, (now - start) / 86400)
+        return {**drawn, 'days': max(1, (today - since).days), 'since': since.isoformat(), 'today': today.isoformat()}
+
+    def prefs(self):
+        """How the reader left the page: the sidebar shown or hidden, and how far back the Attention Contract
+        counts ({days} or {since}) once chosen. Kept across ports in feed/prefs.json."""
+        path = prefs_path()
+        saved = read_json(path) if path.is_file() else {}
+        return {'rail': 'off' if saved.get('rail') == 'off' else 'on',
+                **({'contract': saved['contract']} if saved.get('contract') else {})}
+
+    def set_prefs(self, row):
+        """{rail} or {contract: {days} or {since}}: only what is named changes."""
+        require(isinstance(row, dict) and row and set(row) <= {'rail', 'contract'}, 'Supply rail or contract')
+        require(row.get('rail', 'on') in ('on', 'off'), 'rail is on or off')
+        if 'contract' in row:
+            span = row['contract']
+            require(isinstance(span, dict) and len(span) == 1 and set(span) <= {'days', 'since'}, 'contract takes days or since')
+            if 'days' in span:
+                require(type(span['days']) is int and 1 <= span['days'] <= 3650, 'days is a whole number from 1 to 3650')
+            else:
+                since = date.fromisoformat(span['since'])
+                require(date(2000, 1, 1) <= since <= datetime.fromtimestamp(self.clock()).date(), 'since is a past date or today')
+                row = {**row, 'contract': {'since': since.isoformat()}}
+        with self.lock:
+            changed = {**self.prefs(), **row}
+            if not self.preview:  # a preview leaves nothing behind
+                write_json(prefs_path(), changed)
+        return changed
+
     def refresh_status(self):
         return {'running': bool(self.refreshing and self.refreshing.is_alive()), 'last': self.refreshed}
 
     def refresh(self):
         """Start one Refresh run of this feed's run definition, unless one is running."""
+        if self.preview:
+            return False
+
         def work():
             try:
                 result = self.refresher(self.run)
@@ -149,7 +295,8 @@ class Feed:
         return labels_api.add(labels_api.normalize_rows([{k: row.get(k) for k in ('key', 'list', 'run', 'label', 'comment')}]))
 
 
-def handler(feed):
+def local_handler(token, page, reads, writes, refresh=None, policy=POLICY):
+    """Same loopback and write protections for the timeline and the separate blind review."""
     class Handler(BaseHTTPRequestHandler):
         server_version = 'attention-feed'
 
@@ -166,7 +313,7 @@ def handler(feed):
             self.send_header('Content-Type', kind)
             self.send_header('Content-Length', str(len(data)))
             self.send_header('Cache-Control', 'no-store')
-            self.send_header('Content-Security-Policy', POLICY)
+            self.send_header('Content-Security-Policy', policy)
             self.send_header('X-Content-Type-Options', 'nosniff')
             self.send_header('Referrer-Policy', 'no-referrer')
             self.end_headers()
@@ -178,11 +325,9 @@ def handler(feed):
             path = urlsplit(self.path).path
             try:
                 if path == '/':
-                    return self._send(200, feed.page(), 'text/html; charset=utf-8')
-                if path == '/feed':
-                    return self._send(200, feed.data())
-                if path == '/refresh':
-                    return self._send(200, feed.refresh_status())
+                    return self._send(200, page(), 'text/html; charset=utf-8')
+                if path in reads:
+                    return self._send(200, reads[path]())
             except (ValueError, OSError, KeyError, TypeError) as error:
                 return self._send(500, {'error': str(error)})
             return self._send(404, {'error': 'not found'})
@@ -190,12 +335,12 @@ def handler(feed):
         def do_POST(self):
             if not self._host_ok():
                 return self._send(403, {'error': 'wrong host'})
-            if not hmac.compare_digest(self.headers.get('X-Attention-Token') or '', feed.token):
+            if not hmac.compare_digest(self.headers.get('X-Attention-Token') or '', token):
                 return self._send(403, {'error': 'token'})
-            if urlsplit(self.path).path == '/refresh':
-                started = feed.refresh()
-                return self._send(202 if started else 409, {'started': started, **feed.refresh_status()})
-            action = {'/labels': feed.label, '/state': feed.set_state}.get(urlsplit(self.path).path)
+            if refresh and urlsplit(self.path).path == '/refresh':
+                started = refresh()
+                return self._send(202 if started else 409, {'started': started, **reads['/refresh']()})
+            action = writes.get(urlsplit(self.path).path)
             if not action:
                 return self._send(404, {'error': 'not found'})
             try:
@@ -216,20 +361,43 @@ def handler(feed):
 def make_server(run_id, view_id, port=0, clock=time.time, refresher=pipeline.refresh):
     """The server, bound to 127.0.0.1 and not yet serving; port 0 takes a free one."""
     feed = Feed(run_id, view_id, clock, refresher)
-    server = ThreadingHTTPServer(('127.0.0.1', port), handler(feed))
+    reads = {'/feed': feed.data, '/refresh': feed.refresh_status, '/usage': feed.usage}
+    reads['/contract'] = feed.contract
+    writes = {'/labels': feed.label, '/state': feed.set_state, '/prefs': feed.set_prefs, '/seen': feed.set_seen}
+    if views.shows_feed(feed.view):
+        view_id = feed.view['id']
+        reads['/themes'] = lambda: themes.library(view_id=view_id)
+        writes['/theme'] = lambda choice: themes.select(choice, view_id)
+    handler = local_handler(feed.token, feed.page, reads, writes, feed.refresh)
+    server = ThreadingHTTPServer(('127.0.0.1', port), handler)
     server.daemon_threads = True
     server.feed = feed
     return server
 
 
-def serve(run_id, view_id, port=0):
+def serve(run_id, view_id, port=0, preview=None, launch=False):
     server = make_server(run_id, view_id, port)
+    server.feed.preview = preview
+    run_server(server, launch)
 
+
+def make_page_server(page, port=0):
+    """Serves one finished page, drawn again on every load, so an edited theme shows after a reload. Saves nothing."""
+    server = ThreadingHTTPServer(('127.0.0.1', port), local_handler(secrets.token_urlsafe(24), page, {}, {}, policy=PAGE_POLICY))
+    server.daemon_threads = True
+    return server
+
+
+def run_server(server, launch=False):
     def stop(*_):
         raise KeyboardInterrupt
 
     signal.signal(signal.SIGTERM, stop)
-    print(f'http://127.0.0.1:{server.server_address[1]}/', flush=True)
+    url = f'http://127.0.0.1:{server.server_address[1]}/'
+    print(url, flush=True)
+    if launch:
+        import webbrowser
+        threading.Thread(target=webbrowser.open, args=(url,), daemon=True).start()
     try:
         server.serve_forever()
     except KeyboardInterrupt:
@@ -242,7 +410,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('command', choices=['serve'])
     parser.add_argument('--run', required=True, help='an installed run id')
-    parser.add_argument('--view', required=True, help='an installed view id with target "server"')
+    parser.add_argument('--view', help='an installed view id with target "server" (default: the run\'s view)')
     parser.add_argument('--port', type=int, default=0, help='the port on 127.0.0.1 (default: a free one)')
     args = parser.parse_args()
     try:

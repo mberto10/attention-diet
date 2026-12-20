@@ -4,6 +4,7 @@
   "revision": 1,
   "note": "What deserves my attention in the morning: mail that needs me, what agent builders post on X, and a few inspiring pieces from the open web.",
   "memory": {
+    "traces": true,
     "directory": "~/.local/state/attention-diet/morning_attention"
   },
   "classifiers": {

@@ -67,6 +67,10 @@ class ExaFetchTests(unittest.TestCase):
         self.assertEqual(got['charged_micro'], 14000)
         self.assertEqual(got['coverage']['unidentified'], 1)
 
+    def test_a_page_reported_with_http_is_kept_with_an_https_link(self):
+        entry = exa_source.entry(dict(page(1), url='http://lab1.example/news'), 'req')
+        self.assertEqual((entry['identifier'], entry['url']), ('https://lab1.example/news',) * 2)
+
     def test_a_watch_sends_its_questions_as_decisions(self):
         http = exa({'model release': {'results': [page(1)], 'decisions': {'answers': answers()}}})
         got = adapters.fetch(adapters.load('exa'), {'fetch': {'watch': 'model release'}, 'watch': WATCH}, now=NOW, http=http)

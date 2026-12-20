@@ -2,6 +2,7 @@
 import unittest
 
 from helpers import ROOT
+import common
 import feed
 
 
@@ -17,6 +18,26 @@ class FeedParseTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'DOCTYPE or entities'):
             feed.parse(b'<?xml version="1.0"?><!DOCTYPE x [<!ENTITY a "b">]><rss></rss>')
 
+    def test_an_http_story_link_becomes_https_and_keeps_its_identity(self):
+        entry = feed.parse(b'<rss><channel><title>T</title><item><title>One</title>'
+                           b'<link>http://news.example/one</link></item></channel></rss>')['entries'][0]
+        self.assertEqual((entry['identifier'], entry['url']), ('http://news.example/one', 'https://news.example/one'))
+
+
+class WebLinkTests(unittest.TestCase):
+    def test_public_http_addresses_are_upgraded(self):
+        for value, link in (('https://a.example/x?b=1#c', 'https://a.example/x?b=1#c'),
+                            ('http://a.example/x?b=1#c', 'https://a.example/x?b=1#c'),
+                            ('HTTP://a.example:80/x', 'https://a.example/x'),
+                            (' http://a.example ', 'https://a.example')):
+            self.assertEqual(common.web_link(value), link)
+
+    def test_anything_else_is_no_link(self):
+        for value in (None, 7, '', 'a.example/x', 'javascript:alert(1)', 'ftp://a.example/x', 'http://localhost/x',
+                      'http://a.example:8080/x', 'http://a.example:bad/x', 'http://me:pw@a.example/x',
+                      'https://me@a.example/x'):
+            self.assertIsNone(common.web_link(value), value)
+
 
 if __name__ == '__main__':
     unittest.main()
@@ -24,7 +45,7 @@ if __name__ == '__main__':
 
 class FeedDownloadTests(unittest.TestCase):
     def test_default_opener_uses_the_shared_tls_context(self):
-        """python.org builds on macOS have no system roots; feeds use certifi like the decision calls."""
+        """python.org builds on macOS find no certificates; feeds get the same fallback as the decision calls."""
         import ssl
         from unittest import mock
         context = ssl.create_default_context()

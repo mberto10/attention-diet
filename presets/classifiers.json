@@ -1,0 +1,86 @@
+{
+  "needs-me": {
+    "title": "Needs you",
+    "reads": "private_communication",
+    "keeps": "Mail where a person expects an answer or a decision, someone is waiting, or a deadline is yours.",
+    "drops": "Newsletters, promotions, receipts and social notifications nobody is waiting on.",
+    "classifier": {
+      "model": "typesafe/jev-1.13",
+      "interests": [
+        {"id": "reply", "focus": "A person wrote to me personally and expects an answer or a decision."},
+        {"id": "someone-waiting", "focus": "A platform tells me a specific person is waiting for me: a new direct message, an invitation, a review or comment request, a mention."},
+        {"id": "deadline", "focus": "A concrete deadline, appointment or action that is mine, such as a bill due, a form to sign or a meeting change."}
+      ],
+      "exclude": [
+        "Newsletters, mailing lists and digests.",
+        "Promotions, offers and sales.",
+        "Receipts, shipping and account notices that ask nothing of me.",
+        "Social notifications without a person waiting: likes, profile views, follower or connection suggestions, job alerts."
+      ],
+      "exclude_at": 0.6,
+      "evidence": false
+    },
+    "keep": {"threshold": 0.7}
+  },
+  "engineering": {
+    "title": "First-hand engineering",
+    "reads": "public_posts",
+    "keeps": "Engineering reports from people who did the work, and tools or experiments you can try yourself.",
+    "drops": "Product marketing, event notices and posts without technical substance.",
+    "classifier": {
+      "model": "typesafe/jev-1.13",
+      "interests": [
+        {"id": "engineering-report", "focus": "A first-hand engineering report: how something was built, debugged, measured or migrated, and what was learned."},
+        {"id": "usable-tool", "focus": "A software tool, library or experiment a developer can try or reproduce, with enough detail to do so."}
+      ],
+      "exclude": [
+        "Product marketing, customer success stories and pricing or partnership announcements.",
+        "Event, webinar, hiring and community notices."
+      ],
+      "exclude_at": 0.6,
+      "evidence": true
+    },
+    "keep": {"threshold": 0.6}
+  },
+  "research": {
+    "title": "Research that holds up",
+    "reads": "public_posts",
+    "keeps": "New methods, replications and clear explanations of research results.",
+    "drops": "Funding, award and staff news, and results claimed without a method.",
+    "classifier": {
+      "model": "typesafe/jev-1.13",
+      "interests": [
+        {"id": "new-result", "focus": "A new research method or finding, with how it was obtained or tested."},
+        {"id": "replication", "focus": "A replication, benchmark or critical check of earlier research results."},
+        {"id": "explanation", "focus": "A clear explanation of a research result for readers outside the field."}
+      ],
+      "exclude": [
+        "Funding, award, appointment, event and campus news.",
+        "Product launches and company announcements without a described method or result."
+      ],
+      "exclude_at": 0.6,
+      "evidence": true
+    },
+    "keep": {"threshold": 0.6}
+  },
+  "curiosity": {
+    "title": "Ideas outside your field",
+    "reads": "public_posts",
+    "keeps": "Well-told ideas from science, design, history and culture that surprise or connect two fields.",
+    "drops": "Breaking news, listicles, shopping guides and outrage.",
+    "classifier": {
+      "model": "typesafe/jev-1.13",
+      "interests": [
+        {"id": "surprising-idea", "focus": "A surprising, well-explained idea or discovery from science, design, history or culture."},
+        {"id": "connection", "focus": "A connection between two different fields, or the unexpected story behind an everyday thing."}
+      ],
+      "exclude": [
+        "Listicles, shopping guides, sponsored posts and fundraising or subscription appeals.",
+        "Outrage or hot takes without an argument."
+      ],
+      "exclude_at": 0.6,
+      "evidence": true
+    },
+    "keep": {"threshold": 0.6}
+  }
+}

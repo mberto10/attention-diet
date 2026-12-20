@@ -7,7 +7,6 @@
   "required": [
     "schema",
     "id",
-    "template",
     "sections"
   ],
   "properties": {
@@ -22,7 +21,13 @@
       "type": "string",
       "maxLength": 120
     },
+    "interface": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+      "description": "How the page reads: feed, one-at-a-time, newspaper, front-page, briefing or list. start.py interface list describes them."
+    },
     "template": {
+      "description": "custom, for a template of your own. needs-you and front-page are the older names of the list and front-page interfaces.",
       "enum": [
         "needs-you",
         "front-page",
@@ -56,7 +61,7 @@
               "lead",
               "half"
             ],
-            "description": "For templates that use it, such as plugin:morning-paper. list (default): rows. box: a tinted box at the top, for what needs you. lead: every item with its teaser, the first large. half: half width; two half sections in a row sit side by side."
+            "description": "For interfaces that use it: briefing and newspaper, and box in the feed. list (default): rows. box: a tinted box at the top, for what needs you. lead: every item with its teaser, the first large. half: half width; two half sections in a row sit side by side."
           }
         }
       }
@@ -107,7 +112,7 @@
         "artifact",
         "server"
       ],
-      "description": "html: a local file. artifact: a claude.ai page the run skill publishes, with a db for labels. server: the feed, served by feed_server.py from the last days of runs; no run renders it."
+      "description": "html: a local file. artifact: a claude.ai page the run skill publishes, with a db for labels. server: the feed, served by feed_server.py from the last days of runs. A run that names it writes no page."
     },
     "feedback": {
       "type": "object",
@@ -127,6 +132,10 @@
       }
     }
   },
+  "oneOf": [
+    {"required": ["interface"], "not": {"required": ["template_path"]}},
+    {"required": ["template"]}
+  ],
   "allOf": [
     {
       "if": {
