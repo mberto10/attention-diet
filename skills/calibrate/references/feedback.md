@@ -12,7 +12,7 @@ traces (memory.traces) → a page with feedback (compose) → your labels (label
 
 ## A page with feedback
 
-A view with `"feedback": {"enabled": true, "held_per_list": 2}` and a custom template shows like, dislike and comment on every item, and adds the best items each list held back, so a label can also say "you missed this". Three templates ship and work as they are:
+A view with `"feedback": {"enabled": true, "held_per_list": 2}` and a custom template shows like, dislike and comment on every item, and adds the best items each list held back, so a label can also say "you missed this". Four templates ship and work as they are:
 
 | `template_path` | `target` | Labels |
 |---|---|---|

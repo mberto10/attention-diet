@@ -13,7 +13,7 @@ Discover tool names in the exact provider namespace first, then inspect only the
 
 Map equivalent tools only when their documented capabilities match. A successful connection alone does not show that records can be stored and retrieved. Where account inspection is available, use it to confirm identity and write access.
 
-## Configure the cont## Configure the contract
+## Configure the contract
 
 Resolve the user's chosen space with `list_spaces` and store its returned key, not its display name, as the mirror of the contract's memory:
 
@@ -24,7 +24,7 @@ Resolve the user's chosen space with `list_spaces` and store its returned key, n
 
 Keep the local `directory`: it stays the only source for what was already shown. Install the change as a normal revision through tune. Use a space the user selected; never invent a key or assume the connector can create one.
 
-l
+## Testing and removal
 
 Test a save and retrieve round trip with a clearly labelled synthetic record under its own contract ID and account key, outside real briefing history. Do not upload source content to test access.
 
