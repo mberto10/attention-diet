@@ -18,11 +18,7 @@ PYTHON SCRIPTS/contract.py prepare --id ID --expected-digest DIGEST --input - <<
 JSON
 ```
 
-5. Show the changes in plain words, including any `view_sync` updates, selective-view omissions or conflicts returned by `prepare`.
-   - Adding, renaming or removing streams automatically keeps full/starter views (both the edition and `-feed` timeline) in sync when `apply` runs, and preserves custom labels/layouts on renames.
-   - Deliberately selective custom views do not auto-add new streams; tell the user about `view_sync.omissions`.
-   - If `view_sync.conflicts` is non-empty (for example removing a stream referenced by a selective custom view, or emptying a view), stop and ask the user before applying. If they decline, run `contract.py discard --proposal P` so the contract and all views stay untouched. If they approve updating the affected selective view, apply with `contract.py apply --proposal P --approve-conflicts` (an emptying conflict cannot be applied until the view is edited or removed).
-   - Otherwise apply with `contract.py apply --proposal P` when the user asked for the change directly; when they asked for options, show the proposal and wait. `discard` drops it.
+5. Do what the result's `next` says. It covers the three cases: show the changes and apply, tell the user about a view of their own that will not show a new stream (`view_sync.omissions`), or stop and ask because a view names a stream the change removes (`view_sync.conflicts`). Full and starter views follow the contract by themselves when `apply` runs, and keep their labels and layouts on a rename. Never apply past a conflict the user has not agreed to.
 
 To advise which stream to tighten or drop, read `PYTHON SCRIPTS/explore.py context --run RUN`: a stream that keeps little of what it reads, costs the most per kept item or is mostly marked down is a candidate. Name the figures, and prepare the change only once the user picks one. To find something new, use [explore](../explore/SKILL.md).
 

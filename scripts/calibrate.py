@@ -134,6 +134,17 @@ def rule_distance(rule, other):
     return len(changed), round(size, 4), json.dumps(rule, sort_keys=True)
 
 
+KEEP_CHECK_MEANS = {  # said with the report, so the reader hears the reason and not a rule made up in its place
+    'too_few_labels': 'Too few labels to recommend a keep rule. Say so; do not propose one of your own.',
+    'one_sided_labels': 'The labels are nearly all likes or all dislikes, so no keep rule can be measured. Say so; do not propose one.',
+    'one_sided_split': 'The earlier or the later labels hold only one kind of mark, so a rule cannot be confirmed. Say so; do not propose one.',
+    'no_better_rule': 'No keep rule agrees with the labels more than the installed one. Look at the wrong items for a wording change instead.',
+    'not_confirmed': 'A rule fitted the earlier labels but the later ones did not confirm it (see tried). Do not propose it.',
+    'confirmed': 'The rule in better_keep_rules was chosen on the earlier labels and confirmed on the later ones. '
+                 'Propose exactly that rule and give held_out_before and held_out_after.',
+}
+
+
 def check_keep_rules(rule, rows, scored, labels, max_evidence):
     """Choose one keep rule on the earlier labels and confirm it on the later ones.
     Returns (rules worth proposing, how the check went)."""
@@ -221,7 +232,7 @@ def report(contract, list_key):
             'agreement_now': current, 'compared_labels': len(pairs),
             'outdated_labels': len(traced) - len(current_labels), 'wrong': wrong, 'question_means': question_means,
             'comments': [{'label': label['label'], 'comment': label['comment']} for label in labelled if label.get('comment')],
-            'better_keep_rules': better, 'keep_rule_check': check}
+            'better_keep_rules': better, 'keep_rule_check': {**check, 'means': KEEP_CHECK_MEANS[check['status']]}}
 
 
 def rejudge(contract, list_key, proposed=None, all_items=False, limit=100, http=None):

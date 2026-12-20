@@ -65,7 +65,24 @@ def prepare(payload, contract_id, new=False, expected_digest=None, only_views=No
               'changes': changes, 'installed': False}
     if any(view_sync.values()):
         result['view_sync'] = view_sync
+    result['next'] = next_step(proposal_id, view_sync)
     return result
+
+
+def next_step(proposal_id, view_sync):
+    """What to do with a prepared proposal, said with the proposal, so no skill has to carry the cases."""
+    conflicts = view_sync.get('conflicts') or []
+    if any(c.get('kind') == 'empties_view' for c in conflicts):
+        return ('Stop: applying would leave a view without streams. Tell the user which view; it must be edited or removed '
+                f'first. `contract.py discard --proposal {proposal_id}` leaves everything as it is.')
+    if conflicts:
+        return ('Stop and ask the user: a view of their own names a stream this change removes (see view_sync.conflicts). '
+                f'If they agree to update that view: `contract.py apply --proposal {proposal_id} --approve-conflicts`. '
+                f'If not: `contract.py discard --proposal {proposal_id}`.')
+    told = ' Tell them which views will not show the new stream (view_sync.omissions).' if view_sync.get('omissions') else ''
+    return ('Show the user the changes in plain words, with the views that follow (view_sync.updates).' + told +
+            f' Apply with `contract.py apply --proposal {proposal_id}` when they asked for this change directly; '
+            f'when they asked for options, wait for their answer. `contract.py discard --proposal {proposal_id}` drops it.')
 
 
 def apply_proposal(proposal_id, approve_conflicts=False):

@@ -40,7 +40,7 @@ PYTHON SCRIPTS/calibrate.py report --contract C [--list C.thread.list]
 
 Per stream: `agreement_now` (the installed keep rule replayed over the stored answers, against the labels), the `wrong` items (liked but dropped, disliked but kept) with their scores and comments, `question_means` (how each interest and exclusion scored liked versus disliked items), and `better_keep_rules`. `outdated_labels` counts labels left out because the classifier's wording or model has changed since; `rejudge` without a proposal measures those.
 
-`better_keep_rules` holds a rule only when at least 20 labels, with both likes and dislikes, chose it on the earlier labels and the later ones confirmed it. `keep_rule_check.status` says why it is empty: `too_few_labels`, `one_sided_labels`, `one_sided_split`, `no_better_rule` or `not_confirmed`. Tell the user that reason and do not propose a keep rule of your own in its place. With `few_labels`, say that the evidence is thin.
+`better_keep_rules` holds a rule only when at least 20 labels, with both likes and dislikes, chose it on the earlier labels and the later ones confirmed it. `keep_rule_check.means` says how the check went and what to do; when the list is empty, tell the user that reason and do not propose a keep rule of your own in its place. With `few_labels`, say that the evidence is thin.
 
 ## 2. Draft a change
 
