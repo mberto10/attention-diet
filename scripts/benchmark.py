@@ -5,6 +5,7 @@ from collections import Counter
 from datetime import datetime, timezone
 from http.server import ThreadingHTTPServer
 import json
+import math
 from pathlib import Path
 import re
 import secrets
@@ -152,7 +153,8 @@ def snapshot(states, view, candidate=None):
             cs_rec = cs_by_key.get(r['key'])
             if cs_rec is not None and cs_rec['first_found'] != r['first_found']:
                 item['cs_first_found'] = cs_rec['first_found']
-            item['title'] = (r.get('title') or '')[:300]
+            # Clustering uses the entire headline. Only the blind card has a display limit.
+            item['title'] = r.get('title') or ''
             item['text'] = (r.get('text') or '')[:240]
             item['must_show'] = bool(r.get('must_show'))
             item['primary_domain'] = cross_source.is_primary_domain(r)
@@ -173,6 +175,10 @@ def snapshot(states, view, candidate=None):
             'cards': {keys[k]: card(r) for k, r in all_records.items()}}
     if use_cross:
         snap['raw_settings'] = {k: {'feed': dict(v.get('feed') or {})} for k, v in state['contracts'].items()}
+    for method in ('ranked', 'cross_source'):
+        if method in snap['orders']:
+            require(replay(snap, mode=method) == snap['orders'][method],
+                    f'Cannot freeze {snap["day"]}: {method} replay differs from the original order')
     return snap
 
 
@@ -204,7 +210,7 @@ def freeze(states, view, days, holdout, through=None, candidate=None):
         review.append(case)
     require(review, 'All earlier candidate windows overlap the holdout. Include more completed days.')
     require(any(c['orders']['ranked'] for c in review), 'No ranked posts in the review days')
-    out = {'schema': 'attention-benchmark/1', 'run': states[-1]['run']['id'], 'view': view['id'],
+    out = {'schema': 'attention-benchmark/2', 'run': states[-1]['run']['id'], 'view': view['id'],
            'buffer': buffer, 'review': review, 'holdout': test}
     if candidate:
         out['methods'] = list(METHODS) + [candidate]
@@ -220,6 +226,18 @@ def check_vote(vote, keys):
             (not vote['discovery'] or vote['grade'] in ('essential', 'worth')), 'A discovery must be useful')
     require(vote['same_as'] is None or vote['same_as'] in keys[:keys.index(key)],
             'Select an earlier story from this day')
+
+
+def discounted_gain(ids, groups, votes):
+    """DCG at ten. Only the first appearance of each story earns credit."""
+    seen = set()
+    gain = 0.0
+    points = {'essential': 2, 'worth': 1, 'pass': 0}
+    for position, key in enumerate(ids, 1):
+        if groups[key] not in seen:
+            gain += points[votes[key]['grade']] / math.log2(position + 1)
+            seen.add(groups[key])
+    return round(gain, 4)
 
 
 def day_report(case, votes):
@@ -241,6 +259,7 @@ def day_report(case, votes):
         covered_groups = {groups[k] for k in rated}
         methods[m] = {'slots': len(ids), 'judged': len(rated),
                       'lists': len({lists[k] for k in ids if k in lists}),
+                      'dcg_at_10': discounted_gain(ids, groups, votes) if len(rated) == TOP else None,
                       'worthwhile': sum(votes[k]['grade'] in ('essential', 'worth') for k in rated),
                       'discoveries': sum(votes[k]['discovery'] for k in rated),
                       'repeats': len(rated) - len(covered_groups),
@@ -308,7 +327,7 @@ class Review:
     def __init__(self, ident, split='review'):
         self.path = folder(ident)
         self.bundle = read_json(self.path / 'snapshot.json')
-        require(self.bundle['schema'] == 'attention-benchmark/1' and split in ('review', 'holdout'),
+        require(self.bundle['schema'] in ('attention-benchmark/1', 'attention-benchmark/2') and split in ('review', 'holdout'),
                 'Unknown benchmark format or split')
         self.split = split
         self.days = {c['day']: c for c in self.bundle[split]}

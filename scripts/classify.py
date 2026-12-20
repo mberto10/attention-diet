@@ -20,6 +20,7 @@ import os
 from pathlib import Path
 import re
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -104,15 +105,17 @@ def body(model, entry, asked):
     return {'model': model, 'state': view, 'questions': named}
 
 
-def answers_of(answers):
-    """{name: number} from a map of typed answers; a refusal or unknown type stays missing."""
+def answers_of(answers, asked):
+    """Keep only numbers of the requested type. Missing or refused questions invalidate the score."""
     out = {}
-    for name, answer in (answers or {}).items():
-        if isinstance(answer, dict) and answer.get('type') == 'noul':
-            out[name] = answer.get('noul')
-        elif isinstance(answer, dict) and answer.get('type') == 'score':
-            out[name] = answer.get('score')
-    return {k: float(v) for k, v in out.items() if isinstance(v, (int, float)) and not isinstance(v, bool)}
+    if isinstance(answers, dict):
+        for question in asked:
+            name = question['name']
+            kind = 'noul' if question['type'] == 'binary' else 'score'
+            answer = answers.get(name)
+            if isinstance(answer, dict) and answer.get('type') == kind and type(answer.get(kind)) in (int, float):
+                out[name] = answer[kind]
+    return out
 
 
 def key_file():
@@ -224,12 +227,18 @@ def ask(model, entry, asked, http=None):
         charged = math.ceil(tokens * per_token)
     if not serves(model, served):
         raise WrongModel(f'The endpoint answered with model {served or "unknown"}, not {model}', charged)
-    return answers_of(reply.get('answers')), charged
+    return answers_of(reply.get('answers'), asked), charged
 
 
-def ask_again(model, entry, asked, http=None):
+class BudgetSpent(ValueError):
+    """The run ended before this request could start."""
+
+
+def ask_again(model, entry, asked, http=None, check_budget=None):
     """`ask`, tried again after a pause while the failure is one that passes: Busy, or the connection."""
     for wait in RETRY_WAITS + (None,):
+        if check_budget:
+            check_budget()
         try:
             return ask(model, entry, asked, http)
         except WrongModel:
@@ -241,12 +250,17 @@ def ask_again(model, entry, asked, http=None):
 
 
 def scores(answers, asked, exclude_at):
-    """Relevance, exclusions and evidence from one entry's answers; None when an interest went unanswered."""
-    interests = [(q['ref'], answers.get(q['name'])) for q in asked if q['kind'] == 'interest']
-    if not interests or any(p is None for _, p in interests):
+    """Score only complete answers. Missing exclusions and evidence cannot satisfy a keep rule."""
+    for q in asked:
+        value = answers.get(q['name'])
+        maximum = len(q['levels']) - 1 if q['type'] == 'score' else 1
+        if type(value) not in (int, float) or not 0 <= value <= maximum:
+            return None
+    interests = [(q['ref'], answers[q['name']]) for q in asked if q['kind'] == 'interest']
+    if not interests:
         return None
     best, relevance = max(interests, key=lambda pair: pair[1])
-    excluded = [q['ref'] for q in asked if q['kind'] == 'exclusion' and (answers.get(q['name']) or 0) >= exclude_at]
+    excluded = [q['ref'] for q in asked if q['kind'] == 'exclusion' and answers[q['name']] >= exclude_at]
     evidence = answers.get('ev')
     ev_q = next((q for q in asked if q['kind'] == 'evidence'), None)
     ev_max = (len(ev_q['levels']) - 1) if ev_q and len(ev_q.get('levels') or ()) >= 2 else 2
@@ -278,7 +292,7 @@ def keep(rule, judged):
     out = [None] * len(judged)
     eligible = []
     for i, (_, s) in enumerate(judged):
-        if s is None:
+        if s is None or (rule.get('min_evidence') is not None and s.get('evidence') is None):
             out[i] = {'kept': False, 'reason': 'The model gave no answer', 'held': 'No answer'}
         elif s['excluded_by']:
             out[i] = {'kept': False, 'reason': 'Excluded: ' + '; '.join(s['excluded_by']), 'held': 'Excluded'}
@@ -288,7 +302,7 @@ def keep(rule, judged):
     if evidence_floor is not None:
         for i in list(eligible):
             s = judged[i][1]
-            if s['evidence'] is not None and s['evidence'] < evidence_floor:
+            if s['evidence'] < evidence_floor:
                 out[i] = {'kept': False, 'reason': f'Evidence {s["evidence"]:.1f} below the stream minimum {evidence_floor:g}',
                           'held': 'Low evidence'}
                 eligible.remove(i)
@@ -320,9 +334,10 @@ def keep(rule, judged):
     return out
 
 
-def judge(classifier, content, entries, http=None, fallback=True):
+def judge(classifier, content, entries, http=None, fallback=True, over_budget=None):
     """Ask the classifier's model about every entry, and its fallback (`fallback_of`) about what that left
-    unanswered; fallback=False asks the classifier's model alone.
+    unanswered; fallback=False asks the classifier's model alone. Before each request, over_budget
+    checks the charges already reported by all workers. In-flight calls may still incur charges.
     Returns [(entry, scores or None)], charge and errors; scores name the `model` that answered."""
     asked = questions(classifier, content)
     exclude_at = classifier.get('exclude_at', EXCLUDE_AT)
@@ -331,30 +346,49 @@ def judge(classifier, content, entries, http=None, fallback=True):
     failed_in_a_row = dict.fromkeys(models, 0)
     errors = []
 
+    total = 0
+    lock = threading.Lock()
+
+    def charge(amount):
+        nonlocal total
+        with lock:
+            total += amount
+
+    def check_budget():
+        if over_budget:
+            with lock:
+                reason = over_budget(total)
+            if reason:
+                raise BudgetSpent(reason)
+
     def one(entry):
-        cost, problem = 0, None
+        problem = None
         for model in models:
             if failed_in_a_row[model] >= GIVE_UP_AFTER:
                 problem = problem or f'{model} failed {GIVE_UP_AFTER} items in a row and was not asked again'
                 continue
             try:
-                answers, charged = ask_again(model, entry, asked, http)
+                answers, charged = ask_again(model, entry, asked, http, check_budget)
+            except BudgetSpent as error:
+                problem = str(error)
+                break
             except (ValueError, OSError) as error:
-                cost += getattr(error, 'charged', 0)
+                charge(getattr(error, 'charged', 0))
                 failed_in_a_row[model] += 1
                 problem = problem or str(error)
                 continue
-            cost += charged
+            charge(charged)
             scored = scores(answers, asked, exclude_at)
-            if scored is None:  # it answered, but not the interests: as little use as no answer, and charged
+            if scored is None:
+                problem = problem or f'{model} returned incomplete or invalid answers'
                 failed_in_a_row[model] += 1
                 continue
             failed_in_a_row[model] = 0
-            return dict(scored, model=model), cost
+            return dict(scored, model=model)
         if problem:
             errors.append(f'{entry["identifier"]}: {problem}')
-        return None, cost
+        return None
 
     with ThreadPoolExecutor(max_workers=WORKERS) as pool:
         replies = list(pool.map(one, entries))
-    return [(entry, scored) for entry, (scored, _) in zip(entries, replies)], sum(cost for _, cost in replies), errors
+    return list(zip(entries, replies)), total, errors

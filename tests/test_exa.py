@@ -1,4 +1,5 @@
 """The exa adapter: search lists judged like any entries, watch lists answered by Exa Decisions. No network."""
+from pathlib import Path
 import unittest
 
 from helpers import NOW, Homes, contract_api, decider, example, pipeline
@@ -129,6 +130,16 @@ class WatchRunTests(Homes):
     def watch(self, state):
         return state['lists']['morning_attention.web.models']['records'][0]
 
+    def test_a_search_that_spends_the_budget_does_not_start_classification(self):
+        judge = decider({'model': 0.99})
+        http = exa({'agent memory': {'results': [page(1)]}}, judge)
+        key = 'morning_attention.web.pages'
+        state = pipeline.new_state(contract_ids=['morning_attention'], test=True, only=key, now=NOW)
+        state['budget']['usd'] = 0.007
+        pipeline.collect(state, http=http, now=NOW)
+        self.assertEqual((len(http.sent), judge.sent, state['charged_micro']), (1, [], 7000))
+        self.assertTrue(any(key in n and 'cost budget' in n for n in state['notices']))
+
     def test_a_settled_watch_shows_one_line_with_its_answers_and_the_new_page(self):
         state, result = self.run_once({'results': [page(1), page(2)], 'decisions': {'answers': answers()}})
         record = self.watch(state)
@@ -137,7 +148,7 @@ class WatchRunTests(Homes):
         self.assertEqual(record['reason'], 'shipped: 0.93; stage: general 0.80; fit: 1.60 of 2; 2 new of 2 pages')
         self.assertEqual(result['kept'], 2)  # the watch and the best page
         self.assertEqual(state['charged_micro'], 14000 + 40)  # two searches, two judged pages
-        self.assertIn('Lab 1 ships a model', open(result['out']).read())
+        self.assertIn('Lab 1 ships a model', Path(result['out']).read_text())
 
     def test_shown_pages_are_remembered_so_the_same_news_does_not_show_twice(self):
         reply = {'results': [page(1)], 'decisions': {'answers': answers()}}

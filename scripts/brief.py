@@ -119,6 +119,8 @@ def stream_brief(contract, list_key):
     if report.get('outdated_labels'):
         lines.append(f'{report["outdated_labels"]} labels are about answers to older wording or another model and are left out; '
                      '`calibrate.py rejudge` without --file measures them.')
+    if report.get('unanswered_labels'):
+        lines.append(f'{report["unanswered_labels"]} labels could not be compared because model answers were missing.')
     if report.get('agreement_now') is not None:
         lines.append(f'The installed rule agrees with {report["agreement_now"]:.0%} of {report["compared_labels"]} labels.')
     check = report.get('keep_rule_check')
@@ -143,6 +145,9 @@ def stream_brief(contract, list_key):
     if kept or near:
         lines += ['', f'## Latest run ({rows[-1]["run"]})', 'Kept:'] + [item_line(r) for r in kept]
         lines += ['Dropped, nearest first:'] + [item_line(r) for r in near]
+    if not spec.get('classify'):
+        lines += ['', 'This stream keeps every post. There is no classifier to calibrate.']
+        return '\n'.join(lines)
     ident = contract['id']
     lines += ['', '## Next',
               'A keep rule: only the one named above, with its held-out figures. Wording: when the wrong items share a '

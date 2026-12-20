@@ -44,7 +44,7 @@ The fallback is asked the same questions, one item at a time, only for those ite
 
 **A second route.** OpenRouter is one service; when it does not answer, no model behind it does. A model written `typesafe:jev-1.16.0` is asked at TypeSafe itself (`POST https://api.typesafe.ai/v1/systemone`), with `TYPESAFE_API_KEY` from the environment or the same `.env` file. It gets the same questions and gives the same kind of answers; its reply counts tokens, so the charge is TypeSafe's list price per input token ($0.042 per million). If that price changes, or you pay another, put `TYPESAFE_USD_PER_MILLION_TOKENS=…` beside the key. With that key set, a classifier whose model is a Jev version on OpenRouter (`typesafe/jev-1.16`) and that names no `fallback_model` falls back to the same version at TypeSafe (`typesafe:jev-1.16.0`) by itself. `start.py model test typesafe:jev-1.16.0` checks the key and the route. `model list` shows OpenRouter's models only.
 
-A model that fails three items in a row, or answers them without answering the interests, is not asked again in that stream: the remaining items go straight to the fallback, or stay "No answer". An unanswered item is not remembered as shown or as refreshed, so the next run or Refresh asks again. Both models go through OpenRouter, so a fallback covers a model's outage, not OpenRouter's.
+Each requested interest, exclusion and evidence question needs a valid answer. An incomplete reply triggers the fallback for that item. After three consecutive failures, the remaining items go straight to the fallback. If neither model answers, the item stays “No answer” and the next run or Refresh asks again. Each request checks the remaining budget first.
 
 ## Choose a model
 

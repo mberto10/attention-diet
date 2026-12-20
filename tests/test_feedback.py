@@ -233,6 +233,56 @@ class CalibrateTests(FeedbackRun):
         report = calibrate.report(reworded, 'xonly.x.search')  # the stored answers are to other questions
         self.assertEqual((report['agreement_now'], report['compared_labels'], report['outdated_labels']), (None, 0, 2))
 
+    def test_every_post_has_a_report_and_brief_without_a_classifier(self):
+        import brief
+        spec = self.contract['coverage_threads']['x']['lists']['search']
+        del spec['classify']
+        spec['keep'] = 'every_post'
+        self.install('contract', self.contract)
+        state, _ = self.run_once()
+        self.label(state, {TEXTS[0]: 'like'})
+        report = calibrate.report(self.contract, 'xonly.x.search')
+        self.assertEqual((report['agreement_now'], report['better_keep_rules']), (1.0, []))
+        self.assertIsNone(report['keep_rule_check'])
+        self.assertIn('every_post', brief.stream_brief(self.contract, 'xonly.x.search'))
+
+    def test_a_failed_rejudge_cannot_improve_agreement_or_report_flips(self):
+        state, _ = self.run_once()
+        self.label(state, {TEXTS[0]: 'dislike', TEXTS[2]: 'dislike'})
+
+        def empty(url, key_env, body):
+            return {'model': body['model'], 'answers': {}}
+
+        result = calibrate.rejudge(self.contract, 'xonly.x.search', http=empty)
+        self.assertEqual((result['agreement_before'], result['agreement_after'], result['flips']), (None, None, []))
+        self.assertEqual((result['compared_labels'], result['unanswered']), (0, len(TEXTS)))
+        self.assertTrue(result['errors'])
+
+    def test_partial_rejudge_pairs_threshold_answers_and_skips_incomplete_rankings(self):
+        state, _ = self.run_once()
+        self.label(state, {TEXTS[0]: 'like', TEXTS[2]: 'dislike'})
+
+        def partial(url, key, body):
+            reply = self.http(url, key, body)
+            if body['state']['item']['text'] == TEXTS[2]:
+                reply['answers'] = {}
+            return reply
+
+        result = calibrate.rejudge(self.contract, 'xonly.x.search', http=partial)
+        self.assertEqual((result['unanswered'], result['compared_labels']), (1, 0))
+        self.contract['coverage_threads']['x']['lists']['search']['keep'] = {'threshold': 0.7}
+        result = calibrate.rejudge(self.contract, 'xonly.x.search', http=partial)
+        self.assertEqual((result['unanswered'], result['compared_labels']), (1, 1))
+        self.assertEqual((result['agreement_before'], result['agreement_after'], result['flips']), (1.0, 1.0, []))
+
+    def test_unanswered_traces_do_not_count_as_correct_rejections(self):
+        self.http = lambda url, key, body: {'model': body['model'], 'answers': {}}
+        state, _ = self.run_once()
+        self.label(state, {TEXTS[0]: 'dislike'})
+        report = calibrate.report(self.contract, 'xonly.x.search')
+        self.assertEqual((report['agreement_now'], report['compared_labels'], report['unanswered_labels']), (None, 0, 1))
+        self.assertEqual(report['outdated_labels'], 0)
+
     def test_rejudge_shows_the_model_what_the_run_showed_it(self):
         state, _ = self.run_once()
         self.label(state, {'agent memory paper with numbers': 'like'})

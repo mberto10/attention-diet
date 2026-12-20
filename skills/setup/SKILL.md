@@ -61,6 +61,7 @@ python3 SCRIPTS/start.py draft PRESET|custom --id ID [--sources ID ...] [--url U
   --filter [--classifier ID] [--focus "their words"] [--exclude "what they are tired of" ...] [--interface INTERFACE] --review
 ```
 
+- Include any source sign-ins, required keys and possible charges from `costs.note` in the approval, even without filtering. Source requests can cost money separately from classification.
 - The review shows what the decision model will be asked, word for word (`classifiers[].asks`), and how to word a focus and an exclusion (`wording`). Read both before you show the user the draft, and reword a vague focus with them first.
 - `--connector` adds a stream of any installed source, a drafted adapter included: its ID, then what to read. An adapter that checks an account needs `--account SOURCE=ACCOUNT`. A source of private messages is judged with `needs-me`, like mail.
 - `custom` needs `--focus`. With a preset, pass `--focus` only for something its filter does not cover: it adds one more thing to keep. `--filter` always judges mail with `needs-me`.

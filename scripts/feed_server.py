@@ -92,14 +92,9 @@ def coverage(contracts, view, states):
                     item = state['lists'].get(key)
                     if not item:
                         continue
-                    if item['status'] == 'done':
-                        result = 'partial' if item.get('errors') or item.get('coverage', {}).get('failed') else 'checked'
-                    elif item['status'] == 'skipped':
-                        result = 'skipped'
-                    elif item['status'] == 'unavailable' and is_agent:
+                    result = usage.list_status(item)
+                    if item['status'] == 'unavailable' and is_agent:
                         result = 'unavailable'
-                    else:
-                        result = 'failed'
                     if state is states[-1]:
                         status = result
                         if result in ('unavailable', 'failed') and item.get('reason'):

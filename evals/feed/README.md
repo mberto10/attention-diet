@@ -61,9 +61,12 @@ Mark a useful discovery or match the story to a previous one **before** choosing
 
 - Essential and Worth it both count toward the worthwhile total. Pairwise wins, losses and ties compare that count per day. No claim of statistical significance is implied.
 - A day stays pending until all its review cards have answers. A short stream or an Unsure in any top ten makes the day inconclusive. The comparison totals only include complete days. A pending day with zero votes has no measured quality.
+- `dcg_at_10` measures placement. An Essential earns 2 points, Worth it earns 1 and Pass earns 0, divided by log₂(position + 1). Only the first appearance of a story group earns credit. Higher is better. Totals sum complete days. The win counts still compare worthwhile items.
 - Missed essentials count reviewed essential items outside each method's first ten. The sample of held-back items tests filtering. It cannot establish recall over the entire source universe.
 - Repeats count extra items from a linked story group inside that method's ten. A discovery counts when the reader explicitly flags a worthwhile item.
 - `charged_micro` is the recorded cost of the selected source run in millionths of a US dollar, shared by every ordering. `replay_ms` measures local ordering and selection, excluding disk reads, the original retrieval and human review. The replay makes no paid calls.
 - `overlap_with_ranked` counts shared keys, regardless of position. It measures how different the selections are. Use the actual votes to assess quality.
+
+Version 2 snapshots keep full headlines for cross-source ranking and verify that replay reproduces each original ranked order before saving. Review cards still show short excerpts. Earlier snapshots remain readable, but freeze a new set for comparisons if the original headlines were truncated.
 
 The private folder `~/.local/state/attention-diet/benchmarks/<id>/` contains the frozen snapshot, vote files and JSON reports. It follows the same state-home overrides as the feed. Keep all personal snapshots local. Use the [synthetic fixture](fixture.json) for bug reports. The separate agent eval loop can consume reviewed aggregate counts and sample sizes without uploading story text.

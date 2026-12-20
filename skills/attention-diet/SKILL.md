@@ -17,7 +17,7 @@ description: Run an attention check — a run (often scheduled) or a contract wi
 
 ## 2. Read each agent task
 
-For every entry in `agent_tasks`, in order:
+Work through `agent_tasks` in order. After every `ingest`, use the remaining tasks from its latest response. Stop reading when that list is empty, including when the budget runs out.
 
 1. **Pre-flight.** Find the connector's tools in your host:
    - Look for each name in `tools` first. In **Claude Code**, use `ToolSearch` with `select:<name>` for deferred tools. In **Codex**, check the session's registered MCP and connected-app tools directly.

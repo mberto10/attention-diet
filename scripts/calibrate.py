@@ -79,8 +79,15 @@ def decide(rows, rule, scored):
     return out
 
 
+def comparable_decisions(decisions, rule):
+    """Missing scores are unknown. For a relative cut they can also change every other place in that run."""
+    missing = {pair for pair, d in decisions.items() if d.get('held') == 'No answer'}
+    incomplete_runs = {run for run, _ in missing} if rule != 'every_post' and 'threshold' not in rule else set()
+    return {pair: d['kept'] for pair, d in decisions.items() if pair not in missing and pair[0] not in incomplete_runs}
+
+
 def simulate(rows, rule, scored):
-    return {pair: decision['kept'] for pair, decision in decide(rows, rule, scored).items()}
+    return comparable_decisions(decide(rows, rule, scored), rule)
 
 
 def label_run(label, rows):
@@ -199,8 +206,9 @@ def report(contract, list_key):
         decisions = {pair: {'kept': r['kept'], 'reason': r['reason']} for pair, r in by_pair.items()}
         comparable = set(by_pair)
     traced = [label for label in labelled if label_run(label, rows)]
-    current_labels = [label for label in traced if (label_run(label, rows), label['key']) in comparable]
-    current, pairs = agreement(current_labels, rows, {pair: d['kept'] for pair, d in decisions.items()})
+    matching = [label for label in traced if (label_run(label, rows), label['key']) in comparable]
+    current, pairs = agreement(matching, rows, comparable_decisions(decisions, spec['keep']))
+    current_labels = [label for label, _ in pairs]
     wrong = []
     questions = {}
     for label, kept in pairs:
@@ -230,9 +238,10 @@ def report(contract, list_key):
             'traced_items': len({r['key'] for r in rows}), 'runs': len({r['run'] for r in rows}),
             'labels': {'like': likes, 'dislike': len(labelled) - likes}, 'few_labels': len(labelled) < FEW_LABELS,
             'agreement_now': current, 'compared_labels': len(pairs),
-            'outdated_labels': len(traced) - len(current_labels), 'wrong': wrong, 'question_means': question_means,
+            'outdated_labels': len(traced) - len(matching), 'unanswered_labels': len(matching) - len(pairs),
+            'wrong': wrong, 'question_means': question_means,
             'comments': [{'label': label['label'], 'comment': label['comment']} for label in labelled if label.get('comment')],
-            'better_keep_rules': better, 'keep_rule_check': {**check, 'means': KEEP_CHECK_MEANS[check['status']]}}
+            'better_keep_rules': better, 'keep_rule_check': {**check, 'means': KEEP_CHECK_MEANS[check['status']]} if check else None}
 
 
 def rejudge(contract, list_key, proposed=None, all_items=False, limit=100, http=None):
@@ -271,15 +280,19 @@ def rejudge(contract, list_key, proposed=None, all_items=False, limit=100, http=
         outdated = sum(not asks_the_same(r, versions, was_asked, was_content) for r in chosen)
     else:
         before = {(r['run'], r['key']): r['kept'] for r in chosen}
-    in_scope = [label for label in labelled if label_run(label, chosen) in picked]
-    was, _ = agreement(in_scope, chosen, before)
-    now, _ = agreement(in_scope, chosen, after)
-    labels_by_key = {label['key']: label['label'] for label in in_scope}
+    in_scope = [label for label in labelled if label_run(label, rows) in picked]
+    # Compare exactly the same items on both sides, even during a partial outage.
+    common = before.keys() & after.keys()
+    paired = [label for label in in_scope if (label_run(label, chosen), label['key']) in common]
+    was, _ = agreement(paired, chosen, before)
+    now, _ = agreement(paired, chosen, after)
+    labels_by_pair = {(label_run(label, chosen), label['key']): label['label'] for label in paired}
     flips = [{'run': r['run'], 'key': r['key'], 'text': (r.get('title') or r.get('text') or '')[:160],
-              'before': before[(r['run'], r['key'])], 'after': after[(r['run'], r['key'])], 'label': labels_by_key.get(r['key'])}
-             for r in chosen if before[(r['run'], r['key'])] != after[(r['run'], r['key'])]]
+              'before': before[(r['run'], r['key'])], 'after': after[(r['run'], r['key'])], 'label': labels_by_pair.get((r['run'], r['key']))}
+             for r in chosen if (r['run'], r['key']) in common and before[(r['run'], r['key'])] != after[(r['run'], r['key'])]]
     return {'list': list_key, 'model': classifier['model'], 'items': len(chosen), 'runs': len(picked),
-            'labelled': len(in_scope), 'agreement_before': was, 'agreement_after': now,
+            'labelled': len(in_scope), 'compared_labels': len(paired), 'unanswered': sum(s is None for _, s in judged),
+            'agreement_before': was, 'agreement_after': now,
             'outdated_answers': outdated, 'flips': flips,
             'errors': errors[:5], 'charged_usd': round(charged / 1_000_000, 6)}
 

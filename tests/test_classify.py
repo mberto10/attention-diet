@@ -99,6 +99,50 @@ class JudgeTests(unittest.TestCase):
         self.assertEqual((result[0][1], len(calls), slept), (None, 1, []))  # a refusal is final
         self.assertIn('no such model', errors[0])
 
+    def test_invalid_or_mistyped_exclusions_cannot_pass_as_negative_answers(self):
+        for invalid in ({'type': 'score', 'score': 0}, {'type': 'noul', 'noul': -1},
+                        {'type': 'noul', 'noul': False}, {'type': 'refusal'}):
+            def http(url, key, body):
+                reply = decider({'memory': 0.9})(url, key, body)
+                reply['answers']['x1'] = invalid
+                return reply
+
+            result, charged, errors, _ = self.judge_with(http)
+            self.assertEqual((result[0][1], charged, len(errors)), (None, 20, 1))
+
+    def test_a_retry_checks_the_budget_after_waiting(self):
+        calls = []
+
+        def busy(url, key, body):
+            calls.append(body['model'])
+            raise classify.Busy('try later')
+
+        with mock.patch.object(classify, 'sleep'):
+            result, _, errors = classify.judge(CLASSIFIERS['agent-builders'], 'public_posts', [{'identifier': 'a'}],
+                                               busy, over_budget=lambda cost: 'time budget' if calls else None)
+        self.assertEqual((len(calls), result[0][1]), (1, None))
+        self.assertIn('time budget', errors[0])
+
+    def test_partial_answers_try_the_fallback_or_hold_without_bypassing_filters(self):
+        for missing in ('x1', 'ev'):
+            with self.subTest(missing=missing):
+                answer = decider({'memory': 0.99})
+
+                def partial(url, key_env, body):
+                    reply = answer(url, key_env, body)
+                    if body['model'] != 'other/model':
+                        del reply['answers'][missing]
+                    return reply
+
+                result, charged, errors, _ = self.judge_with(partial, fallback_model='other/model')
+                self.assertEqual((result[0][1]['model'], charged, errors), ('other/model', 40, []))
+                result, charged, errors, _ = self.judge_with(partial)
+                self.assertEqual((result[0][1], charged, len(errors)), (None, 20, 1))
+                self.assertEqual(classify.keep({'threshold': 0.7, 'min_evidence': 1}, result)[0]['held'], 'No answer')
+
+    def test_stored_scores_without_evidence_cannot_pass_an_evidence_floor(self):
+        self.assertEqual(classify.keep({'top': 1, 'min_evidence': 1}, judged(0.99))[0]['held'], 'No answer')
+
     def test_the_fallback_model_answers_what_the_model_left_unanswered(self):
         answer, asked = decider({'memory': 0.9}), []
 

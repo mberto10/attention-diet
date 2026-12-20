@@ -20,6 +20,15 @@ class UsageTests(unittest.TestCase):
         self.assertEqual((row['judged'], row['fallback'], row['unanswered']), (6, 2, 1))
         self.assertEqual((report['fallback'], report['unanswered']), (2, 1))
 
+    def test_partial_reads_are_not_quiet_and_do_not_replace_the_last_success(self):
+        contract = example('contracts/morning_attention.json')
+        key = 'morning_attention.x.people'
+        states = [{'started': n, 'lists': {key: {'status': 'done', 'records': []}}} for n in range(1, 5)]
+        states[-1]['lists'][key]['coverage'] = {'failed_calls': [{'call': {}, 'error': 'down'}]}
+        report = usage.report({'id': 'morning'}, None, {contract['id']: contract}, states, now=5)
+        row = next(r for r in report['lists'] if r['list'] == key)
+        self.assertEqual((row['status'], row['partial'], row['checked'], row['quiet']), ('partial', 1, 3, False))
+
     def test_a_stream_that_is_read_and_never_finds_anything_is_named_and_so_is_one_never_readable(self):
         contract = example('contracts/morning_attention.json')
         quiet, down, fine = (f'morning_attention.x.{n}' for n in ('agent-search', 'off-map', 'following'))

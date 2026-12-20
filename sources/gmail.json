@@ -33,6 +33,10 @@
     "describe": "The thread's viewUrl exactly as search_threads returned it."
   },
   "sections": {
+    "query": {
+      "label": "Needs you",
+      "layout": "box"
+    },
     "inbox": {
       "label": "Needs you",
       "layout": "box"

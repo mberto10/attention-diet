@@ -142,6 +142,74 @@ class RunTests(MorningRun):
         self.assertTrue(skipped)
         self.assertTrue(any('cost budget' in n for n in state['notices']))
 
+    def test_exhausted_budget_withholds_agent_tasks_and_skips_late_handoffs(self):
+        for limit in ('cost', 'time'):
+            with self.subTest(limit=limit):
+                run = pipeline.contract_api.load('run', 'morning')
+                state = pipeline.new_state(run, now=NOW)
+                now = NOW
+                if limit == 'cost':
+                    state['charged_micro'] = round(run['budget']['usd'] * 1_000_000)
+                else:
+                    now += run['budget']['minutes'] * 60
+                pipeline.collect(state, runner=self.runner, http=self.http, now=now)
+                self.assertEqual(pipeline.summary(state)['agent_tasks'], [])
+                self.assertTrue(all(e['status'] == 'skipped' for e in state['lists'].values()))
+                waiting = self.start()
+                waiting['charged_micro'] = state['charged_micro']
+                before = len(self.http.sent)
+                key = 'morning_attention.web.inspiring-posts'
+                pipeline.ingest(waiting, key, items_from_web(), http=self.http, now=now)
+                self.assertEqual(len(self.http.sent), before)
+                self.assertEqual(waiting['lists'][key]['status'], 'skipped')
+                self.assertEqual(pipeline.summary(waiting)['agent_tasks'], [])
+                self.assertTrue(any(key in n and limit + ' budget' in n for n in waiting['notices']))
+
+    def test_a_charged_partial_answer_cannot_start_a_fallback_or_more_items_after_budget(self):
+        from unittest.mock import patch
+        state = self.start()
+        key = 'morning_attention.web.inspiring-posts'
+        spec = pipeline.spec_of(state, key)
+        state['contracts']['morning_attention']['classifiers'][spec['classify']]['fallback_model'] = 'other/model'
+        limit = round(state['budget']['usd'] * 1_000_000)
+        state['charged_micro'] = limit - 20
+        calls = []
+
+        def partial(url, key_env, body):
+            calls.append(body['model'])
+            return {'model': body['model'], 'answers': {}, 'usage': {'cost': 0.00002}}
+
+        with patch.object(pipeline.classify, 'WORKERS', 1):
+            pipeline.ingest(state, key, items_from_web(2), http=partial, now=NOW)
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(state['charged_micro'], limit)
+        self.assertFalse(pipeline.summary(state)['agent_tasks'])
+        self.assertTrue(all(r['held'] == 'No answer' for r in state['lists'][key]['records']))
+        self.assertTrue(any(key in n and 'cost budget' in n for n in state['notices']))
+
+    def test_a_partial_treg_read_keeps_successes_and_reports_the_gap_everywhere(self):
+        import feed_server
+        import usage
+        original = self.runner
+
+        def partial(argv):
+            if 'mattshumer_' in ' '.join(argv):
+                raise ValueError('temporarily down')
+            return original(argv)
+
+        self.runner = partial
+        state = self.start()
+        key = 'morning_attention.x.people'
+        entry = state['lists'][key]
+        self.assertEqual(len(entry['records']), 1)
+        self.assertTrue(any(key in n and 'temporarily down' in n for n in state['notices']))
+        self.assertEqual(usage.list_status(entry), 'partial')
+        view = {'sections': [{'from': key, 'label': 'People'}]}
+        rows = feed_server.coverage(state['contracts'], view, [state])
+        self.assertEqual((rows[0]['status'], rows[0]['checked']), ('partial', None))
+        entry['coverage'] = {'failed_calls': [{'call': {}, 'error': 'old run'}]}
+        self.assertEqual(usage.list_status(entry), 'partial')
+
     def test_an_answer_without_readable_items_is_an_alert_not_silence(self):
         self.runner = treg_runner({SEARCH: [{'text': 'no id, no link'}]})
         state = self.start()

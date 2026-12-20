@@ -56,7 +56,7 @@ A keep rule taken from the brief is already measured: skip this step. For wordin
 PYTHON SCRIPTS/calibrate.py rejudge --contract C --list C.thread.list --proposal P
 ```
 
-It asks the model again about the items of the labelled runs (one call per item, `charged_usd` reported) and returns agreement before and after, and every item that flips. With `outdated_answers` above 0, run `rejudge` once without `--proposal` and compare the two `agreement_after` values instead.
+It asks the model again about the items of the labelled runs (one call per item, `charged_usd` reported) and returns agreement before and after, and every item that flips. Use `compared_labels` for the sample size. If either agreement is null or `unanswered` is positive, explain the missing answers and retry before recommending a change. With `outdated_answers` above 0, run `rejudge` once without `--proposal` and compare the two `agreement_after` values instead.
 
 ## 4. Apply or discard
 

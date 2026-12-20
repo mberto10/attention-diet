@@ -131,11 +131,11 @@ def claimed(state):
     return keys
 
 
-def over_budget(state, now=None):
+def over_budget(state, now=None, pending_micro=0):
     elapsed = (time.time() if now is None else now) - state['started']
-    if elapsed > state['budget']['minutes'] * 60:
+    if elapsed >= state['budget']['minutes'] * 60:
         return 'the time budget was spent'
-    if state['charged_micro'] >= state['budget']['usd'] * 1_000_000:
+    if state['charged_micro'] + pending_micro >= state['budget']['usd'] * 1_000_000:
         return 'the cost budget was spent'
     return None
 
@@ -144,7 +144,7 @@ def over_budget(state, now=None):
 ITEM_FIELDS = ('identifier', 'url', 'title', 'author', 'published', 'text', 'via', 'engagement', 'proof', 'image')
 
 
-def decide(state, key, entries, http=None):
+def decide(state, key, entries, http=None, now=None):
     spec, entry = spec_of(state, key), state['lists'][key]
     contract = state['contracts'][entry['contract']]
     content = state['sources'][thread_of(state, key)['source']]['content']
@@ -156,7 +156,8 @@ def decide(state, key, entries, http=None):
         classifier = None if spec['keep'] == 'every_post' else contract['classifiers'][spec['classify']]
     else:
         classifier = contract['classifiers'][spec['classify']]
-        judged, charged, errors = classify.judge(classifier, content, rest, http)
+        judged, charged, errors = classify.judge(classifier, content, rest, http,
+                                                  over_budget=lambda cost: over_budget(state, now, cost))
         state['charged_micro'] += charged
         entry['charged_micro'] = entry.get('charged_micro', 0) + charged
     decided = iter(zip(judged, classify.keep(spec['keep'], judged)))
@@ -179,8 +180,9 @@ def decide(state, key, entries, http=None):
             records[-1]['fallback'] = True
     entry['records'] = records
     entry['errors'] = errors
-    if errors and len(errors) == len(rest):
-        state['notices'].append(f'{key}: the decision model did not answer ({errors[0].split(": ", 1)[-1][:160]})')
+    if errors:
+        reason = over_budget(state, now) or errors[0].split(': ', 1)[-1][:160]
+        state['notices'].append(f'{key}: the decision model did not answer for {len(errors)} of {len(rest)} items ({reason})')
 
 
 def read_python_list(state, key, runner=None, opener=None, http=None, now=None):
@@ -199,14 +201,14 @@ def read_python_list(state, key, runner=None, opener=None, http=None, now=None):
     entry['checked_at'] = time.time() if now is None else now
     entry['coverage'] = got['coverage']
     coverage = got['coverage']
-    for failure in coverage.get('failed', []):
+    for failure in adapters.coverage_failures(coverage):
         state['notices'].append(f'{key}: {failure}')
     if not coverage.get('identified') and coverage.get('unidentified'):
         state['notices'].append(f'{key}: the source answered, but with no readable items')
     if 'watch' in spec:
         entry['records'] = [watch_record(state, key, spec, got)]
     else:
-        decide(state, key, got['entries'], http)
+        decide(state, key, got['entries'], http, now)
     entry['status'] = 'done'
 
 
@@ -244,7 +246,7 @@ def pooled(spec, record):
     return bool(record.get('sorted')) and record['sorted'] in spec.get('by', [record['sorted']])
 
 
-def settle_pools(state, http=None):
+def settle_pools(state, http=None, now=None):
     """A pooled list runs once every list it draws from is finished."""
     for key, entry in state['lists'].items():
         if entry['reads_by'] != 'pool' or entry['status'] in DONE:
@@ -260,13 +262,24 @@ def settle_pools(state, http=None):
                 if not r['kept'] and pooled(spec, r) and r['key'] not in kept and r['key'] not in keys:
                     keys.add(r['key'])
                     pool.append({k: r.get(k) for k in ITEM_FIELDS})
-        reason = over_budget(state)
+        reason = over_budget(state, now)
         if reason:
             entry.update(status='skipped', reason=reason)
             state['notices'].append(f'{key} was not judged: {reason}')
             continue
-        decide(state, key, pool, http)
+        decide(state, key, pool, http, now)
         entry['status'] = 'done'
+
+
+def skip_expired_tasks(state, now=None):
+    """Withdraw pending connector and browser reads as soon as the run spends its budget."""
+    reason = over_budget(state, now)
+    if not reason:
+        return
+    for key, entry in state['lists'].items():
+        if entry['reads_by'] == 'agent' and entry['status'] in ('pending', 'agent'):
+            entry.update(status='skipped', reason=reason)
+            state['notices'].append(f'{key} was not read: {reason}')
 
 
 def collect(state, runner=None, opener=None, http=None, now=None):
@@ -279,13 +292,14 @@ def collect(state, runner=None, opener=None, http=None, now=None):
             state['notices'].append(f'{key} was not read: {reason}')
             continue
         read_python_list(state, key, runner, opener, http, now)
+    settle_pools(state, http, now)
+    skip_expired_tasks(state, now)
     for key, entry in state['lists'].items():
         if entry['reads_by'] == 'agent' and entry['status'] == 'pending':
             spec, thread = spec_of(state, key), thread_of(state, key)
             entry['task'] = adapters.agent_task(state['sources'][thread['source']], state['contracts'][entry['contract']],
                                                 entry['thread'], thread, entry['list'], spec)
             entry['status'] = 'agent'
-    settle_pools(state, http)
 
 
 def summary(state):
@@ -321,12 +335,17 @@ def normalize(item, proof, account, via):
 def ingest(state, key, payload=None, unavailable=None, http=None, now=None):
     require(key in state['lists'], f'No list {key} in this run')
     entry = state['lists'][key]
+    skip_expired_tasks(state, now)
+    if entry['reads_by'] == 'agent' and entry['status'] == 'skipped':
+        settle_pools(state, http, now)
+        return
     require(entry['status'] == 'agent', f'{key} is not waiting for the agent (status {entry["status"]})')
     task = entry['task']
     if unavailable:
         entry.update(status='unavailable', reason=unavailable)
         state['notices'].append(f'{task.get("connector") or task["source"]} not checked: {unavailable}')
-        settle_pools(state, http)
+        settle_pools(state, http, now)
+        skip_expired_tasks(state, now)
         return
     require(isinstance(payload, dict) and isinstance(payload.get('items'), list), 'Supply {"via": tool, "items": [...]}')
     via = payload.get('via')
@@ -347,9 +366,10 @@ def ingest(state, key, payload=None, unavailable=None, http=None, now=None):
     entry['checked_at'] = time.time() if now is None else now
     entry['coverage'] = {'handed_over': len(payload['items']), 'outside_window': older,
                          'more_available': len(entries) > task['fetch']['max']}
-    decide(state, key, entries[:task['fetch']['max']], http)
+    decide(state, key, entries[:task['fetch']['max']], http, now)
     entry['status'] = 'done'
-    settle_pools(state, http)
+    settle_pools(state, http, now)
+    skip_expired_tasks(state, now)
 
 
 # Lines and rendering.
@@ -395,14 +415,15 @@ def published(view_id, url):
 
 
 def render(state, lines=None, http=None, now=None):
-    settle_pools(state, http)
+    settle_pools(state, http, now)
+    skip_expired_tasks(state, now)
     for key, entry in state['lists'].items():
         if entry['status'] == 'agent':
             entry.update(status='unavailable', reason='the agent did not hand over its items')
             state['notices'].append(f'{key} not checked: the agent did not hand over its items')
         elif entry['status'] == 'pending':
             entry.update(status='skipped', reason='its streams were not finished')
-    settle_pools(state, http)
+    settle_pools(state, http, now)
     state['lines'].update({k: ' '.join(str(v).split())[:200] for k, v in (lines or {}).items() if isinstance(v, str)})
     records = kept_records(state)
     view = state['view']

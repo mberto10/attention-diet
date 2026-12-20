@@ -100,6 +100,37 @@ class FilteredSetupTests(Homes):
         shown = feed_server.Feed('builder', 'builder-feed', clock=lambda: NOW + 10).data()['feed']
         self.assertEqual([(i['service'], i['needs_you']) for i in shown], [('gmail', True)])
 
+    def test_generic_and_dedicated_mail_pin_the_same_filtered_request(self):
+        for ident, kwargs in [('direct', {'gmail': MAIL}), ('generic', {'connectors': [
+                dict(MAIL, source='gmail', values=['in:inbox newer_than:2d'], max=20)]})]:
+            with self.subTest(ident=ident):
+                run = presets.install(dict(BUILDER, sources=[], id=ident), judge={'focus': 'me'}, **kwargs)
+                state = pipeline.new_state(run, now=NOW)
+                pipeline.collect(state, now=NOW)
+                key = next(iter(state['lists']))
+                pipeline.ingest(state, key, gmail_items(), http=decider({'approve': 0.95}), now=NOW)
+                pipeline.render(state, now=NOW)
+                pipeline.save(state)
+                feed = feed_server.Feed(ident, ident + '-feed', clock=lambda: NOW + 10).data()['feed']
+                self.assertEqual([(r['section'], r['needs_you']) for r in feed], [('Needs you', True)])
+                self.assertEqual(state['view']['sections'][0]['layout'], 'box')
+                plain = presets.draft(dict(BUILDER, sources=[], id=ident), **kwargs)
+                views = presets.documents(plain, 'Mine')
+                self.assertNotIn('layout', views[1][1]['sections'][0])
+
+    def test_source_costs_and_credentials_are_disclosed_even_without_a_filter(self):
+        for source, requirement in [('exa', 'EXA_API_KEY'), ('x-treg', 'treg'), ('github', 'gh')]:
+            for flags in ([], ['--filter']):
+                with self.subTest(source=source, flags=flags):
+                    out = run_cli('draft', 'custom', '--focus', 'code', '--connector', source, 'code', '--review', *flags)
+                    costs = out['review']['costs']
+                    self.assertIn(requirement, costs['note'])
+                    if source != 'github':
+                        self.assertIsNone(costs['estimated_usd_per_run'])
+                        self.assertIn('charge', costs['note'])
+                    if flags:
+                        self.assertIn('OpenRouter', costs['note'])
+
     def test_any_installed_source_becomes_a_stream_and_mail_is_judged_as_mail(self):
         drafted = run_cli('draft', 'custom', '--id', 'mine', '--focus', 'SQLite internals', '--filter',
                           '--connector', 'gmail', 'in:inbox label:work', '--account', 'gmail=reader@example.com',

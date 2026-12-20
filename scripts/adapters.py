@@ -123,6 +123,15 @@ def connector_tool(connector, tools, name):
     return next((pinned for pinned in tools if pinned.rpartition('__')[2] == tool), None)
 
 
+def coverage_failures(coverage):
+    """Readable gaps from feed URLs and individual treg calls, including saved runs."""
+    failures = list(coverage.get('failed') or [])
+    for call in coverage.get('failed_calls') or []:
+        detail = call.get('error', 'no answer') if isinstance(call, dict) else str(call)
+        failures.append(f'Source request failed ({str(detail)[:160]})')
+    return failures
+
+
 def reads_by(source):
     return 'python' if source['access']['type'] in READERS else 'agent'
 

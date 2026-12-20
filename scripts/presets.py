@@ -308,10 +308,12 @@ def review_summary(doc, available_tools=None):
     """Structured pre-read disclosure: proposed sources, account scope, local storage and costs."""
     known_connectors = {r['source']: r for r in connectors(available_tools)} if available_tools is not None else {}
     sources_info, accounts = [], []
+    access_types = set()
     uses_model = False
     for thread_id, thread in doc['coverage_threads'].items():
         adapter = config.load('source', thread['source'])
         reads_by = adapters.reads_by(adapter)
+        access_types.add(adapter['access']['type'])
         if adapter['access']['type'] == 'connector':
             matched = known_connectors.get(thread['source'])
             accounts.append({
@@ -341,17 +343,18 @@ def review_summary(doc, available_tools=None):
                 'keep': spec.get('keep'),
                 'account': thread.get('account'),
             })
-    has_public = any(s['reads_by'] == 'python' for s in sources_info)
     has_agent = any(s['reads_by'] == 'agent' for s in sources_info)
-    if uses_model:
-        cost_note = 'Model classification calls OpenRouter inside the run budget.'
-    elif has_public and has_agent:
-        cost_note = ('No decision-model calls or API keys needed; public feeds make plain HTTPS requests '
-                     'and connected accounts are read through your host connector.')
-    elif has_agent:
-        cost_note = 'No decision-model calls or API keys needed; connected accounts are read through your host connector.'
-    else:
-        cost_note = 'No decision-model calls or API keys needed; public feeds make plain HTTPS requests.'
+    notes = ['Model classification calls OpenRouter inside the run budget.' if uses_model else 'No decision-model calls.']
+    if 'exa' in access_types:
+        notes.append('Exa searches require EXA_API_KEY and may incur charges.')
+    if 'treg' in access_types:
+        notes.append('Sign in to treg. Its provider may charge for each request.')
+    if 'github' in access_types:
+        notes.append('GitHub requires the gh CLI signed in.')
+    if has_agent:
+        notes.append('The agent reads connected sources during full checks.')
+    if access_types & {'feed', 'huggingface'}:
+        notes.append('Public feeds use HTTPS without an API key.')
     ident = doc['id']
     return {
         'id': ident,
@@ -369,12 +372,12 @@ def review_summary(doc, available_tools=None):
         'costs': {
             'model_calls': uses_model,
             'filtering_key': bool(classify.api_key(classify.KEY_ENV)),
-            'estimated_usd_per_run': None if uses_model else 0.0,
+            'estimated_usd_per_run': None if uses_model or access_types & {'exa', 'treg'} else 0.0,
             'budget': {'usd': 0.15, 'minutes': 2},
-            'note': cost_note,
+            'note': ' '.join(notes),
         },
         'refresh_behavior': {
-            'quick_refresh': 'Reads Python sources (public feeds) only; connected accounts are skipped and keep their last check time.',
+            'quick_refresh': 'Reads Python sources only. Agent sources keep their last check time.',
             'full_check': 'Agent run reads both public feeds and connected accounts, reporting unavailable accounts without blocking public feeds.',
             'needs_agent_check': has_agent,
         },

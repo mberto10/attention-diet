@@ -70,7 +70,7 @@ adapter.fetch or the agent's items ─► drop shown and already taken ─► cl
 
 ### Budget
 
-A run's budget (dollars and minutes) is checked before each stream. Treg calls and decision-model calls both count, and each stream keeps what it charged (`charged_micro`). When it runs out, the remaining streams are skipped and named in an alert.
+A run checks its dollar and time budget before each stream, at agent handoff and before each model request, including retries and fallbacks. Each stream records source and model charges in `charged_micro`. Once the budget is spent, the run skips remaining streams, withdraws pending agent tasks and reports the gap. Requests already in flight can still incur charges.
 
 ### What is not here
 

@@ -2,6 +2,7 @@
 from copy import deepcopy
 import json
 import threading
+from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
@@ -38,6 +39,34 @@ class BenchmarkTests(Homes):
         self.assertEqual(len(b.review_ids(c)), len(set(b.review_ids(c))))
         self.assertEqual(b.review_ids(c), b.review_ids(deepcopy(c)))
         self.assertEqual(b.day_report(c, {})['methods']['ranked']['lists'], 3)
+
+    def test_replay_preserves_distinct_places_beyond_the_card_excerpt(self):
+        state = self.states[0]
+        prefix = 'City officials publish the transport plan after extensive consultations. ' * 5
+        for i, city in enumerate(('Hamburg', 'Munich')):
+            row = state['lists']['example.read.blogs']['records'][i]
+            row.update(title=prefix + city, url=f'https://news{i}.example.org/news', scores={'relevance': 1.0})
+        case = json.loads(json.dumps(b.snapshot([state], self.view, candidate='cross_source')))
+        for method in ('ranked', 'cross_source'):
+            self.assertEqual(b.replay(case, mode=method), case['orders'][method])
+        self.assertTrue(all(len(card['title']) <= 240 for card in case['cards'].values()))
+
+    def test_a_replay_mismatch_blocks_freezing_and_older_reviews_still_open(self):
+        with patch.object(b, 'replay', return_value=[]), self.assertRaisesRegex(ValueError, 'replay differs'):
+            b.freeze(self.states, self.view, days=3, holdout=1)
+        self.assertEqual(self.bundle['schema'], 'attention-benchmark/2')
+        b.save('earlier', dict(self.bundle, schema='attention-benchmark/1'))
+        self.assertTrue(b.Review('earlier').blind())
+
+    def test_earlier_essentials_earn_more_discounted_gain(self):
+        case = self.case
+        top = case['orders']['ranked'][:10]
+        case['orders']['newest'] = top[::-1]
+        votes = {k: vote(k, 'essential' if k == top[0] else 'pass') for k in b.review_ids(case)}
+        methods = b.day_report(case, votes)['methods']
+        self.assertEqual(methods['ranked']['worthwhile'], methods['newest']['worthwhile'])
+        self.assertEqual(methods['ranked']['dcg_at_10'], 2)
+        self.assertGreater(methods['ranked']['dcg_at_10'], methods['newest']['dcg_at_10'])
 
     def test_repeated_key_across_boundary_purges_day_and_held_control(self):
         second = self.states[1]['lists']['example.read.blogs']['records']
@@ -113,7 +142,11 @@ class BenchmarkTests(Homes):
         votes = {k: vote(k) for k in ids}
         votes[second] = vote(second, same_as=first)
         votes[third] = vote(third, same_as=second)
-        self.assertEqual(b.day_report(self.case, votes)['methods']['ranked']['repeats'], 2)
+        result = b.day_report(self.case, votes)['methods']['ranked']
+        self.assertEqual(result['repeats'], 2)
+        for key in (first, second, third):
+            votes[key]['same_as'] = None
+        self.assertGreater(b.day_report(self.case, votes)['methods']['ranked']['dcg_at_10'], result['dcg_at_10'])
 
     def test_incomplete_top_ten_cannot_win(self):
         c = self.case
