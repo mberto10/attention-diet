@@ -16,7 +16,7 @@ Use the [blind review](../../evals/feed/README.md) when asked to compare the tim
 When the user asks how their explicit feedback would change the whole feed (for example "more first-hand work, fewer announcements", "preview what my labels would change"), first import any pending labels with `PYTHON SCRIPTS/labels.py collect`, then run:
 
 ```sh
-PYTHON SCRIPTS/calibrate.py feed-preview --run RUN [--view VIEW] [--instruction "..."] [--markdown]
+PYTHON SCRIPTS/feed_preview.py preview --run RUN [--view VIEW] [--instruction "..."] [--markdown]
 ```
 
 - Uses **explicit marks and comments only** — never clicks, opens, or time spent.
@@ -26,7 +26,7 @@ PYTHON SCRIPTS/calibrate.py feed-preview --run RUN [--view VIEW] [--instruction 
 - Replays feed settings, removed streams and keep rules over stored scores. Anything else in a proposal (a classifier's wording or model, a new stream or search, a switch to or from `every_post`) is listed in `proposed_change.not_simulated` and the recommendation is `incomplete_preview`. Tell the user which parts the comparison leaves out, and do not present it as showing no effect. For a classifier change, use `rejudge` below.
 - Never applies automatically. To turn an inspected preview into a pending proposal for approval, run with `--prepare`, then `contract.py apply --proposal P` after explicit user approval (or `contract.py discard --proposal P` to reject with zero side effects).
 - To reverse an applied change later while keeping unrelated later edits, inspect saved history with `contract.py history --id C` and run `contract.py undo --id C --revision R --expected-digest DIGEST`, review the diff, and apply after approval.
-- To see or share a synthetic before-and-after example with zero private traces or credentials: `PYTHON SCRIPTS/calibrate.py demo --markdown` (saved in [feedback-preview-demo.md](../../evals/feed/feedback-preview-demo.md)).
+- To see or share a synthetic before-and-after example with zero private traces or credentials: `PYTHON SCRIPTS/feed_preview.py demo --markdown` (saved in [feedback-preview-demo.md](../../evals/feed/feedback-preview-demo.md)).
 
 For a per-stream change use traces and labels as below. Every proposed contract change needs the user's approval.
 

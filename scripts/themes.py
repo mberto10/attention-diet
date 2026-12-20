@@ -17,10 +17,12 @@ import validation
 BUNDLED = PLUGIN / 'interfaces' / 'feed' / 'themes'
 DEFAULT = 'timeline'
 MODES = ('system', 'light', 'dark')
+BEFORE = 'appearance-before.json'  # the choices the last changes replaced, for undo
+DEFAULT_CHOICE = '*'  # the default's place in that file; no view has this ID
 LOCK = threading.Lock()  # two feeds of one server process may save at once
 
 
-# The feed page names the same fonts (interfaces/feed/template.html).
+# The feed page names the same fonts (interfaces/feed/parts/style.css).
 SANS = 'system-ui, -apple-system, "Segoe UI", sans-serif'
 MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'
 FONTS = {'system': SANS, 'serif': 'Georgia, "Times New Roman", serif', 'mono': MONO,
@@ -196,11 +198,14 @@ def select(choice, view_id=None):
 
 
 def store(view_id, choice):
-    """Write one choice and keep the others; None takes it back."""
+    """Write one choice and keep the others; None takes it back. The choice it replaces is kept, for undo."""
     with LOCK:
         kept = saved()
         views = dict(kept['views']) if isinstance(kept.get('views'), dict) else {}
         default = {k: kept[k] for k in ('id', 'mode') if k in kept}
+        was = (views.get(view_id) if view_id else default) or None
+        if was != (choice or None):
+            write_json(home() / BEFORE, {**earlier(), view_id or DEFAULT_CHOICE: was})
         if view_id:
             views.pop(view_id, None)
             if choice:
@@ -208,6 +213,27 @@ def store(view_id, choice):
         else:
             default = choice or {}
         write_json(home() / 'appearance.json', {**default, **({'views': views} if views else {})})
+    return was
+
+
+def earlier():
+    """The choice each view, and the default, held before its last change."""
+    try:
+        found = read_json(home() / BEFORE)
+    except (ValueError, OSError, RecursionError):
+        return {}
+    return found if isinstance(found, dict) else {}
+
+
+def undo(view_id=None):
+    """Put back the choice the last change replaced, for one view or for the default. Undoing twice returns."""
+    before, slot = earlier(), view_id or DEFAULT_CHOICE
+    require(slot in before, 'No earlier choice is kept')
+    was = before[slot]
+    if was is not None:
+        require(isinstance(was, dict) and set(was) == {'id', 'mode'} and was['mode'] in MODES, 'The earlier choice is unusable')
+        resolve(was['id'])
+    return {'theme': was, 'replaced': store(view_id, was)}
 
 
 def view_for(ident):
@@ -253,6 +279,7 @@ def main():
     use.add_argument('--mode', choices=MODES)
     use.add_argument('--view', help='only this view: a live feed, or a page from its next run on')
     commands.add_parser('reset', help="take a view's choice back").add_argument('--view', required=True)
+    commands.add_parser('undo', help='put back the choice the last change replaced').add_argument('--view', help='only this view')
     args = parser.parse_args()
     if args.action == 'list':
         result = library(view_id=args.view)
@@ -268,6 +295,8 @@ def main():
         result = select({'id': args.id, 'mode': args.mode or library(view_id=args.view)['mode']}, args.view)
         if args.view:
             result = dict(result, view=args.view)
+    elif args.action == 'undo':
+        result = dict(undo(args.view), **({'view': args.view} if args.view else {}))
     elif args.action == 'reset':
         store(args.view, None)
         result = {'view': args.view, 'theme': None}

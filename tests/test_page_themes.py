@@ -57,7 +57,7 @@ class PageThemeTests(Homes):
         style = themes.page_style(themes.resolve('index')[1])
         given = set(re.findall(r'--([a-z0-9-]+):', style))
         for path in sorted((common.PLUGIN / 'interfaces').glob('*/template.html')):
-            text = path.read_text()
+            text = interfaces.template_text(path)
             if '$theme' not in text:
                 continue
             with self.subTest(template=path.parent.name):

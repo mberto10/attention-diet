@@ -1,6 +1,6 @@
 # Attention Diet: working on the plugin
 
-Reference docs the skills read live next to them in `skills/*/references/`. The README is the user-facing doc. The scripts use only the standard library and run on Python 3.9 or later; keep it that way, because users install nothing. Run the tests with `python3 -m unittest discover -s tests`. `tests/test_validation.py` also compares the schema checks with `jsonschema`, and skips that part without it (`pip install -r requirements-dev.txt` in an environment of your own); run it for any change to `schemas/` or `scripts/validation.py`. `tests/test_browser.py` drives the feed page in Chromium and is skipped without Playwright (`pip install playwright && playwright install chromium` in that environment); run it for any change to `interfaces/feed/template.html`, and keep the `data-part` and `data-control` names it checks stable, because shared themes rely on them. Bump the version in both `.claude-plugin/plugin.json` and `.codex-plugin/plugin.json` for each release.
+Reference docs the skills read live next to them in `skills/*/references/`. The README is the user-facing doc. The scripts use only the standard library and run on Python 3.9 or later; keep it that way, because users install nothing. Run the tests with `python3 -m unittest discover -s tests`. `tests/test_validation.py` also compares the schema checks with `jsonschema`, and skips that part without it (`pip install -r requirements-dev.txt` in an environment of your own); run it for any change to `schemas/` or `scripts/validation.py`. `tests/test_browser.py` drives the feed page in Chromium and is skipped without Playwright (`pip install playwright && playwright install chromium` in that environment); run it for any change to `interfaces/feed/template.html` or its `parts/`, and keep the `data-part` and `data-control` names it checks stable, because shared themes rely on them. Bump the version in both `.claude-plugin/plugin.json` and `.codex-plugin/plugin.json` for each release.
 
 ## Architecture
 
@@ -9,7 +9,9 @@ One pipeline, small modules, each with one job. The agent does only what Python 
 | Module | Job |
 |---|---|
 | `scripts/pipeline.py` | One run: `start`, `ingest`, `kept`, `render`. Holds the run state in one folder. |
+| `scripts/history.py` | The run folders: writes and reads a run's state, reads every finished run once per change, and moves old ones to an archive on request. |
 | `scripts/ranking.py` | Ranks a rolling window from finished runs and separates pinned requests. |
+| `scripts/cross_source.py` | The `cross_source` order: one story from several sources, primary pages first. Used when a contract's feed asks for it. |
 | `scripts/feed_server.py` | Serves the local timeline, persists explicit feedback and card state, and runs refreshes. |
 | `scripts/usage.py` | What a run's streams read, judged, kept and cost over its last days, from the finished run folders. |
 | `scripts/explore.py` | For the explore skill: the reader's profile (streams, interests, usage, marks), and a patched stream tried as a test run. Changes nothing. |
@@ -27,15 +29,18 @@ One pipeline, small modules, each with one job. The agent does only what Python 
 | `scripts/classify.py` | Classifier questions, the OpenRouter decisions call, and the keep rules. |
 | `scripts/models.py` | The decision models OpenRouter offers, and a test of one against a classifier's questions. |
 | `scripts/memory.py` | The local store of shown items; documents for an optional Supermemory mirror. |
-| `scripts/interfaces.py` | The interfaces (Feed, One at a time, Newspaper, Front page, Briefing, List) from `interfaces/catalog.json`, and the template each uses per target. |
+| `scripts/interfaces.py` | The interfaces (Feed, One at a time, Newspaper, Front page, Briefing, List) from `interfaces/catalog.json`, the template each uses per target, and the join of a template with its `parts/`. |
 | `scripts/views.py` | One renderer for every view: an interface or a template of your own. |
 | `scripts/newspaper.py` | The edition that the Newspaper interface shows, rendered in Python. |
-| `scripts/contract.py` | Validate, install and list contracts, views, runs and sources; proposals for contract changes. |
+| `scripts/contract.py` | The store: validate, install and list contracts, views, runs and sources; the versions an install replaced, and putting one back. |
+| `scripts/proposals.py` | The only way a contract changes: prepare, apply, discard, history and undo. |
+| `scripts/view_sync.py` | How a view follows a contract's streams when a proposal adds or removes one. |
 | `scripts/import_following.py` | Store the accounts an X user follows, for `following_of` streams. |
 | `scripts/contract_view.py` | A contract in plain words, and the outline the feed's Attention Contract view draws. |
 | `scripts/traces.py` | Traces of judged items and your labels, per contract. |
 | `scripts/labels.py` | Add labels from the conversation, an exported file or an Artifact database. |
-| `scripts/calibrate.py` | Agreement with labels, better keep rules, and re-judging with a proposed contract. |
+| `scripts/calibrate.py` | One stream against your labels: agreement, better keep rules, and re-judging with a proposed contract. |
+| `scripts/feed_preview.py` | The whole feed replayed with your labels: one proposed change, before and after side by side, confirmed on held-out labels. |
 | `scripts/start.py` | The launcher: checks the Python version, then runs a preset or theme command. |
 | `scripts/presets.py` | Presets and starters: list, connectors, preview, draft, adopt, refresh, finish, open. |
 | `scripts/validation.py` | Validates documents against `schemas/`, with the standard library. Refuses a schema keyword it does not implement. |
@@ -53,11 +58,12 @@ adapter.fetch or the agent's items ─► drop shown and already taken ─► cl
 - **Shown** comes from the contract's memory store. **Taken** means an earlier stream of the same run already holds the item, so one post shows once even when two streams find it.
 - A stream with `from` and `pool: not_kept` waits until its streams are finished, then judges what they did not keep.
 - A **watch stream** skips judging: Exa answers its questions with the search, and `pipeline.watch_record` turns the answers into one record, kept when `show_when` reaches `show_at` and a page is new. Memory stores the pages it showed, not the watch.
-- A record keeps the item, the classifier, the model, the scores, `kept` and the reason. The view reads kept records only.
+- `classify.judge` tries a call again after a pause when the failure passes (timeout, 429, 5xx), asks the classifier's `fallback_model` about items its model left unanswered, and leaves a model alone for the rest of a stream after three failed items in a row. An unanswered item is held as "No answer" and is not remembered, by a run or by a Refresh, so it is asked again.
+- A record keeps the item, the classifier, the model that answered, the scores, `kept` and the reason. The view reads kept records only.
 
 ### What the agent does
 
-`start` prints a task per connector or browser stream: the exact tool call with its arguments, the proof field, the account to check and the window. The agent confirms the tools exist, calls them, and hands the items to `ingest`; `ingest` rejects items without proof, with another account, or from another tool. A connector's tools carry another namespace in each host (a UUID where a scheduled task runs, `mcp__claude_ai_Gmail` in Claude Code, or `mcp__gmail` / `functions.mcp__gmail` in Codex), so beside the adapter's pinned names the same tool under a namespace that names the connector counts (`adapters.connector_tool`). A stream it cannot read is reported with `--unavailable`, which shows as an alert on the page.
+`start` prints a task per connector or browser stream: the exact tool call with its arguments, the proof field, the account to check and the window. The agent confirms the tools exist, calls them, and hands the items to `ingest`; `ingest` rejects items without proof, with another account, or from another tool. A connector's tools carry another namespace in each host (a UUID where a scheduled task runs, `mcp__claude_ai_Gmail` in Claude Code, or `mcp__gmail` / `functions.mcp__gmail` in Codex), so beside the adapter's pinned names the same tool under a namespace that names the connector counts (`adapters.connector_tool`). A reader's own UUID namespace lives in `connectors.json` in the config home, never in a shipped adapter (`adapters.load`). An adapter with `account_check` names the parameter of its proof link that holds the account (`proof.account_param`), and may say how a view shows a stream of a given name (`sections`); and how the pages name and picture its items (`display`: a name, what an item is, what its count is called); generic code names no service. A stream it cannot read is reported with `--unavailable`, which shows as an alert on the page.
 
 ### Budget
 
@@ -106,6 +112,7 @@ PYTHON SCRIPTS/labels.py import --input ~/Downloads/labels-<run>.json
 PYTHON SCRIPTS/labels.py show --contract morning_attention
 PYTHON SCRIPTS/calibrate.py report --contract morning_attention --list morning_attention.x.agent-search
 PYTHON SCRIPTS/calibrate.py rejudge --contract morning_attention --list morning_attention.x.agent-search --file proposed.json
+PYTHON SCRIPTS/feed_preview.py preview --run morning --instruction "more first-hand work"   # --markdown, --prepare; demo: a synthetic example
 PYTHON SCRIPTS/pipeline.py published --dir DIR --url https://claude.ai/…   # after publishing an Artifact view
 PYTHON SCRIPTS/pipeline.py start --contract morning_attention --test --view-file view.json
 ```
@@ -117,6 +124,8 @@ PYTHON SCRIPTS/contract.py install --kind view --file examples/views/feed.json  
 PYTHON SCRIPTS/feed_server.py serve --run morning --view feed             # prints http://127.0.0.1:<port>/, Ctrl-C stops it
 PYTHON SCRIPTS/ranking.py top --run morning --view feed                   # the first 20 items of the feed as text
 PYTHON SCRIPTS/usage.py --run morning --days 14                           # per list: judged, kept, calls and cost
+PYTHON SCRIPTS/history.py list --run morning                              # the run folders kept
+PYTHON SCRIPTS/history.py archive --older-than 90 --run morning           # moved to runs-archive, never deleted; 30 days at least
 PYTHON SCRIPTS/explore.py context --run morning                           # lists, usage and marks, for the explore skill
 PYTHON SCRIPTS/explore.py trial --run morning --input -                   # {contract, patch, list}: a test run of the patched list
 ```
@@ -125,7 +134,7 @@ PYTHON SCRIPTS/explore.py trial --run morning --input -                   # {con
 
 ### Interfaces
 
-An **interface** is how a reader reads (structure and controls); a **theme** is how it looks. A view names its interface by ID. `interfaces/catalog.json` maps each interface to its template per target (`html`, `artifact`, `server`); templates are internal and never offered to a reader. Views with `template` (`needs-you`, `front-page`, or `custom` with `plugin:<folder>`) keep working; `custom` is otherwise for a template of your own. Feed applies a whole theme in the browser; the others get its colours and type from `themes.page_style`, through `$theme` and `$scheme` in their template. Each view has its own choice (`appearance.json`, `views`); a page without one keeps its own look. Feed and One at a time are live, on `feed_server.py`; the others are pages a run writes. One at a time keeps the reader's place in `feed/seen/<run>.json` in the state home: a story passed or rated does not come back, a request stays until it is settled. Nothing ranks or learns from it.
+An **interface** is how a reader reads (structure and controls); a **theme** is how it looks. The Feed's template keeps its style and script in `interfaces/feed/parts/`, one file per job (the page, the two drawings, themes; the shell, the contract view, usage, the rest); `interfaces.template_text` joins them where the template names them, so a page is still one file and the parts of the script share one scope. A view names its interface by ID. `interfaces/catalog.json` maps each interface to its template per target (`html`, `artifact`, `server`); templates are internal and never offered to a reader. Views with `template` (`needs-you`, `front-page`, or `custom` with `plugin:<folder>`) keep working; `custom` is otherwise for a template of your own. Feed applies a whole theme in the browser; the others get its colours and type from `themes.page_style`, through `$theme` and `$scheme` in their template. Each view has its own choice (`appearance.json`, `views`); a page without one keeps its own look. Feed and One at a time are live, on `feed_server.py`; the others are pages a run writes. One at a time keeps the reader's place in `feed/seen/<run>.json` in the state home: a story passed or rated does not come back, a request stays until it is settled. Nothing ranks or learns from it.
 
 ```sh
 python3 SCRIPTS/start.py interface list
@@ -143,6 +152,7 @@ python3 SCRIPTS/start.py theme new sunday --from folio
 python3 SCRIPTS/start.py theme check FILE
 python3 SCRIPTS/start.py preview builder --theme sunday
 python3 SCRIPTS/start.py theme use sunday --view VIEW --mode system
+python3 SCRIPTS/start.py theme undo --view VIEW                # the choice the last change replaced
 python3 SCRIPTS/start.py theme install FILE
 ```
 
@@ -165,13 +175,16 @@ PYTHON SCRIPTS/contract.py prepare --id reading --new --input -       # from tem
 PYTHON SCRIPTS/contract.py apply --proposal ID
 PYTHON SCRIPTS/contract.py discard --proposal ID
 PYTHON SCRIPTS/contract.py install --kind view --file morning.json    # also run, source, or a hand-edited contract
-PYTHON SCRIPTS/contract.py validate --kind contract --file draft.json
+PYTHON SCRIPTS/contract.py validate --kind contract --file draft.json   # also what installing it would change
+PYTHON SCRIPTS/contract.py history --id morning_attention             # revisions; --kind view|run|source: the versions an install replaced
+PYTHON SCRIPTS/contract.py undo --id morning_attention --revision 3   # prepares a proposal; --dry-run
+PYTHON SCRIPTS/contract.py undo --kind view --id morning              # puts the last replaced version back; --version, --dry-run
 PYTHON SCRIPTS/contract.py remove --kind run --id morning              # archived, never deleted
 PYTHON SCRIPTS/contract_view.py --id morning_attention
 PYTHON SCRIPTS/import_following.py --handle YOUR_X_HANDLE
 ```
 
-A patch is the add/replace/remove subset of JSON Patch. The helper owns `schema`, `id` and `revision`.
+A patch is the add/replace/remove subset of JSON Patch. The helper owns `schema`, `id` and `revision`. Every surface a reader can change has the same three steps: see the change before it is made, keep what it replaced, put it back. A contract does it with numbered revisions and proposals; a view, run or source with `validate`, `history` and `undo`; a theme choice with `theme undo`.
 
 ## Contributing a preset
 

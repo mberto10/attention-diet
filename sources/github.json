@@ -21,6 +21,10 @@
     }
   },
   "window": "new_repos searches created inside the window; query does not filter by date.",
+  "display": {
+    "name": "GitHub",
+    "shows": "repository"
+  },
   "item": {
     "identity": "The repository URL.",
     "author": "The owner's login.",

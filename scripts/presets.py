@@ -12,6 +12,8 @@ from urllib.parse import urlsplit
 
 import adapters
 import contract as config
+import proposals  # noqa: E402
+import view_sync  # noqa: E402
 import classify
 from common import PLUGIN, digest, read_json, require, state_home, validate_public_https
 import feed_server
@@ -82,7 +84,7 @@ def connectors(available):
     that names the connector (`found` says which). Never invoke a connector."""
     rows = []
     for ident in config.listed('source'):
-        access = config.load('source', ident)['access']
+        access = adapters.load(ident)['access']
         if access['type'] != 'connector':
             continue
         required = [access['tool_namespace'] + '__' + tool for tool in access['tools']]
@@ -146,7 +148,7 @@ def draft(spec, preview=False, custom_urls=None, gmail=None, parallel=None, judg
     if spec.get('sources') or custom or preview:
         require(config.load('source', 'feed') == read_json(PLUGIN / 'sources/feed.json'),
                 'The public starter needs the bundled feed adapter. A local override is installed.')
-    doc = config.blank(ident)
+    doc = proposals.blank(ident)
     doc.update(note=spec['focus'], feed=spec.get('feed', {}),
                memory={'traces': True, 'directory': str(state_home().resolve() / ident)})
     # A starting rubric for later tuning. No starter list calls a model.
@@ -337,10 +339,12 @@ def documents(doc, title, preview=False, page='front-page', reader='feed'):
             source = sources.get(name, {}) if coverage['source'] == 'feed' else {}
             label = source.get('name', name.replace('-', ' ').title())
             section = {'from': f'{ident}.{thread}.{name}', 'label': label}
-            # Only judged mail is known to need the reader; an unfiltered inbox is just an inbox.
-            judged_inbox = coverage['source'] == 'gmail' and name == 'inbox' and coverage['lists'][name].get('classify')
-            if (preview and name == 'sample') or judged_inbox:
+            # A stream its adapter boxes (a mail inbox) needs the reader only once it is judged; unfiltered, it is just a list.
+            boxed = view_sync.source_section(coverage['source'], name) if coverage['lists'][name].get('classify') else {}
+            if preview and name == 'sample':
                 section.update(label='Needs you', layout='box')
+            elif boxed.get('layout'):
+                section.update({k: boxed[k] for k in ('label', 'layout') if k in boxed})
             sections.append(section)
     require(page in pages(), 'Unknown page. Choose ' + ', '.join(pages()))
     require(reader in live(), 'Unknown live interface. Choose ' + ', '.join(live()))
@@ -366,8 +370,8 @@ def install(spec, preview=False, custom_urls=None, gmail=None, parallel=None, ju
         require(not config.path_for(kind, body['id']).exists(), 'Name already in use. Choose another --id.')
     patch = [{'op': 'add', 'path': '/' + k, 'value': doc[k]}
              for k in ('note', 'memory', 'classifiers', 'coverage_threads', 'feed')]
-    proposal = config.prepare({'reason': 'Create ' + spec['title'], 'patch': patch}, doc['id'], new=True)
-    config.apply_proposal(proposal['proposal'])
+    proposal = proposals.prepare({'reason': 'Create ' + spec['title'], 'patch': patch}, doc['id'], new=True)
+    proposals.apply_proposal(proposal['proposal'])
     return finish(docs)
 
 

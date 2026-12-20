@@ -6,7 +6,10 @@ import unittest
 from helpers import NOW, ROOT, Homes, common, contract_api, views
 import benchmark
 import contract_view
+import cross_source
+import history  # noqa: E402
 import ranking
+import interfaces
 
 HOUR = 3600
 VIEW = {
@@ -153,6 +156,13 @@ class CrossSourceRankingTests(Homes):
         self.assertEqual(out['ranked'][0]['key'], 'scored-fresh')
         self.assertEqual(out['ranked'][-1]['key'], 'stale-repost')
 
+    def test_another_port_or_a_search_is_another_page(self):
+        same = cross_source.canonical_url
+        self.assertNotEqual(same('https://example.com:8443/post'), same('https://example.com/post'))
+        self.assertEqual(same('https://example.com:443/post'), same('https://www.example.com/post/'))
+        self.assertNotEqual(same('https://example.com/find?s=agents'), same('https://example.com/find?s=memory'))
+        self.assertEqual(same('https://x.com/a/status/1?s=20&t=abc'), same('https://x.com/a/status/1'))
+
     def test_cross_source_clustering_prefers_primary_preserves_updates_and_separates_versions(self):
         # Day 1: original primary post + popular repost across sources
         self.add_run(36, [
@@ -198,24 +208,24 @@ class CrossSourceRankingTests(Homes):
         self.assertTrue(any('collapsed 2 related reports (+1 update)' in f for f in story['why_factors']))
 
         # Distinct versions, integer model editions, quarters and semantic query params stay separate!
-        self.assertFalse(ranking._same_story(
+        self.assertFalse(cross_source.same_story(
             rec('m1', 'c.blogs.posts', 'Claude 4 benchmarks and pricing breakdown'),
             rec('m2', 'c.blogs.posts', 'Claude 5 benchmarks and pricing breakdown'),
             0.55,
         ))
-        self.assertFalse(ranking._same_story(
+        self.assertFalse(cross_source.same_story(
             rec('q1', 'c.blogs.posts', 'Q1 2026 cloud revenue report'),
             rec('q2', 'c.blogs.posts', 'Q2 2026 cloud revenue report'),
             0.55,
         ))
-        self.assertFalse(ranking._same_story(
+        self.assertFalse(cross_source.same_story(
             rec('s1', 'c.blogs.posts', 'OpenAI releases new model'),
             rec('s2', 'c.blogs.posts', 'OpenAI releases audio model benchmark for voice agent developers'),
             0.55,
         ))
         self.assertNotEqual(
-            ranking.canonical_url('https://example.org/release?ref=v1'),
-            ranking.canonical_url('https://example.org/release?ref=v2'),
+            cross_source.canonical_url('https://example.org/release?ref=v1'),
+            cross_source.canonical_url('https://example.org/release?ref=v2'),
         )
 
         # Contradictory evidence is detected immediately (<12h) and older posts are NEVER flagged as updates;
@@ -225,8 +235,8 @@ class CrossSourceRankingTests(Homes):
                             published_ago=2, url=None)  # URL-less update
         older_post = rec('p_old', 'c.blogs.posts', 'Fixed bug in earlier Acme 10x faster database engine claims',
                          published_ago=90)
-        self.assertTrue(ranking._is_update_signal(contradiction, primary_story))
-        self.assertFalse(ranking._is_update_signal(older_post, primary_story))
+        self.assertTrue(cross_source.is_update_signal(contradiction, primary_story))
+        self.assertFalse(cross_source.is_update_signal(older_post, primary_story))
         fresh_check = ranking.rank(VIEW, [
             dict(primary_story, section='Blogs', needs_you=False, first_found=NOW - 70 * HOUR),
             dict(contradiction, section='Web', needs_you=False, first_found=NOW - 2 * HOUR),
@@ -243,7 +253,7 @@ class CrossSourceRankingTests(Homes):
         self.assertIn('updates', card)
 
         # Feed template safely guards URL-less updates and benchmark template labels cross_source
-        feed_html = (ROOT / 'interfaces/feed/template.html').read_text()
+        feed_html = interfaces.template_text(ROOT / 'interfaces/feed/template.html')
         self.assertIn('u.url && String(u.url).indexOf("https://") === 0', feed_html)
         bench_html = (ROOT / 'interfaces/benchmark/template.html').read_text()
         self.assertIn("cross_source:'Cross-source'", bench_html)
@@ -309,7 +319,7 @@ class CrossSourceRankingTests(Homes):
             text='RT @someone wild read on the Acme database outage fixed today by ops team.',
             url='https://acme.example.org/postmortem?utm_source=x', relevance=0.7, evidence=0.0, published_ago=1,
         )
-        self.assertFalse(ranking._is_update_signal(rt_same, postmortem))
+        self.assertFalse(cross_source.is_update_signal(rt_same, postmortem))
         res1 = ranking.rank(VIEW, [
             dict(postmortem, section='Blogs', needs_you=False, first_found=NOW - 60 * HOUR),
             dict(rt_same, section='Social', needs_you=False, first_found=NOW - 1 * HOUR),
@@ -331,7 +341,7 @@ class CrossSourceRankingTests(Homes):
             text='RT @hypebot absolutely incredible engineering work everyone should bookmark immediately.',
             url='https://social.example.org/post/999', relevance=0.6, evidence=0.0, published_ago=1,
         )
-        self.assertFalse(ranking._is_update_signal(rt_blur, orig))
+        self.assertFalse(cross_source.is_update_signal(rt_blur, orig))
         res2 = ranking.rank(VIEW, [
             dict(orig, section='Blogs', needs_you=False, first_found=NOW - 60 * HOUR),
             dict(rt_blur, section='Social', needs_you=False, first_found=NOW - 1 * HOUR),
@@ -351,7 +361,7 @@ class CrossSourceRankingTests(Homes):
             text='Root cause patched and service fully restored across European storage nodes.',
             url='https://status.acme.example.org/outage-2', relevance=0.85, evidence=1.8, published_ago=1,
         )
-        self.assertTrue(ranking._same_story(u1, u2, 0.55))
+        self.assertTrue(cross_source.same_story(u1, u2, 0.55))
 
     def test_benchmark_replay_matches_rescued_cluster_update_and_native_cross_source_contract(self):
         # Case A: candidate='cross_source' where a rescued borderline item collapses as a newer update
@@ -370,7 +380,7 @@ class CrossSourceRankingTests(Homes):
                 url='https://lab.example.org/repro', relevance=0.8, evidence=1.5, published_ago=1,
                 kept=False, held='Below the cut of its list'),
         ], contract=legacy_contract)
-        states = ranking.run_states('morning')
+        states = history.run_states('morning')
         snap = benchmark.snapshot(states, VIEW, candidate='cross_source')
         self.assertEqual(benchmark.replay(snap), snap['orders']['ranked'])
         self.assertEqual(benchmark.replay(snap, mode='cross_source'), snap['orders']['cross_source'])
@@ -415,7 +425,7 @@ class CrossSourceRankingTests(Homes):
                 text='Second lab fails to reproduce Acme 10x faster database engine claims.',
                 url='https://lab2.example.org/repro', relevance=0.8, evidence=1.2, published_ago=None, kept=True),
         ], run='multi', contract=legacy_contract)
-        m_states = ranking.run_states('multi')
+        m_states = history.run_states('multi')
         m_snap = benchmark.snapshot(m_states, VIEW, candidate='cross_source')
         self.assertEqual(benchmark.replay(m_snap), m_snap['orders']['ranked'])
         self.assertEqual(benchmark.replay(m_snap, mode='cross_source'), m_snap['orders']['cross_source'])
@@ -426,11 +436,11 @@ class CrossSourceRankingTests(Homes):
         # Distinct 4-digit years do not collapse
         y25 = rec('y25', 'c.blogs.posts', 'Annual SQLite conference 2025 engineering notes', published_ago=10)
         y26 = rec('y26', 'c.blogs.posts', 'Annual SQLite conference 2026 engineering notes', published_ago=1)
-        self.assertFalse(ranking._same_story(y25, y26, 0.55))
+        self.assertFalse(cross_source.same_story(y25, y26, 0.55))
 
     def test_similar_headlines_about_different_things_stay_separate(self):
         def same(a, b, url_a='https://one.example.org/a', url_b='https://two.example.net/b', **kw):
-            return ranking._same_story(rec('a', 'c.blogs.posts', a, url=url_a), rec('b', 'c.news.web', b, url=url_b, **kw), 0.55)
+            return cross_source.same_story(rec('a', 'c.blogs.posts', a, url=url_a), rec('b', 'c.news.web', b, url=url_b, **kw), 0.55)
 
         for a, b in (
             ('Senate passes the AI safety bill', 'Senate rejects the AI safety bill'),

@@ -11,6 +11,7 @@ from helpers import Homes, NOW, ROOT, common, example, pipeline
 from test_presets import FixtureFeeds
 import feed_server
 import presets
+import interfaces
 
 
 class HostManifestTests(unittest.TestCase):
@@ -51,7 +52,7 @@ class HostManifestTests(unittest.TestCase):
             self.assertIn(f'$attention-diet:{skill_dir.name}', body, f'Expected $attention-diet:{skill_dir.name} prompt in {openai_yaml}')
 
     def test_feed_template_handoffs_are_host_neutral(self):
-        html = (ROOT / 'interfaces/feed/template.html').read_text()
+        html = interfaces.template_text(ROOT / 'interfaces/feed/template.html')
         self.assertNotIn('into Claude', html)
         self.assertIn('your agent chat', html)
 

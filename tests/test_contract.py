@@ -4,6 +4,7 @@ from pathlib import Path
 import unittest
 
 from helpers import ROOT, Homes, common, contract_api, example
+import proposals
 
 
 class ValidationTests(unittest.TestCase):
@@ -61,32 +62,32 @@ class ValidationTests(unittest.TestCase):
 class ProposalTests(Homes):
     def test_the_feed_block_changes_through_a_proposal(self):
         self.install('contract', example('contracts/morning_attention.json'))
-        prepared = contract_api.prepare({'reason': 'Newest first in the feed', 'patch': [
+        prepared = proposals.prepare({'reason': 'Newest first in the feed', 'patch': [
             {'op': 'add', 'path': '/feed', 'value': {'weights': {'freshness': 0.6}}}]}, 'morning_attention',
             expected_digest=contract_api.digest(contract_api.load('contract', 'morning_attention')))
         self.assertEqual(prepared['changes'][0]['path'], '/feed')
-        contract_api.apply_proposal(prepared['proposal'])
+        proposals.apply_proposal(prepared['proposal'])
         self.assertEqual(contract_api.load('contract', 'morning_attention')['feed'], {'weights': {'freshness': 0.6}})
 
     def test_prepare_apply_keeps_history_and_a_changelog(self):
         self.install('contract', example('contracts/morning_attention.json'))
         resolved = contract_api.load('contract', 'morning_attention')
-        prepared = contract_api.prepare({'reason': 'Read fewer following posts', 'patch': [
+        prepared = proposals.prepare({'reason': 'Read fewer following posts', 'patch': [
             {'op': 'replace', 'path': '/coverage_threads/x/lists/following/keep/top_share', 'value': 0.1}]},
             'morning_attention', expected_digest=contract_api.digest(resolved))
         self.assertEqual(prepared['revision'], 2)
         self.assertEqual(prepared['changes'][0]['path'], '/coverage_threads/x/lists/following/keep/top_share')
-        applied = contract_api.apply_proposal(prepared['proposal'])
+        applied = proposals.apply_proposal(prepared['proposal'])
         self.assertTrue((contract_api.history_dir('contract', 'morning_attention') / '1.json').is_file())
         self.assertIn('Read fewer following posts', Path(applied['changelog']).read_text())
         with self.assertRaisesRegex(ValueError, 'base digest'):
-            contract_api.prepare({'reason': 'stale', 'patch': [{'op': 'remove', 'path': '/note'}]}, 'morning_attention',
+            proposals.prepare({'reason': 'stale', 'patch': [{'op': 'remove', 'path': '/note'}]}, 'morning_attention',
                                  expected_digest=contract_api.digest(resolved))
 
     def test_a_new_contract_starts_from_the_template_and_owned_fields_stay_put(self):
-        prepared = contract_api.prepare({'reason': 'First contract', 'patch': [
+        prepared = proposals.prepare({'reason': 'First contract', 'patch': [
             {'op': 'replace', 'path': '/note', 'value': 'Morning reading'}]}, 'reading', new=True)
-        contract_api.apply_proposal(prepared['proposal'])
+        proposals.apply_proposal(prepared['proposal'])
         self.assertEqual(contract_api.load('contract', 'reading')['revision'], 1)
         with self.assertRaisesRegex(ValueError, 'owns id'):
             contract_api.apply_patch(contract_api.load('contract', 'reading'), [{'op': 'replace', 'path': '/id', 'value': 'x'}])
@@ -142,7 +143,7 @@ class ConnectorSourceTests(Homes):
         refused('names a proof field', lambda s: s.pop('proof'))
         refused('not a valid expression', lambda s: s['proof'].update(pattern='('))
         refused('item.fields names the proof field', lambda s: s['item'].update(fields=['identifier']))
-        refused('authuser', lambda s: s['access'].update(account_check='Check the workspace.'))
+        refused('account_param', lambda s: s['access'].update(account_check='Check the workspace.'))
 
 
 if __name__ == '__main__':

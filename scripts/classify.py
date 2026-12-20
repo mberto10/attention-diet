@@ -5,6 +5,11 @@ such as typesafe/jev-1.13, perplexity/pplx-decider-v1.3:free or google/gemini-de
 each with a probability, one call per item, through OpenRouter's decisions endpoint. Never through a
 source catalog such as treg. A list's keep rule then decides in code: every_post, threshold,
 top_share or top. Thresholds live in the contract, never in a prompt; nothing learns from clicks.
+
+A call that fails for a moment (a timeout, a dropped connection, 429 or a 5xx answer) is tried again
+after a pause. An item the classifier's model still leaves unanswered goes to its `fallback_model`,
+when it names one, and the record says which model answered. A model that fails several items in a
+row is not asked again in that stream, so an outage costs seconds, not the run's time budget.
 """
 from concurrent.futures import ThreadPoolExecutor
 import json
@@ -12,6 +17,7 @@ import math
 import os
 from pathlib import Path
 import sys
+import time
 import urllib.error
 import urllib.request
 
@@ -22,6 +28,11 @@ DECISIONS_URL = 'https://openrouter.ai/api/alpha/decisions'
 KEY_ENV = 'OPENROUTER_API_KEY'
 TIMEOUT_SECONDS = 60
 WORKERS = 4
+RETRY_STATUS = {408, 425, 429, 500, 502, 503, 504, 529}  # answers that say "not now", not "never"
+RETRY_WAITS = (1, 4)   # seconds before the second and the third try
+RETRY_WAIT_MAX = 20    # the longest a Retry-After is honoured
+GIVE_UP_AFTER = 3      # failed items in a row before a model is left alone for the rest of a stream
+sleep = time.sleep     # replaced in tests
 EXCLUDE_AT = 0.6
 EVIDENCE_INSTRUCTION = 'What kind of evidence does the quoted item itself offer?'
 EVIDENCE_LEVELS = [
@@ -127,7 +138,19 @@ def post_json(url, key_env, payload, opener=None):
             return json.loads(response.read())
     except urllib.error.HTTPError as error:
         detail = error.read(2000).decode('utf-8', 'replace')
-        raise ValueError(f'{url} answered {error.code}: {detail}') from None
+        message = f'{url} answered {error.code}: {detail}'
+        if error.code in RETRY_STATUS:
+            after = error.headers.get('Retry-After') if error.headers else None
+            raise Busy(message, float(after) if after and after.isdigit() else None) from None
+        raise ValueError(message) from None
+
+
+class Busy(ValueError):
+    """The endpoint cannot answer right now; the same call may work after a pause."""
+
+    def __init__(self, message, wait=None):
+        super().__init__(message)
+        self.wait = wait
 
 
 class WrongModel(ValueError):
@@ -154,6 +177,19 @@ def ask(model, entry, asked, http=None):
     if not serves(model, served):
         raise WrongModel(f'The endpoint answered with model {served or "unknown"}, not {model}', charged)
     return answers_of(reply.get('answers')), charged
+
+
+def ask_again(model, entry, asked, http=None):
+    """`ask`, tried again after a pause while the failure is one that passes: Busy, or the connection."""
+    for wait in RETRY_WAITS + (None,):
+        try:
+            return ask(model, entry, asked, http)
+        except WrongModel:
+            raise
+        except (Busy, OSError) as error:
+            if wait is None:
+                raise
+            sleep(min(getattr(error, 'wait', None) or wait, RETRY_WAIT_MAX))
 
 
 def scores(answers, asked, exclude_at):
@@ -237,22 +273,38 @@ def keep(rule, judged):
 
 
 def judge(classifier, content, entries, http=None):
-    """Ask the classifier's model about every entry. Returns [(entry, scores or None)], charge and errors."""
+    """Ask the classifier's model about every entry, and its fallback_model about what that left unanswered.
+    Returns [(entry, scores or None)], charge and errors; scores name the `model` that answered."""
     asked = questions(classifier, content)
     exclude_at = classifier.get('exclude_at', EXCLUDE_AT)
-    errors, charged = [], 0
+    models = [classifier['model']] + ([classifier['fallback_model']] if classifier.get('fallback_model') else [])
+    failed_in_a_row = dict.fromkeys(models, 0)
+    errors = []
 
     def one(entry):
-        try:
-            return ask(classifier['model'], entry, asked, http)
-        except (ValueError, OSError) as error:
-            errors.append(f'{entry["identifier"]}: {error}')
-            return {}, getattr(error, 'charged', 0)
+        cost, problem = 0, None
+        for model in models:
+            if failed_in_a_row[model] >= GIVE_UP_AFTER:
+                problem = problem or f'{model} failed {GIVE_UP_AFTER} items in a row and was not asked again'
+                continue
+            try:
+                answers, charged = ask_again(model, entry, asked, http)
+            except (ValueError, OSError) as error:
+                cost += getattr(error, 'charged', 0)
+                failed_in_a_row[model] += 1
+                problem = problem or str(error)
+                continue
+            cost += charged
+            scored = scores(answers, asked, exclude_at)
+            if scored is None:  # it answered, but not the interests: as little use as no answer, and charged
+                failed_in_a_row[model] += 1
+                continue
+            failed_in_a_row[model] = 0
+            return dict(scored, model=model), cost
+        if problem:
+            errors.append(f'{entry["identifier"]}: {problem}')
+        return None, cost
 
     with ThreadPoolExecutor(max_workers=WORKERS) as pool:
         replies = list(pool.map(one, entries))
-    judged = []
-    for entry, (answers, cost) in zip(entries, replies):
-        charged += cost
-        judged.append((entry, scores(answers, asked, exclude_at)))
-    return judged, charged, errors
+    return [(entry, scored) for entry, (scored, _) in zip(entries, replies)], sum(cost for _, cost in replies), errors

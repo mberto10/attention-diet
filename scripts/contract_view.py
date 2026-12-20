@@ -126,7 +126,8 @@ def describe(contract):
         if c.get('rubric'):
             lvl_names = ', '.join(f'{i}:{lvl["label"]}' for i, lvl in enumerate(c['rubric']['levels']))
             rubric_note = f' Rubric ({c["rubric"]["instruction"]}): {lvl_names}.'
-        lines.append(f'- **{name}** ({c["model"]}): ' + '; '.join(i['focus'] for i in c['interests'])
+        models = c['model'] + (f', else {c["fallback_model"]}' if c.get('fallback_model') else '')
+        lines.append(f'- **{name}** ({models}): ' + '; '.join(i['focus'] for i in c['interests'])
                      + (' Not: ' + '; '.join(c['exclude']) if c.get('exclude') else '') + rubric_note)
     if contract.get('feed'):
         import ranking  # noqa: E402  (a sibling module)

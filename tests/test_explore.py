@@ -5,8 +5,10 @@ import sys
 
 from helpers import NOW, common, contract_api, pipeline
 import explore
+import history  # noqa: E402
 import ranking
 from test_feedback import FEEDBACK_VIEW, TEXTS, FeedbackRun
+import proposals
 
 FEED_VIEW = {'schema': 'attention-view/2.0', 'id': 'feed', 'title': 'Feed', 'template': 'custom', 'template_path': 'plugin:feed',
              'target': 'server', 'sections': [{'from': 'xonly.x.search', 'label': 'Search'}]}
@@ -33,7 +35,7 @@ class ExploreTests(FeedbackRun):
         self.assertEqual((result['lists']['xonly.x.evals']['looked_at'], result['lists']['xonly.x.evals']['kept']), (6, 1))
         self.assertEqual([k['text'] for k in result['kept']], ['agent memory paper with numbers'])
         self.assertEqual(self.lists(), ['search'])
-        self.assertEqual(ranking.run_states('daily'), [])  # a trial is no run of the feed
+        self.assertEqual(history.run_states('daily'), [])  # a trial is no run of the feed
         with self.assertRaisesRegex(ValueError, 'Only a test run'):
             pipeline.new_state(contract_ids=['xonly'], view_id='labelled', drafts={'xonly': self.contract})
 
@@ -53,7 +55,7 @@ class ExploreTests(FeedbackRun):
         done = self.prepare('--label', 'xonly.x.evals=Evals', '--view', 'feed')
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(self.lists(), ['search'])  # not before the reader agrees
-        applied = contract_api.apply_proposal(json.loads(done.stdout)['proposal'])
+        applied = proposals.apply_proposal(json.loads(done.stdout)['proposal'])
         self.assertEqual((applied['updated_views'], self.lists()), (['feed'], ['evals', 'search']))
         self.assertEqual(contract_api.load('view', 'feed')['sections'][-1], {'from': 'xonly.x.evals', 'label': 'Evals'})
         self.assertEqual(contract_api.load('view', FEEDBACK_VIEW['id']), FEEDBACK_VIEW)

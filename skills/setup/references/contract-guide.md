@@ -83,7 +83,7 @@ Two kinds of serendipity are shown. `x.off-map` asks a different question of wha
 
 ## Classifier
 
-A classifier names its decision model as an OpenRouter id, for example `typesafe/jev-1.13`, `perplexity/pplx-decider-v1.3:free` or `google/gemini-decision-1`. Each classifier can use a different one; the example gives needs-me and agent-builders Jev, off-map Gemini and inspiring Perplexity. It turns its fields into questions for that model, one call per item:
+A classifier names its decision model as an OpenRouter id, for example `typesafe/jev-1.13`, `perplexity/pplx-decider-v1.3:free` or `google/gemini-decision-1`. Each classifier can use a different one, and may name a `fallback_model` for items its model leaves unanswered (see [decision models](../../tune/references/decision-models.md#when-a-model-does-not-answer)); the example gives needs-me and agent-builders Jev, off-map Gemini and inspiring Perplexity. It turns its fields into questions for that model, one call per item:
 
 - one question per interest: does the item match it (0 to 1)
 - one question per exclusion: does the item hit it (0 to 1)
@@ -166,7 +166,7 @@ Like every other field, the block changes only through `contract.py prepare` and
 
    ```json
    { "list": "morning_attention.web.inspiring-posts", "key": "https://…", "author": "example.com",
-     "via": "mcp__e5fbfb1f-…__web_search", "classifier": "inspiring", "model": "perplexity/pplx-decider-v1.3:free",
+     "via": "mcp__claude_ai_Parallel_Web_Systems__web_search", "classifier": "inspiring", "model": "perplexity/pplx-decider-v1.3:free",
      "scores": { "relevance": 0.82, "best_interest": "worth-reading", "excluded_by": [], "evidence": 1.5 },
      "kept": true, "reason": "In the best 3 of this stream: worth-reading (0.82)" }
    ```

@@ -9,7 +9,7 @@ import contract_view
 import sorting
 import traces
 
-GMAIL = 'mcp__4dc43b8e-5959-4408-b178-0d3267cac4fc__search_threads'
+GMAIL = 'mcp__claude_ai_Gmail__search_threads'
 VIEW_URL = 'https://mail.google.com/mail/?authuser=maximilianbruhn1%40gmail.com#all/'
 RULES = [{'name': 'linkedin', 'match': {'from': ['linkedin.com']}, 'then': 'keep'},
          {'name': 'newsletters', 'match': {'subject': ['newsletter', 'digest']}, 'then': 'drop'}]

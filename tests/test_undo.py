@@ -2,6 +2,7 @@
 import unittest
 
 from helpers import Homes, common, contract_api, example
+import proposals
 
 
 class ContractUndoTests(Homes):
@@ -17,8 +18,8 @@ class ContractUndoTests(Homes):
 
     def apply_patch_edit(self, cid, patch, reason):
         current = contract_api.load('contract', cid)
-        prop = contract_api.prepare({'reason': reason, 'patch': patch}, cid, expected_digest=contract_api.digest(current))
-        return contract_api.apply_proposal(prop['proposal'])
+        prop = proposals.prepare({'reason': reason, 'patch': patch}, cid, expected_digest=contract_api.digest(current))
+        return proposals.apply_proposal(prop['proposal'])
 
     def test_undo_earlier_edit_restores_only_that_rule_and_preserves_later_edits_and_history(self):
         cid = self.install_sample()
@@ -38,14 +39,14 @@ class ContractUndoTests(Homes):
             'Keep top 5 inspiring posts',
         )
 
-        hist = contract_api.history(cid)
+        hist = proposals.history(cid)
         self.assertEqual([r['revision'] for r in hist['revisions']], [1, 2, 3])
         self.assertFalse(hist['revisions'][0]['can_undo'])
         self.assertTrue(hist['revisions'][1]['can_undo'])
         self.assertEqual(hist['revisions'][1]['reason'], 'Raise inbox threshold to 0.78')
 
         # Dry-run plan_undo inspects without mutating disk
-        plan = contract_api.plan_undo(cid, 2)
+        plan = proposals.plan_undo(cid, 2)
         self.assertTrue(plan['can_undo'])
         self.assertEqual(plan['conflicts'], [])
         self.assertEqual([c['path'] for c in plan['changes']],
@@ -53,15 +54,15 @@ class ContractUndoTests(Homes):
         self.assertEqual(contract_api.load('contract', cid)['revision'], 3)
 
         # Prepare undo, then discard -> contract untouched at rev 3
-        prop_cancel = contract_api.prepare_undo(cid, 2, hist['digest'])
+        prop_cancel = proposals.prepare_undo(cid, 2, hist['digest'])
         self.assertEqual(prop_cancel['undoes_revision'], 2)
         self.assertFalse(prop_cancel['installed'])
-        contract_api.discard_proposal(prop_cancel['proposal'])
+        proposals.discard_proposal(prop_cancel['proposal'])
         self.assertEqual(contract_api.load('contract', cid)['revision'], 3)
 
         # Prepare undo and approve -> rev 4 restores threshold, keeps rev 3's inspiring-posts top=5 and all history!
-        prop = contract_api.prepare_undo(cid, 2, hist['digest'], reason='Revert threshold tweak')
-        applied = contract_api.apply_proposal(prop['proposal'])
+        prop = proposals.prepare_undo(cid, 2, hist['digest'], reason='Revert threshold tweak')
+        applied = proposals.apply_proposal(prop['proposal'])
         self.assertEqual(applied['revision'], 4)
         c4 = contract_api.load('contract', cid)
         self.assertEqual(c4['coverage_threads']['email']['lists']['inbox']['keep']['threshold'], orig_threshold)
@@ -69,7 +70,7 @@ class ContractUndoTests(Homes):
         # Complete history 1, 2, 3 preserved on disk
         for rev in (1, 2, 3):
             self.assertTrue((contract_api.history_dir('contract', cid) / f'{rev}.json').is_file())
-        hist_after = contract_api.history(cid)
+        hist_after = proposals.history(cid)
         self.assertEqual([r['revision'] for r in hist_after['revisions']], [1, 2, 3, 4])
 
     def test_undo_independent_list_append_keeps_later_list_append(self):
@@ -86,8 +87,8 @@ class ContractUndoTests(Homes):
             'Exclude conference recaps',
         )
         cur = contract_api.load('contract', cid)
-        prop = contract_api.prepare_undo(cid, 2, contract_api.digest(cur))
-        contract_api.apply_proposal(prop['proposal'])
+        prop = proposals.prepare_undo(cid, 2, contract_api.digest(cur))
+        proposals.apply_proposal(prop['proposal'])
         after = contract_api.load('contract', cid)
         excl = after['classifiers']['agent-builders']['exclude']
         self.assertNotIn('Crypto giveaway hype', excl)
@@ -110,35 +111,35 @@ class ContractUndoTests(Homes):
         cur = contract_api.load('contract', cid)
 
         # Conflict on same scalar field -> plan_undo reports conflict, prepare_undo refuses
-        plan = contract_api.plan_undo(cid, 2)
+        plan = proposals.plan_undo(cid, 2)
         self.assertFalse(plan['can_undo'])
         self.assertEqual(len(plan['conflicts']), 1)
         self.assertIn('/coverage_threads/email/lists/inbox/keep/threshold', plan['conflicts'][0]['path'])
-        with self.assertRaises(contract_api.UndoConflictError) as ctx:
-            contract_api.prepare_undo(cid, 2, contract_api.digest(cur))
+        with self.assertRaises(proposals.UndoConflictError) as ctx:
+            proposals.prepare_undo(cid, 2, contract_api.digest(cur))
         self.assertEqual(len(ctx.exception.conflicts), 1)
         self.assertEqual(contract_api.load('contract', cid)['coverage_threads']['email']['lists']['inbox']['keep']['threshold'], 0.80)
 
         # Stale digest on prepare_undo is rejected
         with self.assertRaises(ValueError):
-            contract_api.prepare_undo(cid, 3, rev2_digest)
+            proposals.prepare_undo(cid, 3, rev2_digest)
 
         # Stale undo proposal rejected at apply time if a newer edit landed in between
-        prop3 = contract_api.prepare_undo(cid, 3, contract_api.digest(cur))
+        prop3 = proposals.prepare_undo(cid, 3, contract_api.digest(cur))
         self.apply_patch_edit(
             cid,
             [{'op': 'replace', 'path': '/coverage_threads/web/lists/inspiring-posts/keep/top', 'value': 4}],
             'Concurrent edit to inspiring-posts',
         )
         with self.assertRaises(ValueError):
-            contract_api.apply_proposal(prop3['proposal'])
+            proposals.apply_proposal(prop3['proposal'])
         self.assertEqual(contract_api.load('contract', cid)['coverage_threads']['web']['lists']['inspiring-posts']['keep']['top'], 4)
 
     def test_conflicting_list_edit_and_revision_one_are_rejected(self):
         cid = self.install_sample()
         # Cannot undo initial revision 1
         with self.assertRaises(ValueError):
-            contract_api.plan_undo(cid, 1)
+            proposals.plan_undo(cid, 1)
 
         # Rev 2 appends exclusion; Rev 3 edits that exact appended exclusion -> conflict!
         self.apply_patch_edit(
@@ -152,7 +153,7 @@ class ContractUndoTests(Homes):
             [{'op': 'replace', 'path': f'/classifiers/agent-builders/exclude/{idx}', 'value': 'Promo and sponsor threads'}],
             'Broaden promo exclusion',
         )
-        plan = contract_api.plan_undo(cid, 2)
+        plan = proposals.plan_undo(cid, 2)
         self.assertFalse(plan['can_undo'])
         self.assertTrue(plan['conflicts'])
 
@@ -170,7 +171,7 @@ class ContractUndoTests(Homes):
             'Tune author decay',
         )
         # Added dict (/feed) then mutated in rev 3 -> conflict on /feed
-        plan_added_dict = contract_api.plan_undo(cid, 2)
+        plan_added_dict = proposals.plan_undo(cid, 2)
         self.assertFalse(plan_added_dict['can_undo'])
         self.assertTrue(plan_added_dict['conflicts'])
 
@@ -190,15 +191,15 @@ class ContractUndoTests(Homes):
             [{'op': 'add', 'path': '/feed/author_decay', 'value': 0.75}],
             'Set cross-source author_decay',
         )
-        plan_dep = contract_api.plan_undo(cid2, 2)
+        plan_dep = proposals.plan_undo(cid2, 2)
         self.assertFalse(plan_dep['can_undo'])
         self.assertTrue(plan_dep['conflicts'])
         self.assertIn('author_decay', plan_dep['conflicts'][0]['reason'])
-        with self.assertRaises(contract_api.UndoConflictError):
-            contract_api.prepare_undo(cid2, 2, plan_dep['digest'])
+        with self.assertRaises(proposals.UndoConflictError):
+            proposals.prepare_undo(cid2, 2, plan_dep['digest'])
 
         # history() truthfully marks conflicting revision as can_undo=False
-        hist = contract_api.history(cid2)
+        hist = proposals.history(cid2)
         rev2_row = next(r for r in hist['revisions'] if r['revision'] == 2)
         self.assertFalse(rev2_row['can_undo'])
 
@@ -219,7 +220,7 @@ class ContractUndoTests(Homes):
             [{'op': 'remove', 'path': f'/classifiers/agent-builders/exclude/{last_idx}'}],
             'Remove duplicate manually',
         )
-        plan_dup = contract_api.plan_undo(cid3, 2)
+        plan_dup = proposals.plan_undo(cid3, 2)
         self.assertFalse(plan_dup['can_undo'])
         self.assertTrue(plan_dup['conflicts'])
 
@@ -236,8 +237,8 @@ class ContractUndoTests(Homes):
         contract_api.install('contract', str(self.write_temp(c3, 'rev3.json')))
 
         cur = contract_api.load('contract', cid)
-        prop = contract_api.prepare_undo(cid, 2, contract_api.digest(cur), reason='Undo direct file note edit')
-        applied = contract_api.apply_proposal(prop['proposal'])
+        prop = proposals.prepare_undo(cid, 2, contract_api.digest(cur), reason='Undo direct file note edit')
+        applied = proposals.apply_proposal(prop['proposal'])
         self.assertEqual(applied['revision'], 4)
         c4 = contract_api.load('contract', cid)
         self.assertNotEqual(c4['note'], 'Direct hand-edited contract revision')
@@ -246,3 +247,41 @@ class ContractUndoTests(Homes):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class ViewUndoTests(Homes):
+    """A view changes through install; what it replaced is kept and can be put back."""
+    def write_temp(self, doc):
+        p = self.home / '_tmp' / 'doc.json'
+        common.write_json(p, doc)
+        return p
+
+    def test_a_view_is_previewed_listed_and_restored_and_the_undo_can_be_undone(self):
+        view = example('views/feed.json')
+        contract_api.install('view', str(self.write_temp(view)))
+        self.assertEqual(contract_api.preview('view', view), {'installed': True, 'changes': []})
+        changed = dict(view, title='Evening')
+        self.assertEqual([c['path'] for c in contract_api.preview('view', changed)['changes']], ['/title'])
+        self.assertEqual(contract_api.load('view', view['id']), view)  # a preview writes nothing
+        with self.assertRaises(ValueError):
+            contract_api.restore('view', view['id'])
+
+        contract_api.install('view', str(self.write_temp(changed)))
+        contract_api.install('view', str(self.write_temp(changed)))  # nothing changed: no version is kept
+        listed = contract_api.versions('view', view['id'])['versions']
+        self.assertEqual([[c['path'] for c in row['changes']] for row in listed], [['/title']])
+
+        dry = contract_api.restore('view', view['id'], dry_run=True)
+        self.assertFalse(dry['restored'])
+        self.assertEqual(contract_api.load('view', view['id']), changed)
+        self.assertTrue(contract_api.restore('view', view['id'])['restored'])
+        self.assertEqual(contract_api.load('view', view['id']), view)
+        # the restored-over version is kept too, in the same second
+        self.assertEqual(len(contract_api.versions('view', view['id'])['versions']), 2)
+        contract_api.restore('view', view['id'])
+        self.assertEqual(contract_api.load('view', view['id']), changed)
+        self.assertIn('Restored the version', (contract_api.history_dir('view', view['id']) / 'changelog.md').read_text())
+
+    def test_a_contract_keeps_its_own_history(self):
+        with self.assertRaises(ValueError):
+            contract_api.versions('contract', 'morning_attention')

@@ -26,6 +26,11 @@
     }
   },
   "window": "Posts created inside the window (default 2 days).",
+  "display": {
+    "name": "Reddit",
+    "shows": "discussion",
+    "reach": "upvotes"
+  },
   "item": {
     "identity": "The post's permalink.",
     "author": "The poster's username.",

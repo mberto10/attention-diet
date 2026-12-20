@@ -39,6 +39,19 @@ class ThemeTests(Homes):
         self.assertFalse(self.state.exists())
         self.assertFalse((self.home / 'contracts').exists())
 
+    def test_a_choice_can_be_taken_back_for_a_view_or_for_the_default(self):
+        with self.assertRaises(ValueError):
+            themes.undo()
+        themes.select({'id': 'folio', 'mode': 'dark'})
+        themes.select({'id': 'desk', 'mode': 'light'})
+        themes.select({'id': 'index', 'mode': 'light'}, 'morning')
+        self.assertEqual(themes.undo()['theme'], {'id': 'folio', 'mode': 'dark'})
+        self.assertEqual((themes.library()['id'], themes.library()['mode']), ('folio', 'dark'))
+        self.assertEqual(themes.undo()['theme'], {'id': 'desk', 'mode': 'light'})  # undoing twice returns
+        self.assertEqual(themes.undo('morning'), {'theme': None, 'replaced': {'id': 'index', 'mode': 'light'}})
+        self.assertIsNone(themes.chosen('morning'))
+        self.assertEqual(self.command('undo', '--view', 'morning')['theme'], {'id': 'index', 'mode': 'light'})
+
     def test_a_theme_may_arrange_the_modules_but_not_take_the_way_back_away(self):
         base = dict(themes.resolve('index')[1], id='custom')
         fine = dict(base, arrange={'sidebar': 'bottom', 'labels': 'always', 'controls': ['theme', 'divider', 'feed', 'divider', 'usage'],

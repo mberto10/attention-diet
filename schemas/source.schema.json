@@ -143,6 +143,11 @@
         },
         "describe": {
           "type": "string"
+        },
+        "account_param": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]+$",
+          "description": "The query parameter of the proof link that names the signed-in account. Needed with access.account_check: ingest compares it with the source's account."
         }
       }
     },
@@ -151,6 +156,56 @@
     },
     "item": {
       "type": "object"
+    },
+    "sections": {
+      "type": "object",
+      "description": "How a view shows a stream of this name when the stream is added: its label and layout.",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "layout": {
+            "enum": [
+              "box"
+            ]
+          }
+        }
+      }
+    },
+    "display": {
+      "type": "object",
+      "description": "How a view names and pictures this source's items. Without it an item is named after its stream and shows no picture.",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "The service as a reader names it."
+        },
+        "shows": {
+          "enum": [
+            "repository",
+            "paper",
+            "video",
+            "mail",
+            "discussion"
+          ],
+          "description": "What an item is: a repository is named by the service and shows its owner, a paper by its authors with its first page, a video and a mail by who sent it, a discussion by its community."
+        },
+        "reach": {
+          "enum": [
+            "likes",
+            "upvotes"
+          ],
+          "description": "What the source calls its count of approval."
+        }
+      }
     }
   }
 }

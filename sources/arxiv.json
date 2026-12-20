@@ -19,6 +19,10 @@
     }
   },
   "window": "Papers first submitted inside the window (default 2 days); arXiv announces on weekdays.",
+  "display": {
+    "name": "arXiv",
+    "shows": "paper"
+  },
   "item": {
     "identity": "The paper's abstract URL with its version.",
     "author": "The first author.",

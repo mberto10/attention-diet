@@ -5,6 +5,7 @@ from helpers import Homes, NOW, common, contract_api, pipeline
 from test_presets import FixtureFeeds
 import feed_server
 import presets
+import proposals
 
 
 class ViewSyncTests(Homes):
@@ -24,7 +25,7 @@ class ViewSyncTests(Homes):
 
     def _prepare(self, patch, reason='Edit sources'):
         current = contract_api.load('contract', 'builder')
-        return contract_api.prepare({'reason': reason, 'patch': patch}, 'builder', expected_digest=common.digest(current))
+        return proposals.prepare({'reason': reason, 'patch': patch}, 'builder', expected_digest=common.digest(current))
 
     def _assert_both_starter_views_open(self, expected_count, now=NOW):
         # 1. Starter edition view (front-page HTML) validates and renders cleanly
@@ -52,7 +53,7 @@ class ViewSyncTests(Homes):
         self.assertEqual([o['view'] for o in prep['view_sync']['omissions']], ['custom-only'])
         self.assertEqual(prep['view_sync']['conflicts'], [])
 
-        applied = contract_api.apply_proposal(prep['proposal'])
+        applied = proposals.apply_proposal(prep['proposal'])
         self.assertEqual(sorted(applied['updated_views']), ['builder', 'builder-feed'])
 
         # Both starter views show all 3 lists and open cleanly; selective custom view remains untouched
@@ -74,7 +75,7 @@ class ViewSyncTests(Homes):
         self.assertEqual(prep['view_sync']['conflicts'], [])
         self.assertEqual(sorted(u['view'] for u in prep['view_sync']['updates']), ['builder', 'builder-feed', 'custom-only'])
 
-        contract_api.apply_proposal(prep['proposal'])
+        proposals.apply_proposal(prep['proposal'])
 
         # Selective view kept its custom label and layout and did NOT inherit cloudflare
         custom = contract_api.load('view', 'custom-only')
@@ -88,7 +89,7 @@ class ViewSyncTests(Homes):
     def test_remove_unreferenced_list_syncs_starter_views_cleanly(self):
         prep = self._prepare([{'op': 'remove', 'path': '/coverage_threads/feeds/lists/cloudflare'}], 'Drop cloudflare')
         self.assertEqual(prep['view_sync']['conflicts'], [])
-        contract_api.apply_proposal(prep['proposal'])
+        proposals.apply_proposal(prep['proposal'])
         for vid in ('builder', 'builder-feed'):
             self.assertEqual([s['from'] for s in contract_api.load('view', vid)['sections']], ['builder.feeds.github'])
         self.assertEqual(contract_api.load('view', 'custom-only')['sections'], self.selective_view['sections'])
@@ -100,7 +101,7 @@ class ViewSyncTests(Homes):
             {'op': 'add', 'path': '/coverage_threads/feeds/lists/rust',
              'value': {'fetch': {'url': 'https://blog.rust-lang.org/feed.xml', 'max': 5}, 'keep': 'every_post'}},
         ], 'Add rust')
-        contract_api.apply_proposal(add_prep['proposal'])
+        proposals.apply_proposal(add_prep['proposal'])
         two_of_three = {
             'schema': 'attention-view/2.0',
             'id': 'custom-two',
@@ -123,17 +124,17 @@ class ViewSyncTests(Homes):
         # Applying without --approve-conflicts fails atomically without altering contract or views
         before_contract = contract_api.load('contract', 'builder')
         with self.assertRaisesRegex(ValueError, 'View conflict requires approval'):
-            contract_api.apply_proposal(prep['proposal'])
+            proposals.apply_proposal(prep['proposal'])
         self.assertEqual(contract_api.load('contract', 'builder'), before_contract)
         self.assertEqual(contract_api.load('view', 'custom-two'), two_of_three)
 
         # Declining leaves the previous setup completely usable (both edition and feed open)
-        contract_api.discard_proposal(prep['proposal'])
+        proposals.discard_proposal(prep['proposal'])
         self._assert_both_starter_views_open(3, now=NOW + 180)
 
         # Re-preparing and explicitly approving conflicts updates starter + selective views cleanly
         prep2 = self._prepare([{'op': 'remove', 'path': '/coverage_threads/feeds/lists/cloudflare'}], 'Drop cloudflare')
-        applied = contract_api.apply_proposal(prep2['proposal'], approve_conflicts=True)
+        applied = proposals.apply_proposal(prep2['proposal'], approve_conflicts=True)
         self.assertIn('custom-two', applied['updated_views'])
         self.assertEqual(contract_api.load('view', 'custom-two')['sections'],
                          [{'from': 'builder.feeds.github', 'label': 'GH Custom', 'layout': 'lead'}])
@@ -148,7 +149,7 @@ class ViewSyncTests(Homes):
                          ('custom-only', 'empties_view', False))
 
         with self.assertRaisesRegex(ValueError, 'no sections'):
-            contract_api.apply_proposal(prep['proposal'], approve_conflicts=True)
+            proposals.apply_proposal(prep['proposal'], approve_conflicts=True)
         # Contract and all views remain untouched and valid
         self.assertIn('github', contract_api.load('contract', 'builder')['coverage_threads']['feeds']['lists'])
         contract_api.check_view_against(contract_api.load('view', 'custom-only'), [contract_api.load('contract', 'builder')])
@@ -168,7 +169,7 @@ class ViewSyncTests(Homes):
         }
         self.install('view', late_view)
         with self.assertRaisesRegex(ValueError, 'added or changed since preparation'):
-            contract_api.apply_proposal(prep['proposal'])
+            proposals.apply_proposal(prep['proposal'])
         # Neither contract nor late-full was mutated
         self.assertNotIn('rust', contract_api.load('contract', 'builder')['coverage_threads']['feeds']['lists'])
         self.assertEqual(contract_api.load('view', 'late-full'), late_view)
@@ -178,7 +179,7 @@ class ViewSyncTests(Homes):
             {'op': 'add', 'path': '/coverage_threads/feeds/lists/rust',
              'value': {'fetch': {'url': 'https://blog.rust-lang.org/feed.xml', 'max': 5}, 'keep': 'every_post'}},
         ], 'Add rust')
-        p_path = contract_api.proposal_path(prep['proposal'])
+        p_path = proposals.proposal_path(prep['proposal'])
         prop = common.read_json(p_path)
         # Simulate crash right after contract was written, before views were written
         target_views = {}
@@ -191,7 +192,7 @@ class ViewSyncTests(Homes):
         with contract_api.edit_lock():
             contract_api.install_document('contract', prop['contract'])
         # Retry apply_proposal must recover and finish writing the views
-        recovered = contract_api.apply_proposal(prep['proposal'])
+        recovered = proposals.apply_proposal(prep['proposal'])
         self.assertEqual(sorted(recovered['updated_views']), ['builder', 'builder-feed'])
         self.assertFalse(p_path.exists())
         for vid in ('builder', 'builder-feed'):
@@ -199,11 +200,11 @@ class ViewSyncTests(Homes):
 
     def test_a_drop_scoped_to_one_view_refuses_to_break_another(self):
         current = contract_api.load('contract', 'builder')
-        prepared = contract_api.prepare(
+        prepared = proposals.prepare(
             {'reason': 'Drop GitHub', 'patch': [{'op': 'remove', 'path': '/coverage_threads/feeds/lists/github'}]},
             'builder', expected_digest=common.digest(current), only_views=['builder'])
         with self.assertRaises(ValueError):
-            contract_api.apply_proposal(prepared['proposal'], approve_conflicts=True)
+            proposals.apply_proposal(prepared['proposal'], approve_conflicts=True)
         self.assertIn('github', contract_api.load('contract', 'builder')['coverage_threads']['feeds']['lists'])
 
     def test_ambiguous_many_to_one_signature_is_not_treated_as_rename(self):
@@ -211,7 +212,7 @@ class ViewSyncTests(Homes):
         current = contract_api.load('contract', 'builder')
         gh_spec = current['coverage_threads']['feeds']['lists']['github']
         add_dup = self._prepare([{'op': 'add', 'path': '/coverage_threads/feeds/lists/github-copy', 'value': gh_spec}], 'Add copy')
-        contract_api.apply_proposal(add_dup['proposal'])
+        proposals.apply_proposal(add_dup['proposal'])
         # Removing BOTH github and github-copy while adding github-merged is ambiguous (2 -> 1), NOT a rename!
         prep = self._prepare([
             {'op': 'remove', 'path': '/coverage_threads/feeds/lists/github'},
@@ -229,7 +230,7 @@ class ViewSyncTests(Homes):
             {'op': 'add', 'path': '/coverage_threads/feeds/lists/rust',
              'value': {'fetch': {'url': 'https://blog.rust-lang.org/feed.xml', 'max': 5}, 'keep': 'every_post'}},
         ], 'Add rust while open')
-        contract_api.apply_proposal(prep['proposal'])
+        proposals.apply_proposal(prep['proposal'])
         # /contract and /usage immediately reflect the synced view section (not stale cache)
         outline = {row['list']: row for row in live_feed.contract()['lists']}
         self.assertEqual(outline['builder.feeds.rust']['section'], 'Rust Blog')

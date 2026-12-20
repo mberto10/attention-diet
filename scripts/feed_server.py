@@ -38,6 +38,7 @@ import contract as contract_api  # noqa: E402
 import contract_view  # noqa: E402
 import labels as labels_api  # noqa: E402
 import pipeline  # noqa: E402
+import history  # noqa: E402
 import ranking  # noqa: E402
 import themes  # noqa: E402
 import traces  # noqa: E402
@@ -120,6 +121,7 @@ class Feed:
 
     def __init__(self, run_id, view_id, clock=time.time, refresher=pipeline.refresh):
         self.preview = None
+        self.preview_prefs = {}  # what a preview's reader chose: kept while it runs, never written
         self.run = contract_api.load('run', run_id)
         view_id = view_id or self.run['view']
         self.view = contract_api.load('view', view_id)
@@ -148,8 +150,8 @@ class Feed:
         now = self.clock()
         contracts = self.contracts()
         view = self._current_view()
-        history = ranking.run_states(self.run['id'])
-        feed = ranking.order(self.run['id'], view, now, contracts, states=history)
+        past = history.run_states(self.run['id'])
+        feed = ranking.order(self.run['id'], view, now, contracts, states=past)
         states = self.states()
         feed['pinned'] = [r for r in feed['pinned'] if not self.hidden(states.get(r['key']), now)]
         marks = {key: row for contract in contracts.values() for key, row in traces.labels(contract).items()}
@@ -158,13 +160,13 @@ class Feed:
         if self.preview:
             host.update(preview=self.preview, refresh=False, last_checked=None)
         else:
-            host['coverage'] = coverage(contracts, view, history)
+            host['coverage'] = coverage(contracts, view, past)
             # A Refresh reads what Python reads. The reader hands this request to an agent for the other lists.
             host['usage'] = True
             host['contract'] = True
             host['run'] = self.run['id']
             host['full_check'] = f'Run the attention-diet check for run {self.run["id"]}.'
-            if history and history[-1].get('refresh') == 'done':
+            if past and past[-1].get('refresh') == 'done':
                 host['last_run_kind'] = 'refresh'
             if (self.refreshed or {}).get('error'):
                 host['refresh_failed'] = True
@@ -220,13 +222,15 @@ class Feed:
         ranked = {r['key'] for r in ranking.order(self.run['id'], self._current_view(), now, self.contracts())['ranked']}
         require(row['key'] in ranked, 'Not a story of this feed')
         with self.lock:
-            kept = {k: v for k, v in self.seen().items() if k in ranked}  # a story that left the feed needs no entry
+            # A story no run holds any more needs no entry. Another view of this run keeps its own place.
+            held = {r['key'] for state in history.run_states(self.run['id']) for e in state['lists'].values() for r in e['records']}
+            kept = {k: v for k, v in self.seen().items() if k in held}
             write_json(seen_path(self.run['id']), {**kept, row['key']: iso(now)})
         return {'key': row['key']}
 
     def usage(self):
         """What the run's lists read, kept and cost in the last days (usage.py)."""
-        return usage.report(self.run, self._current_view(), self.contracts(), ranking.run_states(self.run['id']), self.clock())
+        return usage.report(self.run, self._current_view(), self.contracts(), history.run_states(self.run['id']), self.clock())
 
     def contract(self):
         """The run's contracts as the page draws them (contract_view.outline). Read only."""
@@ -235,7 +239,7 @@ class Feed:
         span = self.prefs().get('contract') or {'days': usage.DAYS}
         since = date.fromisoformat(span['since']) if 'since' in span else today - timedelta(days=span['days'])
         start = datetime.combine(since, datetime.min.time()).timestamp()  # midnight where the reader is
-        drawn = contract_view.outline(self.run, self._current_view(), self.contracts(), ranking.run_states(self.run['id']),
+        drawn = contract_view.outline(self.run, self._current_view(), self.contracts(), history.run_states(self.run['id']),
                                       now, (now - start) / 86400)
         return {**drawn, 'days': max(1, (today - since).days), 'since': since.isoformat(), 'today': today.isoformat()}
 
@@ -244,6 +248,8 @@ class Feed:
         counts ({days} or {since}) once chosen. Kept across ports in feed/prefs.json."""
         path = prefs_path()
         saved = read_json(path) if path.is_file() else {}
+        if self.preview:
+            saved = {**saved, **self.preview_prefs}
         return {'rail': 'off' if saved.get('rail') == 'off' else 'on',
                 **({'contract': saved['contract']} if saved.get('contract') else {})}
 
@@ -262,7 +268,9 @@ class Feed:
                 row = {**row, 'contract': {'since': since.isoformat()}}
         with self.lock:
             changed = {**self.prefs(), **row}
-            if not self.preview:  # a preview leaves nothing behind
+            if self.preview:  # a preview leaves nothing behind
+                self.preview_prefs = changed
+            else:
                 write_json(prefs_path(), changed)
         return changed
 

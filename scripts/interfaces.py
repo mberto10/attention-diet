@@ -6,6 +6,8 @@ Views that name a template instead keep working, and a template of your own is s
 """
 import argparse
 import json
+from pathlib import Path
+import re
 
 from common import PLUGIN, read_json, require
 import validation
@@ -52,13 +54,27 @@ def listing():
             for ident, entry in catalog().items()}
 
 
+INCLUDE = re.compile(r'^/\*@include (parts/[a-z0-9-]+\.(?:css|js))\*/$', re.M)
+
+
+def template_text(path):
+    """A template as the page is built from it. A large one keeps its style and script in parts beside it,
+    each with one job, and names them on lines of their own; they are joined here, so a page is still one file."""
+    path = Path(path)
+    if PLUGIN not in path.resolve().parents:
+        return path.read_text()  # a template of your own is used as written
+    return INCLUDE.sub(lambda m: (path.parent / m.group(1)).read_text()[:-1], path.read_text())
+
+
 def use(ident, view_id):
     """Show an installed view through another interface. Its streams, sections and theme stay."""
     import contract  # noqa: E402  (only needed to change a view)
     with contract.edit_lock():
         view = contract.load('view', view_id)
         changed = {**{k: v for k, v in view.items() if k not in ('template', 'template_path')}, 'interface': ident}
-        contract.install_document('view', changed)
+        result = contract.install_document('view', changed)
+        if result['changes']:
+            contract.log_change('view', view_id, None, f'Interface: {ident}', result['changes'])
     return {'view': view_id, 'interface': ident, 'before': name_of(view)}
 
 

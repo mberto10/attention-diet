@@ -21,12 +21,13 @@ import time
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # sibling helpers, also when loaded by path
 from common import read_json, require, state_home  # noqa: E402
 import contract as contract_api  # noqa: E402
+import history  # noqa: E402
 import traces  # noqa: E402
 
 
 def from_page_numbers(run_dir, labels):
     """Resolve {"n": 3} to the key, list and run the page showed under that number."""
-    state = read_json(Path(run_dir).expanduser() / 'state.json')
+    state = history.load(run_dir)
     page = {str(row['n']): row for row in state.get('page', [])}
     out = []
     for label in labels:

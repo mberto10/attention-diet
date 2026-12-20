@@ -17,6 +17,11 @@
     }
   },
   "window": "One request per day of the window (default 2 days).",
+  "display": {
+    "name": "Hugging Face",
+    "shows": "paper",
+    "reach": "upvotes"
+  },
   "item": {
     "identity": "The paper's page, huggingface.co/papers/<arXiv id>.",
     "author": "The organization, else the first author.",

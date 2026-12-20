@@ -8,10 +8,10 @@ from pathlib import Path
 import re
 import sys
 import time
-from urllib.parse import quote
+from urllib.parse import parse_qs, quote, urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # sibling helpers, also when loaded by path
-from common import read_json, require, state_home  # noqa: E402
+from common import PLUGIN, home, read_json, require, state_home  # noqa: E402
 import contract as contract_api  # noqa: E402
 import exa_source  # noqa: E402
 import feed  # noqa: E402
@@ -26,13 +26,68 @@ DEFAULT_MAX = 30
 sleep = time.sleep  # replaced in tests
 
 
+def bindings_path():
+    return home() / 'connectors.json'
+
+
 def load(source_id):
-    return contract_api.load('source', source_id)
+    """A source adapter, with the namespace this reader's host gives its connector.
+
+    An adapter is the same for everyone. Where a host names a connector by a UUID (a scheduled task),
+    the namespace is the reader's own, so it lives in their config home: connectors.json maps a
+    connector's name to its namespace, {"Gmail": "mcp__<uuid>"}."""
+    source = contract_api.load('source', source_id)
+    access = source['access']
+    path = bindings_path()
+    if access['type'] == 'connector' and path.is_file():
+        namespace = read_json(path).get(access['connector'])
+        if namespace is not None:
+            require(isinstance(namespace, str) and re.fullmatch(r'mcp__[A-Za-z0-9_.-]+', namespace) and not namespace.endswith('__'),
+                    f'{path}: the namespace of {access["connector"]} looks like mcp__<name>, with no trailing __')
+            source = {**source, 'access': {**access, 'tool_namespace': namespace}}
+    return source
+
+
+def account_param(proof):
+    """The query parameter of a proof link that names the account. Adapters written before 2.51 named
+    none: theirs is authuser when their pattern asks for it."""
+    return (proof or {}).get('account_param') or ('authuser' if 'authuser' in (proof or {}).get('pattern', '') else None)
+
+
+def names_account(proof, value, account):
+    """Whether the proof link names exactly this account."""
+    values = parse_qs(urlsplit(value).query).get(account_param(proof), [])
+    return bool(values) and all(v.strip().lower() == account.strip().lower() for v in values)
 
 
 def display(source):
     """The name a reader knows a source by, where its service is too broad to say it: a connector, or Exa."""
     return source['access'].get('connector') or {'exa': 'Exa'}.get(source['access']['type'])
+
+
+_LOOKS = {}
+
+
+def looks():
+    """How each service's items are named and pictured, from every adapter's `display`: the shipped ones, then
+    the reader's own for services the shipped ones do not cover. Read again only when a file changed."""
+    paths = sorted((PLUGIN / 'sources').glob('*.json')) + sorted((home() / 'sources').glob('*.json'))
+    version = tuple((str(p), p.stat().st_mtime_ns) for p in paths)
+    if _LOOKS.get('version') != version:
+        found = {}
+        for path in paths:
+            try:
+                source = read_json(path)
+                if isinstance(source.get('display'), dict) and isinstance(source.get('service'), str):
+                    found.setdefault(source['service'], source['display'])
+            except (ValueError, OSError, AttributeError):
+                continue
+        _LOOKS.update(version=version, found=found)
+    return _LOOKS['found']
+
+
+def look(service):
+    return looks().get(service) or {}
 
 
 def _words(text):
