@@ -182,6 +182,6 @@ class PageThemeTests(Homes):
             self.assertNotIn('data-theme-id', page)
 
     def test_options_that_do_not_fit_are_refused(self):
-        for args, message in ((['open', 'builder', '--page', 'list'], '--page is for'), (['preview', 'builder', '--mode', 'dark'], 'goes with --theme')):
+        for args, message in ((['open', 'builder', '--page', 'list'], '--interface is for'), (['preview', 'builder', '--mode', 'dark'], 'goes with --theme')):
             with self.subTest(args=args), patch('sys.argv', ['start.py', *args]), self.assertRaisesRegex(ValueError, message):
                 presets.main()

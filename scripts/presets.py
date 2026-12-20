@@ -48,6 +48,11 @@ def pages():
     return {ident: entry for ident, entry in interfaces.listing().items() if 'html' in entry['targets']}
 
 
+def live():
+    """The interfaces of the live feed."""
+    return {ident: entry for ident, entry in interfaces.listing().items() if 'server' in entry['targets']}
+
+
 def offers():
     """What setup can propose: presets, their sources, classifiers in plain words, and how the feed can look."""
     return {
@@ -323,7 +328,7 @@ def review_summary(doc, available_tools=None):
     }
 
 
-def documents(doc, title, preview=False, page='front-page'):
+def documents(doc, title, preview=False, page='front-page', reader='feed'):
     ident = doc['id']
     sources = catalog()
     sections = []
@@ -338,13 +343,14 @@ def documents(doc, title, preview=False, page='front-page'):
                 section.update(label='Needs you', layout='box')
             sections.append(section)
     require(page in pages(), 'Unknown page. Choose ' + ', '.join(pages()))
+    require(reader in live(), 'Unknown live interface. Choose ' + ', '.join(live()))
     edition = {'schema': 'attention-view/2.0', 'id': ident, 'title': title, 'interface': page, 'sections': sections}
     if pages()[page]['feedback']:
         lead = next((s for s in sections if 'layout' not in s), None)
         edition.update(target='html', feedback={'enabled': True, 'held_per_list': 1},
                        sections=sorted([dict(s, layout='lead') if s is lead else s for s in sections],
                                        key=lambda s: s.get('layout') != 'box'))  # what needs the reader comes first
-    timeline = {'schema': 'attention-view/2.0', 'id': ident + '-feed', 'title': title, 'interface': 'feed',
+    timeline = {'schema': 'attention-view/2.0', 'id': ident + '-feed', 'title': title, 'interface': reader,
                 'sections': sections, 'target': 'server'}
     run = {'schema': 'attention-run/2.0', 'id': ident, 'view': ident, 'contracts': [ident],
            'budget': {'usd': 0.15, 'minutes': 2}, 'out': str(state_home().resolve() / 'latest' / (ident + '.html'))}
@@ -353,9 +359,9 @@ def documents(doc, title, preview=False, page='front-page'):
     return [('view', edition), ('view', timeline), ('run', config.check('run', run))]
 
 
-def install(spec, preview=False, custom_urls=None, gmail=None, parallel=None, judge=None, page='front-page'):
+def install(spec, preview=False, custom_urls=None, gmail=None, parallel=None, judge=None, page='front-page', reader='feed'):
     doc = draft(spec, preview, custom_urls=custom_urls, gmail=gmail, parallel=parallel, judge=judge)
-    docs = documents(doc, spec['title'], preview=preview, page=page)
+    docs = documents(doc, spec['title'], preview=preview, page=page, reader=reader)
     for kind, body in docs:
         require(not config.path_for(kind, body['id']).exists(), 'Name already in use. Choose another --id.')
     patch = [{'op': 'add', 'path': '/' + k, 'value': doc[k]}
@@ -394,9 +400,9 @@ def sandbox():
                     os.environ[key] = value
 
 
-def preview(spec, page='front-page'):
+def preview(spec, page='front-page', reader='feed'):
     """Create a finished local run from synthetic items without calling any source. Returns its state."""
-    run = install(spec, preview=True, page=page)
+    run = install(spec, preview=True, page=page, reader=reader)
     state = pipeline.new_state(run)
     stories = read_json(ROOT / spec['id'] / 'preview.json')
     stories.append({'source': 'sample', 'title': 'Which story should we discuss on Friday?',
@@ -450,7 +456,9 @@ def main():
     parser.add_argument('--filter', action='store_true', help='draft, adopt: judge items instead of keeping every one (needs OPENROUTER_API_KEY)')
     parser.add_argument('--classifier', help="with --filter: a ready-made classifier (default: the preset's own)")
     parser.add_argument('--exclude', action='extend', nargs='+', help='with --filter: what the reader is tired of, one phrase each')
-    parser.add_argument('--page', choices=pages(), help='the interface of the page a full check writes (default: front-page). preview: show this page instead of the live feed')
+    parser.add_argument('--interface', '--page', choices=interfaces.catalog(), metavar='INTERFACE',
+                        help='how to read it: ' + ', '.join(live()) + ' for the live feed (default: feed); ' + ', '.join(pages())
+                             + ' for the page a full check writes (default: front-page). preview shows the one you name')
     parser.add_argument('--view', help='open an existing feed view (default: RUN-feed)')
     parser.add_argument('--theme', help='preview: try this theme. adopt: use it for the new feed and its page')
     parser.add_argument('--mode', choices=themes.MODES, help='with --theme: light, dark or your system setting (default)')
@@ -461,7 +469,10 @@ def main():
     require(not args.view or args.action == 'open', '--view is only for opening an installed run')
     require(not args.theme or args.action in ('preview', 'adopt'), '--theme is for preview and adopt. Use theme use ID --view VIEW for an installed feed.')
     require(not args.mode or args.theme, '--mode goes with --theme')
-    require(not args.page or args.action in ('preview', 'draft', 'adopt', 'finish'), '--page is for preview, draft, adopt and finish')
+    require(not args.interface or args.action in ('preview', 'draft', 'adopt', 'finish'),
+            '--interface is for preview, draft, adopt and finish. Use interface use ID --view VIEW for an installed feed.')
+    page = args.interface if args.interface in pages() else 'front-page'
+    reader = args.interface if args.interface in live() else 'feed'
     require(not args.review or args.action == 'draft', '--review is only for draft')
     require(not args.no_serve or args.action == 'adopt', '--no-serve is only for adopt')
     require(args.filter or not (args.classifier or args.exclude), '--classifier and --exclude go with --filter')
@@ -487,7 +498,7 @@ def main():
     if args.action == 'finish':
         doc = config.load('contract', args.name)
         require(traces.enabled(doc), 'Enable memory.traces through a reviewed proposal first')
-        print(json.dumps(finish(documents(doc, args.name.replace('-', ' ').title(), page=args.page or 'front-page'))))
+        print(json.dumps(finish(documents(doc, args.name.replace('-', ' ').title(), page=page, reader=reader))))
         return
     if args.action == 'open':
         view_id = args.view
@@ -497,7 +508,6 @@ def main():
             view_id = run['view'] if run_view.get('target') == 'server' else args.name + '-feed'
         return feed_server.serve(args.name, view_id, launch=not args.no_browser)
     choices = bundled()
-    page = args.page or 'front-page'
     if args.action == 'preview':
         require(args.name in choices, 'Choose a bundled preset')
         design = themes.resolve(args.theme)[0] if args.theme else None
@@ -505,8 +515,8 @@ def main():
             if design:
                 themes.preview(design, args.mode or 'system', (args.name, args.name + '-feed'))
             spec = choices[args.name]
-            state = preview(spec, page)
-            if args.page:
+            state = preview(spec, page, reader)
+            if args.interface in pages():
                 return feed_server.run_server(feed_server.make_page_server(lambda: preview_page(state, args.theme)), launch=not args.no_browser)
             return feed_server.serve(args.name, args.name + '-feed', preview=spec['title'], launch=not args.no_browser)
     if args.name == 'custom':
@@ -533,7 +543,7 @@ def main():
             f'Filtering needs {classify.KEY_ENV} in {classify.key_file()} or the environment. Without it, adopt without --filter.')
     if args.theme:
         themes.resolve(args.theme)  # an unknown theme stops here, before anything is installed
-    run = install(spec, custom_urls=args.url, gmail=gmail_spec, parallel=parallel_spec, judge=judge, page=page)
+    run = install(spec, custom_urls=args.url, gmail=gmail_spec, parallel=parallel_spec, judge=judge, page=page, reader=reader)
     if args.theme:
         for view_id in (run['id'], run['id'] + '-feed'):
             themes.select({'id': args.theme, 'mode': args.mode or 'system'}, view_id)

@@ -66,6 +66,10 @@ def prefs_path():
     return state_home() / 'feed' / 'prefs.json'
 
 
+def seen_path(run_id):
+    return state_home() / 'feed' / 'seen' / f'{run_id}.json'
+
+
 def iso(seconds):
     return datetime.fromtimestamp(seconds, timezone.utc).isoformat(timespec='seconds') if seconds is not None else None
 
@@ -167,6 +171,9 @@ class Feed:
                 host['last_run_kind'] = 'refresh'
             if (self.refreshed or {}).get('error'):
                 host['refresh_failed'] = True
+        if not views.shows_feed(view):  # the Feed shows every story; other live pages go on where the reader stopped
+            seen = self.seen()
+            host['seen'] = [r['key'] for r in feed['ranked'] if r['key'] in seen]
         return views.feed_block(view, feed, marks, host, datetime.fromtimestamp(now, timezone.utc))
 
     def page(self):
@@ -203,6 +210,22 @@ class Feed:
             states[row['key']] = {'state': row['state'], 'until': until, 'at': iso(now)}
             write_json(states_path(), states)
         return {'key': row['key'], 'state': row['state'], 'until': until}
+
+    def seen(self):
+        """{key: when} of the stories the reader moved past. Only the reader's place: nothing ranks or learns from it."""
+        path = seen_path(self.run['id'])
+        return read_json(path) if path.is_file() else {}
+
+    def set_seen(self, row):
+        """{key}: the reader moved past this story of the feed; written to feed/seen/<run>.json."""
+        require(isinstance(row, dict) and isinstance(row.get('key'), str), 'Supply the key of a story')
+        now = self.clock()
+        ranked = {r['key'] for r in ranking.order(self.run['id'], self._current_view(), now, self.contracts())['ranked']}
+        require(row['key'] in ranked, 'Not a story of this feed')
+        with self.lock:
+            kept = {k: v for k, v in self.seen().items() if k in ranked}  # a story that left the feed needs no entry
+            write_json(seen_path(self.run['id']), {**kept, row['key']: iso(now)})
+        return {'key': row['key']}
 
     def usage(self):
         """What the run's lists read, kept and cost in the last days (usage.py)."""
@@ -360,7 +383,7 @@ def make_server(run_id, view_id, port=0, clock=time.time, refresher=pipeline.ref
     reads = {'/feed': feed.data, '/refresh': feed.refresh_status, '/usage': feed.usage}
     reads['/explore'] = feed.angles
     reads['/contract'] = feed.contract
-    writes = {'/labels': feed.label, '/state': feed.set_state, '/explore': feed.decide_angle, '/prefs': feed.set_prefs}
+    writes = {'/labels': feed.label, '/state': feed.set_state, '/explore': feed.decide_angle, '/prefs': feed.set_prefs, '/seen': feed.set_seen}
     if views.shows_feed(feed.view):
         view_id = feed.view['id']
         reads['/themes'] = lambda: themes.library(view_id=view_id)

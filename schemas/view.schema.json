@@ -24,7 +24,7 @@
     "interface": {
       "type": "string",
       "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
-      "description": "How the page reads: feed, newspaper, front-page, briefing or list. start.py interface list describes them."
+      "description": "How the page reads: feed, one-at-a-time, newspaper, front-page, briefing or list. start.py interface list describes them."
     },
     "template": {
       "description": "custom, for a template of your own. needs-you and front-page are the older names of the list and front-page interfaces.",

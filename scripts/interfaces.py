@@ -52,8 +52,22 @@ def listing():
             for ident, entry in catalog().items()}
 
 
+def use(ident, view_id):
+    """Show an installed view through another interface. Its streams, sections and theme stay."""
+    import contract  # noqa: E402  (only needed to change a view)
+    with contract.edit_lock():
+        view = contract.load('view', view_id)
+        changed = {**{k: v for k, v in view.items() if k not in ('template', 'template_path')}, 'interface': ident}
+        contract.install_document('view', changed)
+    return {'view': view_id, 'interface': ident, 'before': name_of(view)}
+
+
 def main():
     parser = argparse.ArgumentParser(description='The ways to read a feed.', prog='start.py interface')
-    parser.add_argument('action', choices=['list'])
-    parser.parse_args()
-    print(json.dumps(listing(), indent=2))
+    commands = parser.add_subparsers(dest='action', required=True)
+    commands.add_parser('list', help='describe them')
+    switch = commands.add_parser('use', help='show an installed view through another interface')
+    switch.add_argument('id')
+    switch.add_argument('--view', required=True, help='a view ID, from contract.py list')
+    args = parser.parse_args()
+    print(json.dumps(listing() if args.action == 'list' else use(args.id, args.view), indent=2))

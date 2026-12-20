@@ -27,7 +27,7 @@ One pipeline, small modules, each with one job. The agent does only what Python 
 | `scripts/classify.py` | Classifier questions, the OpenRouter decisions call, and the keep rules. |
 | `scripts/models.py` | The decision models OpenRouter offers, and a test of one against a classifier's questions. |
 | `scripts/memory.py` | The local store of shown items; documents for an optional Supermemory mirror. |
-| `scripts/interfaces.py` | The interfaces (Feed, Newspaper, Front page, Briefing, List) from `interfaces/catalog.json`, and the template each uses per target. |
+| `scripts/interfaces.py` | The interfaces (Feed, One at a time, Newspaper, Front page, Briefing, List) from `interfaces/catalog.json`, and the template each uses per target. |
 | `scripts/views.py` | One renderer for every view: an interface or a template of your own. |
 | `scripts/newspaper.py` | The edition that the Newspaper interface shows, rendered in Python. |
 | `scripts/contract.py` | Validate, install and list contracts, views, runs and sources; proposals for contract changes. |
@@ -126,11 +126,12 @@ PYTHON SCRIPTS/explore.py propose --run morning --input -                 # stor
 
 ### Interfaces
 
-An **interface** is how a reader reads (structure and controls); a **theme** is how it looks. A view names its interface by ID. `interfaces/catalog.json` maps each interface to its template per target (`html`, `artifact`, `server`); templates are internal and never offered to a reader. Views with `template` (`needs-you`, `front-page`, or `custom` with `plugin:<folder>`) keep working; `custom` is otherwise for a template of your own. Feed applies a whole theme in the browser; the others get its colours and type from `themes.page_style`, through `$theme` and `$scheme` in their template. Each view has its own choice (`appearance.json`, `views`); a page without one keeps its own look.
+An **interface** is how a reader reads (structure and controls); a **theme** is how it looks. A view names its interface by ID. `interfaces/catalog.json` maps each interface to its template per target (`html`, `artifact`, `server`); templates are internal and never offered to a reader. Views with `template` (`needs-you`, `front-page`, or `custom` with `plugin:<folder>`) keep working; `custom` is otherwise for a template of your own. Feed applies a whole theme in the browser; the others get its colours and type from `themes.page_style`, through `$theme` and `$scheme` in their template. Each view has its own choice (`appearance.json`, `views`); a page without one keeps its own look. Feed and One at a time are live, on `feed_server.py`; the others are pages a run writes. One at a time keeps the reader's place in `feed/seen/<run>.json` in the state home: a story passed or rated does not come back, a request stays until it is settled. Nothing ranks or learns from it.
 
 ```sh
 python3 SCRIPTS/start.py interface list
-python3 SCRIPTS/start.py preview researcher --page newspaper --theme folio --mode dark   # fictional stories; without --page, the live feed
+python3 SCRIPTS/start.py interface use one-at-a-time --view VIEW   # an installed view; streams, sections and theme stay
+python3 SCRIPTS/start.py preview researcher --interface newspaper --theme folio --mode dark   # fictional stories; without --interface, the live feed
 ```
 
 ### Feed themes
