@@ -16,6 +16,7 @@ import time
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # sibling helpers, also when loaded by path
 import adapters  # noqa: E402
 import contract as contract_api  # noqa: E402
+import history  # noqa: E402
 import ranking  # noqa: E402
 
 DAYS = 14
@@ -32,7 +33,7 @@ def list_status(entry):
 
 
 def report(run, view, contracts, states, now=None, days=DAYS):
-    """`states` is ranking.run_states: every finished run and Refresh of the run definition, oldest first."""
+    """`states` is history.run_states: every finished run and Refresh of the run definition, oldest first."""
     now = time.time() if now is None else now
     window = [s for s in states if s['started'] > now - days * 86400]
     rows = {}
@@ -87,7 +88,7 @@ def for_run(run_id, view_id=None, now=None, days=DAYS):
     run = contract_api.load('run', run_id)
     view = contract_api.load('view', view_id or run['view'])
     contracts = {c: contract_api.load('contract', c) for c in run['contracts']}
-    return report(run, view, contracts, ranking.run_states(run_id), now, days)
+    return report(run, view, contracts, history.run_states(run_id), now, days)
 
 
 def main():

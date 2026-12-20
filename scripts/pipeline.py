@@ -16,7 +16,7 @@
 State lives in one run folder (~/.local/state/attention-diet/runs/<run>), printed by start.
 """
 import argparse
-from datetime import datetime, timezone
+from datetime import datetime
 import json
 from pathlib import Path
 import re
@@ -29,6 +29,7 @@ import classify  # noqa: E402
 from common import read_json, require, state_home, web_link, write_json, write_private  # noqa: E402
 import contract as contract_api  # noqa: E402
 import exa_source  # noqa: E402
+import history  # noqa: E402
 import item_identity as identity  # noqa: E402
 import memory  # noqa: E402
 import sorting  # noqa: E402
@@ -71,9 +72,8 @@ def new_state(run=None, contract_ids=(), view_id=None, test=False, only=None, no
         if test and view.get('target') == 'server':
             view = test_view(contracts, only)  # a test previews its lists on a page; the feed never shows a test
     sources = {t['source']: adapters.load(t['source']) for c in contracts for t in c['coverage_threads'].values()}
-    stamp = datetime.fromtimestamp(now, timezone.utc).strftime('%Y%m%dT%H%M%SZ')
-    name = f'{stamp}-{run["id"] if run else ("test" if test else view_id)}' + ('-refresh' if refresh else '')
-    folder = state_home() / 'runs' / name
+    name = f'{history.stamp(now)}-{run["id"] if run else ("test" if test else view_id)}' + ('-refresh' if refresh else '')
+    folder = history.runs_dir() / name
     if test:
         out = folder / 'test.html'
     elif view.get('target') == 'server':
@@ -105,11 +105,11 @@ def new_state(run=None, contract_ids=(), view_id=None, test=False, only=None, no
 
 
 def save(state):
-    write_json(Path(state['dir']) / 'state.json', state)
+    history.save(state)
 
 
 def load_state(folder):
-    return read_json(Path(folder).expanduser() / 'state.json')
+    return history.load(folder)
 
 
 def spec_of(state, key):
@@ -456,8 +456,7 @@ def refreshed_keys(run_id, cutoff):
     if not (state_home() / 'feed' / 'refreshed.json').is_file():
         return {}
     # Pre-2.20 caches combined all feeds. Recover just this run from its finished refreshes.
-    from ranking import run_states
-    return {record['key']: state['started'] for state in run_states(run_id)
+    return {record['key']: state['started'] for state in history.run_states(run_id)
             if state.get('refresh') == 'done' and state['started'] > cutoff
             for entry in state['lists'].values() for record in entry['records']}
 

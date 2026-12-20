@@ -23,6 +23,7 @@ import classify  # noqa: E402
 from common import PLUGIN, digest, read_json, require  # noqa: E402
 import contract as contract_api  # noqa: E402
 import cross_source  # noqa: E402
+import history  # noqa: E402
 import ranking  # noqa: E402
 import traces  # noqa: E402
 
@@ -604,7 +605,7 @@ def preview(run_id=None, view_id=None, *, proposed=None, instruction=None, top=1
         run = contract_api.load('run', run_id)
         view = view or contract_api.load('view', view_id or run['view'])
         contracts = contracts or {cid: contract_api.load('contract', cid) for cid in run['contracts']}
-        states = ranking.run_states(run_id)
+        states = history.run_states(run_id)
     else:
         require(view is not None, 'view is required with explicit states')
         contracts = contracts or states[-1].get('contracts') or {}

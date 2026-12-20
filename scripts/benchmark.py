@@ -16,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import contract as config  # noqa: E402
 from common import PLUGIN, digest, read_json, require, state_home, write_json  # noqa: E402
 import cross_source  # noqa: E402
+import history  # noqa: E402
 import ranking  # noqa: E402
 import feed_server  # noqa: E402
 from views import safe_json  # noqa: E402
@@ -386,7 +387,7 @@ def main():
             run = config.load('run', args.run)
             view = config.load('view', args.view)
             config.check_view_against(view, [config.load('contract', c) for c in run['contracts']])
-            states = ranking.run_states(args.run)
+            states = history.run_states(args.run)
         if args.through:
             datetime.strptime(args.through, '%Y-%m-%d')
         days = args.days if args.days is not None else (len(states) if args.fixture else 8)

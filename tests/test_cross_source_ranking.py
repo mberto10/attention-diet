@@ -7,6 +7,7 @@ from helpers import NOW, ROOT, Homes, common, contract_api, views
 import benchmark
 import contract_view
 import cross_source
+import history  # noqa: E402
 import ranking
 
 HOUR = 3600
@@ -378,7 +379,7 @@ class CrossSourceRankingTests(Homes):
                 url='https://lab.example.org/repro', relevance=0.8, evidence=1.5, published_ago=1,
                 kept=False, held='Below the cut of its list'),
         ], contract=legacy_contract)
-        states = ranking.run_states('morning')
+        states = history.run_states('morning')
         snap = benchmark.snapshot(states, VIEW, candidate='cross_source')
         self.assertEqual(benchmark.replay(snap), snap['orders']['ranked'])
         self.assertEqual(benchmark.replay(snap, mode='cross_source'), snap['orders']['cross_source'])
@@ -423,7 +424,7 @@ class CrossSourceRankingTests(Homes):
                 text='Second lab fails to reproduce Acme 10x faster database engine claims.',
                 url='https://lab2.example.org/repro', relevance=0.8, evidence=1.2, published_ago=None, kept=True),
         ], run='multi', contract=legacy_contract)
-        m_states = ranking.run_states('multi')
+        m_states = history.run_states('multi')
         m_snap = benchmark.snapshot(m_states, VIEW, candidate='cross_source')
         self.assertEqual(benchmark.replay(m_snap), m_snap['orders']['ranked'])
         self.assertEqual(benchmark.replay(m_snap, mode='cross_source'), m_snap['orders']['cross_source'])

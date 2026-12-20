@@ -5,6 +5,7 @@ import sys
 
 from helpers import NOW, common, contract_api, pipeline
 import explore
+import history  # noqa: E402
 import ranking
 from test_feedback import FEEDBACK_VIEW, TEXTS, FeedbackRun
 
@@ -33,7 +34,7 @@ class ExploreTests(FeedbackRun):
         self.assertEqual((result['lists']['xonly.x.evals']['looked_at'], result['lists']['xonly.x.evals']['kept']), (6, 1))
         self.assertEqual([k['text'] for k in result['kept']], ['agent memory paper with numbers'])
         self.assertEqual(self.lists(), ['search'])
-        self.assertEqual(ranking.run_states('daily'), [])  # a trial is no run of the feed
+        self.assertEqual(history.run_states('daily'), [])  # a trial is no run of the feed
         with self.assertRaisesRegex(ValueError, 'Only a test run'):
             pipeline.new_state(contract_ids=['xonly'], view_id='labelled', drafts={'xonly': self.contract})
 

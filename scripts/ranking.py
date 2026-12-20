@@ -4,8 +4,8 @@
   top   Print the first items of the feed as text, once by the score and once by the plain order
         "newest run first, lists taking turns", to compare the two.
 
-It reads the run folders that already exist (~/.local/state/attention-diet/runs/*/state.json) and
-counts only finished runs of the named definition that are not test runs. Sections come from the
+It reads the run folders that already exist, through history.py, and counts only finished runs of
+the named definition that are not test runs. Sections come from the
 installed view.
 
 Two ranking modes are supported per contract (`feed.mode`):
@@ -29,7 +29,7 @@ import sys
 import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # sibling helpers, also when loaded by path
-from common import read_json, state_home  # noqa: E402
+import history  # noqa: E402
 import contract as contract_api  # noqa: E402
 
 DEFAULTS = {'mode': 'legacy', 'weights': {'relevance': 0.5, 'freshness': 0.3, 'engagement': 0.2},
@@ -53,20 +53,6 @@ CROSS_SOURCE_DEFAULTS = {
     'days': 3,
 }
 PIN_DAYS = 14  # how long an item of a box section stays pinned, whatever the window
-
-def run_states(run_id):
-    """The finished, non-test run folders of one run definition, oldest first."""
-    states = []
-    for path in sorted((state_home() / 'runs').glob('*/state.json')):
-        try:
-            state = read_json(path)
-        except (ValueError, OSError):
-            continue
-        finished = state.get('rendered') or state.get('refresh') == 'done'  # a scheduled run, or a completed Refresh
-        if (state.get('run') or {}).get('id') == run_id and finished and not state.get('test'):
-            states.append(dict(state, name=path.parent.name))
-    return sorted(states, key=lambda s: (s['started'], s['name']))
-
 
 def settings(contract, mode_override=None):
     """A contract's feed block over the defaults for its mode.
@@ -245,7 +231,7 @@ def eligible(run_id, view, now, contracts=None, states=None):
     days = {c: m['days'] for c, m in cfg.items()}
     cross_contracts = {c for c, m in cfg.items() if m.get('mode') == 'cross_source'}
     if states is None:
-        states = run_states(run_id)
+        states = history.run_states(run_id)
     records = kept(states, view, {c: now - d * 86400 for c, d in days.items()}, now - PIN_DAYS * 86400,
                    cross_contracts=cross_contracts, contracts=contracts)
     return records, states
