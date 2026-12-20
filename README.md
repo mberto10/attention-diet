@@ -107,7 +107,7 @@ The [contract guide](skills/setup/references/contract-guide.md) explains every f
 
 | Access | Who reads | For |
 |---|---|---|
-| `connector` | The agent, through your connectors in Claude Code or Codex | Gmail, Parallel, anything you add |
+| `connector` | The agent, through your connectors in Claude Code or Codex | Gmail, Parallel, and any connected service that can list its items: setup drafts the adapter |
 | `feed` | Python | RSS and Atom |
 | `github` | Python, through the signed-in `gh` CLI | New or matching repositories, judged by description and README |
 | `youtube` | Python (public channel feeds) | New videos of the channels you name |
