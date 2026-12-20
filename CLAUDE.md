@@ -35,7 +35,8 @@ One pipeline, small modules, each with one job. The agent does only what Python 
 | `scripts/contract_view.py` | A contract in plain words, and the outline the feed's Attention Contract view draws. |
 | `scripts/traces.py` | Traces of judged items and your labels, per contract. |
 | `scripts/labels.py` | Add labels from the conversation, an exported file or an Artifact database. |
-| `scripts/calibrate.py` | Agreement with labels, better keep rules, and re-judging with a proposed contract. |
+| `scripts/calibrate.py` | One stream against your labels: agreement, better keep rules, and re-judging with a proposed contract. |
+| `scripts/feed_preview.py` | The whole feed replayed with your labels: one proposed change, before and after side by side, confirmed on held-out labels. |
 | `scripts/start.py` | The launcher: checks the Python version, then runs a preset or theme command. |
 | `scripts/presets.py` | Presets and starters: list, connectors, preview, draft, adopt, refresh, finish, open. |
 | `scripts/validation.py` | Validates documents against `schemas/`, with the standard library. Refuses a schema keyword it does not implement. |
@@ -107,6 +108,7 @@ PYTHON SCRIPTS/labels.py import --input ~/Downloads/labels-<run>.json
 PYTHON SCRIPTS/labels.py show --contract morning_attention
 PYTHON SCRIPTS/calibrate.py report --contract morning_attention --list morning_attention.x.agent-search
 PYTHON SCRIPTS/calibrate.py rejudge --contract morning_attention --list morning_attention.x.agent-search --file proposed.json
+PYTHON SCRIPTS/feed_preview.py preview --run morning --instruction "more first-hand work"   # --markdown, --prepare; demo: a synthetic example
 PYTHON SCRIPTS/pipeline.py published --dir DIR --url https://claude.ai/…   # after publishing an Artifact view
 PYTHON SCRIPTS/pipeline.py start --contract morning_attention --test --view-file view.json
 ```

@@ -5,6 +5,7 @@ import unittest
 
 from helpers import NOW, Homes, classify, common, contract_api, decider, example, pipeline, post, treg_runner, views
 import calibrate
+import feed_preview
 import labels as labels_cli
 import traces
 
@@ -264,10 +265,10 @@ class KeepRuleCheckTests(unittest.TestCase):
 
 class EssentialTests(unittest.TestCase):
     def test_only_the_reader_says_what_is_essential(self):
-        self.assertFalse(calibrate._is_essential_label({'label': 'like', 'comment': 'nice'}))
-        self.assertTrue(calibrate._is_essential_label({'label': 'like', 'comment': 'A must read'}))
-        self.assertTrue(calibrate._is_essential_label({'label': 'like', 'essential': True}))
-        self.assertFalse(calibrate._is_essential_label({'label': 'dislike', 'comment': 'not important'}))
+        self.assertFalse(feed_preview._is_essential_label({'label': 'like', 'comment': 'nice'}))
+        self.assertTrue(feed_preview._is_essential_label({'label': 'like', 'comment': 'A must read'}))
+        self.assertTrue(feed_preview._is_essential_label({'label': 'like', 'essential': True}))
+        self.assertFalse(feed_preview._is_essential_label({'label': 'dislike', 'comment': 'not important'}))
 
 
 class EvidenceFloorTests(unittest.TestCase):

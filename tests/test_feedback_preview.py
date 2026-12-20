@@ -5,6 +5,7 @@ import unittest
 
 from helpers import ROOT, Homes, common, contract_api
 import calibrate
+import feed_preview
 import traces
 
 
@@ -52,7 +53,7 @@ class FeedbackPreviewTests(Homes):
                 for r in entry['records']:
                     r['clicked'] = True
                     r['dwell_seconds'] = 240
-        res_empty = calibrate.feed_preview(
+        res_empty = feed_preview.preview(
             run_id=data['run'], view=data['view'], states=clicked_states,
             contracts=data['contracts'], explicit_labels=[], instruction=data['instruction'], top=5,
         )
@@ -64,7 +65,7 @@ class FeedbackPreviewTests(Homes):
         self.assertTrue(res_empty['evidence']['reasons'])
 
         # Few labels (3 total) or one-sided likes only -> still insufficient with clear explanation
-        res_few = calibrate.feed_preview(
+        res_few = feed_preview.preview(
             run_id=data['run'], view=data['view'], states=data['states'],
             contracts=data['contracts'], explicit_labels=data['labels'][:3], top=5,
         )
@@ -80,7 +81,7 @@ class FeedbackPreviewTests(Homes):
             'title': 'Sponsored webinar blast', 'kept': False, 'held': 'Excluded',
             'scores': {'relevance': 0.99, 'excluded_by': ['Sponsored webinars']},
         })
-        with_held = calibrate.feed_preview(
+        with_held = feed_preview.preview(
             run_id=data['run'], view=data['view'], states=states,
             contracts=data['contracts'], explicit_labels=data['labels'], top=5, include_held=True,
         )
@@ -88,14 +89,14 @@ class FeedbackPreviewTests(Homes):
         self.assertIn('d3-held-gem', held_keys)
         self.assertNotIn('hard-excl', held_keys)
 
-        without_held = calibrate.feed_preview(
+        without_held = feed_preview.preview(
             run_id=data['run'], view=data['view'], states=states,
             contracts=data['contracts'], explicit_labels=data['labels'], top=5, include_held=False,
         )
         self.assertEqual(without_held['held_back_review'], [])
 
     def test_whole_feed_replay_shows_entrants_removals_movers_and_separate_holdout(self):
-        res = calibrate.run_demo()
+        res = feed_preview.demo()
         self.assertTrue(res['evidence']['sufficient'])
         self.assertFalse(res['applied'])
         self.assertFalse(res['evidence']['uses_clicks_or_dwell'])
@@ -129,7 +130,7 @@ class FeedbackPreviewTests(Homes):
         # A bad change that prioritizes pure engagement & freshness, hurting first-hand likes
         bad_contract = copy.deepcopy(data['contracts']['builder-demo'])
         bad_contract['feed'] = {'days': 1, 'weights': {'relevance': 0.05, 'freshness': 0.45, 'engagement': 0.50}}
-        res = calibrate.feed_preview(
+        res = feed_preview.preview(
             run_id=data['run'], view=data['view'], states=data['states'],
             contracts=data['contracts'], explicit_labels=data['labels'],
             proposed=bad_contract, top=5,
@@ -144,7 +145,7 @@ class FeedbackPreviewTests(Homes):
         # 1) Already optimal cross_source contract with comment keywords + no instruction -> keep_current (no churn!)
         already_good = copy.deepcopy(data['contracts'])
         already_good['builder-demo']['feed'] = {'mode': 'cross_source', 'days': 1}
-        res_good = calibrate.feed_preview(
+        res_good = feed_preview.preview(
             run_id=data['run'], view=data['view'], states=data['states'],
             contracts=already_good, explicit_labels=data['labels'], instruction=None, top=4,
         )
@@ -165,7 +166,7 @@ class FeedbackPreviewTests(Homes):
             'title': 'Private doctor appointment', 'kept': False, 'held': 'Weak match',
             'scores': {'relevance': 0.4},
         }]}
-        res_priv = calibrate.feed_preview(
+        res_priv = feed_preview.preview(
             run_id=data['run'], view=priv_view, states=priv_states,
             contracts=priv_contracts, explicit_labels=data['labels'], top=5, include_held=True,
         )
@@ -176,7 +177,7 @@ class FeedbackPreviewTests(Homes):
         multi_contracts['builder-demo']['feed'] = {'days': 5}
         stricter = copy.deepcopy(multi_contracts['builder-demo'])
         stricter['coverage_threads']['blogs']['lists']['community']['keep'] = {'top': 4, 'min': 0.5, 'min_evidence': 1.0}
-        res_multi = calibrate.feed_preview(
+        res_multi = feed_preview.preview(
             run_id=data['run'], view=data['view'], states=data['states'],
             contracts=multi_contracts, explicit_labels=data['labels'], proposed=stricter, top=10,
         )
@@ -190,7 +191,7 @@ class FeedbackPreviewTests(Homes):
         def preview(change):
             doc = copy.deepcopy(data['contracts']['builder-demo'])
             change(doc, doc['coverage_threads']['blogs']['lists'])
-            return calibrate.feed_preview(
+            return feed_preview.preview(
                 run_id=data['run'], view=data['view'], states=data['states'], contracts=data['contracts'],
                 explicit_labels=data['labels'], proposed=doc, top=10)
 
@@ -210,7 +211,7 @@ class FeedbackPreviewTests(Homes):
             res = preview(change)
             self.assertEqual(res['recommendation'], 'incomplete_preview')
             self.assertIn(path, res['proposed_change']['not_simulated'])
-            self.assertIn('cannot simulate', calibrate.format_preview_markdown(res))
+            self.assertIn('cannot simulate', feed_preview.markdown(res))
 
         # Removing a list is replayed: its items leave the feed
         res = preview(lambda doc, lists: lists.pop('community'))
@@ -224,7 +225,7 @@ class FeedbackPreviewTests(Homes):
         # 1) Unbalanced multi-run labels (e.g. 7 labels on Day 1 + 1 label on Day 2) must NOT falsely fail holdout size!
         day1_labels = [l for l in data['labels'] if l['run'] == '20260101T080000Z-builder-demo']
         day2_one = [l for l in data['labels'] if l['run'] == '20260103T080000Z-builder-demo'][:1]
-        res_unbal = calibrate.feed_preview(
+        res_unbal = feed_preview.preview(
             run_id=data['run'], view=data['view'], states=data['states'][:2],
             contracts=data['contracts'], explicit_labels=day1_labels + day2_one,
             instruction=data['instruction'], top=5,
@@ -242,7 +243,7 @@ class FeedbackPreviewTests(Homes):
                 r['scores'] = {'relevance': 0.80, 'evidence': 1.5}
             elif r['key'] == 'd3-held-gem':
                 r['scores'] = {'relevance': 0.96, 'evidence': 2.0}
-        res_reord = calibrate.feed_preview(
+        res_reord = feed_preview.preview(
             run_id=data['run'], view=data['view'], states=reord_states,
             contracts=data['contracts'], explicit_labels=data['labels'],
             instruction=data['instruction'], top=5,
@@ -255,16 +256,16 @@ class FeedbackPreviewTests(Homes):
         cid = c_doc['id']
 
         # Read-only preview never alters installed contract
-        preview = calibrate.feed_preview('builder-demo', instruction='more first-hand work, fewer announcements', top=5)
+        preview = feed_preview.preview('builder-demo', instruction='more first-hand work, fewer announcements', top=5)
         self.assertFalse(preview['applied'])
         self.assertEqual(contract_api.load('contract', cid)['revision'], 1)
 
         # Prepare proposal -> markdown exposes proposal ID -> reject (discard) leaves revision 1 completely untouched
-        prep1 = calibrate.feed_preview(
+        prep1 = feed_preview.preview(
             'builder-demo', instruction='more first-hand work, fewer announcements', top=5, prepare_proposal=True,
         )
         self.assertIn('proposal', prep1)
-        md_prep = calibrate.format_preview_markdown(prep1)
+        md_prep = feed_preview.markdown(prep1)
         self.assertIn(prep1['proposal']['proposal'], md_prep)
         self.assertIn(f"contract.py apply --proposal {prep1['proposal']['proposal']}", md_prep)
         self.assertEqual(contract_api.load('contract', cid)['revision'], 1)
@@ -272,7 +273,7 @@ class FeedbackPreviewTests(Homes):
         self.assertEqual(contract_api.load('contract', cid)['revision'], 1)
 
         # Prepare again -> apply -> rev 2 installed, rev 1 retained in history
-        prep2 = calibrate.feed_preview(
+        prep2 = feed_preview.preview(
             'builder-demo', instruction='more first-hand work, fewer announcements', top=5, prepare_proposal=True,
         )
         applied = contract_api.apply_proposal(prep2['proposal']['proposal'])
@@ -291,7 +292,7 @@ class FeedbackPreviewTests(Homes):
     def test_publishable_demo_is_valid_reproducible_and_privacy_clean(self):
         data = self.load_demo()
         contract_api.check('contract', data['contracts']['builder-demo'])
-        rendered = calibrate.format_preview_markdown(calibrate.run_demo()).strip()
+        rendered = feed_preview.markdown(feed_preview.demo()).strip()
         demo_md = (ROOT / 'evals/feed/feedback-preview-demo.md').read_text()
         self.assertIn(rendered, demo_md)
         # Ensure zero private emails, real home paths, or credential-like tokens in publishable demo files

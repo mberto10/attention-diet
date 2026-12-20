@@ -36,7 +36,7 @@ Note: when `--candidate cross_source` clusters a developing story with a newer u
 To reproduce the publishable before-and-after whole-feed feedback preview (with synthetic builder stories and explicit labels only — no private traces or credentials):
 
 ```sh
-python3 scripts/calibrate.py demo --markdown
+python3 scripts/feed_preview.py demo --markdown
 ```
 
 See [feedback-preview-demo.md](feedback-preview-demo.md) for the rendered walkthrough.
