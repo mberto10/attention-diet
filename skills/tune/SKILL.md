@@ -5,22 +5,14 @@ description: Make a lasting change to an attention contract, view or run that th
 
 # Tune
 
-`PYTHON` and `SCRIPTS` as in the [run skill](../attention-diet/SKILL.md). Recipes for common changes are in [specialized changes](references/specialized-changes.md).
+`PYTHON` and `SCRIPTS` as in the [run skill](../attention-diet/SKILL.md).
 
-1. `PYTHON SCRIPTS/contract.py list` when the contract is not clear; ask only if several fit.
-2. `PYTHON SCRIPTS/contract.py resolve --id ID` returns the document and its `digest`.
-3. In the file, a source is an entry of `coverage_threads` and a stream an entry of its `lists`. Make the smallest patch that does what the user said. Stay inside their words: no extra exclusions, streams or thresholds they did not ask for.
-4. Prepare:
+1. Read the contract: `PYTHON SCRIPTS/brief.py contract --id ID` (`contract.py list` when the id is unclear; ask only if several fit). It gives every stream and classifier with the path a patch names, which streams each classifier judges, and the `prepare` command with the digest filled in. Add `--run RUN` to see what each stream read and kept in the last 14 days.
+2. Make the smallest patch that does what the user said, at those paths. Stay inside their words: no extra exclusions, streams or thresholds they did not ask for. [Specialized changes](references/specialized-changes.md) has the patch for each common request.
+3. Run the `prepare` command from the brief with the patch and the user's words as the reason.
+4. Do what the result's `next` says: show the changes and apply, tell the user about a view of their own that will not show a new stream, or stop and ask because a view names a stream the change removes. Never apply past a conflict the user has not agreed to.
 
-```sh
-PYTHON SCRIPTS/contract.py prepare --id ID --expected-digest DIGEST --input - <<'JSON'
-{"reason": "<the user's correction, in their words>", "patch": [ ... ]}
-JSON
-```
-
-5. Do what the result's `next` says. It covers the three cases: show the changes and apply, tell the user about a view of their own that will not show a new stream (`view_sync.omissions`), or stop and ask because a view names a stream the change removes (`view_sync.conflicts`). Full and starter views follow the contract by themselves when `apply` runs, and keep their labels and layouts on a rename. Never apply past a conflict the user has not agreed to.
-
-To advise which stream to tighten or drop, read `PYTHON SCRIPTS/explore.py context --run RUN`: a stream that keeps little of what it reads, costs the most per kept item or is mostly marked down is a candidate. Name the figures, and prepare the change only once the user picks one. To find something new, use [explore](../explore/SKILL.md).
+To advise which stream to tighten or drop, read the brief with `--run`: a stream that keeps little of what it reads or costs the most per kept item is a candidate; `PYTHON SCRIPTS/explore.py context --run RUN` adds the reader's marks. Name the figures, and prepare the change only once the user picks one. To find something new, use [explore](../explore/SKILL.md).
 
 A temporary request ("skip X today") is not a contract change: pass it to the run instead. Views and runs change by installing an edited file: `contract.py install --kind view|run --file F`. Never edit installed files in place. `contract.py undo --kind view|run --id ID` puts back the version the last install replaced.
 

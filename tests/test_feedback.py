@@ -194,6 +194,32 @@ class CalibrateTests(FeedbackRun):
         self.assertEqual(report['better_keep_rules'], [])  # top 1 would fit these four better; four labels cannot show that
         self.assertEqual(report['keep_rule_check']['status'], 'too_few_labels')
 
+    def test_a_brief_gives_an_agent_the_stream_and_the_contract_in_one_read(self):
+        import brief
+        state, _ = self.run_once()
+        self.label(state, {'ROADMAP hype thread on agents': 'dislike', 'agent memory paper with numbers': 'like',
+                           'agent workflow I built, results inside': 'like', 'agent tips list': 'dislike'})
+        text = brief.stream_brief(self.contract, 'xonly.x.search')
+        for expected in ('2 liked, 2 disliked', 'agrees with 50% of 4 labels', 'Too few labels to recommend a keep rule',
+                         'disliked but kept · ', 'ROADMAP hype thread on agents', 'liked but dropped · ',
+                         '## Latest run', 'Dropped, nearest first:', 'calibrate.py rejudge --contract xonly --list xonly.x.search'):
+            self.assertIn(expected, text)
+        whole = brief.contract_brief(self.contract)
+        spec = self.contract['coverage_threads']['x']['lists']['search']
+        for expected in (f'digest {common.digest(self.contract)}', '`/coverage_threads/x/lists/search/keep`',
+                         f'`/classifiers/{spec["classify"]}/interests/0`', 'judges: x.search',
+                         f'prepare --id xonly --expected-digest {common.digest(self.contract)}'):
+            self.assertIn(expected, whole)
+        # every path the brief names exists in the contract, so a patch built from it applies
+        import re
+        for path in set(re.findall(r'`(/(?:coverage_threads|classifiers)/[^`]+)`', whole)) - {'/coverage_threads/SOURCE/lists/STREAM'}:
+            node = self.contract
+            for step in path.strip('/').split('/'):
+                if isinstance(node, list) or step in node:
+                    node = node[int(step)] if isinstance(node, list) else node[step]
+                else:
+                    self.assertEqual(step, 'exclude', path)  # the one path named before it exists
+
     def test_report_replays_the_installed_rule_and_sets_outdated_labels_aside(self):
         state, _ = self.run_once()
         self.label(state, {'ROADMAP hype thread on agents': 'dislike', 'agent memory paper with numbers': 'like'})

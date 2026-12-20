@@ -37,6 +37,7 @@ One pipeline, small modules, each with one job. The agent does only what Python 
 | `scripts/view_sync.py` | How a view follows a contract's streams when a proposal adds or removes one. |
 | `scripts/import_following.py` | Store the accounts an X user follows, for `following_of` streams. |
 | `scripts/contract_view.py` | A contract in plain words, and the outline the feed's Attention Contract view draws. |
+| `scripts/brief.py` | For the tune and calibrate skills: a contract with the path of everything a patch can name, and one stream against the reader's labels, as Markdown made for a model. Changes nothing. |
 | `scripts/traces.py` | Traces of judged items and your labels, per contract. |
 | `scripts/labels.py` | Add labels from the conversation, an exported file or an Artifact database. |
 | `scripts/calibrate.py` | One stream against your labels: agreement, better keep rules, and re-judging with a proposed contract. |
@@ -75,7 +76,7 @@ No scheduler (a scheduled task in Claude Code or Codex calls the run skill), no 
 
 ## Commands
 
-`PYTHON` is `python3` (3.9 or later); `SCRIPTS` is the plugin's `scripts` folder. Every command prints JSON; errors go to stderr as `{"error": ...}` with exit status 1.
+`PYTHON` is `python3` (3.9 or later); `SCRIPTS` is the plugin's `scripts` folder. Every command prints JSON (`contract_view.py` and `brief.py` print Markdown); errors go to stderr as `{"error": ...}` with exit status 1.
 
 ### A run
 
@@ -181,6 +182,8 @@ PYTHON SCRIPTS/contract.py undo --id morning_attention --revision 3   # prepares
 PYTHON SCRIPTS/contract.py undo --kind view --id morning              # puts the last replaced version back; --version, --dry-run
 PYTHON SCRIPTS/contract.py remove --kind run --id morning              # archived, never deleted
 PYTHON SCRIPTS/contract_view.py --id morning_attention
+PYTHON SCRIPTS/brief.py contract --id morning_attention --run morning   # for an agent: paths, digest, the prepare command; --run adds 14 days of figures
+PYTHON SCRIPTS/brief.py stream --contract morning_attention --list morning_attention.x.agent-search   # labels, the keep rule verdict, wrong items, near misses
 PYTHON SCRIPTS/import_following.py --handle YOUR_X_HANDLE
 ```
 
