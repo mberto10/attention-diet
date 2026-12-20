@@ -13,7 +13,7 @@ One pipeline, small modules, each with one job. The agent does only what Python 
 | `scripts/feed_server.py` | Serves the local timeline, persists explicit feedback and card state, and runs refreshes. |
 | `scripts/usage.py` | What a run's streams read, judged, kept and cost over its last days, from the finished run folders. |
 | `scripts/explore.py` | Angles for a feed: tries a patched stream as a test run, stores angles, and applies one through a contract proposal when the reader adds it. |
-| `scripts/themes.py` | Validates [feed themes](skills/compose/references/themes.md) (look, arrangement of the modules, checked CSS), loads local designs and stores the selected theme ID and color mode. |
+| `scripts/themes.py` | Validates [themes](skills/compose/references/themes.md) (look, arrangement of the modules, checked CSS), loads local designs and stores the theme and color mode chosen per view, and turns a theme into a page's style. |
 | `scripts/benchmark.py` | Freezes historical candidates and compares three orders from blinded judgments. |
 | `scripts/adapters.py` | One interface for every source: `fetch(list) → entries` for Python-read sources, `agent_task(list)` for the rest. |
 | `scripts/treg_source.py` | treg calls built from an adapter and a stream's values; rows normalized into entries; one retry. |
@@ -125,7 +125,7 @@ PYTHON SCRIPTS/explore.py propose --run morning --input -                 # stor
 
 ### Interfaces
 
-An **interface** is how a reader reads (structure and controls); a **theme** is how it looks. A view names its interface by ID. `interfaces/catalog.json` maps each interface to its template per target (`html`, `artifact`, `server`); templates are internal and never offered to a reader. Views with `template` (`needs-you`, `front-page`, or `custom` with `plugin:<folder>`) keep working; `custom` is otherwise for a template of your own. Only Feed takes themes so far.
+An **interface** is how a reader reads (structure and controls); a **theme** is how it looks. A view names its interface by ID. `interfaces/catalog.json` maps each interface to its template per target (`html`, `artifact`, `server`); templates are internal and never offered to a reader. Views with `template` (`needs-you`, `front-page`, or `custom` with `plugin:<folder>`) keep working; `custom` is otherwise for a template of your own. Feed applies a whole theme in the browser; the others get its colours and type from `themes.page_style`, through `$theme` and `$scheme` in their template. Each view has its own choice (`appearance.json`, `views`); a page without one keeps its own look.
 
 ```sh
 python3 SCRIPTS/start.py interface list
@@ -140,7 +140,7 @@ python3 SCRIPTS/start.py theme list
 python3 SCRIPTS/start.py theme new sunday --from folio
 python3 SCRIPTS/start.py theme check FILE
 python3 SCRIPTS/start.py preview builder --theme sunday
-python3 SCRIPTS/start.py theme use sunday --mode system
+python3 SCRIPTS/start.py theme use sunday --view VIEW --mode system
 python3 SCRIPTS/start.py theme install FILE
 ```
 

@@ -97,6 +97,7 @@ class FeedServerTests(FeedbackRun):
         self.assertEqual(self.call('POST', '/theme', choice)[0], 200)
         self.assertEqual(self.feed(), before)
         self.assertEqual(json.loads(self.call('GET', '/themes')[1])['id'], 'folio')
+        self.assertEqual(common.read_json(self.home / 'appearance.json'), {'views': {'feed': choice}})  # this feed only
         page = self.serve('feed').feed.page()
         appearance = json.loads(page.split('id="appearance-data">')[1].split('</script>')[0])
         self.assertEqual((appearance['id'], appearance['mode']), ('folio', 'dark'))

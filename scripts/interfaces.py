@@ -46,7 +46,7 @@ def name_of(view):
 
 
 def listing():
-    return {ident: {'name': entry['name'], 'description': entry['description'], 'themes': entry.get('themes', False),
+    return {ident: {'name': entry['name'], 'description': entry['description'],
                     'targets': {t: TARGETS[t] for t in dict.fromkeys(p['target'] for p in entry['pages'])},
                     'feedback': any(p['target'] == 'server' or p.get('feedback', True) for p in entry['pages'])}
             for ident, entry in catalog().items()}

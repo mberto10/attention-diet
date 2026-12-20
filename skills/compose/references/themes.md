@@ -4,13 +4,25 @@ The [feed shell](../../../interfaces/feed/template.html) keeps the stories in or
 
 ## Try a look
 
-Open the palette icon beside the feed on desktop or in the top row on a phone. Click a name or use the arrow keys. The feed changes as you choose. **Apply** saves the choice across local feeds, even when the server starts on a different port. **Cancel** or Escape restores the previous look. In a preset preview, your choice lasts only until you stop the preview. Designs you made are marked “yours”. **New theme with your agent** copies a request to paste into your agent chat; the finished design appears in the list when you reopen it.
+Open the palette icon beside the feed on desktop or in the top row on a phone. Click a name or use the arrow keys. The feed changes as you choose. **Apply** saves the choice for this feed; your other feeds keep theirs. **Cancel** or Escape restores the previous look. In a preset preview, your choice lasts only until you stop the preview. Designs you made are marked “yours”. **New theme with your agent** copies a request to paste into your agent chat; the finished design appears in the list when you reopen it.
 
 | Start from | Reading style |
 |---|---|
 | [Timeline](../../../interfaces/feed/themes/timeline.json) | The original feed with round avatars, inline images and spaced controls |
 | [Folio](../../../interfaces/feed/themes/folio.json) | A warmer page with serif headlines, more space between stories and no avatars |
 | [Index](../../../interfaces/feed/themes/index.json) | Compact rows with square icons, monospace source lines and thumbnails on the right |
+
+## Use a theme in the other interfaces
+
+Newspaper, Front page, Briefing and List take a theme's colours, story font and weight, and the typeface of its source lines. Their sizes and arrangement stay their own, so `layout`, `size`, `lineHeight`, `arrange` and `css` act on the Feed only. Small type in the accent colour is darkened or lightened where the theme's accent would be hard to read. Until you choose a theme, each page keeps the look it came with.
+
+```sh
+python3 scripts/start.py theme use folio --view morning --mode system   # one view: a page shows it from its next run on
+python3 scripts/start.py theme reset --view morning                     # back to its own look, or a feed's default
+python3 scripts/start.py theme use folio                                # the default for live feeds without a choice of their own
+```
+
+`contract.py list` shows the view IDs. On a Newspaper, the reader's Dark/Light button wins over the chosen mode. An Artifact carries the theme chosen for its own view, also one of your designs, and no other.
 
 ## Make a theme
 
@@ -32,13 +44,13 @@ python3 scripts/start.py theme check ~/.config/attention-diet/themes/sunday.json
 python3 scripts/start.py preview builder --theme sunday
 ```
 
-The sample reads only the named design from your profile. Keep editing that file and reopen the picker to see changes. Try both color modes and check a narrow screen. Ctrl-C closes the sample. Choose Sunday in your own feed, or run the following command and reopen the picker.
+The sample reads only the named design from your profile. Keep editing that file and reopen the picker to see changes. Try both color modes and check a narrow screen. Ctrl-C closes the sample. Choose Sunday in your own feed, or run the following command with its view ID and reopen the picker.
 
 ```sh
-python3 scripts/start.py theme use sunday
+python3 scripts/start.py theme use sunday --view FEED_VIEW
 ```
 
-To restore the original appearance, run `python3 scripts/start.py theme use timeline --mode system`. The local choice lives in `appearance.json` in the config home. The picker skips invalid files and falls back to Timeline if a saved design is missing. Run `theme check` with the file path to see what to fix.
+To restore the original appearance, run `python3 scripts/start.py theme use timeline --mode system --view FEED_VIEW`. The choices live in `appearance.json` in the config home. The picker skips invalid files and falls back to Timeline if a saved design is missing. Run `theme check` with the file path to see what to fix.
 
 ## What goes in the file
 

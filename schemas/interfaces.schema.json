@@ -11,7 +11,6 @@
     "properties": {
       "name": {"type": "string", "minLength": 1, "maxLength": 40},
       "description": {"type": "string", "minLength": 1, "maxLength": 200},
-      "themes": {"type": "boolean", "description": "Whether the interface takes feed themes. Left out: false."},
       "pages": {
         "type": "array",
         "minItems": 1,
