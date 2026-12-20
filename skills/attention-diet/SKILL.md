@@ -5,7 +5,7 @@ description: Run an attention check — a run (often scheduled) or a contract wi
 
 # Attention Diet
 
-`PYTHON` is `~/.cache/attention-diet-venv/bin/python`; `SCRIPTS` is [../../scripts](../../scripts), relative to this skill. If the venv is missing, follow [runtime setup](../../README.md#runtime-setup). Send JSON on stdin with a quoted heredoc (`<<'JSON'`).
+`PYTHON` is `python3` (3.9 or later; nothing to install); `SCRIPTS` is [../../scripts](../../scripts), relative to this skill. Send JSON on stdin with a quoted heredoc (`<<'JSON'`).
 
 ## 1. Start
 

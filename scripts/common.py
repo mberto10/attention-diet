@@ -54,13 +54,18 @@ def validate_public_https(value, allow_invalid=False):
     return value
 
 
+SYSTEM_ROOTS = '/etc/ssl/cert.pem'  # macOS ships this bundle; python.org builds do not look there
+
+
 def tls_context():
-    """certifi's CA bundle when installed: python.org builds on macOS ship without system roots."""
-    try:
-        import certifi
-    except ImportError:
-        return ssl.create_default_context()
-    return ssl.create_default_context(cafile=certifi.where())
+    """The default certificates, else the system's own bundle for a Python that was installed without any."""
+    context = ssl.create_default_context()
+    folder = ssl.get_default_verify_paths().capath  # read lazily, so its certificates are not counted as loaded
+    if not context.cert_store_stats()['x509_ca'] and not (folder and any(Path(folder).iterdir())):
+        require(Path(SYSTEM_ROOTS).is_file(),
+                'This Python has no certificates for HTTPS. Set SSL_CERT_FILE to a certificate bundle.')
+        context.load_verify_locations(cafile=SYSTEM_ROOTS)
+    return context
 
 
 def require(condition, message):

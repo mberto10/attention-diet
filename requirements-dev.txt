@@ -1,0 +1,2 @@
+# Only for the comparison in tests/test_validation.py. The plugin itself needs no packages.
+jsonschema==4.26.0

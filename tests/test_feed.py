@@ -24,7 +24,7 @@ if __name__ == '__main__':
 
 class FeedDownloadTests(unittest.TestCase):
     def test_default_opener_uses_the_shared_tls_context(self):
-        """python.org builds on macOS have no system roots; feeds use certifi like the decision calls."""
+        """python.org builds on macOS find no certificates; feeds get the same fallback as the decision calls."""
         import ssl
         from unittest import mock
         context = ssl.create_default_context()

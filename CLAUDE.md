@@ -1,6 +1,6 @@
 # Attention Diet: working on the plugin
 
-Reference docs the skills read live next to them in `skills/*/references/`. The README is the user-facing doc. Run the tests with `~/.cache/attention-diet-venv/bin/python -m unittest discover -s tests`. `tests/test_browser.py` drives the feed page in Chromium and is skipped without Playwright (`pip install playwright && playwright install chromium` in that environment); run it for any change to `interfaces/feed/template.html`, and keep the `data-part` and `data-control` names it checks stable, because shared themes rely on them. Bump the version in both `.claude-plugin/plugin.json` and `.codex-plugin/plugin.json` for each release.
+Reference docs the skills read live next to them in `skills/*/references/`. The README is the user-facing doc. The scripts use only the standard library and run on Python 3.9 or later; keep it that way, because users install nothing. Run the tests with `python3 -m unittest discover -s tests`. `tests/test_validation.py` also compares the schema checks with `jsonschema`, and skips that part without it (`pip install -r requirements-dev.txt` in an environment of your own); run it for any change to `schemas/` or `scripts/validation.py`. `tests/test_browser.py` drives the feed page in Chromium and is skipped without Playwright (`pip install playwright && playwright install chromium` in that environment); run it for any change to `interfaces/feed/template.html`, and keep the `data-part` and `data-control` names it checks stable, because shared themes rely on them. Bump the version in both `.claude-plugin/plugin.json` and `.codex-plugin/plugin.json` for each release.
 
 ## Architecture
 
@@ -34,9 +34,9 @@ One pipeline, small modules, each with one job. The agent does only what Python 
 | `scripts/traces.py` | Traces of judged items and your labels, per contract. |
 | `scripts/labels.py` | Add labels from the conversation, an exported file or an Artifact database. |
 | `scripts/calibrate.py` | Agreement with labels, better keep rules, and re-judging with a proposed contract. |
-| `scripts/start.py` | The launcher: creates the private environment, then runs a preset or theme command. |
+| `scripts/start.py` | The launcher: checks the Python version, then runs a preset or theme command. |
 | `scripts/presets.py` | Presets and starters: list, connectors, preview, draft, adopt, refresh, finish, open. |
-| `scripts/validation.py` | Validates documents against `schemas/`. |
+| `scripts/validation.py` | Validates documents against `schemas/`, with the standard library. Refuses a schema keyword it does not implement. |
 | `scripts/common.py` | Helpers the modules share. |
 | `scripts/browser_extract.js` | Bounded DOM extraction for browser sources. |
 
@@ -67,7 +67,7 @@ No scheduler (a scheduled task in Claude Code or Codex calls the run skill), no 
 
 ## Commands
 
-`PYTHON` is `~/.cache/attention-diet-venv/bin/python`; `SCRIPTS` is the plugin's `scripts` folder. Every command prints JSON; errors go to stderr as `{"error": ...}` with exit status 1.
+`PYTHON` is `python3` (3.9 or later); `SCRIPTS` is the plugin's `scripts` folder. Every command prints JSON; errors go to stderr as `{"error": ...}` with exit status 1.
 
 ### A run
 

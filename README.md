@@ -4,13 +4,13 @@
 
 ## Try a preset
 
-From a checkout on macOS or Linux with Python 3.10+ and venv, run
+From a checkout on macOS or Linux with Python 3.9 or later, run
 
 ```sh
 python3 scripts/start.py preview builder
 ```
 
-The first launch downloads Python dependencies into a dedicated environment. A browser opens on a loopback address. No API key, account or model call is needed. Try **Why**, mark a story, add a comment or expand **Needs you** to snooze the sample request. The stories are fictional. Ctrl-C stops the server and deletes its temporary profile.
+Nothing is installed. A browser opens on a loopback address. No API key, account or model call is needed. Try **Why**, mark a story, add a comment or expand **Needs you** to snooze the sample request. The stories are fictional. Ctrl-C stops the server and deletes its temporary profile.
 
 | Preset | What you'll find |
 |---|---|
@@ -139,14 +139,9 @@ Commands work in both Claude Code (`/attention-diet:<skill>`) and Codex (`$atten
 
 ## Runtime setup
 
-The launcher handles this automatically. For manual setup use Python 3.10 or later in a dedicated environment.
+Python 3.9 or later is all it needs: there are no packages to install. Versions before 2.41 kept a private environment in `~/.cache/attention-diet-venv`; you can delete that folder once none of your scheduled tasks names it.
 
-```sh
-python3 -m venv ~/.cache/attention-diet-venv
-~/.cache/attention-diet-venv/bin/python -m pip install -r requirements.txt
-```
-
-For model filtering, put your OpenRouter key in `~/.config/attention-diet/.env` as `OPENROUTER_API_KEY=…`, or in the environment. For X, sign in to the `treg` CLI; for exa streams, add `EXA_API_KEY=…` to the same file; for Gmail and Parallel, add those connectors in Claude Code or Codex. Run the tests with `~/.cache/attention-diet-venv/bin/python -m unittest discover -s tests`.
+For model filtering, put your OpenRouter key in `~/.config/attention-diet/.env` as `OPENROUTER_API_KEY=…`, or in the environment. For X, sign in to the `treg` CLI; for exa streams, add `EXA_API_KEY=…` to the same file; for Gmail and Parallel, add those connectors in Claude Code or Codex. Run the tests with `python3 -m unittest discover -s tests`.
 
 ## Safety
 

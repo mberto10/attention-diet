@@ -4,12 +4,11 @@ Review shuffled stories from completed runs without seeing which method selected
 
 ## Try it with fictional stories
 
-From the repository root, use the Python environment created by the launcher (`python3 scripts/start.py`).
+From the repository root, run
 
 ```sh
-PYTHON="$HOME/.cache/attention-diet-venv/bin/python"
-"$PYTHON" scripts/benchmark.py freeze --fixture --id example
-"$PYTHON" scripts/benchmark.py review --id example
+python3 scripts/benchmark.py freeze --fixture --id example
+python3 scripts/benchmark.py review --id example
 ```
 
 The example contains three dates, two for review and one held out. The local server opens a browser and prints its address. Use `--no-browser` to print the address only. Ctrl-C stops the server. Repeat the review command to resume.
@@ -19,15 +18,15 @@ The example contains three dates, two for review and one held out. The local ser
 Use an installed run and a timeline view. Choose a new ID for every freeze. The following example uses a starter after it has accumulated eight days of history.
 
 ```sh
-"$PYTHON" scripts/benchmark.py freeze --run builder --view builder-feed --days 8 --holdout 2 --id first-week
-"$PYTHON" scripts/benchmark.py review --id first-week
-"$PYTHON" scripts/benchmark.py report --id first-week
+python3 scripts/benchmark.py freeze --run builder --view builder-feed --days 8 --holdout 2 --id first-week
+python3 scripts/benchmark.py review --id first-week
+python3 scripts/benchmark.py report --id first-week
 ```
 
 To compare the opt-in cross-source personal-value ranker (`feed.mode: "cross_source"`) head-to-head against the current baseline in the same blind review, add `--candidate cross_source` to `freeze`:
 
 ```sh
-"$PYTHON" scripts/benchmark.py freeze --run builder --view builder-feed --days 8 --holdout 2 --candidate cross_source --id cross-source-check
+python3 scripts/benchmark.py freeze --run builder --view builder-feed --days 8 --holdout 2 --candidate cross_source --id cross-source-check
 ```
 
 Note: when `--candidate cross_source` clusters a developing story with a newer update, the shared card text appends a compact `[Updates: ...]` note so reviewers can judge the surfaced update alongside the primary story.
@@ -37,7 +36,7 @@ Note: when `--candidate cross_source` clusters a developing story with a newer u
 To reproduce the publishable before-and-after whole-feed feedback preview (with synthetic builder stories and explicit labels only — no private traces or credentials):
 
 ```sh
-"$PYTHON" scripts/calibrate.py demo --markdown
+python3 scripts/calibrate.py demo --markdown
 ```
 
 See [feedback-preview-demo.md](feedback-preview-demo.md) for the rendered walkthrough.
