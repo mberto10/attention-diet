@@ -64,7 +64,52 @@ def check_source(source):
     for name, spec in source['fetch'].items():
         require(re.fullmatch(ID_PATTERN, name.replace('_', '-')), f'Invalid fetch kind name {name}')
         require(source['access']['type'] != 'treg' or 'catalog_id' in spec, f'Fetch kind {name} names no catalog_id')
+    if source['access']['type'] == 'connector':
+        check_connector(source)
     return source
+
+
+# The first verb of a tool's name says what it does: list_drafts reads, draft_reply does not.
+READ_VERBS = set('check describe download fetch find get inspect list lookup query read retrieve search show view'.split())
+WRITE_VERBS = set('accept add append apply approve archive assign book buy cancel clear close comment complete copy create '
+                  'decline delete deploy disable draft duplicate edit enable execute follow forward import insert invite join '
+                  'label leave like mark merge move mute patch pause pay pin post publish purchase put react reject remove '
+                  'rename reply respond restore run save schedule send set share snooze star start stop submit subscribe '
+                  'trash unfollow unlabel unsubscribe untrash update upload upsert write'.split())
+
+
+def writes(tool):
+    """Whether a tool's name says it changes something. A name with no known verb is left to the reader's review."""
+    words = re.findall(r'[a-z0-9]+', re.sub(r'(?<=[a-z0-9])(?=[A-Z])', '_', tool).lower())
+    verbs = [word for word in words if word in READ_VERBS | WRITE_VERBS]
+    joined = {after for before, after in zip(words, words[1:]) if before in {'and', 'or'}}  # get_or_create
+    return bool(verbs and verbs[0] in WRITE_VERBS or joined & WRITE_VERBS)
+
+
+def check_connector(source):
+    """A connector adapter names read tools only, calls only those, and can prove where an item came from."""
+    ident, access, tools = source['id'], source['access'], source['access']['tools']
+    require(tools and all(re.fullmatch(r'[A-Za-z0-9_-]+', t) and not t.startswith('mcp__') for t in tools),
+            f'{ident}: access.tools lists bare tool names, without the namespace')
+    changing = [t for t in tools if writes(t)]
+    require(not changing, f'{ident}: {", ".join(changing)} changes something; a source only reads')
+    for name, spec in source['fetch'].items():
+        require(spec.get('tool') in tools, f'{ident}: fetch kind {name} names one tool of access.tools')
+        for arg, value in (spec.get('args') or {}).items():
+            try:
+                value.format(objective='', query='', window_days=1) if isinstance(value, str) else None
+            except (AttributeError, IndexError, KeyError, ValueError):
+                raise ValueError(f'{ident}: fetch.{name}.args.{arg} may use {{query}}, {{objective}} and {{window_days}} only')
+    proof = source.get('proof')
+    require(proof, f'{ident}: a connector source names a proof field that every item carries')
+    try:
+        re.compile(proof.get('pattern', '.'))
+    except re.error as error:
+        raise ValueError(f'{ident}: proof.pattern is not a valid expression: {error}')
+    require(any(re.match(re.escape(proof['field']) + r'\b', str(f)) for f in source['item'].get('fields', [])),
+            f'{ident}: item.fields names the proof field {proof["field"]}, so the agent hands it over')
+    require(not access.get('account_check') or 'authuser' in proof.get('pattern', ''),
+            f'{ident}: account_check works only with a proof link that names the account as authuser')
 
 
 def check_contract(contract, sources=None):

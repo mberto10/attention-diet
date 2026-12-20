@@ -22,8 +22,21 @@ After learning preferences, before proposing live sources, inspect the host's av
 - **Codex**: inspect the session's registered MCP and connected-app tool names and descriptions only (Codex does not use `ToolSearch`). If no connector tools are configured in this Codex session, say so clearly and continue with public feeds.
 
 1. Pipe `[]` into `python3 SCRIPTS/start.py connectors` to see the required names for installed connector adapters. Use the host tool catalog to discover relevant names. Pipe the matching names as a JSON array to the same command. Pass no tool arguments, results or secrets.
-2. An empty missing list means the adapter has the required tools; `found` maps each to the name this host gives it, which may sit under another namespace that names the same connector (for example `mcp__claude_ai_Gmail__search_threads` in Claude Code or `mcp__gmail__search_threads` in Codex). Authentication is still unverified. For a relevant service without a matching adapter, explain what is missing. Never silently substitute another namespace. Distinguish public RSS and local CLI sources from connectors. If the host has no discovery facility, say so and continue with public feeds.
+2. An empty missing list means the adapter has the required tools; `found` maps each to the name this host gives it, which may sit under another namespace that names the same connector (for example `mcp__claude_ai_Gmail__search_threads` in Claude Code or `mcp__gmail__search_threads` in Codex). Authentication is still unverified. For a service the user asked for whose tools are connected but have no adapter, [draft one](#draft-an-adapter-for-a-connected-service). If its tools are not connected, say so and continue without it. Never silently substitute another namespace. Distinguish public RSS and local CLI sources from connectors. If the host has no discovery facility, say so and continue with public feeds.
 3. Recommend only relevant capabilities. For example, offer Gmail for decisions waiting on the user and Parallel for broader searches. Ask for the intended account and narrow scope only when needed. Omit unrequested private sources.
+
+## Draft an adapter for a connected service
+
+Do this only for a service the user asked for, when its tools are in this session and no installed source covers it. Drafting reads tool definitions, never the account.
+
+1. Load the definitions of the service's tools and pick the fewest that list or search its items and, if needed, open one. Judge a tool by its description, not only its name: never pick one that sends, changes, marks or deletes anything.
+2. Write the adapter to a temporary file, following [Writing a connector adapter](../attention-diet/references/connectors.md#writing-a-connector-adapter). Take tool names, arguments and result fields from the definitions. Never invent a field.
+3. Run `PYTHON SCRIPTS/contract.py validate --kind source --file FILE`. Fix what it reports and run it again. Never get past the read-only check by renaming or leaving out a tool the adapter needs: that service cannot be a source.
+4. Show the user, in plain words: the service, the exact tools and what each reads, what counts as one item, the first query and limit, and anything you could not confirm from the definitions. Ask for approval.
+5. After approval run `PYTHON SCRIPTS/contract.py install --kind source --file FILE`. Then add its stream: in a new feed through **Custom classifiers or other adapters** below, in an existing feed through the [tune skill](../tune/SKILL.md).
+6. Make the first read a test: `PYTHON SCRIPTS/pipeline.py start --contract ID --test --only ID.THREAD.STREAM`, then read and `ingest` as in the [run skill](../attention-diet/SKILL.md). Show a few items. If an ID, a date or the proof is not what the adapter says, correct the adapter, validate and install it again.
+
+If the tools give no stable ID per item, or no way to list or search recent items, say that the service does not fit and why. Do not install a source that would show the same item again and again.
 
 ## Review and create
 

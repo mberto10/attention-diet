@@ -1,6 +1,6 @@
 # Connectors
 
-A connector source is read by the agent, because only the agent can call MCP tools. The plugin ships two adapters: [gmail](../../../sources/gmail.json) and [parallel-web](../../../sources/parallel-web.json).
+A connector source is read by the agent, because only the agent can call MCP tools. The plugin ships two adapters, and the [setup skill](../../setup/SKILL.md#draft-an-adapter-for-a-connected-service) drafts one for another connected service you ask for: [gmail](../../../sources/gmail.json) and [parallel-web](../../../sources/parallel-web.json).
 
 ## Making sure the connector is the one used
 
@@ -21,4 +21,20 @@ One `web_search` call per stream with the task's `objective` and `search_queries
 
 ## Writing a connector adapter
 
-Copy one of the shipped adapters to `~/.config/attention-diet/sources/<id>.json` and change `access` (connector name, namespace, tools), `fetch` (one kind per way of reading, with `does` and the tool and arguments), `proof` (a field every result carries, with a pattern) and `item` (the fields the agent hands over). Validate it with `contract.py validate --kind source --file …`.
+Start from a shipped adapter: [gmail](../../../sources/gmail.json) for a query and an account, [parallel-web](../../../sources/parallel-web.json) for fixed arguments. Give it an `id` no other source has; the same `id` as a shipped adapter replaces that one.
+
+| Field | What to write |
+|---|---|
+| `service`, `content` | The service's name in lowercase. `private_communication` for messages, mail, documents and anything else behind an account; `public_posts` only for public pages. |
+| `access` | `type: connector`, the `connector` name as it appears in the namespace (`Slack` for `mcp__claude_ai_Slack`), `tool_namespace` with no trailing `__`, `tools` as bare names, `account_actions: none`, `fallback: none`, `on_failure: skip_list_with_notice`. |
+| `reads_by`, `preflight` | `agent`, and which tools to confirm before reading. |
+| `window_hours` or `window_days` | How far back a read goes by default. |
+| `fetch` | One kind per way of reading, such as `query`. Each has `does` (the call, its paging, what one item is, how to limit it to the window) and `tool`. With `args`, a string may use `{query}`, `{objective}` and `{window_days}`. |
+| `proof` | A string field that every result carries and the agent cannot guess, such as the service's own link or ID, with a `pattern` it matches. |
+| `item` | `identity` (a stable ID: the same item has it on every read, and a new reply has a new one if it should show again), `author`, and `fields`: `identifier`, `title`, `author`, `published`, `text`, `url` and the proof field. |
+
+Leave `account_check` out unless the proof is a link that carries `authuser`, as Gmail's does: it is the only account check `ingest` can make. Name the account in the stream's query or in `does` instead.
+
+`published` is an ISO time. The pipeline keeps an item without one, so without dates old items are not filtered out: let the query limit the time.
+
+`contract.py validate --kind source --file …` checks the structure and that the tools only read, going by their names. It refuses `send_message` or `get_or_create_label`, but a name cannot prove that a tool only reads, so check the description too. `contract.py install --kind source --file …` runs the same checks and saves it to `~/.config/attention-diet/sources/<id>.json`.
