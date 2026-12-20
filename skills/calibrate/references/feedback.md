@@ -37,7 +37,7 @@ On the feed (`feed_server.py serve`), a click on + or − is written to `labels.
 
 ## Calibrate
 
-- `calibrate.py report` measures each stream against your labels without a model call: agreement, the items it got wrong, how each question scored liked versus disliked items, your comments, and keep rules (including an evidence floor) that would agree better.
+- `calibrate.py report` measures each stream against your labels without a model call: agreement, the items it got wrong, how each question scored liked versus disliked items, your comments, and, from 20 labels on, a keep rule (it may add an evidence floor) that agrees better on the later labels too, not only on the earlier ones it was chosen from.
 - `calibrate.py rejudge --file proposed.json` asks the model again about the labelled runs with a proposed contract and shows agreement before and after and every item that flips. It costs one decision call per item.
 - The `calibrate` skill turns the best change into a contract proposal you approve.
 

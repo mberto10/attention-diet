@@ -179,7 +179,7 @@ class CalibrateTests(FeedbackRun):
                 by_text[r['text']] = r['key']
         traces.add_labels(self.contract, [{'key': by_text[t], 'label': v} for t, v in verdicts.items()])
 
-    def test_report_finds_the_wrong_items_and_a_better_keep_rule(self):
+    def test_report_finds_the_wrong_items_and_proposes_no_rule_from_a_few_labels(self):
         state, _ = self.run_once()
         self.label(state, {'ROADMAP hype thread on agents': 'dislike', 'agent memory paper with numbers': 'like',
                            'agent workflow I built, results inside': 'like', 'agent tips list': 'dislike'})
@@ -190,8 +190,33 @@ class CalibrateTests(FeedbackRun):
                          ['ROADMAP hype thread on agents', 'agent workflow I built, results inside'])
         self.assertIn('agent-workflows', report['question_means'])
         self.assertTrue(report['few_labels'])
-        best = report['better_keep_rules'][0]  # no keep rule can separate the hype thread: it ranks between the liked posts
-        self.assertEqual((best['keep'], best['agreement']), ({'top': 1}, 0.75))
+        self.assertEqual(report['better_keep_rules'], [])  # top 1 would fit these four better; four labels cannot show that
+        self.assertEqual(report['keep_rule_check']['status'], 'too_few_labels')
+
+    def test_report_replays_the_installed_rule_and_sets_outdated_labels_aside(self):
+        state, _ = self.run_once()
+        self.label(state, {'ROADMAP hype thread on agents': 'dislike', 'agent memory paper with numbers': 'like'})
+        self.assertEqual(calibrate.report(self.contract, 'xonly.x.search')['agreement_now'], 0.5)
+        tighter = json.loads(json.dumps(self.contract))
+        tighter['coverage_threads']['x']['lists']['search']['keep'] = {'top': 1}
+        report = calibrate.report(tighter, 'xonly.x.search')  # the run kept two; the rule installed now keeps one
+        self.assertEqual((report['agreement_now'], report['wrong']), (1.0, []))
+        reworded = json.loads(json.dumps(self.contract))
+        reworded['classifiers']['agent-builders']['exclude'].append('Roadmaps')
+        report = calibrate.report(reworded, 'xonly.x.search')  # the stored answers are to other questions
+        self.assertEqual((report['agreement_now'], report['compared_labels'], report['outdated_labels']), (None, 0, 2))
+
+    def test_rejudge_shows_the_model_what_the_run_showed_it(self):
+        state, _ = self.run_once()
+        self.label(state, {'agent memory paper with numbers': 'like'})
+        path = traces.folder(self.contract) / 'traces.jsonl'
+        rows = [dict(json.loads(line), engagement={'likes': 7}) for line in path.read_text().splitlines()]
+        path.write_text(''.join(json.dumps(r) + '\n' for r in rows))
+        http = decider({'memory paper': 0.95, 'I built': 0.9, 'ROADMAP': 0.93, 'tips list': 0.6, 'course': 0.8},
+                       excluded=('giveaway',))
+        result = calibrate.rejudge(self.contract, 'xonly.x.search', http=http)
+        self.assertEqual([b['state']['item'].get('engagement') for b in http.sent], [{'likes': 7}] * len(rows))
+        self.assertEqual((result['flips'], result['outdated_answers']), ([], 0))
 
     def test_rejudge_with_a_proposed_exclusion_shows_what_flips(self):
         state, _ = self.run_once()
@@ -206,6 +231,43 @@ class CalibrateTests(FeedbackRun):
         flipped = {f['text']: (f['before'], f['after']) for f in result['flips']}
         self.assertEqual(flipped['ROADMAP hype thread on agents'], (True, False))
         self.assertEqual(flipped['agent workflow I built, results inside'], (False, True))
+
+
+class KeepRuleCheckTests(unittest.TestCase):
+    def check(self, runs, per_run=((0.9, 'like'), (0.75, 'dislike')), late=None):
+        rows, scored, labels = [], [], []
+        for run in range(runs):
+            pairs = late if late and run >= runs * 0.6 else per_run
+            for n, (relevance, side) in enumerate(pairs):
+                key = f'{run}-{n}'
+                rows.append({'run': f'run-{run:02}', 'key': key})
+                scored.append({'relevance': relevance, 'rank': relevance, 'best_interest': 't', 'excluded_by': [], 'evidence': None})
+                labels.append({'run': f'run-{run:02}', 'key': key, 'label': side})
+        return calibrate.check_keep_rules({'threshold': 0.7}, rows, scored, labels, None)
+
+    def test_a_rule_is_chosen_on_earlier_labels_and_confirmed_on_later_ones(self):
+        better, check = self.check(10)
+        self.assertEqual(check['status'], 'confirmed')
+        self.assertEqual((check['train'], check['held_out'], check['split_by']), (14, 6, 'runs'))
+        self.assertEqual(better, [{'keep': {'threshold': 0.8}, 'train_before': 0.5, 'train_after': 1.0,  # the smallest change
+                                   'held_out_before': 0.5, 'held_out_after': 1.0}])
+
+    def test_a_rule_the_later_labels_contradict_is_not_proposed(self):
+        better, check = self.check(10, late=((0.75, 'like'), (0.6, 'dislike')))
+        self.assertEqual((better, check['status']), ([], 'not_confirmed'))
+        self.assertLess(check['tried']['held_out_after'], check['tried']['held_out_before'])
+
+    def test_thin_or_one_sided_labels_propose_nothing(self):
+        self.assertEqual(self.check(9)[1]['status'], 'too_few_labels')
+        self.assertEqual(self.check(10, per_run=((0.9, 'like'), (0.8, 'like')))[1]['status'], 'one_sided_labels')
+
+
+class EssentialTests(unittest.TestCase):
+    def test_only_the_reader_says_what_is_essential(self):
+        self.assertFalse(calibrate._is_essential_label({'label': 'like', 'comment': 'nice'}))
+        self.assertTrue(calibrate._is_essential_label({'label': 'like', 'comment': 'A must read'}))
+        self.assertTrue(calibrate._is_essential_label({'label': 'like', 'essential': True}))
+        self.assertFalse(calibrate._is_essential_label({'label': 'dislike', 'comment': 'not important'}))
 
 
 class EvidenceFloorTests(unittest.TestCase):

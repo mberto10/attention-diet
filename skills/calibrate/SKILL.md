@@ -38,11 +38,13 @@ First import labels the page exported with Tune preferences that no run has pick
 PYTHON SCRIPTS/calibrate.py report --contract C [--list C.thread.list]
 ```
 
-Per stream: `agreement_now`, the `wrong` items (liked but dropped, disliked but kept) with their scores and comments, `question_means` (how each interest and exclusion scored liked versus disliked items), and `better_keep_rules` computed from the stored answers. With `few_labels`, say that the evidence is thin and propose only changes the labels show clearly.
+Per stream: `agreement_now` (the installed keep rule replayed over the stored answers, against the labels), the `wrong` items (liked but dropped, disliked but kept) with their scores and comments, `question_means` (how each interest and exclusion scored liked versus disliked items), and `better_keep_rules`. `outdated_labels` counts labels left out because the classifier's wording or model has changed since; `rejudge` without a proposal measures those.
+
+`better_keep_rules` holds a rule only when at least 20 labels, with both likes and dislikes, chose it on the earlier labels and the later ones confirmed it. `keep_rule_check.status` says why it is empty: `too_few_labels`, `one_sided_labels`, `one_sided_split`, `no_better_rule` or `not_confirmed`. Tell the user that reason and do not propose a keep rule of your own in its place. With `few_labels`, say that the evidence is thin.
 
 ## 2. Draft a change
 
-- **Keep rule**: take the best of `better_keep_rules` (it may add `min_evidence`). No model call needed to know its effect: its agreement is already in the report.
+- **Keep rule**: take the one in `better_keep_rules`, if any (it may add `min_evidence`). No model call needed to know its effect: give the user its agreement before and after on the held-out labels.
 - **Wording**: when wrong items share a pattern the questions miss (the comments usually name it), draft a sharper exclusion or interest in the user's words. When an exclusion never separates liked from disliked items (`question_means` close), say so instead of adding another.
 - **Model**: only when the user asks, or when the wrong items look like the model misread plain text.
 
@@ -54,7 +56,7 @@ Write the proposed contract to a file (the resolved contract with the change and
 PYTHON SCRIPTS/calibrate.py rejudge --contract C --list C.thread.list --file PROPOSED.json
 ```
 
-It asks the model again about the items of the labelled runs (one call per item, `charged_usd` reported) and returns agreement before and after, and every item that flips. Show the user the agreement change, the flips with their labels, and the cost.
+It asks the model again about the items of the labelled runs (one call per item, `charged_usd` reported) and returns agreement before and after, and every item that flips. Before is the installed keep rule over the stored answers. With `outdated_answers` above 0, some of those answers are to older questions: run `rejudge` once without `--file` and compare the two `agreement_after` values instead. Show the user the agreement change, the flips with their labels, and the cost.
 
 ## 4. Propose
 
