@@ -259,7 +259,9 @@ def rejudge(contract, list_key, proposed=None, all_items=False, limit=100, http=
     classifier = target['classifiers'][spec['classify']]
     entries = [{'identifier': r['identifier'] or r['key'], 'url': r.get('url'), 'title': r.get('title'),
                 'author': r.get('author'), 'published': r.get('published'), 'text': r.get('text'), 'engagement': r.get('engagement')} for r in chosen]
-    judged, charged, errors = classify.judge(classifier, content, entries, http)
+    # Only the classifier's own model is measured: a fallback's answers would pass for it.
+    own = {k: v for k, v in classifier.items() if k != 'fallback_model'}
+    judged, charged, errors = classify.judge(own, content, entries, http)
     after = simulate(chosen, spec['keep'], [s for _, s in judged])
     installed = list_spec(contract, list_key) if proposed else spec
     outdated = 0

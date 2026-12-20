@@ -125,6 +125,15 @@ class JudgeTests(unittest.TestCase):
         self.assertEqual((len(asked), [s for _, s in result]), (classify.GIVE_UP_AFTER, [None] * 6))
         self.assertIn('not asked again', errors[-1])
 
+        def empty(url, key_env, body):  # the model answers, but not the interests
+            asked.append(body['model'])
+            return {'model': body['model'], 'answers': {}, 'usage': {'cost': 0.00002}}
+
+        del asked[:]
+        with mock.patch.object(classify, 'WORKERS', 1):
+            result, charged, errors, _ = self.judge_with(empty, items=6)
+        self.assertEqual((len(asked), charged, [s for _, s in result]), (classify.GIVE_UP_AFTER, 60, [None] * 6))
+
     def test_free_model_ids_match_their_dated_answer(self):
         http = decider({'t': 0.8}, model='perplexity/pplx-decider-v1.3-20261112')
         classifier = dict(CLASSIFIERS['inspiring'], model='perplexity/pplx-decider-v1.3:free')

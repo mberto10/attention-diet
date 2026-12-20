@@ -294,11 +294,13 @@ def judge(classifier, content, entries, http=None):
                 failed_in_a_row[model] += 1
                 problem = problem or str(error)
                 continue
-            failed_in_a_row[model] = 0
             cost += charged
             scored = scores(answers, asked, exclude_at)
-            if scored is not None:
-                return dict(scored, model=model), cost
+            if scored is None:  # it answered, but not the interests: as little use as no answer, and charged
+                failed_in_a_row[model] += 1
+                continue
+            failed_in_a_row[model] = 0
+            return dict(scored, model=model), cost
         if problem:
             errors.append(f'{entry["identifier"]}: {problem}')
         return None, cost
