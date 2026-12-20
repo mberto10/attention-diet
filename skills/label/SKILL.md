@@ -19,7 +19,7 @@ JSON
 
 ## From a local page
 
-The page's Tune preferences button saves `labels-<run>.json` to `~/Downloads`. Every run imports these at its start; to import them now:
+The page's export button (Tune preferences on the newspaper, Export labels on the other pages) saves `labels-<run>.json` to `~/Downloads`. Every run imports these at its start; to import them now:
 
 ```sh
 PYTHON SCRIPTS/labels.py collect

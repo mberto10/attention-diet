@@ -18,16 +18,26 @@ One pipeline, small modules, each with one job. The agent does only what Python 
 | `scripts/adapters.py` | One interface for every source: `fetch(list) → entries` for Python-read sources, `agent_task(list)` for the rest. |
 | `scripts/treg_source.py` | treg calls built from an adapter and a list's values; rows normalized into entries; one retry. |
 | `scripts/exa_source.py` | Exa searches; Exa Decisions for watch lists, and the words of their answers. |
+| `scripts/github_source.py` | GitHub repository searches through the signed-in `gh` CLI. |
+| `scripts/youtube_channels.py` | YouTube channel handles resolved to their public feeds. |
+| `scripts/hf_papers.py` | Hugging Face daily papers, by upvotes. |
 | `scripts/feed.py` | RSS, RSS 1.0 and Atom, https only, bounded. |
+| `scripts/item_identity.py` | One stable identity per item; normalizes X links. |
+| `scripts/sorting.py` | A list's sort rules, applied before the decision model. |
 | `scripts/classify.py` | Classifier questions, the OpenRouter decisions call, and the keep rules. |
 | `scripts/memory.py` | The local store of shown items; documents for an optional Supermemory mirror. |
-| `scripts/views.py` | One renderer for every view: needs-you list or front page. |
+| `scripts/views.py` | One renderer for every view: needs-you list, front page or a custom template. |
+| `scripts/newspaper.py` | The edition that `plugin:newspaper` shows, rendered in Python. |
 | `scripts/contract.py` | Validate, install and list contracts, views, runs and sources; proposals for contract changes. |
 | `scripts/import_following.py` | Store the accounts an X user follows, for `following_of` lists. |
 | `scripts/contract_view.py` | A contract in plain words, and the outline the feed's Contract view draws. |
 | `scripts/traces.py` | Traces of judged items and your labels, per contract. |
 | `scripts/labels.py` | Add labels from the conversation, an exported file or an Artifact database. |
 | `scripts/calibrate.py` | Agreement with labels, better keep rules, and re-judging with a proposed contract. |
+| `scripts/start.py` | The launcher: creates the private environment, then runs a preset or theme command. |
+| `scripts/presets.py` | Presets and starters: list, connectors, preview, draft, adopt, refresh, finish, open. |
+| `scripts/validation.py` | Validates documents against `schemas/`. |
+| `scripts/common.py` | Helpers the modules share. |
 | `scripts/browser_extract.js` | Bounded DOM extraction for browser sources. |
 
 ### One list
