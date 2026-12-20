@@ -176,6 +176,7 @@ def decide(state, key, entries, http=None):
                         'rank': (scores or {}).get('rank', 1.0 if decision['kept'] else 0.0), **decision})
         if classifier and model != classifier['model']:
             records[-1]['reason'] += f' (answered by {model}, the fallback model)'
+            records[-1]['fallback'] = True
     entry['records'] = records
     entry['errors'] = errors
     if errors and len(errors) == len(rest):

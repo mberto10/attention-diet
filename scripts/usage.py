@@ -3,7 +3,9 @@
 
   usage.py --run ID [--view VIEW] [--days 14]
 
-It reads the finished run folders only: no source, no model, no contract change. A list's cost is
+It reads the finished run folders only: no source, no model, no contract change. Beside what a list
+judged and kept it says how its decision model did: `fallback` counts the items a second model answered,
+`unanswered` those no model answered (held, and asked again by the next run). A list's cost is
 what its source and its decision calls charged; run folders written before 2.25 hold the run's
 total only, so `cost_since` says from when the per-list figures count.
 """
@@ -49,6 +51,7 @@ def report(run, view, contracts, states, now=None, days=DAYS):
                              'label': adapters.display(source),
                              'agent': adapters.reads_by(source) == 'agent', 'runs': 0, 'calls': 0, 'judged': 0, 'kept': 0,
                              'ruled': 0, 'ruled_kept': 0,  # of these, what a sort rule decided without a model
+                             'fallback': 0, 'unanswered': 0,  # of the rest: a second model answered, or none did
                              'charged_usd': None, 'status': None, 'checked': None}
     charged = {}
     cost_since = None
@@ -64,6 +67,9 @@ def report(run, view, contracts, states, now=None, days=DAYS):
             ruled = [r for r in entry['records'] if r.get('sorted')]
             row['ruled'] += len(ruled)
             row['ruled_kept'] += sum(1 for r in ruled if r.get('kept'))
+            asked = [r for r in entry['records'] if r.get('classifier') and not r.get('sorted')]
+            row['fallback'] += sum(1 for r in asked if r.get('fallback'))
+            row['unanswered'] += sum(1 for r in asked if not r.get('scores'))
             row['status'] = list_status(entry)
             if row['status'] == 'checked':
                 row['checked'] = entry.get('checked_at', state['started'])
@@ -79,6 +85,7 @@ def report(run, view, contracts, states, now=None, days=DAYS):
             'charged_usd': usd(sum(s.get('charged_micro') or 0 for s in window)),
             'budget_usd': (run.get('budget') or {}).get('usd'),
             'judged': sum(r['judged'] for r in rows.values()), 'kept': sum(r['kept'] for r in rows.values()),
+            'fallback': sum(r['fallback'] for r in rows.values()), 'unanswered': sum(r['unanswered'] for r in rows.values()),
             'lists_read': sum(1 for e in latest.values() if list_status(e) == 'checked'), 'lists_total': len(latest),
             'cost_since': cost_since,
             'lists': sorted(rows.values(), key=lambda r: (-r['judged'], r['name']))}
