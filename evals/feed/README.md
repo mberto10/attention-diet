@@ -50,18 +50,18 @@ The most recent two days are reserved by default. Earlier editions that share an
 
 The three methods consider exactly the same eligible items on each date.
 
-- **Ranked** uses the deployed relevance, freshness, engagement and list repetition rules.
+- **Ranked** uses the deployed relevance, freshness, engagement and stream repetition rules.
 - **Newest** uses publication time descending, with undated items last and stable key ties.
-- **Rotation** takes the newest run first and rotates through lists in view order, keeping the ranked order within each list. A wildcard expands to matching list names in alphabetical order.
+- **Rotation** takes the newest run first and rotates through streams in view order, keeping the ranked order within each stream. A wildcard expands to matching stream names in alphabetical order.
 
-Judge the union of the three top tens, shuffled deterministically. Each story appears once per day even if all three selected it. It may reappear on a different day. Each day also samples up to two high-scoring public items from that run that missed a relevance threshold or list cutoff. Explicit exclusions, private rejects and pinned requests are ineligible for this sample.
+Judge the union of the three top tens, shuffled deterministically. Each story appears once per day even if all three selected it. It may reappear on a different day. Each day also samples up to two high-scoring public items from that run that missed a relevance threshold or stream cutoff. Explicit exclusions, private rejects and pinned requests are ineligible for this sample.
 
 Mark a useful discovery or match the story to a previous one **before** choosing a rating. Use 1 for Essential, 2 for Worth it, 3 for Pass or 4 for Unsure. You can step back to correct a vote. Each click on a rating saves locally. Wait until the end to reveal the results.
 
 ## Reading the report
 
 - Essential and Worth it both count toward the worthwhile total. Pairwise wins, losses and ties compare that count per day. No claim of statistical significance is implied.
-- A day stays pending until all its review cards have answers. A short list or an Unsure in any top ten makes the day inconclusive. The comparison totals only include complete days. A pending day with zero votes has no measured quality.
+- A day stays pending until all its review cards have answers. A short stream or an Unsure in any top ten makes the day inconclusive. The comparison totals only include complete days. A pending day with zero votes has no measured quality.
 - Missed essentials count reviewed essential items outside each method's first ten. The sample of held-back items tests filtering. It cannot establish recall over the entire source universe.
 - Repeats count extra items from a linked story group inside that method's ten. A discovery counts when the reader explicitly flags a worthwhile item.
 - `charged_micro` is the recorded cost of the selected source run in millionths of a US dollar, shared by every ordering. `replay_ms` measures local ordering and selection, excluding disk reads, the original retrieval and human review. The replay makes no paid calls.

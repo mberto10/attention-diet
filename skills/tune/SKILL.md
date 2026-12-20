@@ -1,6 +1,6 @@
 ---
 name: tune
-description: Make a lasting change to an attention contract, view or run that the user asked for — add or drop accounts and searches, change what a list keeps, add a sort rule that always keeps or drops mail from a sender, add an exclusion, switch a classifier's model, add a list or a funnel — or list which contracts exist. Use for "show every post from …", "add a search for …", "fewer following posts", "use Gemini for …". To read a whole contract, use view-contract.
+description: Make a lasting change to an attention contract, view or run that the user asked for — add or drop accounts and searches, change what a stream keeps, add a sort rule that always keeps or drops mail from a sender, add an exclusion, switch a classifier's model, add a stream or a source — or list which contracts exist. Use for "show every post from …", "add a search for …", "fewer following posts", "use Gemini for …". To read a whole contract, use view-contract.
 ---
 
 # Tune
@@ -9,7 +9,7 @@ description: Make a lasting change to an attention contract, view or run that th
 
 1. `PYTHON SCRIPTS/contract.py list` when the contract is not clear; ask only if several fit.
 2. `PYTHON SCRIPTS/contract.py resolve --id ID` returns the document and its `digest`.
-3. Make the smallest patch that does what the user said. Stay inside their words: no extra exclusions, lists or thresholds they did not ask for.
+3. In the file, a source is an entry of `coverage_threads` and a stream an entry of its `lists`. Make the smallest patch that does what the user said. Stay inside their words: no extra exclusions, streams or thresholds they did not ask for.
 4. Prepare:
 
 ```sh
@@ -19,9 +19,9 @@ JSON
 ```
 
 5. Show the changes in plain words, including any `view_sync` updates, selective-view omissions or conflicts returned by `prepare`.
-   - Adding, renaming or removing lists automatically keeps full/starter views (both the edition and `-feed` timeline) in sync when `apply` runs, and preserves custom labels/layouts on renames.
-   - Deliberately selective custom views do not auto-add new lists; tell the user about `view_sync.omissions`.
-   - If `view_sync.conflicts` is non-empty (for example removing a list referenced by a selective custom view, or emptying a view), stop and ask the user before applying. If they decline, run `contract.py discard --proposal P` so the contract and all views stay untouched. If they approve updating the affected selective view, apply with `contract.py apply --proposal P --approve-conflicts` (an emptying conflict cannot be applied until the view is edited or removed).
+   - Adding, renaming or removing streams automatically keeps full/starter views (both the edition and `-feed` timeline) in sync when `apply` runs, and preserves custom labels/layouts on renames.
+   - Deliberately selective custom views do not auto-add new streams; tell the user about `view_sync.omissions`.
+   - If `view_sync.conflicts` is non-empty (for example removing a stream referenced by a selective custom view, or emptying a view), stop and ask the user before applying. If they decline, run `contract.py discard --proposal P` so the contract and all views stay untouched. If they approve updating the affected selective view, apply with `contract.py apply --proposal P --approve-conflicts` (an emptying conflict cannot be applied until the view is edited or removed).
    - Otherwise apply with `contract.py apply --proposal P` when the user asked for the change directly; when they asked for options, show the proposal and wait. `discard` drops it.
 
 A temporary request ("skip X today") is not a contract change: pass it to the run instead. Views and runs change by installing an edited file: `contract.py install --kind view|run --file F`. Never edit installed files in place.

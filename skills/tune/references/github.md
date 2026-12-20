@@ -7,9 +7,9 @@ The [github adapter](../../../sources/github.json) reads repositories with Pytho
 | `new_repos` | Repositories created inside the window (`window_days`, default 7), sorted by stars. The value adds qualifiers: `"stars:>50"`, `"language:python topic:agents"`, or `""` for none. Several strings run several searches. |
 | `query` | A repository search as written, such as `"topic:mcp stars:>200 pushed:>2026-11-01"`, sorted by stars. |
 
-Forks and archived repositories are skipped, and repositories already shown are dropped before any README is read. For the best unseen candidates, up to the list's `max`, the README is read and its opening, without badges, images, links and markup, joins the description as the item's text. Stars, language and topics travel as engagement, so the decision model sees them too.
+Forks and archived repositories are skipped, and repositories already shown are dropped before any README is read. For the best unseen candidates, up to the stream's `max`, the README is read and its opening, without badges, images, links and markup, joins the description as the item's text. Stars, language and topics travel as engagement, so the decision model sees them too.
 
-A list of the three most relevant new repositories:
+A stream of the three most relevant new repositories:
 
 ```json
 "github": {
@@ -24,6 +24,6 @@ A list of the three most relevant new repositories:
 }
 ```
 
-A call that fails for a transient reason (a dropped connection, a timeout, a 5xx) is tried again after a short pause, once by default (`access.retry` in the adapter, up to 2); a 4xx such as a missing README or a rate limit is not. If the search still fails, the list is shown as not read with the reason.
+A call that fails for a transient reason (a dropped connection, a timeout, a 5xx) is tried again after a short pause, once by default (`access.retry` in the adapter, up to 2); a 4xx such as a missing README or a rate limit is not. If the search still fails, the stream is shown as not read with the reason.
 
-Search allows 30 requests a minute and README reads count against the 5,000 an hour of a signed-in user; one such list costs one search and up to `max` README reads.
+Search allows 30 requests a minute and README reads count against the 5,000 an hour of a signed-in user; one such stream costs one search and up to `max` README reads.

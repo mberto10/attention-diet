@@ -1,6 +1,6 @@
 {
   "name": "attention-diet",
-  "version": "2.38.2",
+  "version": "2.39.0",
   "description": "Build a finite personal feed. Preview a preset, customize it or choose your own sources and connectors. Read, rank and give feedback locally.",
   "author": {
     "name": "Maximilian Bruhn"

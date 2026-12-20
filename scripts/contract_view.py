@@ -138,10 +138,10 @@ def describe(contract):
                       f'Cross-source mode shows the last {feed["days"]} days (pool up to {feed["candidate_pool"]}{cap}) '
                       f'and orders by {shares}. Unknown relevance uses neutral {feed["unknown_relevance"]:g}. '
                       f'Freshness falls to 0 {feed["freshness_hours"]:g} hours after publication (or discovery if undated); '
-                      f'repeated list items decay ×{feed["repeat_decay"]:g} and repeated authors decay ×{feed["author_decay"]:g}.']
+                      f'repeated items of one stream decay ×{feed["repeat_decay"]:g} and repeated authors decay ×{feed["author_decay"]:g}.']
         else:
             lines += ['', '## Feed', f'The feed shows the last {feed["days"]} days and orders by {shares}. Freshness falls to 0 '
-                      f'{feed["freshness_hours"]:g} hours after a run first found the item; each further item of one list found '
+                      f'{feed["freshness_hours"]:g} hours after a run first found the item; each further item of one stream found '
                       f'the same day counts {feed["repeat_decay"]:g} times the one before.']
     mirror = contract['memory'].get('mirror')
     lines += ['', f'Shown items are remembered in {contract["memory"]["directory"]}'

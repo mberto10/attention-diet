@@ -1,6 +1,6 @@
 ---
 name: view-contract
-description: Show an attention contract in plain words — per funnel and list what is read, how it is judged and what is kept, plus the classifiers and memory. Use when the user asks to see, review or share what their contract checks.
+description: Show an attention contract in plain words — per source and stream what is read, how it is judged and what is kept, plus the classifiers and memory. Use when the user asks to see, review or share what their contract checks.
 ---
 
 # View contract

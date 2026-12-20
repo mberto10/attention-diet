@@ -101,7 +101,7 @@ class RankByUpvotesTests(unittest.TestCase):
                   ({}, scored(0.99))]
         decisions = classify.keep({'top': 2, 'min': 0.7, 'rank_by': 'upvotes'}, judged)
         self.assertEqual([d['kept'] for d in decisions], [False, True, False, True, False])  # 5000 is below min
-        self.assertEqual(decisions[1]['reason'], 'In the best 2 by upvotes of this list: ai (0.93), 900 upvotes')
+        self.assertEqual(decisions[1]['reason'], 'In the best 2 by upvotes of this stream: ai (0.93), 900 upvotes')
         relevance_first = classify.keep({'top': 2, 'min': 0.7}, judged)
         self.assertEqual([d['kept'] for d in relevance_first], [True, False, False, False, True])
 
