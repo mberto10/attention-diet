@@ -1,0 +1,90 @@
+/* The picker sits beside the reading column, or below the story on a phone. */
+#theme-picker {
+  position: fixed;
+  --picker-top: clamp(12px, 100dvh - 392px, 238px);
+  inset: var(--picker-top) auto auto max(12px, calc(50% - 680px));
+  width: min(292px, 100% - 24px);
+  max-height: calc(100dvh - var(--picker-top) - 12px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  margin: 0;
+  padding: 16px;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+}
+#theme-picker[hidden] { display: none; }
+@media (max-width: 779px) {
+  #theme-picker { inset: auto 0 max(12px, env(safe-area-inset-bottom)) 0; margin: auto; width: min(380px, 100% - 24px); max-height: 65dvh; }
+}
+#theme-picker fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+#theme-picker legend { padding: 0; font-size: 16px; font-weight: 700; margin-bottom: 10px; }
+#theme-picker label { display: flex; align-items: center; cursor: pointer; min-height: 44px; font-size: 14px; }
+#theme-picker label:hover { background: var(--hover); }
+#theme-picker label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
+#theme-picker input { appearance: none; position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; }
+#theme-choices label { padding: 6px 10px; gap: 12px; border-radius: 10px; overflow-wrap: anywhere; }
+#theme-choices label:has(:checked) { background: var(--accent-soft); font-weight: 600; }
+#theme-choices label:has(:checked)::after { content: "✓"; margin-left: auto; font-size: 17px; }
+.sample { display: grid; place-items: center; flex: none; width: 42px; height: 36px; border: 1px solid; border-radius: 6px; }
+.modes { display: flex; padding: 3px; margin: 14px 0; background: var(--chip); border-radius: 12px; }
+.modes label { flex: 1; justify-content: center; border-radius: 9px; }
+.modes label:has(:checked) { background: var(--bg); font-weight: 600; }
+#theme-choices small { color: var(--muted); font-weight: 400; }
+#new-theme { display: block; width: 100%; min-height: 44px; padding: 6px 10px; border-radius: 10px; text-align: left; font-size: 14px; font-weight: 600; color: var(--accent); }
+#new-theme:hover { background: var(--hover); }
+#new-theme[hidden] { display: none; }
+#theme-status { font-size: 13px; color: var(--muted); margin: 0 0 12px; }
+#theme-status:empty { display: none; }
+.theme-buttons { display: flex; gap: 8px; }
+.theme-buttons .btn { flex: 1; height: 44px; }
+.theme-buttons .btn:disabled { opacity: 0.6; cursor: wait; }
+
+/* ---- arrangement: a theme says where the controls sit and what a story's row holds. The modules stay the same. */
+[data-off] { display: none !important; }
+.rail button[hidden] { display: none !important; }  /* a control the host does not offer stays out, whatever the theme lays out */
+[data-action-labels="icons"] .acts .act span { display: none; }
+[data-action-labels="text"] .acts .act svg { display: none; }
+[data-figures="hidden"] .actions .figs { display: none; }
+@media (min-width: 780px) {
+  /* a name beside every control, always */
+  :root[data-labels="always"]:is([data-sidebar="left"], [data-sidebar="right"]) { --rail-width: min(var(--column), 100% - 400px); }
+  [data-labels="always"]:is([data-sidebar="left"], [data-sidebar="right"]) .rail {
+    left: calc((100% - var(--rail-width)) / 2 - 200px); width: 200px; align-items: stretch; padding: 12px;
+  }
+  [data-labels="always"] .rail button { width: auto; display: flex; align-items: center; justify-content: flex-start; gap: 12px; padding: 0 12px; border-radius: 22px; }
+  [data-labels="always"] .rail button[data-name]::after {
+    content: attr(data-name); display: block; position: static; transform: none; padding: 0;
+    background: none; color: inherit; opacity: 1; font: 500 14px/1 var(--sans);
+  }
+  [data-labels="always"] .rail button[aria-pressed="true"]::after { font-weight: 700; }
+  [data-labels="always"] .rail .dot { right: auto; left: 28px; }
+  [data-labels="always"]:is([data-sidebar="left"], [data-sidebar="right"]) .rail .rule { width: auto; margin: 5px 12px; }
+  [data-labels="always"][data-sidebar="left"] #show-rail { left: calc((100% - var(--rail-width)) / 2 - 188px); }
+  /* controls on the right */
+  [data-sidebar="right"] .rail { left: auto; right: calc((100% - var(--rail-width)) / 2 - 76px); }
+  [data-sidebar="right"][data-labels="always"] .rail { left: auto; right: calc((100% - var(--rail-width)) / 2 - 200px); }
+  [data-sidebar="right"][data-labels="hover"] .rail button[data-tip]::after { left: auto; right: calc(100% + 8px); }
+  [data-sidebar="right"] #show-rail { left: auto; right: calc((100% - var(--rail-width)) / 2 - 60px); }
+  [data-sidebar="right"] body:is([data-view="contract"], [data-view="usage"]) .col { margin: 0 auto; max-width: var(--rail-width); }
+  /* controls as a row above or below the column */
+  :root:is([data-sidebar="top"], [data-sidebar="bottom"]) { --rail-width: min(var(--column), 100% - 32px); }
+  :is([data-sidebar="top"], [data-sidebar="bottom"]) .rail {
+    flex-direction: row; justify-content: center; left: 0; right: 0; width: auto; height: auto; padding: 6px 12px;
+    background: var(--bg); z-index: 6;
+  }
+  [data-sidebar="top"] .rail { position: sticky; top: 0; border-bottom: 1px solid var(--line); }
+  [data-sidebar="bottom"] .rail { top: auto; bottom: 0; border-top: 1px solid var(--line); }
+  [data-sidebar="bottom"] .col { padding-bottom: 58px; }
+  [data-sidebar="top"] .pillwrap { top: 58px; }
+  :is([data-sidebar="top"], [data-sidebar="bottom"]) .rail .rule { width: 1px; height: 22px; margin: 0 6px; align-self: center; }
+  [data-sidebar="top"][data-labels="hover"] .rail button[data-tip]::after { left: 50%; top: calc(100% + 6px); transform: translateX(-50%); }
+  [data-sidebar="bottom"][data-labels="hover"] .rail button[data-tip]::after { left: 50%; top: auto; bottom: calc(100% + 6px); transform: translateX(-50%); }
+  :is([data-sidebar="top"], [data-sidebar="bottom"]) #show-rail { left: 12px; }
+  [data-sidebar="bottom"] #show-rail { top: auto; bottom: 8px; }
+  :is([data-sidebar="top"], [data-sidebar="bottom"]) body:is([data-view="contract"], [data-view="usage"]) .col {
+    margin: 0 auto; max-width: min(920px, 100% - 32px);
+  }
+}

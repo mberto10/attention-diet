@@ -330,7 +330,7 @@ def template_path(view):
 def check_template(view, text=None):
     """A custom template must place the data block; with feedback, the hooks that tie a label to its trace."""
     view = interfaces.wired(view)
-    text = template_path(view).read_text() if text is None else text
+    text = interfaces.template_text(template_path(view)) if text is None else text
     missing = [] if view['template'] != 'custom' or '$data' in text else ['$data']
     if view.get('target') == 'server':  # the feed: one ranked list, labels saved by the server that serves it
         missing += [] if 'data.feed' in text else ['data.feed']
@@ -416,7 +416,7 @@ def feed_block(view, feed, marks, host, now):
 
 def feed_page(view, block, now):
     """A feed view's template with its data block filled in."""
-    text = template_path(view).read_text()
+    text = interfaces.template_text(template_path(view))
     missing = check_template(view, text)
     if missing:
         raise ValueError(f'Template of view {view["id"]} is missing: ' + ', '.join(missing))
@@ -431,7 +431,7 @@ def shows_feed(view):
 
 
 def takes_theme(view):
-    return shows_feed(view) or '$theme' in template_path(view).read_text()
+    return shows_feed(view) or '$theme' in interfaces.template_text(template_path(view))
 
 
 def page_theme(view):
@@ -466,7 +466,7 @@ def build(view, records, held=(), notices=(), now=None, run=None, borderline=(),
         if (view.get('item') or {}).get('reasons') == 'hidden':
             content = content.replace(REASONS, '')
     title = view.get('title') or view['id'].replace('-', ' ').replace('_', ' ').title()
-    text = template_path(view).read_text()
+    text = interfaces.template_text(template_path(view))
     feedback = (view.get('feedback') or {}).get('enabled', False)
     look = page_theme(view)
     extra = {**look, **feed_appearance(view)}

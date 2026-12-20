@@ -19,6 +19,7 @@ One at a time, Newspaper, Front page, Briefing and List take a theme's colours, 
 ```sh
 python3 scripts/start.py theme use folio --view morning --mode system   # one view: a page shows it from its next run on, One at a time after a reload
 python3 scripts/start.py theme reset --view morning                     # back to its own look, or a feed's default
+python3 scripts/start.py theme undo --view morning                      # the choice the last change replaced; without --view, the default
 python3 scripts/start.py theme use folio                                # the default for views of the Feed without a choice of their own
 ```
 

@@ -67,3 +67,28 @@ class InterfaceTests(TestCase):
         listed = json.loads(out.getvalue())
         self.assertEqual(list(listed), ['feed', 'one-at-a-time', 'newspaper', 'front-page', 'briefing', 'list'])
         self.assertEqual([i for i, entry in listed.items() if not entry['feedback']], ['front-page'])
+
+
+class TemplatePartsTests(TestCase):
+    """A large template keeps its style and script in parts; a page is still built from one text."""
+    def test_the_feed_page_is_joined_from_every_part_it_names_and_no_other(self):
+        folder = interfaces.PLUGIN / 'interfaces' / 'feed'
+        skeleton = (folder / 'template.html').read_text()
+        named = interfaces.INCLUDE.findall(skeleton)
+        self.assertEqual(sorted(named), sorted('parts/' + p.name for p in (folder / 'parts').iterdir()))
+        text = interfaces.template_text(folder / 'template.html')
+        self.assertNotIn('@include', text)
+        for part in named:
+            self.assertIn((folder / part).read_text()[:-1], text)
+        self.assertEqual(text.count('<script>'), 1)  # the parts of the script share one scope
+        self.assertTrue(text.rstrip().endswith('</html>'))
+
+    def test_a_template_of_your_own_is_used_as_written(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'template.html'
+            (Path(folder) / 'parts').mkdir()
+            (Path(folder) / 'parts' / 'style.css').write_text('body{}\n')
+            path.write_text('<style>\n/*@include parts/style.css*/\n</style>$data')
+            self.assertEqual(interfaces.template_text(path), path.read_text())

@@ -35,6 +35,8 @@ Start from a shipped adapter: [gmail](../../../sources/gmail.json) for a query a
 
 Leave `account_check` out unless the proof is a link with a query parameter that names the signed-in account, as `authuser` does in Gmail's: name that parameter as `proof.account_param`. It is the only account check `ingest` can make. Name the account in the stream's query or in `does` instead.
 
+`display` is optional and says how the pages name and picture the items: `name` (the service as a reader names it), `shows` (`repository`, `paper`, `video`, `mail` or `discussion`) and `reach` (`likes` or `upvotes`). Without it an item is named after its stream and shows no picture.
+
 `published` is an ISO time. The pipeline keeps an item without one, so without dates old items are not filtered out: let the query limit the time.
 
 `contract.py validate --kind source --file …` checks the structure and that the tools only read, going by their names. It refuses `send_message` or `get_or_create_label`, but a name cannot prove that a tool only reads, so check the description too. `contract.py install --kind source --file …` runs the same checks and saves it to `~/.config/attention-diet/sources/<id>.json`.

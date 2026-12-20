@@ -9,6 +9,7 @@ import contract_view
 import cross_source
 import history  # noqa: E402
 import ranking
+import interfaces
 
 HOUR = 3600
 VIEW = {
@@ -252,7 +253,7 @@ class CrossSourceRankingTests(Homes):
         self.assertIn('updates', card)
 
         # Feed template safely guards URL-less updates and benchmark template labels cross_source
-        feed_html = (ROOT / 'interfaces/feed/template.html').read_text()
+        feed_html = interfaces.template_text(ROOT / 'interfaces/feed/template.html')
         self.assertIn('u.url && String(u.url).indexOf("https://") === 0', feed_html)
         bench_html = (ROOT / 'interfaces/benchmark/template.html').read_text()
         self.assertIn("cross_source:'Cross-source'", bench_html)

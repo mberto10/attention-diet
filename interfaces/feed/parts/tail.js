@@ -1,0 +1,256 @@
+  // ---- new items: the page asks its host for the feed again and holds what it does not have yet behind "N new"
+  var pill = byId("pill"), col = document.querySelector(".col");
+  var known = {}, held = [];
+  items.forEach(function (it) { known[it.key] = true; });
+  function enter(post, delay) {
+    var cs = getComputedStyle(post), h = post.offsetHeight;
+    post.animate([
+      { height: "0px", paddingTop: "0px", paddingBottom: "0px", opacity: 0 },
+      { height: h + "px", paddingTop: cs.paddingTop, paddingBottom: cs.paddingBottom, opacity: 1 }
+    ], { duration: reduce() ? 1 : 420, delay: delay, easing: EASE, fill: "backwards" });
+    post.classList.add("flash");
+    post.style.animationDelay = delay + "ms";
+  }
+  function take(block) {
+    host = block.host || host;
+    (block.feed || []).forEach(function (it) {
+      if (known[it.key]) return;
+      known[it.key] = true;
+      held.push(it);
+    });
+    if (held.length) {
+      byId("pilltext").textContent = held.length + " new";
+      pill.classList.remove("gone");
+      col.classList.add("has-new");
+    }
+    tail();
+  }
+  function poll() {
+    if (!host.labels || host.labels !== "server") return Promise.resolve();
+    return fetch("/feed").then(function (r) { return r.ok ? r.json() : null; }).then(function (block) {
+      if (block) take(block);
+    }).catch(function () {});
+  }
+  pill.addEventListener("click", function () {
+    if (!held.length) return;
+    pill.classList.add("gone");
+    col.classList.remove("has-new");
+    var top = pins.firstChild, below = ranked.firstChild, previous = newest;
+    newest = held.reduce(function (m, it) { return it.run > m ? it.run : m; }, newest);
+    if (newest !== previous) {
+      feed.querySelectorAll(".newest").forEach(function (post) { post.classList.remove("newest"); });
+    }
+    var delay = 0, stagger = reduce() ? 0 : 60;
+    held.forEach(function (it) {
+      items.push(it);
+      var post = render(it);
+      if (it.needs_you) pins.insertBefore(post, top);
+      else ranked.insertBefore(post, below);
+      if (!it.needs_you || requests.open) {
+        enter(post, delay);
+        delay += stagger;
+      }
+    });
+    updateRequests();
+    held = [];
+    status();
+    window.scrollTo({ top: 0, behavior: reduce() ? "auto" : "smooth" });
+  });
+  if (host.labels === "server") setInterval(poll, 60000);
+
+  // ---- the feed ends: when the sources were last checked, and Refresh where the host has it
+  var refresh = byId("refresh");
+  if (host.preview) {
+    byId("preset").textContent = host.preview + " · Preview";
+    byId("preview").hidden = false;
+    byId("closing").textContent = "End of preview";
+  }
+  function tail() {
+    var checked = Date.parse(host.last_checked || "");
+    if (host.coverage) {
+      var rows = host.coverage, ok = rows.filter(function (row) { return row.status === "checked"; }).length;
+      var incomplete = host.refresh_failed || ok < rows.length;
+      byId("closing").textContent = incomplete ? "Some sources need a check" :
+        (items.length || held.length ? "You're all caught up" : "No new items");
+      var hasAgent = rows.some(function (row) { return row.agent; });
+      var runLabel = host.last_run_kind === "refresh" && hasAgent
+        ? "in the last quick refresh (connected accounts need a full agent check)"
+        : "in the last run";
+      byId("checked").textContent = host.refresh_failed ? "Refresh failed. Showing previous results." :
+        ok + " of " + rows.length + " streams checked " + runLabel;
+      byId("coverage").hidden = !rows.length;
+      var sources = byId("sources");
+      sources.textContent = "";
+      rows.forEach(function (row) {
+        var last = row.checked ? new Date(row.checked).toLocaleString() : "never";
+        var detail = row.status + (row.reason ? " (" + row.reason + ")" : "");
+        sources.appendChild(el("p", "", row.name + " (" + row.source + ") · " + detail + " · Last success " + last));
+      });
+    } else if (!isNaN(checked)) {
+      var d = new Date(checked);
+      byId("checked").textContent = "Sources last checked " +
+        d.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + ", " +
+        d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+    }
+    status();
+  }
+
+  // ---- the sidebar's menus: which sources show, and Refresh with when the lists were last read
+  var filter = byId("filter"), filterMenu = byId("filter-menu"), refreshMenu = byId("refresh-menu");
+  var menus = [[filter, filterMenu], [refresh, refreshMenu]];
+  function moment(ms) {
+    var d = new Date(ms), time = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+    if (d.toDateString() === new Date().toDateString()) return time;
+    return d.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + ", " + time;
+  }
+  function status() {
+    var checked = Date.parse(host.last_checked || ""), rows = host.coverage || [];
+    var missed = rows.filter(function (row) { return row.status !== "checked"; }).length;
+    var said = isNaN(checked) ? "" : "Checked " + moment(checked);
+    var trouble = host.refresh_failed ? "Refresh failed" : missed ? missed + (missed === 1 ? " stream" : " streams") + " not read" : "";
+    byId("status-checked").textContent = said + (said && trouble ? " · " : "");
+    byId("status-warn").textContent = trouble;
+    byId("status-said").hidden = !said && !trouble;
+    byId("refresh-dot").hidden = !trouble;
+    refresh.hidden = !host.refresh && !rows.length;
+    refresh.dataset.tip = "Refresh" + (trouble ? " · " + trouble : said ? " · " + said.toLowerCase() : "");
+    refresh.setAttribute("aria-label", refresh.dataset.tip);
+    var allAgent = rows.length > 0 && rows.every(function (row) { return row.agent; });
+    refreshMenu.querySelector('[data-do="quick"]').hidden = !host.refresh || allAgent;
+    filter.hidden = !items.length;
+    var agents = [];
+    rows.forEach(function (row) { if (row.agent) agents.push(row.name); });
+    var full = refreshMenu.querySelector('[data-do="full"]');
+    full.hidden = !host.full_check || !agents.length;
+    byId("full-text").textContent = "Also reads " + agents.join(", ") + ", which only your agent can read. Asks your agent for a run.";
+    if (!filterMenu.hidden) drawFilter();
+  }
+  function beside(at, width, height) {  // where a panel opens for a control: away from the edge the controls sit on
+    var side = window.innerWidth < 780 ? "top" : document.documentElement.dataset.sidebar || "left";
+    var row = side === "top" || side === "bottom";
+    var left = row ? at.left : side === "right" ? at.left - width - 8 : at.right + 8;
+    var top = side === "top" ? at.bottom + 6 : side === "bottom" ? at.top - height - 6 : at.top;
+    return { left: Math.max(12, Math.min(left, window.innerWidth - width - 12)),
+             top: Math.max(8, Math.min(top, window.innerHeight - height - 12)) };
+  }
+  function place(button, menu) {
+    var narrow = window.innerWidth < 780;
+    menu.style.width = narrow ? window.innerWidth - 24 + "px" : "";
+    var spot = beside(button.getBoundingClientRect(), menu.offsetWidth, menu.offsetHeight);
+    menu.style.left = (narrow ? 12 : spot.left) + "px";
+    menu.style.top = spot.top + "px";
+  }
+  function applyFilter() {
+    if (Object.keys(picked).length && shown < queue.length) append(queue.length);
+    feed.querySelectorAll(".post").forEach(function (post) { post.classList.toggle("off", filtered(post.item)); });
+    updateRequests();
+    var names = Object.keys(picked).map(serviceName);
+    filter.dataset.tip = "Sources" + (names.length ? " · " + names.join(", ") : "");
+    filter.setAttribute("aria-label", filter.dataset.tip);
+    byId("filter-dot").hidden = !names.length;
+  }
+  function drawFilter() {
+    var counts = {}, notes = {};
+    items.forEach(function (it) { var s = it.service || ""; counts[s] = (counts[s] || 0) + 1; });
+    (host.coverage || []).forEach(function (row) {
+      var s = row.service || "";
+      if (!(s in counts)) counts[s] = 0;
+      if (row.status !== "checked") notes[s] = row.status === "partial" ? "partly read" : row.status === "skipped" ? "skipped" : row.status === "unavailable" ? "unavailable" : "failed";
+    });
+    filterMenu.textContent = "";
+    var all = el("button", "", "All sources");
+    all.type = "button";
+    all.setAttribute("aria-pressed", String(!Object.keys(picked).length));
+    all.appendChild(el("span", "n", String(items.length)));
+    all.addEventListener("click", function () { picked = {}; drawFilter(); applyFilter(); });
+    add(filterMenu, all, el("hr"));
+    Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a] || serviceName(a).localeCompare(serviceName(b)); }).forEach(function (s) {
+      var box = el("input"), name = el("span", "", serviceName(s));
+      box.type = "checkbox";
+      box.checked = !!picked[s];
+      box.disabled = !counts[s];
+      if (notes[s]) add(name, document.createTextNode(" "), el("small", "", "· " + notes[s]));
+      box.addEventListener("change", function () {
+        if (box.checked) picked[s] = true; else delete picked[s];
+        all.setAttribute("aria-pressed", String(!Object.keys(picked).length));
+        applyFilter();
+      });
+      filterMenu.appendChild(add(el("label"), box, name, el("span", "n", String(counts[s]))));
+    });
+  }
+  function closeMenus() {
+    menus.forEach(function (pair) {
+      pair[1].hidden = true;
+      pair[0].setAttribute("aria-expanded", "false");
+    });
+  }
+  menus.forEach(function (pair) {
+    pair[0].addEventListener("click", function (e) {
+      e.stopPropagation();
+      var open = pair[1].hidden;
+      closeMenus();
+      if (open && pair[1] === filterMenu) drawFilter();
+      pair[1].hidden = !open;
+      pair[0].setAttribute("aria-expanded", String(open));
+      if (open) place(pair[0], pair[1]);
+    });
+  });
+  window.addEventListener("scroll", function () { if (window.innerWidth < 780) closeMenus(); }, { passive: true });
+  window.addEventListener("resize", closeMenus);
+  document.addEventListener("click", function (e) { if (!e.target.closest(".menu")) closeMenus(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeMenus(); });
+  function details() {  // the list of sources sits where the feed ends
+    if (shown < queue.length) append(queue.length);
+    byId("coverage").open = true;
+    end.scrollIntoView({ behavior: reduce() ? "auto" : "smooth", block: "center" });
+  }
+  refreshMenu.addEventListener("click", function (e) {
+    var choice = e.target.closest("button[data-do]");
+    if (!choice) return;
+    closeMenus();
+    if (choice.dataset.do === "full") {  // only an agent reads these lists: the reader hands it the request
+      handOff(host.full_check, "Copied for your agent. Paste it into your agent chat to run the full check.");
+      return;
+    }
+    if (choice.dataset.do === "quick") startRefresh(); else details();
+  });
+  function watch() {  // until the Refresh run has finished, then ask for the feed
+    refresh.classList.add("busy");
+    fetch("/refresh").then(function (r) { return r.json(); }).then(function (status) {
+      if (status.running) { setTimeout(watch, 2000); return; }
+      refresh.classList.remove("busy");
+      poll();
+    }).catch(function () { refresh.classList.remove("busy"); });
+  }
+  function startRefresh() {
+    if (refresh.classList.contains("busy")) return;
+    refresh.classList.add("busy");
+    fetch("/refresh", { method: "POST", headers: { "Content-Type": "application/json", "X-Attention-Token": host.token }, body: "{}" })
+      .then(watch, function () { refresh.classList.remove("busy"); });
+  }
+
+  // ---- the theme picker opens beside its button, not over the sidebar; on a phone it stays a sheet
+  byId("theme-picker").addEventListener("toggle", function (e) {
+    var picker = e.target, wide = window.innerWidth >= 780 && e.newState === "open";
+    picker.style.inset = "";
+    picker.style.removeProperty("--picker-top");
+    if (!wide) return;
+    var spot = beside(byId("choose-theme").getBoundingClientRect(), picker.offsetWidth, picker.offsetHeight);
+    picker.style.setProperty("--picker-top", spot.top + "px");
+    picker.style.inset = spot.top + "px auto auto " + spot.left + "px";
+  });
+
+  // ---- the sidebar steps aside, and stays aside where the host can remember it
+  function rail(off, save) {
+    if (off) document.body.dataset.rail = "off"; else delete document.body.dataset.rail;
+    byId("show-rail").hidden = !off;
+    if (!save || host.labels !== "server") return;
+    fetch("/prefs", { method: "POST", headers: { "Content-Type": "application/json", "X-Attention-Token": host.token },
+                      body: JSON.stringify({ rail: off ? "off" : "on" }) }).catch(function () {});
+  }
+  byId("hide-rail").addEventListener("click", function () { closeMenus(); rail(true, true); });
+  byId("show-rail").addEventListener("click", function () { rail(false, true); });
+  rail(host.rail === "off");
+  tail();
+  if (host.refreshing) watch();
+})();

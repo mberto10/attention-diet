@@ -22,7 +22,7 @@ DEFAULT_CHOICE = '*'  # the default's place in that file; no view has this ID
 LOCK = threading.Lock()  # two feeds of one server process may save at once
 
 
-# The feed page names the same fonts (interfaces/feed/template.html).
+# The feed page names the same fonts (interfaces/feed/parts/style.css).
 SANS = 'system-ui, -apple-system, "Segoe UI", sans-serif'
 MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'
 FONTS = {'system': SANS, 'serif': 'Georgia, "Times New Roman", serif', 'mono': MONO,

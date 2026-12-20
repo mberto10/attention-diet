@@ -66,4 +66,4 @@ PYTHON SCRIPTS/pipeline.py start --contract C --test --view-file VIEW.json   # p
 PYTHON SCRIPTS/contract.py install --kind view --file VIEW.json
 ```
 
-Open the preview, check it at phone width, then install. A feed view has no preview run: validate it, install it and open what `feed_server.py serve` prints. A run that uses an Artifact view returns `publish`; the run skill publishes it and keeps its link.
+`validate` also lists what installing the file would change. Open the preview, check it at phone width, then install. An install keeps the version it replaced: `contract.py history --kind view --id VIEW` lists them and `contract.py undo --kind view --id VIEW` puts the last one back. A feed view has no preview run: validate it, install it and open what `feed_server.py serve` prints. A run that uses an Artifact view returns `publish`; the run skill publishes it and keeps its link.

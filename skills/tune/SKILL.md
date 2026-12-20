@@ -26,7 +26,7 @@ JSON
 
 To advise which stream to tighten or drop, read `PYTHON SCRIPTS/explore.py context --run RUN`: a stream that keeps little of what it reads, costs the most per kept item or is mostly marked down is a candidate. Name the figures, and prepare the change only once the user picks one. To find something new, use [explore](../explore/SKILL.md).
 
-A temporary request ("skip X today") is not a contract change: pass it to the run instead. Views and runs change by installing an edited file: `contract.py install --kind view|run --file F`. Never edit installed files in place.
+A temporary request ("skip X today") is not a contract change: pass it to the run instead. Views and runs change by installing an edited file: `contract.py install --kind view|run --file F`. Never edit installed files in place. `contract.py undo --kind view|run --id ID` puts back the version the last install replaced.
 
 ## Undo an applied change
 
