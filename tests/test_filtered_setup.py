@@ -29,7 +29,7 @@ class FilteredSetupTests(Homes):
         for ident, item in offers['classifiers'].items():
             self.assertEqual(item['calibration'], presets.library()[ident].get('calibration'))
         self.assertIn('timeline', offers['themes'])
-        self.assertEqual(set(offers['interfaces']), {'feed', *presets.pages()})
+        self.assertEqual(set(offers['interfaces']), {*presets.live(), *presets.pages()})
 
     def test_calibration_holds_only_for_the_wording_that_was_measured(self):
         items = copy.deepcopy(presets.library())

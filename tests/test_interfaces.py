@@ -65,5 +65,5 @@ class InterfaceTests(TestCase):
         with patch('sys.argv', ['start.py', 'interface', 'list']), redirect_stdout(out):
             start.main()
         listed = json.loads(out.getvalue())
-        self.assertEqual(list(listed), ['feed', 'newspaper', 'front-page', 'briefing', 'list'])
+        self.assertEqual(list(listed), ['feed', 'one-at-a-time', 'newspaper', 'front-page', 'briefing', 'list'])
         self.assertEqual([i for i, entry in listed.items() if not entry['feedback']], ['front-page'])

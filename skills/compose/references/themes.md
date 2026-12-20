@@ -14,17 +14,17 @@ Open the palette icon beside the feed on desktop or in the top row on a phone. C
 
 ## Use a theme in the other interfaces
 
-Newspaper, Front page, Briefing and List take a theme's colours, story font and weight, and the typeface of its source lines. Their sizes and arrangement stay their own, so `layout`, `size`, `lineHeight`, `arrange` and `css` act on the Feed only. Small type in the accent colour is darkened or lightened where the theme's accent would be hard to read. Until you choose a theme, each page keeps the look it came with.
+One at a time, Newspaper, Front page, Briefing and List take a theme's colours, story font and weight, and the typeface of its source lines. Their sizes and arrangement stay their own, so `layout`, `size`, `lineHeight`, `arrange` and `css` act on the Feed only. Small type in the accent colour is darkened or lightened where the theme's accent would be hard to read. Until you choose a theme, each page keeps the look it came with.
 
 ```sh
-python3 scripts/start.py theme use folio --view morning --mode system   # one view: a page shows it from its next run on
+python3 scripts/start.py theme use folio --view morning --mode system   # one view: a page shows it from its next run on, One at a time after a reload
 python3 scripts/start.py theme reset --view morning                     # back to its own look, or a feed's default
-python3 scripts/start.py theme use folio                                # the default for live feeds without a choice of their own
+python3 scripts/start.py theme use folio                                # the default for views of the Feed without a choice of their own
 ```
 
 `contract.py list` shows the view IDs. On a Newspaper, the reader's Dark/Light button wins over the chosen mode. An Artifact carries the theme chosen for its own view, also one of your designs, and no other.
 
-To see a page in a theme first, with fictional stories, run `python3 scripts/start.py preview builder --page newspaper --theme folio`. Reload it after editing the theme file.
+To see a page in a theme first, with fictional stories, run `python3 scripts/start.py preview builder --interface newspaper --theme folio`. Reload it after editing the theme file.
 
 ## Make a theme
 

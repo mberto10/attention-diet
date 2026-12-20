@@ -7,6 +7,13 @@
       {"target": "artifact", "template": "plugin:feed"}
     ]
   },
+  "one-at-a-time": {
+    "name": "One at a time",
+    "description": "One story fills the screen. Go on, rate it or settle what needs you by key, swipe or button, until a clear end.",
+    "pages": [
+      {"target": "server", "template": "plugin:one-at-a-time"}
+    ]
+  },
   "newspaper": {
     "name": "Newspaper",
     "description": "A full edition: a front page with a lead story, a section index, columns and briefs.",

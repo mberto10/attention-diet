@@ -45,11 +45,11 @@ Ask two questions in one `AskUserQuestion` call.
 
 **"Which of these should feed it?"** (`multiSelect: true`). Up to four building blocks that answer step 1, the best first. Each joins where it reads with what its filter keeps and drops, in the words of `keeps` and `drops`. For example "Gmail: only what needs you. Keeps mail where someone expects your answer; drops newsletters and receipts", or "Builder preset: GitHub, Cloudflare and three more. Keeps first-hand engineering reports; drops marketing". Say what to take from a preset, not only its name: its sources, its filter, or both. Include a connected service only when it answers step 1, and say that it is private.
 
-**"How do you want to read it?"** Two to four looks that suit the answer, from `interfaces` and `themes`, each with a small `preview` sketch: the live feed in one of its themes (`timeline` is the default, `folio` suits longer reading, `index` scanning), or as well a page each full check writes (an interface with the `html` target, such as `newspaper` or `briefing`, passed as `--page`). The feed always comes with it.
+**"How do you want to read it?"** Two to four looks that suit the answer, from `interfaces` and `themes`, each with a small `preview` sketch: the live feed in one of its themes (`timeline` is the default, `folio` suits longer reading, `index` scanning), the live feed as `one-at-a-time` (one story per screen, with a clear end), or as well a page each full check writes (an interface with the `html` target, such as `newspaper` or `briefing`). A live feed always comes with it. Pass the choice as `--interface`.
 
 **Calibrated** is a claim about evidence. Call a filter calibrated only when its `calibration` is not null, and give its numbers ("agrees with 92% of 40 labelled stories"). Otherwise call it ready-made and say it gets better with their feedback. Adding the user's own words makes it a new filter: the review then shows `calibration: null`.
 
-To show a preset in an interface and theme first, run `python3 SCRIPTS/start.py preview NAME [--page INTERFACE] [--theme ID] [--mode light|dark]` (without `--page`: the live feed) as a session-bound background command and give the printed link. Its stories are fictional, and previewing is not choosing. Stop it before opening the real feed.
+To show a preset in an interface and theme first, run `python3 SCRIPTS/start.py preview NAME [--interface INTERFACE] [--theme ID] [--mode light|dark]` (without `--interface`: the live feed) as a session-bound background command and give the printed link. Its stories are fictional, and previewing is not choosing. Stop it before opening the real feed.
 
 ## 4. Settle what is open and agree
 
@@ -57,7 +57,7 @@ First build the draft; it is local and reads nothing:
 
 ```sh
 python3 SCRIPTS/start.py draft PRESET|custom --id ID [--sources ID ...] [--url URL ...] [--gmail EMAIL] [--parallel QUERY ...] \
-  --filter [--classifier ID] [--focus "their words"] [--exclude "what they are tired of" ...] [--page PAGE] --review
+  --filter [--classifier ID] [--focus "their words"] [--exclude "what they are tired of" ...] [--interface INTERFACE] --review
 ```
 
 - `custom` needs `--focus`. With a preset, pass `--focus` only for something its filter does not cover: it adds one more thing to keep. `--filter` always judges mail with `needs-me`.
@@ -82,7 +82,7 @@ Run the approved selection with `adopt` instead of `draft`, without `--review`, 
 
 ### Other adapters
 
-For a drafted adapter or different filters per source, start from the contract the draft printed, add what is missing with the [contract guide](references/contract-guide.md), and run `PYTHON SCRIPTS/contract.py prepare --new --id ID --input -`. Show the proposal, apply it after approval, run `python3 SCRIPTS/start.py finish ID [--page PAGE]`, do one full check and open the feed.
+For a drafted adapter or different filters per source, start from the contract the draft printed, add what is missing with the [contract guide](references/contract-guide.md), and run `PYTHON SCRIPTS/contract.py prepare --new --id ID --input -`. Show the proposal, apply it after approval, run `python3 SCRIPTS/start.py finish ID [--interface INTERFACE]`, do one full check and open the feed.
 
 ## 6. Explain the first attention contract
 

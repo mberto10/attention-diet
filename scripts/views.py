@@ -420,11 +420,11 @@ def feed_page(view, block, now):
         raise ValueError(f'Template of view {view["id"]} is missing: ' + ', '.join(missing))
     title = view.get('title') or view['id'].replace('-', ' ').replace('_', ' ').title()
     return Template(text).safe_substitute(title=escape(title), meta=escape(now.strftime('%A %d %B · %H:%M')),
-                                          data=safe_json(block), **feed_appearance(view, local=True))
+                                          data=safe_json(block), **page_theme(view), **feed_appearance(view, local=True))
 
 
 def shows_feed(view):
-    """Whether the view uses the plugin's own feed page, the one that takes themes."""
+    """Whether the view uses the plugin's Feed page, which has the theme picker."""
     return interfaces.wired(view).get('template_path') == 'plugin:feed'
 
 
