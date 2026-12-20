@@ -2,7 +2,6 @@
   "feed": {
     "name": "Feed",
     "description": "One ranked column that ends when you are caught up. Rate, snooze and refresh as you read.",
-    "themes": true,
     "pages": [
       {"target": "server", "template": "plugin:feed"},
       {"target": "artifact", "template": "plugin:feed"}

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "attention-theme-1.schema.json",
-  "title": "Attention Diet feed theme",
+  "title": "Attention Diet theme",
   "type": "object",
   "additionalProperties": false,
   "required": ["schema", "id", "name", "layout", "type", "light", "dark"],

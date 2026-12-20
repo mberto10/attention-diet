@@ -428,11 +428,25 @@ def shows_feed(view):
     return interfaces.wired(view).get('template_path') == 'plugin:feed'
 
 
+def takes_theme(view):
+    return shows_feed(view) or '$theme' in template_path(view).read_text()
+
+
+def page_theme(view):
+    """What a page needs for the theme chosen for its view. Without a choice it keeps the interface's own look."""
+    import themes  # noqa: E402  (a sibling module)
+    choice = themes.chosen(view['id'])
+    if not choice:
+        return {'theme': '', 'scheme': ''}
+    theme, mode = choice
+    return {'theme': themes.page_style(theme), 'scheme': '' if mode == 'system' else f' data-theme="{mode}"'}
+
+
 def feed_appearance(view, local=False):
     if not shows_feed(view):
         return {}
     import themes  # noqa: E402  (a sibling module)
-    return {'appearance': safe_json(themes.library(local=local))}
+    return {'appearance': safe_json(themes.library(local=local, view_id=view['id']))}
 
 
 def build(view, records, held=(), notices=(), now=None, run=None, borderline=(), contracts=None):
@@ -452,11 +466,12 @@ def build(view, records, held=(), notices=(), now=None, run=None, borderline=(),
     title = view.get('title') or view['id'].replace('-', ' ').replace('_', ' ').title()
     text = template_path(view).read_text()
     feedback = (view.get('feedback') or {}).get('enabled', False)
-    extra = feed_appearance(view)
+    look = page_theme(view)
+    extra = {**look, **feed_appearance(view)}
     if '$edition' in text:  # the newspaper: rendered here, fonts inlined only when the template asks
         import newspaper  # noqa: E402  (a sibling module)
-        extra = {'edition': newspaper.edition(data, feedback, now), 'edition_name': newspaper.edition_name(now),
-                 'fonts': newspaper.fonts_css() if '$fonts' in text else ''}
+        extra = {**look, 'edition': newspaper.edition(data, feedback, now), 'edition_name': newspaper.edition_name(now),
+                 'fonts': newspaper.fonts_css() if '$fonts' in text and not look['theme'] else ''}
     block = page_block(view, data, notices, now, run)
     if 'data.feed' in text:  # a feed template on a page of one run: that run's kept items in the feed's order
         import ranking  # noqa: E402  (a sibling module)

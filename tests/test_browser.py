@@ -160,7 +160,7 @@ class BrowserTests(FeedbackRun):
         self.assertGreaterEqual(rail['x'], column['x'] + column['width'] - 1)  # the controls sit to the right of the stories
         page.click('#theme-picker [type="submit"]')
         page.wait_for_selector('#theme-picker:not(:popover-open)', state='attached')
-        self.eventually(lambda: themes.library()['id'], 'mine')
+        self.eventually(lambda: themes.library(view_id='feed')['id'], 'mine')
 
         # what is left still works: a control's menu opens on the side the stories are on
         page.click('[data-control="sources"]')

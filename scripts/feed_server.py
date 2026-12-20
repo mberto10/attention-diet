@@ -338,8 +338,9 @@ def make_server(run_id, view_id, port=0, clock=time.time, refresher=pipeline.ref
     reads['/contract'] = feed.contract
     writes = {'/labels': feed.label, '/state': feed.set_state, '/explore': feed.decide_angle, '/prefs': feed.set_prefs}
     if views.shows_feed(feed.view):
-        reads['/themes'] = themes.library
-        writes['/theme'] = themes.select
+        view_id = feed.view['id']
+        reads['/themes'] = lambda: themes.library(view_id=view_id)
+        writes['/theme'] = lambda choice: themes.select(choice, view_id)
     handler = local_handler(feed.token, feed.page, reads, writes, feed.refresh)
     server = ThreadingHTTPServer(('127.0.0.1', port), handler)
     server.daemon_threads = True

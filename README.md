@@ -32,13 +32,13 @@ A theme changes how a page looks. An **interface** changes how you read it:
 
 | Interface | How you read |
 |---|---|
-| Feed | One ranked column you can rate, snooze and refresh. The only one that takes themes so far |
+| Feed | One ranked column you can rate, snooze and refresh |
 | Newspaper | A full edition with a lead story, sections and columns |
 | Front page | A masthead, one lead story and a grid of headlines |
 | Briefing | One column from top to bottom, what needs you first |
 | List | A plain list by section, with or without ratings |
 
-Ask your agent to switch, for example "show my morning run as a newspaper". `python3 scripts/start.py interface list` says where each one can be shown.
+Every theme works in every interface. Ask your agent to switch, for example "show my morning run as a newspaper". `python3 scripts/start.py interface list` says where each one can be shown.
 
 ## Install in Claude Code
 

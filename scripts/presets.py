@@ -436,13 +436,13 @@ def main():
     parser.add_argument('--exclude', action='extend', nargs='+', help='with --filter: what the reader is tired of, one phrase each')
     parser.add_argument('--page', choices=pages(), default='front-page', help='draft, adopt, finish: the interface of the page a full check writes')
     parser.add_argument('--view', help='open an existing feed view (default: RUN-feed)')
-    parser.add_argument('--theme', help='try a theme ID on a fictional preview')
+    parser.add_argument('--theme', help='preview: try this theme. adopt: use it for the new feed and its page')
     parser.add_argument('--no-browser', action='store_true')
     parser.add_argument('--no-serve', action='store_true', help='adopt: install and refresh public feeds without starting the HTTP server')
     parser.add_argument('--yes', action='store_true', help='approve the reviewed starter and fetch its public feeds')
     args = parser.parse_args()
     require(not args.view or args.action == 'open', '--view is only for opening an installed run')
-    require(not args.theme or args.action == 'preview', '--theme is for previews. Use theme use ID to change your default.')
+    require(not args.theme or args.action in ('preview', 'adopt'), '--theme is for preview and adopt. Use theme use ID --view VIEW for an installed feed.')
     require(not args.review or args.action == 'draft', '--review is only for draft')
     require(not args.no_serve or args.action == 'adopt', '--no-serve is only for adopt')
     require(args.filter or not (args.classifier or args.exclude), '--classifier and --exclude go with --filter')
@@ -509,7 +509,12 @@ def main():
     require(args.yes, 'Review draft first. Adoption stores article text and feedback locally. Use --yes to approve.')
     require(not judge or classify.api_key(classify.KEY_ENV),
             f'Filtering needs {classify.KEY_ENV} in {classify.key_file()} or the environment. Without it, adopt without --filter.')
+    if args.theme:
+        themes.resolve(args.theme)  # an unknown theme stops here, before anything is installed
     run = install(spec, custom_urls=args.url, gmail=gmail_spec, parallel=parallel_spec, judge=judge, page=args.page)
+    if args.theme:
+        for view_id in (run['id'], run['id'] + '-feed'):
+            themes.select({'id': args.theme, 'mode': 'system'}, view_id)
     doc = config.load('contract', run['id'])
     summary_info = review_summary(doc)
     result = pipeline.refresh(run)

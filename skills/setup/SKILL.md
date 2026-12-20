@@ -75,7 +75,7 @@ An answer that changes the draft means: draft again, and ask for approval of the
 
 ## 5. Create and open
 
-Run the approved selection with `adopt` instead of `draft`, without `--review`, and with `--yes`. If the user chose another theme and has no feed yet, first run `python3 SCRIPTS/start.py theme use ID`; with an existing feed, say that the theme changes that one too, and ask.
+Run the approved selection with `adopt` instead of `draft`, without `--review`, and with `--yes`. If the user chose a theme, add `--theme ID`: it applies to the new feed and its page, and leaves other feeds alone.
 
 - **Public sources only**: run `adopt ... --yes` as a session-bound background command. It creates the feed, reads the sources and serves it. Give the link.
 - **With a connected service**: run `adopt ... --yes --no-serve`, then one full check per the [run skill](../attention-diet/SKILL.md) (confirm the exact tools, `ingest` with proof or `--unavailable "<reason>"`, `render`), then `python3 SCRIPTS/start.py open ID` in the background. A service that cannot be read shows as unavailable; the rest stays usable.

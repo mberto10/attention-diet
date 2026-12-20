@@ -43,7 +43,7 @@ class InterfaceTests(TestCase):
                            else {'template': template})
                 self.assertEqual(interfaces.wired(contract_api.check('view', new)), contract_api.check('view', old))
                 self.assertEqual(interfaces.name_of(old), new['interface'])
-                self.assertEqual(views.shows_feed(new), new['interface'] == 'feed')  # the page that takes themes
+                self.assertEqual(views.shows_feed(new), new['interface'] == 'feed')
 
     def test_a_template_of_your_own_has_no_interface_name(self):
         self.assertIsNone(interfaces.name_of({'template': 'custom', 'template_path': 'mine.html'}))
@@ -66,5 +66,4 @@ class InterfaceTests(TestCase):
             start.main()
         listed = json.loads(out.getvalue())
         self.assertEqual(list(listed), ['feed', 'newspaper', 'front-page', 'briefing', 'list'])
-        self.assertEqual([i for i, entry in listed.items() if entry['themes']], ['feed'])
         self.assertEqual([i for i, entry in listed.items() if not entry['feedback']], ['front-page'])

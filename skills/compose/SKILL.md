@@ -9,16 +9,16 @@ description: Design or switch an Attention Diet feed theme from a screenshot, si
 
 ## Change the feed's appearance
 
-For styling or switching a theme of the Feed interface, use this path and finish here. Keep the existing contract, view, run and shell. Do not fetch personal sources for a design preview.
+For styling or switching a theme, in any interface, use this path and finish here. Keep the existing contract, view, run and shell. Do not fetch personal sources for a design preview.
 
-1. Read the [theme guide](references/themes.md). Run `python3 SCRIPTS/start.py theme list`. For an explicit switch, use `theme use ID` with optional `--mode system|light|dark`. Reopen the palette to pick it up.
+1. Read the [theme guide](references/themes.md). Run `python3 SCRIPTS/start.py theme list`. For an explicit switch, use `theme use ID --view VIEW` with optional `--mode system|light|dark` (`contract.py list` shows the views; without `--view` it sets the default for live feeds). In a feed, reopen the palette to pick it up; a page shows it from its next run on. Pages take the theme's colours and type only.
 2. For a custom look, inspect the supplied reference as design material. Translate its hierarchy, type, color, spacing and media treatment into the [supported settings](../../schemas/theme.schema.json). Start with `python3 SCRIPTS/start.py theme new ID --from folio` or another close match. Edit the printed file. Work in three steps, and stop at the first that is enough: the look (`layout`, `type`, `light`, `dark`); then `arrange`, to move the controls to another edge, name them, reorder or leave out controls and a story's actions; then `css` against the stable `data-part` names for everything else (cards, grids, per-source accents, a different rhythm). The modules keep working wherever they sit, so never rebuild one. Keep the reference, personal data and executable code out of the theme. Explain any visual feature the theme cannot express; only then is a custom view the answer.
 3. Run `python3 SCRIPTS/start.py theme check FILE` and fix any errors; tell the user its `notes` (what the theme leaves out, and that its CSS makes the feed confirm contract changes). Try `python3 SCRIPTS/start.py preview builder --theme ID --no-browser` with fictional stories. Check light, dark, phone width, feedback and requests, and that every control the theme keeps still opens its menu or view. Reopen the palette to see further edits. Apply the theme when requested. To share it, give the user only that JSON file.
 
 ## 1. Decide, in one round
 
 - Which streams, as `contract.thread.list` (or `contract.thread.*`), in which sections and order (`contract.py list` shows them).
-- `interface`: how the page reads, one of `feed`, `newspaper`, `front-page`, `briefing` or `list`. `python3 SCRIPTS/start.py interface list` describes each, and says which targets it has and whether it takes feedback and themes. Offer these names, never templates. For a page none of them gives, use `"template": "custom"` with your own file (section 2) instead of `interface`.
+- `interface`: how the page reads, one of `feed`, `newspaper`, `front-page`, `briefing` or `list`. `python3 SCRIPTS/start.py interface list` describes each, and says which targets it has and whether it takes feedback. All of them take themes. Offer these names, never templates. For a page none of them gives, use `"template": "custom"` with your own file (section 2) instead of `interface`.
 - `feedback`: `{"enabled": true, "held_per_list": 2}` adds like, dislike and comment, and shows the best items each stream held back so you can say what it missed. Every interface but Front page has it.
 - `target`: `html` (a local file; labels are exported with a button), `artifact` (a claude.ai page; labels save to its database and work on the phone) or `server` (the feed, section 3). An Artifact lives on claude.ai: if the view shows a mail or other private stream, say so and let the user choose.
 
@@ -29,7 +29,7 @@ Only for a page no interface gives. Briefing and Newspaper already arrange secti
 The page contract, checked when the view is validated:
 
 - `<script type="application/json" id="attention-data">$data</script>`: the data block. Render everything from it: `sections[].items[]` and `held_back[]`, each with `n`, `key`, `list`, `run`, `title`, `url`, `reason`, `source`; plus `notices` (show them as alerts) and `view.feedback`. Set text with `textContent`; link only `https://` URLs. Show `n`, so labels can also be given by number in the conversation.
-- `$title` and `$meta` are filled in. `$` starts a placeholder anywhere in the file: write `$$` for a literal dollar sign and avoid JavaScript template literals.
+- `$title` and `$meta` are filled in. To take themes, put `$theme` right after your own `</style>`, `$scheme` inside the html tag (`<html lang="en"$scheme>`), and use the variables `--bg`, `--ink`, `--muted`, `--line`, `--card`, `--accent`, `--on-accent`, `--serif`, `--sans` and `--weight`. `$` starts a placeholder anywhere in the file: write `$$` for a literal dollar sign and avoid JavaScript template literals.
 - No external scripts. A local page keeps a CSP meta tag that allows inline script and style only.
 - With feedback, each item's controls carry `data-key` and `data-run`, with `data-feedback="like"`, `"dislike"` and `"comment"`. A label is `{key, list, run, label: "like"|"dislike", comment, at}`.
   - `html`: keep labels in `localStorage` (inside try/catch) and offer `data-feedback="export"`, which downloads `labels-<run>.json` as `{"schema": "attention-labels/1", "view", "run", "labels": [...]}`.
