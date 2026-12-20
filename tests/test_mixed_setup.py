@@ -143,13 +143,14 @@ class MixedSetupTests(Homes):
         pipeline.render(state, now=NOW + 60)
         pipeline.save(state)
 
-        # Reopen shows linked items from BOTH sources, Gmail pinned in Needs you
+        # Reopen shows linked items from BOTH sources; an unfiltered inbox is not claimed to need the reader
         reopened = feed_server.Feed('daily-mix', 'daily-mix-feed', clock=lambda: NOW + 120).data()
         self.assertNotIn('last_run_kind', reopened['host'])
         services = {item['service'] for item in reopened['feed']}
         self.assertEqual(services, {'feed', 'gmail'})
-        self.assertTrue(reopened['feed'][0]['needs_you'])
-        self.assertIn('authuser=reader@example.com', reopened['feed'][0]['url'])
+        self.assertFalse(any(item['needs_you'] for item in reopened['feed']))
+        mail = next(item for item in reopened['feed'] if item['service'] == 'gmail')
+        self.assertIn('authuser=reader@example.com', mail['url'])
         cov_full = {row['source']: row for row in reopened['host']['coverage']}
         self.assertEqual(cov_full['gmail']['status'], 'checked')
         self.assertEqual(cov_full['gmail']['checked'], feed_server.iso(NOW + 60))

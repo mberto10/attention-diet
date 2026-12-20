@@ -3,6 +3,7 @@
   "id": "generalist",
   "title": "The Curious Generalist",
   "focus": "Surprising connections between science, everyday design, history and culture.",
+  "classifier": "curiosity",
   "sources": [
     "quanta",
     "99pi",

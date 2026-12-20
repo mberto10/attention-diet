@@ -36,4 +36,4 @@ Every model is called through `POST https://openrouter.ai/api/alpha/decisions` w
 | `perplexity/pplx-decider-v1.3:free` | Free tier |
 | `google/gemini-decision-1` | About $0.00005 per item |
 
-OpenRouter does not list decision models in its `/models` catalog, so the plugin keeps no list. The reply's `model` must start with the requested id (a `:free` suffix aside); otherwise the item stays unjudged and counts as held back. The charge comes from the reply's `usage.cost` and counts against the run's budget. HTTPS uses certifi's CA bundle.
+OpenRouter does not list decision models in its `/models` catalog, so the plugin keeps no list. The reply's `model` must start with the requested id (a `:free` suffix aside); otherwise the item stays unjudged and counts as held back. The charge comes from the reply's `usage.cost` and counts against the run's budget. HTTPS uses Python's certificates, or the system's when Python has none.
