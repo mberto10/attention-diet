@@ -7,7 +7,7 @@ from pathlib import Path
 import socket
 import ssl
 import tempfile
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, urlunsplit
 
 PLUGIN = Path(__file__).resolve().parents[1]
 LOCAL_HOST_SUFFIXES = ('.localhost', '.local', '.localdomain', '.internal', '.home.arpa')
@@ -52,6 +52,24 @@ def validate_public_https(value, allow_invalid=False):
     else:
         require('.' in host, f'Public feed URL needs a domain name: {value}')
     return value
+
+
+def web_link(value):
+    """A story's link as https, or None when it cannot be one. Pages only link to https, and sources
+    still report http addresses of sites that serve https, so a public http address is upgraded.
+    One with its own port is not: https would not answer there."""
+    try:
+        parts = urlsplit(value.strip() if isinstance(value, str) else '')
+        port = parts.port
+    except ValueError:
+        return None
+    if not parts.hostname or parts.username or parts.password:
+        return None
+    if parts.scheme == 'https':
+        return value.strip()
+    if parts.scheme != 'http' or port not in (None, 80) or '.' not in parts.hostname:
+        return None
+    return urlunsplit(parts._replace(scheme='https', netloc=parts.netloc.removesuffix(':80').removesuffix(':')))
 
 
 SYSTEM_ROOTS = '/etc/ssl/cert.pem'  # macOS ships this bundle; python.org builds do not look there

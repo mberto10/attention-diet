@@ -16,10 +16,9 @@ import shutil
 import subprocess
 import sys
 import time
-from urllib.parse import urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # sibling helpers, also when loaded by path
-from common import require  # noqa: E402
+from common import require, web_link  # noqa: E402
 import item_identity as identity  # noqa: E402
 
 ACCOUNT_KEY = 'treg:public'
@@ -123,17 +122,12 @@ def rows(document):
     return out
 
 
-def _https(value):
-    parts = urlsplit(value or '')
-    return value if parts.scheme == 'https' and parts.hostname and not parts.username and not parts.password else None
-
-
 def _post_url(url):
     if isinstance(url, str) and url.startswith('/r/'):
         url = 'https://www.reddit.com' + url
     if isinstance(url, str) and re.search(r'(^|\.)(x|twitter|tiktok)\.com/', url):
         url = url.split('?')[0]  # tracking parameters are not part of a post's identity
-    return _https(url.rstrip('/')) if isinstance(url, str) else None
+    return web_link(url.rstrip('/')) if isinstance(url, str) else None
 
 
 def entry(row, source_label, catalog_id, default_author=None):

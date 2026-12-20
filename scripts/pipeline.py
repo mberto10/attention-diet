@@ -27,7 +27,7 @@ from urllib.parse import unquote
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # sibling helpers, also when loaded by path
 import adapters  # noqa: E402
 import classify  # noqa: E402
-from common import read_json, require, state_home, write_json, write_private  # noqa: E402
+from common import read_json, require, state_home, web_link, write_json, write_private  # noqa: E402
 import contract as contract_api  # noqa: E402
 import exa_source  # noqa: E402
 import item_identity as identity  # noqa: E402
@@ -308,7 +308,7 @@ def normalize(item, proof, account, via):
                     f'{identifier}: {proof["field"]} names another account than {account}')
     text = ' '.join(str(item.get('text') or '').split())
     published = treg_source.moment(item.get('published'))
-    return {'identifier': identity.canonical_identifier(identifier), 'url': treg_source._https(item.get('url')),
+    return {'identifier': identity.canonical_identifier(identifier), 'url': web_link(item.get('url')),
             'title': ' '.join(str(item.get('title') or '').split())[:300] or None, 'author': item.get('author'),
             'published': published.isoformat() if published else None,
             'text': text[:TEXT_LIMIT] + ('…' if len(text) > TEXT_LIMIT else ''), 'via': via,
