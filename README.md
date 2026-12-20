@@ -35,7 +35,7 @@ Your agent can [make and share a theme](skills/compose/references/themes.md) as 
 /plugin install attention-diet@attention-diet
 ```
 
-Start a new session and run `/attention-diet:setup`. **Customize a preset** or **build your own feed** by describing your interests. Setup checks available tool names, suggests compatible connectors and waits for approval before reading sources.
+Start a new session and run `/attention-diet:setup`. It asks **what deserves your attention**, looks at which of your connected services could answer that, and proposes sources, ready-made filters and a look. You settle what is open, approve, and it explains your first attention contract. Nothing is read before you approve.
 
 > I want to follow advances in space science, and see messages where someone needs my decision.
 
@@ -61,7 +61,7 @@ python3 scripts/start.py list
 python3 scripts/start.py draft builder --sources github cloudflare go
 ```
 
-Public starters read up to five unseen items per source per refresh and store article text and feedback locally. They use source selection, recency and stream diversity. AI filtering is optional. When enabled it sends item content to OpenRouter and the model provider and may incur costs. Review [data handling](skills/setup/references/data-handling.md) first.
+Public starters read up to five unseen items per source per refresh and store article text and feedback locally. Without filtering they show every new item. Add `--filter` to keep only what fits: each preset brings a [ready-made classifier](presets/classifiers.json), and `--focus` and `--exclude` add your own words. Filtering needs an OpenRouter key. It sends item content to OpenRouter and the model provider and may incur costs. Review [data handling](skills/setup/references/data-handling.md) first.
 
 To approve that selection, fetch live RSS and open the feed, run
 

@@ -24,7 +24,8 @@ def documents():
         for path in sorted((ROOT / 'examples' / folder).glob('*.json')):
             yield kind + '.schema.json', json.loads(path.read_text())
     yield 'contract.schema.json', json.loads((ROOT / 'templates/contract.json').read_text())
-    for pattern, kind in (('sources/*.json', 'source'), ('presets/*/preset.json', 'preset')):
+    for pattern, kind in (('sources/*.json', 'source'), ('presets/*/preset.json', 'preset'),
+                          ('presets/classifiers.json', 'classifiers')):
         for path in sorted(ROOT.glob(pattern)):
             yield kind + '.schema.json', json.loads(path.read_text())
     for path in sorted(ROOT.rglob('themes/*.json')):
