@@ -10,7 +10,7 @@ import sorting
 import traces
 
 GMAIL = 'mcp__claude_ai_Gmail__search_threads'
-VIEW_URL = 'https://mail.google.com/mail/?authuser=maximilianbruhn1%40gmail.com#all/'
+VIEW_URL = 'https://mail.google.com/mail/?authuser=you%40example.com#all/'
 RULES = [{'name': 'linkedin', 'match': {'from': ['linkedin.com']}, 'then': 'keep'},
          {'name': 'newsletters', 'match': {'subject': ['newsletter', 'digest']}, 'then': 'drop'}]
 
@@ -50,7 +50,7 @@ class SortInRunTests(Homes):
         run = example('runs/morning.json')
         run['out'] = str(self.state / 'latest' / 'morning.html')
         self.install('run', run)
-        common.write_json(pipeline.adapters.following_path('Max684229882063'), {'accounts': ['friend1', 'friend2']})
+        common.write_json(pipeline.adapters.following_path('your_handle'), {'accounts': ['friend1', 'friend2']})
         self.runner = treg_runner({
             '(from:friend1': [post('friend1', 1, text='agent memory trick'), post('friend2', 2, text='sourdough at home'),
                               post('friend2', 3, text='a surprising essay on cities')]})

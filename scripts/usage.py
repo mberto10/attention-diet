@@ -4,7 +4,8 @@
   usage.py --run ID [--view VIEW] [--days 14]
 
 It reads the finished run folders only: no source, no model, no contract change. Beside what a list
-judged and kept it says how its decision model did: `fallback` counts the items a second model answered,
+judged and kept it says how its source did: `unavailable` counts the runs that could not read it, and
+`quiet` marks a list that was read at least three times in the period and never found an item. And how its decision model did: `fallback` counts the items a second model answered,
 `unanswered` those no model answered (held, and asked again by the next run). A list's cost is
 what its source and its decision calls charged; run folders written before 2.25 hold the run's
 total only, so `cost_since` says from when the per-list figures count.
@@ -22,6 +23,7 @@ import history  # noqa: E402
 import ranking  # noqa: E402
 
 DAYS = 14
+QUIET_RUNS = 3  # fewer reads say nothing about a source
 
 
 def usd(micro):
@@ -52,6 +54,7 @@ def report(run, view, contracts, states, now=None, days=DAYS):
                              'agent': adapters.reads_by(source) == 'agent', 'runs': 0, 'calls': 0, 'judged': 0, 'kept': 0,
                              'ruled': 0, 'ruled_kept': 0,  # of these, what a sort rule decided without a model
                              'fallback': 0, 'unanswered': 0,  # of the rest: a second model answered, or none did
+                             'reads': 0, 'read': 0, 'unavailable': 0, 'quiet': False,  # how the source itself did
                              'charged_usd': None, 'status': None, 'checked': None}
     charged = {}
     cost_since = None
@@ -71,11 +74,17 @@ def report(run, view, contracts, states, now=None, days=DAYS):
             row['fallback'] += sum(1 for r in asked if r.get('fallback'))
             row['unanswered'] += sum(1 for r in asked if not r.get('scores'))
             row['status'] = list_status(entry)
+            coverage = entry.get('coverage') or {}
+            row['reads'] += row['status'] in ('checked', 'partial')
+            row['read'] += coverage.get('identified') or coverage.get('handed_over') or len(entry['records'])
+            row['unavailable'] += row['status'] == 'failed'
             if row['status'] == 'checked':
                 row['checked'] = entry.get('checked_at', state['started'])
             if 'charged_micro' in entry:
                 charged[key] = charged.get(key, 0) + entry['charged_micro']
                 cost_since = state['started'] if cost_since is None else cost_since
+    for row in rows.values():  # read every time, never an item: a dead address, a query nothing matches
+        row['quiet'] = row['reads'] >= QUIET_RUNS and not row['read']
     for key, micro in charged.items():
         rows[key]['charged_usd'] = usd(micro)
     latest = window[-1]['lists'] if window else {}
@@ -86,6 +95,8 @@ def report(run, view, contracts, states, now=None, days=DAYS):
             'budget_usd': (run.get('budget') or {}).get('usd'),
             'judged': sum(r['judged'] for r in rows.values()), 'kept': sum(r['kept'] for r in rows.values()),
             'fallback': sum(r['fallback'] for r in rows.values()), 'unanswered': sum(r['unanswered'] for r in rows.values()),
+            'quiet': sorted(r['name'] for r in rows.values() if r['quiet']),
+            'unavailable': sorted(r['name'] for r in rows.values() if r['unavailable'] and not r['reads']),
             'lists_read': sum(1 for e in latest.values() if list_status(e) == 'checked'), 'lists_total': len(latest),
             'cost_since': cost_since,
             'lists': sorted(rows.values(), key=lambda r: (-r['judged'], r['name']))}

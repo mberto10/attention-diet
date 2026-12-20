@@ -11,7 +11,7 @@ import sys
 import urllib.request
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # sibling helpers, also when loaded by path
-from common import require, tls_context  # noqa: E402
+from common import again, require, tls_context  # noqa: E402
 import item_identity as identity  # noqa: E402
 
 API = 'https://huggingface.co/api/daily_papers?date={date}&limit=100'
@@ -23,8 +23,10 @@ MAX_BYTES = 5 * 1024 * 1024
 def download(url, opener=None):
     opener = opener or urllib.request.build_opener(urllib.request.HTTPSHandler(context=tls_context()))
     request = urllib.request.Request(url, headers={'User-Agent': USER_AGENT, 'Accept': 'application/json'})
-    with opener.open(request, timeout=30) as response:
-        body = response.read(MAX_BYTES + 1)
+    def read():
+        with opener.open(request, timeout=30) as response:
+            return response.read(MAX_BYTES + 1)
+    body = again(read)
     require(len(body) <= MAX_BYTES, 'Hugging Face answer exceeds 5 MB; not read')
     return json.loads(body)
 

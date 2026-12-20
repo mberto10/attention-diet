@@ -11,7 +11,7 @@ import urllib.error
 import urllib.request
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # sibling helpers, also when loaded by path
-from common import read_json, require, state_home, tls_context, write_json  # noqa: E402
+from common import again, read_json, require, state_home, tls_context, write_json  # noqa: E402
 
 CHANNEL_ID = re.compile(r'UC[0-9A-Za-z_-]{22}')
 USER_AGENT = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AttentionDiet/2'
@@ -38,9 +38,11 @@ def page(handle, opener=None):
     opener = opener or urllib.request.build_opener(urllib.request.HTTPSHandler(context=tls_context()))
     request = urllib.request.Request(f'https://www.youtube.com/@{handle}', headers={'User-Agent': USER_AGENT,
                                                                                     'Accept-Language': 'en'})
-    try:
+    def read():
         with opener.open(request, timeout=20) as response:
             return response.read(3_000_000).decode('utf-8', 'replace')
+    try:
+        return again(read)
     except urllib.error.HTTPError as error:
         raise ValueError(f'YouTube channel @{handle} not found (HTTP {error.code}); check the handle') from None
 

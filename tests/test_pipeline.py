@@ -25,7 +25,7 @@ class MorningRun(Homes):
         run = example('runs/morning.json')
         run['out'] = str(self.state / 'latest' / 'morning.html')
         self.install('run', run)
-        common.write_json(pipeline.adapters.following_path('Max684229882063'), {'accounts': ['friend1', 'friend2']})
+        common.write_json(pipeline.adapters.following_path('your_handle'), {'accounts': ['friend1', 'friend2']})
         self.runner = treg_runner({
             'mattshumer_': [post('mattshumer_', 1)], 'claude_code': [post('claude_code', 1)],
             '(from:friend1': [post('friend1', 1, text='agent memory trick with numbers'), post('friend2', 2, text='sourdough at home'),
@@ -66,7 +66,7 @@ class RunTests(MorningRun):
              'view_url': 'https://mail.google.com/mail/?authuser=someone@else.com#all/1'}]}
         with self.assertRaisesRegex(ValueError, 'another account'):
             pipeline.ingest(state, 'morning_attention.email.inbox', mail, http=self.http, now=NOW)
-        mail['items'][0]['view_url'] = 'https://mail.google.com/mail/?authuser=maximilianbruhn1%40gmail.com#all/1'
+        mail['items'][0]['view_url'] = 'https://mail.google.com/mail/?authuser=you%40example.com#all/1'
         pipeline.ingest(state, 'morning_attention.email.inbox', mail, http=self.http, now=NOW)
         self.assertEqual(sum(r['kept'] for r in state['lists']['morning_attention.email.inbox']['records']), 1)
 
@@ -87,7 +87,7 @@ class RunTests(MorningRun):
         self.assertEqual(state['lists']['morning_attention.web.inspiring-posts']['status'], 'done')
         mail = {'via': 'mcp__claude_ai_Gmail__search_threads', 'items': [
             {'identifier': 'msg1', 'title': 'Can you reply?', 'author': 'Anna', 'text': 'please reply by Friday',
-             'view_url': 'https://mail.google.com/mail/?authuser=maximilianbruhn1%40gmail.com#all/1'}]}
+             'view_url': 'https://mail.google.com/mail/?authuser=you%40example.com#all/1'}]}
         pipeline.ingest(state, 'morning_attention.email.inbox', mail, http=self.http, now=NOW)
         records = state['lists']['morning_attention.email.inbox']['records']
         self.assertEqual((state['lists']['morning_attention.email.inbox']['status'], records[0]['via']),

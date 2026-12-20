@@ -39,7 +39,9 @@
       var since = u.cost_since ? new Date(u.cost_since * 1000) : null, start = Date.now() - u.days * 86400000;
       var count = function (n, what) { return n.toLocaleString("en-GB") + (n === 1 ? " item " : " items ") + what; };
       var health = [u.fallback ? "A second model answered " + count(u.fallback, "the first left open.") : "",
-                    u.unanswered ? "No model answered " + count(u.unanswered, "that the next run asks about again.") : ""];
+                    u.unanswered ? "No model answered " + count(u.unanswered, "that the next run asks about again.") : "",
+                    (u.quiet || []).length ? "Read every time and never an item: " + u.quiet.join(", ") + "." : "",
+                    (u.unavailable || []).length ? "Never readable in this time: " + u.unavailable.join(", ") + "." : ""];
       var costs = !u.lists.length ? "No stream was read in this time." :
         !since ? "Cost per stream appears after the next run. The total covers every run." :
         since.getTime() > start + 86400000 ? "Cost per stream counts since " +

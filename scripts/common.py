@@ -7,10 +7,38 @@ from pathlib import Path
 import socket
 import ssl
 import tempfile
+import time
+import urllib.error
 from urllib.parse import urlsplit, urlunsplit
 
 PLUGIN = Path(__file__).resolve().parents[1]
 LOCAL_HOST_SUFFIXES = ('.localhost', '.local', '.localdomain', '.internal', '.home.arpa')
+RETRY_STATUS = {408, 425, 429, 500, 502, 503, 504, 529}  # answers that say "not now", not "never"
+RETRY_PAUSE_SECONDS = 3
+sleep = time.sleep  # replaced in tests
+
+
+def refused_for_now(error):
+    """The server said "not now" or was never reached. A paid call can be asked again: it did not run."""
+    if isinstance(error, urllib.error.HTTPError):
+        return error.code in RETRY_STATUS
+    return isinstance(error, (urllib.error.URLError, ConnectionError))
+
+
+def passes(error):
+    """A failure worth a second try: `refused_for_now`, or no answer in time."""
+    return refused_for_now(error) or isinstance(error, (TimeoutError, socket.timeout))
+
+
+def again(call, retries=1, passing=passes, pause=RETRY_PAUSE_SECONDS):
+    """`call()`, tried again after a growing pause while its failure is one that passes. Every source reads through it."""
+    for attempt in range(retries + 1):
+        try:
+            return call()
+        except Exception as error:  # noqa: BLE001 - `passing` decides; everything else is raised as it came
+            if attempt == retries or not passing(error):
+                raise
+            sleep(pause * (attempt + 1))
 
 
 def _parse_ip(host):

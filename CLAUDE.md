@@ -13,11 +13,11 @@ One pipeline, small modules, each with one job. The agent does only what Python 
 | `scripts/ranking.py` | Ranks a rolling window from finished runs and separates pinned requests. |
 | `scripts/cross_source.py` | The `cross_source` order: one story from several sources, primary pages first. Used when a contract's feed asks for it. |
 | `scripts/feed_server.py` | Serves the local timeline, persists explicit feedback and card state, and runs refreshes. |
-| `scripts/usage.py` | What a run's streams read, judged, kept and cost over its last days, from the finished run folders. |
+| `scripts/usage.py` | What a run's streams read, judged, kept and cost over its last days, from the finished run folders; which were never readable, and which were read and never found an item. |
 | `scripts/explore.py` | For the explore skill: the reader's profile (streams, interests, usage, marks), and a patched stream tried as a test run. Changes nothing. |
 | `scripts/themes.py` | Validates [themes](skills/compose/references/themes.md) (look, arrangement of the modules, checked CSS), loads local designs and stores the theme and color mode chosen per view, and turns a theme into a page's style. |
 | `scripts/benchmark.py` | Freezes historical candidates and compares three orders from blinded judgments. |
-| `scripts/adapters.py` | One interface for every source: `fetch(list) → entries` for Python-read sources, `agent_task(list)` for the rest. |
+| `scripts/adapters.py` | One interface for every source: `fetch(list) → entries` for Python-read sources, through one table of readers by access type (`READERS`), `agent_task(list)` for the rest. |
 | `scripts/treg_source.py` | treg calls built from an adapter and a stream's values; rows normalized into entries; one retry. |
 | `scripts/exa_source.py` | Exa searches; Exa Decisions for watch streams, and the words of their answers. |
 | `scripts/github_source.py` | GitHub repository searches through the signed-in `gh` CLI. |
@@ -45,7 +45,7 @@ One pipeline, small modules, each with one job. The agent does only what Python 
 | `scripts/start.py` | The launcher: checks the Python version, then runs a preset or theme command. |
 | `scripts/presets.py` | Presets and starters: list, connectors, preview, draft, adopt, refresh, finish, open. |
 | `scripts/validation.py` | Validates documents against `schemas/`, with the standard library. Refuses a schema keyword it does not implement. |
-| `scripts/common.py` | Helpers the modules share. |
+| `scripts/common.py` | Helpers the modules share, among them `again`: the one retry every source reads through. |
 | `scripts/browser_extract.js` | Bounded DOM extraction for browser sources. |
 
 ### One stream

@@ -19,17 +19,14 @@ import re
 import shutil
 import subprocess
 import sys
-import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # sibling helpers, also when loaded by path
-from common import require  # noqa: E402
+from common import again, require  # noqa: E402
 import item_identity as identity  # noqa: E402
 
 TIMEOUT_SECONDS = 30
 MAX_OUTPUT_BYTES = 8 * 1024 * 1024
 README_CHARS = 700
-RETRY_DELAY_SECONDS = 3
-sleep = time.sleep  # replaced in tests
 TEXT_LIMIT = 1000
 
 
@@ -59,13 +56,7 @@ def transient(error):
 
 def call(run, argv, retries):
     """One gh call, tried again after a short pause when it failed for a transient reason."""
-    for attempt in range(retries + 1):
-        try:
-            return run(argv)
-        except ValueError as error:
-            if attempt == retries or not transient(error):
-                raise
-            sleep(RETRY_DELAY_SECONDS * (attempt + 1))
+    return again(lambda: run(argv), retries, transient)
 
 
 def search_argv(binary, q, per_page):

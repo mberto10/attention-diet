@@ -15,7 +15,7 @@ import contract as config
 import proposals  # noqa: E402
 import view_sync  # noqa: E402
 import classify
-from common import PLUGIN, digest, read_json, require, state_home, validate_public_https
+from common import PLUGIN, digest, nonempty, read_json, require, state_home, validate_public_https
 import feed_server
 import interfaces
 import pipeline
@@ -130,9 +130,10 @@ def parse_public_urls(entries):
     return parsed
 
 
-def draft(spec, preview=False, custom_urls=None, gmail=None, parallel=None, judge=None):
+def draft(spec, preview=False, custom_urls=None, gmail=None, parallel=None, judge=None, connectors=None):
     """Expand trusted catalog IDs, optional custom public HTTPS feed URLs, and optional
-    approved connector lists (Gmail primary, Parallel secondary). Never invokes a connector.
+    approved connector lists: Gmail and Parallel with their own defaults, any other installed source
+    through `connectors`. Never invokes a connector.
     judge turns filtering on: {'classifier': library id or None, 'focus': the reader's words, 'exclude': [...]}."""
     spec = dict(spec)
     sources = catalog()
@@ -141,7 +142,7 @@ def draft(spec, preview=False, custom_urls=None, gmail=None, parallel=None, judg
         validation.validate(spec, 'preset.schema.json')
         require(set(spec['sources']) <= sources.keys(), 'Unknown source. Run list for available source IDs.')
     else:
-        require(custom or gmail or parallel, 'Choose at least one catalog source, public feed URL or connector.')
+        require(custom or gmail or parallel or connectors, 'Choose at least one catalog source, public feed URL or connector.')
         check_spec = {**spec, 'sources': ['github']}
         validation.validate(check_spec, 'preset.schema.json')
     ident = spec['id']
@@ -197,10 +198,39 @@ def draft(spec, preview=False, custom_urls=None, gmail=None, parallel=None, judg
             'lists': {'searches': {'fetch': {'query': [q.strip() for q in queries], 'objective': objective, 'max': limit},
                                    'keep': 'every_post'}},
         }
+    for one in connectors or ():
+        thread, stream = connector_stream(one)
+        require(thread not in threads, f'{thread} is already a source of this feed')
+        threads[thread] = stream
     doc['coverage_threads'] = threads
     if judge:
         add_filter(doc, judge)
     return config.check('contract', doc)
+
+
+def connector_stream(one):
+    """One stream of any installed source: {'source', 'values', 'account', 'max'}. The adapter says what it can
+    fetch and whether it checks an account; nothing here names a service."""
+    require(one.get('source') in config.listed('source'), f'No installed source {one.get("source")}. '
+            'Run connectors for the ones to choose from, or draft and install an adapter first.')
+    source = config.load('source', one['source'])
+    values = [v.strip() for v in one.get('values') or () if isinstance(v, str) and v.strip()]
+    require(values, f'{source["id"]} needs what to read: --connector {source["id"]} VALUE')
+    kind = one.get('kind') or next(iter(source['fetch']))
+    require(kind in source['fetch'], f'{source["id"]} reads {", ".join(source["fetch"])}, not {kind}')
+    limit = one.get('max') or 10
+    require(type(limit) is int and 1 <= limit <= 50, 'A connector stream reads between 1 and 50 items')
+    stream = {'source': source['id'], 'lists': {kind: {
+        'fetch': {kind: values[0] if len(values) == 1 else values, 'max': limit}, 'keep': 'every_post'}}}
+    if source['access'].get('account_check'):
+        require(nonempty(one.get('account')), f'{source["id"]} checks an account: --account {source["id"]}=ACCOUNT')
+        stream['account'] = one['account'].strip()
+    return source['id'], stream
+
+
+def private(coverage):
+    """A source of messages to the reader: judged by what needs them, never by the public classifier."""
+    return config.load('source', coverage['source'])['content'] == 'private_communication'
 
 
 def add_filter(doc, judge):
@@ -208,7 +238,8 @@ def add_filter(doc, judge):
     ready = library()
     threads = doc['coverage_threads']
     used = {}
-    if set(threads) - {'email'}:
+    mail = {t for t, coverage in threads.items() if private(coverage)}
+    if set(threads) - mail:
         name, focus, exclude = judge.get('classifier'), judge.get('focus'), judge.get('exclude') or []
         require(name or focus, 'Filtering needs a classifier or a focus in the reader\'s words')
         require(not name or name in ready, 'Unknown classifier. Run list for the ready-made ones.')
@@ -225,14 +256,16 @@ def add_filter(doc, judge):
             classifier['exclude'] = [*classifier.get('exclude', []), *exclude]
         used[name] = classifier
         for thread, coverage in threads.items():
-            if thread != 'email':
+            if thread not in mail:
                 for stream in coverage['lists'].values():
                     stream.update(classify=name, keep=keep)
                     if coverage['source'] == 'feed':
                         stream['fetch']['max'] = 10
-    if 'email' in threads:
+    if mail:
         used['needs-me'] = ready['needs-me']['classifier']
-        threads['email']['lists']['inbox'].update(classify='needs-me', keep=ready['needs-me']['keep'])
+        for thread in mail:
+            for stream in threads[thread]['lists'].values():
+                stream.update(classify='needs-me', keep=ready['needs-me']['keep'])
     doc['classifiers'] = used
 
 
@@ -377,8 +410,9 @@ def documents(doc, title, preview=False, page='front-page', reader='feed'):
     return [('view', edition), ('view', timeline), ('run', config.check('run', run))]
 
 
-def install(spec, preview=False, custom_urls=None, gmail=None, parallel=None, judge=None, page='front-page', reader='feed'):
-    doc = draft(spec, preview, custom_urls=custom_urls, gmail=gmail, parallel=parallel, judge=judge)
+def install(spec, preview=False, custom_urls=None, gmail=None, parallel=None, judge=None, page='front-page', reader='feed',
+            connectors=None):
+    doc = draft(spec, preview, custom_urls=custom_urls, gmail=gmail, parallel=parallel, judge=judge, connectors=connectors)
     docs = documents(doc, spec['title'], preview=preview, page=page, reader=reader)
     for kind, body in docs:
         require(not config.path_for(kind, body['id']).exists(), 'Name already in use. Choose another --id.')
@@ -468,6 +502,11 @@ def main():
     parser.add_argument('--gmail-max', type=int, default=20, help='max Gmail threads per check (default: 20)')
     parser.add_argument('--parallel', action='extend', nargs='+', help='add Parallel web search queries (1 to 5)')
     parser.add_argument('--parallel-objective', help='Parallel search objective')
+    parser.add_argument('--connector', action='append', nargs='+', metavar=('SOURCE', 'VALUE'),
+                        help='add a stream of any installed source: its id, then what to read (a query, an account, a channel)')
+    parser.add_argument('--account', action='append', metavar='SOURCE=ACCOUNT',
+                        help='the account a --connector source checks every item against')
+    parser.add_argument('--connector-max', type=int, help='items per check for --connector streams (default: 10)')
     parser.add_argument('--review', action='store_true', help='draft: include pre-read source, scope, storage and cost summary')
     parser.add_argument('--id', help='install under a different name')
     parser.add_argument('--focus', help="what deserves attention, in the reader's words")
@@ -504,7 +543,7 @@ def main():
         return
     require(args.name, 'Specify a preset or starter ID')
     if args.action in ('open', 'preview', 'finish', 'refresh'):
-        require(not (args.id or args.sources or args.focus or args.url or args.gmail or args.parallel or args.filter),
+        require(not (args.id or args.sources or args.focus or args.url or args.gmail or args.parallel or args.connector or args.filter),
                 'Customize with draft or adopt')
     if args.action == 'refresh':
         run = config.load('run', args.name)
@@ -538,8 +577,8 @@ def main():
                 return feed_server.run_server(feed_server.make_page_server(lambda: preview_page(state, args.theme)), launch=not args.no_browser)
             return feed_server.serve(args.name, args.name + '-feed', preview=spec['title'], launch=not args.no_browser)
     if args.name == 'custom':
-        require((args.sources or args.url or args.gmail or args.parallel) and args.focus,
-                'Use --sources, --url, --gmail or --parallel together with --focus for a custom feed')
+        require((args.sources or args.url or args.gmail or args.parallel or args.connector) and args.focus,
+                'Use --sources, --url, --gmail, --parallel or --connector together with --focus for a custom feed')
         spec = dict(schema='attention-preset/1', id='custom', title='My feed', sources=[], suggestions=[])
     else:
         require(args.name in choices, 'Unknown preset')
@@ -549,10 +588,14 @@ def main():
             spec[field] = getattr(args, field)
     gmail_spec = {'account': args.gmail, 'query': args.gmail_query, 'max': args.gmail_max} if args.gmail else None
     parallel_spec = {'query': args.parallel, 'objective': args.parallel_objective} if args.parallel else None
+    accounts = dict(pair.split('=', 1) for pair in args.account or () if '=' in pair)
+    require(len(accounts) == len(args.account or ()), 'Write --account as SOURCE=ACCOUNT')
+    streams = [{'source': c[0], 'values': c[1:], 'account': accounts.get(c[0]), 'max': args.connector_max}
+               for c in args.connector or ()]
     judge = {'classifier': args.classifier or spec.get('classifier'), 'focus': args.focus,
              'exclude': args.exclude} if args.filter else None
     if args.action == 'draft':
-        doc = draft(spec, custom_urls=args.url, gmail=gmail_spec, parallel=parallel_spec, judge=judge)
+        doc = draft(spec, custom_urls=args.url, gmail=gmail_spec, parallel=parallel_spec, judge=judge, connectors=streams)
         out = {'contract': doc, 'review': review_summary(doc)} if args.review else doc
         print(json.dumps(out, indent=2))
         return
@@ -561,7 +604,8 @@ def main():
             f'Filtering needs {classify.KEY_ENV} in {classify.key_file()} or the environment. Without it, adopt without --filter.')
     if args.theme:
         themes.resolve(args.theme)  # an unknown theme stops here, before anything is installed
-    run = install(spec, custom_urls=args.url, gmail=gmail_spec, parallel=parallel_spec, judge=judge, page=page, reader=reader)
+    run = install(spec, custom_urls=args.url, gmail=gmail_spec, parallel=parallel_spec, judge=judge, page=page, reader=reader,
+                  connectors=streams)
     if args.theme:
         for view_id in (run['id'], run['id'] + '-feed'):
             themes.select({'id': args.theme, 'mode': args.mode or 'system'}, view_id)

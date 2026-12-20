@@ -57,10 +57,12 @@ First build the draft; it is local and reads nothing:
 
 ```sh
 python3 SCRIPTS/start.py draft PRESET|custom --id ID [--sources ID ...] [--url URL ...] [--gmail EMAIL] [--parallel QUERY ...] \
+  [--connector SOURCE VALUE ... [--account SOURCE=ACCOUNT]] \
   --filter [--classifier ID] [--focus "their words"] [--exclude "what they are tired of" ...] [--interface INTERFACE] --review
 ```
 
 - The review shows what the decision model will be asked, word for word (`classifiers[].asks`), and how to word a focus and an exclusion (`wording`). Read both before you show the user the draft, and reword a vague focus with them first.
+- `--connector` adds a stream of any installed source, a drafted adapter included: its ID, then what to read. An adapter that checks an account needs `--account SOURCE=ACCOUNT`. A source of private messages is judged with `needs-me`, like mail.
 - `custom` needs `--focus`. With a preset, pass `--focus` only for something its filter does not cover: it adds one more thing to keep. `--filter` always judges mail with `needs-me`.
 - `--classifier` picks one ready-made filter for all public sources and web search. To give sources different filters, or for another service, use [Other adapters](#other-adapters).
 - Use a short new ID (up to 55 lowercase letters, digits, underscores or hyphens). Check `PYTHON SCRIPTS/contract.py list` for collisions; never overwrite a feed.
@@ -105,7 +107,7 @@ Do this only for a service the user asked for, when its tools are in this sessio
 2. Write the adapter to a temporary file, following [Writing a connector adapter](../attention-diet/references/connectors.md#writing-a-connector-adapter). Take tool names, arguments and result fields from the definitions. Never invent a field.
 3. Run `PYTHON SCRIPTS/contract.py validate --kind source --file FILE`. Fix what it reports and run it again. Never get past the read-only check by renaming or leaving out a tool the adapter needs: that service cannot be a source.
 4. Show the user, in plain words: what they will see in the feed, the service, the exact tools and what each reads, what counts as one item, the first query and limit, and anything you could not confirm from the definitions. Ask for approval.
-5. After approval run `PYTHON SCRIPTS/contract.py install --kind source --file FILE`. Then add its stream: in a new feed through **Other adapters** below, in an existing feed through the [tune skill](../tune/SKILL.md).
+5. After approval run `PYTHON SCRIPTS/contract.py install --kind source --file FILE`. Then add its stream: in a new feed with `--connector` in the draft above (or **Other adapters** below for different filters per source), in an existing feed through the [tune skill](../tune/SKILL.md).
 6. Make the first read a test: `PYTHON SCRIPTS/pipeline.py start --contract ID --test --only ID.THREAD.STREAM`, then read and `ingest` as in the [run skill](../attention-diet/SKILL.md). Show a few items. If an ID, a date or the proof is not what the adapter says, correct the adapter, validate and install it again.
 
 If the tools give no stable ID per item, or no way to list or search recent items, say that the service does not fit and why. Do not install a source that would show the same item again and again.
