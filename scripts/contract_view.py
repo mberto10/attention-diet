@@ -7,6 +7,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # sibling helpers, also when loaded by path
 import adapters  # noqa: E402
+import classify  # noqa: E402
 from common import read_json  # noqa: E402
 import contract as contract_api  # noqa: E402
 
@@ -126,7 +127,7 @@ def describe(contract):
         if c.get('rubric'):
             lvl_names = ', '.join(f'{i}:{lvl["label"]}' for i, lvl in enumerate(c['rubric']['levels']))
             rubric_note = f' Rubric ({c["rubric"]["instruction"]}): {lvl_names}.'
-        models = c['model'] + (f', else {c["fallback_model"]}' if c.get('fallback_model') else '')
+        models = c['model'] + (f', else {classify.fallback_of(c)}' if classify.fallback_of(c) else '')
         lines.append(f'- **{name}** ({models}): ' + '; '.join(i['focus'] for i in c['interests'])
                      + (' Not: ' + '; '.join(c['exclude']) if c.get('exclude') else '') + rubric_note)
     if contract.get('feed'):

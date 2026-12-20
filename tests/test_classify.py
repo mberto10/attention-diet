@@ -113,6 +113,47 @@ class JudgeTests(unittest.TestCase):
                          ('google/gemini-decision-1', 0.9, 20, []))
         self.assertEqual(asked, ['typesafe/jev-1.13', 'google/gemini-decision-1'])
 
+    def test_jev_falls_back_to_typesafe_itself_when_its_key_is_set(self):
+        answer, asked = decider({'memory': 0.9}), []
+
+        def http(url, key_env, body):
+            asked.append((url, key_env, body['model']))
+            if url == classify.DECISIONS_URL:
+                raise ValueError('answered 502')
+            reply = answer(url, key_env, body)
+            return dict(reply, model='jev-1.13.0', usage={'input_tokens': 300, 'output_tokens': 20})
+
+        with mock.patch.dict(os.environ, {'TYPESAFE_API_KEY': ''}):
+            self.assertIsNone(classify.fallback_of({'model': 'typesafe/jev-1.13'}))
+            result, _, errors, _ = self.judge_with(http)
+            self.assertEqual((result[0][1], len(asked)), (None, 1))  # no key: no second route
+        del asked[:]
+        with mock.patch.dict(os.environ, {'TYPESAFE_API_KEY': 'k'}):
+            self.assertEqual(classify.fallback_of({'model': 'typesafe/jev-1.13:free'}), 'typesafe:jev-1.13.0')
+            self.assertEqual(classify.fallback_of({'model': 'typesafe/jev-1.16.0'}), 'typesafe:jev-1.16.0')
+            self.assertIsNone(classify.fallback_of({'model': 'google/gemini-decision-1'}))
+            self.assertEqual(classify.fallback_of({'model': 'typesafe/jev-1.13', 'fallback_model': 'a/b'}), 'a/b')
+            result, charged, errors, _ = self.judge_with(http)
+            only = classify.judge(dict(CLASSIFIERS['agent-builders']), 'public_posts',
+                                  [{'identifier': '1', 'text': 'agent memory file'}], http, fallback=False)
+        self.assertEqual(asked[:2], [(classify.DECISIONS_URL, 'OPENROUTER_API_KEY', 'typesafe/jev-1.13'),
+                                     ('https://api.typesafe.ai/v1/systemone', 'TYPESAFE_API_KEY', 'jev-1.13.0')])
+        # the maker counts tokens: 300 at its list price is 12.6 micro-dollars, charged as 13
+        self.assertEqual((result[0][1]['model'], result[0][1]['relevance'], charged, errors), ('typesafe:jev-1.13.0', 0.9, 13, []))
+        self.assertIsNone(only[0][0][1])  # asked alone, the model is not helped out
+
+    def test_a_model_named_at_its_maker_is_asked_there_and_must_be_the_one_that_answers(self):
+        answer = decider({'memory': 0.9})
+
+        def http(url, key_env, body):
+            return dict(answer(url, key_env, body), model='jev-1.16.0', usage={'input_tokens': 100, 'output_tokens': 5})
+
+        result, charged, errors, _ = self.judge_with(http, model='typesafe:jev-latest')
+        self.assertEqual((result[0][1]['model'], charged, errors), ('typesafe:jev-latest', 5, []))
+        result, _, errors, _ = self.judge_with(http, model='typesafe:jev-1.13.0')
+        self.assertIsNone(result[0][1])
+        self.assertIn('not typesafe:jev-1.13.0', errors[0])
+
     def test_a_model_that_keeps_failing_is_left_alone_for_the_rest_of_the_stream(self):
         asked = []
 

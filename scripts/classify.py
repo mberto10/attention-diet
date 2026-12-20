@@ -2,13 +2,15 @@
 
 A classifier's interests and exclusions become named questions; its decision model (an OpenRouter id
 such as typesafe/jev-1.13, perplexity/pplx-decider-v1.3:free or google/gemini-decision-1) answers
-each with a probability, one call per item, through OpenRouter's decisions endpoint. Never through a
-source catalog such as treg. A list's keep rule then decides in code: every_post, threshold,
+each with a probability, one call per item, through OpenRouter's decisions endpoint. A model written
+`typesafe:jev-1.13.0` is asked at TypeSafe itself, with its own key: a second route when OpenRouter
+does not answer. Never through a source catalog such as treg. A list's keep rule then decides in code: every_post, threshold,
 top_share or top. Thresholds live in the contract, never in a prompt; nothing learns from clicks.
 
 A call that fails for a moment (a timeout, a dropped connection, 429 or a 5xx answer) is tried again
 after a pause. An item the classifier's model still leaves unanswered goes to its `fallback_model`,
-when it names one, and the record says which model answered. A model that fails several items in a
+when it names one, and the record says which model answered. A Jev model asked through OpenRouter
+falls back to the same model at TypeSafe when the classifier names no other and a TypeSafe key is set. A model that fails several items in a
 row is not asked again in that stream, so an outage costs seconds, not the run's time budget.
 """
 from concurrent.futures import ThreadPoolExecutor
@@ -16,6 +18,7 @@ import json
 import math
 import os
 from pathlib import Path
+import re
 import sys
 import time
 import urllib.error
@@ -26,6 +29,11 @@ from common import home, require, tls_context  # noqa: E402
 
 DECISIONS_URL = 'https://openrouter.ai/api/alpha/decisions'
 KEY_ENV = 'OPENROUTER_API_KEY'
+# Makers asked directly, as `maker:model`. Same questions and answers as OpenRouter's endpoint; the reply
+# counts tokens instead of naming a cost, so the charge is the maker's list price per input token.
+DIRECT = {'typesafe': {'url': 'https://api.typesafe.ai/v1/systemone', 'key': 'TYPESAFE_API_KEY',
+                       'micro_usd_per_token': 0.042}}
+SAME_AT_MAKER = re.compile(r'typesafe/(jev-\d+\.\d+)(\.\d+)?(?::[a-z]+)?')  # OpenRouter's name for a Jev version
 TIMEOUT_SECONDS = 60
 WORKERS = 4
 RETRY_STATUS = {408, 425, 429, 500, 502, 503, 504, 529}  # answers that say "not now", not "never"
@@ -161,19 +169,48 @@ class WrongModel(ValueError):
         self.charged = charged
 
 
+def route(model):
+    """Where a model is asked: the address, the name of its key, the model's name there, and the price of an
+    input token in micro-dollars where the reply does not name a cost (else None)."""
+    maker, sep, name = model.partition(':')
+    if sep and maker in DIRECT:
+        direct = DIRECT[maker]
+        return direct['url'], direct['key'], name, direct['micro_usd_per_token']
+    return DECISIONS_URL, KEY_ENV, model, None
+
+
+def fallback_of(classifier):
+    """The model asked about what the classifier's model left unanswered: the one it names, else the same
+    Jev model at TypeSafe itself when a TypeSafe key is set, else none."""
+    if classifier.get('fallback_model'):
+        return classifier['fallback_model']
+    same = SAME_AT_MAKER.fullmatch(classifier['model'])
+    if same and api_key(DIRECT['typesafe']['key']):
+        return 'typesafe:' + same.group(1) + (same.group(2) or '.0')
+    return None
+
+
 def serves(model, served):
-    """Whether the model that answered is the one asked for. An alias (~maker/name-latest) is answered by a
-    model with a name of its own, so there only the maker can be checked."""
+    """Whether the model that answered is the one asked for. An alias (~maker/name-latest, or name-latest at
+    the maker) is answered by a model with a name of its own, so there only the maker or the family can be checked."""
+    if route(model)[3] is not None:
+        name = route(model)[2]
+        return served.startswith(name[:-len('latest')] if name.endswith('-latest') else name)
     wanted = model.split(':')[0]
     return served.startswith(wanted[1:].split('/')[0] + '/' if wanted.startswith('~') else wanted)
 
 
 def ask(model, entry, asked, http=None):
     """Answers and charge in micro-dollars for one entry."""
-    reply = (http or post_json)(DECISIONS_URL, KEY_ENV, body(model, entry, asked))
+    url, key_env, name, per_token = route(model)
+    reply = (http or post_json)(url, key_env, body(name, entry, asked))
     served = str(reply.get('model') or '')
-    cost = (reply.get('usage') or {}).get('cost')
+    usage = reply.get('usage') or {}
+    cost = usage.get('cost') if per_token is None else None
     charged = round(cost * 1_000_000) if isinstance(cost, (int, float)) and not isinstance(cost, bool) else 0
+    tokens = usage.get('input_tokens')
+    if per_token is not None and isinstance(tokens, int) and not isinstance(tokens, bool):
+        charged = math.ceil(tokens * per_token)
     if not serves(model, served):
         raise WrongModel(f'The endpoint answered with model {served or "unknown"}, not {model}', charged)
     return answers_of(reply.get('answers')), charged
@@ -272,12 +309,14 @@ def keep(rule, judged):
     return out
 
 
-def judge(classifier, content, entries, http=None):
-    """Ask the classifier's model about every entry, and its fallback_model about what that left unanswered.
+def judge(classifier, content, entries, http=None, fallback=True):
+    """Ask the classifier's model about every entry, and its fallback (`fallback_of`) about what that left
+    unanswered; fallback=False asks the classifier's model alone.
     Returns [(entry, scores or None)], charge and errors; scores name the `model` that answered."""
     asked = questions(classifier, content)
     exclude_at = classifier.get('exclude_at', EXCLUDE_AT)
-    models = [classifier['model']] + ([classifier['fallback_model']] if classifier.get('fallback_model') else [])
+    second = fallback_of(classifier) if fallback else None
+    models = [classifier['model']] + ([second] if second and second != classifier['model'] else [])
     failed_in_a_row = dict.fromkeys(models, 0)
     errors = []
 

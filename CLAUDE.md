@@ -26,7 +26,7 @@ One pipeline, small modules, each with one job. The agent does only what Python 
 | `scripts/feed.py` | RSS, RSS 1.0 and Atom, https only, bounded. |
 | `scripts/item_identity.py` | One stable identity per item; normalizes X links. |
 | `scripts/sorting.py` | A stream's sort rules, applied before the decision model. |
-| `scripts/classify.py` | Classifier questions, the OpenRouter decisions call, and the keep rules. |
+| `scripts/classify.py` | Classifier questions, the decisions call (OpenRouter, or a maker asked directly as `typesafe:MODEL`), and the keep rules. |
 | `scripts/models.py` | The decision models OpenRouter offers, and a test of one against a classifier's questions. |
 | `scripts/memory.py` | The local store of shown items; documents for an optional Supermemory mirror. |
 | `scripts/interfaces.py` | The interfaces (Feed, One at a time, Newspaper, Front page, Briefing, List) from `interfaces/catalog.json`, the template each uses per target, and the join of a template with its `parts/`. |
@@ -58,7 +58,7 @@ adapter.fetch or the agent's items ─► drop shown and already taken ─► cl
 - **Shown** comes from the contract's memory store. **Taken** means an earlier stream of the same run already holds the item, so one post shows once even when two streams find it.
 - A stream with `from` and `pool: not_kept` waits until its streams are finished, then judges what they did not keep.
 - A **watch stream** skips judging: Exa answers its questions with the search, and `pipeline.watch_record` turns the answers into one record, kept when `show_when` reaches `show_at` and a page is new. Memory stores the pages it showed, not the watch.
-- `classify.judge` tries a call again after a pause when the failure passes (timeout, 429, 5xx), asks the classifier's `fallback_model` about items its model left unanswered, and leaves a model alone for the rest of a stream after three failed items in a row. An unanswered item is held as "No answer" and is not remembered, by a run or by a Refresh, so it is asked again.
+- `classify.judge` tries a call again after a pause when the failure passes (timeout, 429, 5xx), asks the classifier's `fallback_model` about items its model left unanswered (without one, a Jev model falls back to the same model at TypeSafe when `TYPESAFE_API_KEY` is set: `classify.fallback_of`), and leaves a model alone for the rest of a stream after three failed items in a row. An unanswered item is held as "No answer" and is not remembered, by a run or by a Refresh, so it is asked again.
 - A record keeps the item, the classifier, the model that answered, the scores, `kept` and the reason. The view reads kept records only.
 
 ### What the agent does

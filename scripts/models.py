@@ -52,7 +52,7 @@ def classifier_of(contract_id, name):
 
 
 def attempt(classifier, content, http):
-    judged, charged, errors = classify.judge(classifier, content, ITEMS, http)
+    judged, charged, errors = classify.judge(classifier, content, ITEMS, http, fallback=False)  # this model alone
     names = {q['name'] for q in classify.questions(classifier, content)}
     if not errors and any(s is None or names - set(s['answers']) for _, s in judged):
         errors = ['The model left a question unanswered']
@@ -62,7 +62,7 @@ def attempt(classifier, content, http):
 def test(model, classifier=None, content='public_posts', http=None):
     """Ask a model a classifier's questions about two fictional items. Nothing is saved."""
     own = classifier is not None
-    classifier = {k: v for k, v in {**(classifier or SAMPLE), 'model': model}.items() if k != 'fallback_model'}  # this model alone
+    classifier = {**(classifier or SAMPLE), 'model': model}
     judged, charged, errors = attempt(classifier, content, http)
     out = {'model': model, 'works': not errors}
     if errors:
@@ -86,7 +86,7 @@ def main():
     parser = argparse.ArgumentParser(description='Decision models for classifiers.', prog='start.py model')
     commands = parser.add_subparsers(dest='action', required=True)
     commands.add_parser('list', help='decision models OpenRouter offers now, cheapest first')
-    tester = commands.add_parser('test', help='ask a model about two fictional items (needs OPENROUTER_API_KEY)')
+    tester = commands.add_parser('test', help='ask a model about two fictional items (needs its key: OPENROUTER_API_KEY, or TYPESAFE_API_KEY for typesafe:MODEL)')
     tester.add_argument('model')
     tester.add_argument('--contract', help="with --classifier: ask this contract's questions")
     tester.add_argument('--classifier')
@@ -95,7 +95,8 @@ def main():
         print(json.dumps(listing(), indent=2))
         return
     require(bool(args.contract) == bool(args.classifier), '--contract and --classifier go together')
-    require(classify.api_key(classify.KEY_ENV), f'{classify.KEY_ENV} is not set (environment or {classify.key_file()})')
+    key = classify.route(args.model)[1]
+    require(classify.api_key(key), f'{key} is not set (environment or {classify.key_file()})')
     result = test(args.model, *(classifier_of(args.contract, args.classifier) if args.contract else ()))
     print(json.dumps(result, indent=2))
     if not result['works']:

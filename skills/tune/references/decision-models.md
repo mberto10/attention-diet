@@ -42,6 +42,8 @@ A classifier may name a second model for the items the first one leaves unanswer
 
 The fallback is asked the same questions, one item at a time, only for those items. Each record and trace names the model that answered, and the item's reason says so. Calibration counts only the answers of `model`, and `calibrate.py rejudge` asks only `model`, because scores differ between models. Test the fallback with `model test` like any other, and choose one from another maker, so one provider's outage does not take both.
 
+**A second route.** OpenRouter is one service; when it does not answer, no model behind it does. A model written `typesafe:jev-1.13.0` is asked at TypeSafe itself (`POST https://api.typesafe.ai/v1/systemone`), with `TYPESAFE_API_KEY` from the environment or the same `.env` file. It gets the same questions and gives the same kind of answers; its reply counts tokens, so the charge is TypeSafe's list price per input token. With that key set, a classifier whose model is a Jev version on OpenRouter (`typesafe/jev-1.13`) and that names no `fallback_model` falls back to the same version at TypeSafe (`typesafe:jev-1.13.0`) by itself. `start.py model test typesafe:jev-1.13.0` checks the key and the route. `model list` shows OpenRouter's models only.
+
 A model that fails three items in a row, or answers them without answering the interests, is not asked again in that stream: the remaining items go straight to the fallback, or stay "No answer". An unanswered item is not remembered as shown or as refreshed, so the next run or Refresh asks again. Both models go through OpenRouter, so a fallback covers a model's outage, not OpenRouter's.
 
 ## Choose a model
