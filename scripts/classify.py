@@ -1,9 +1,9 @@
 """Classifiers and keep rules: what a decision model is asked, and what code decides from its answers.
 
 A classifier's interests and exclusions become named questions; its decision model (an OpenRouter id
-such as typesafe/jev-1.13, perplexity/pplx-decider-v1.3:free or google/gemini-decision-1) answers
+such as typesafe/jev-1.16, perplexity/pplx-decider-v1.3:free or google/gemini-decision-1) answers
 each with a probability, one call per item, through OpenRouter's decisions endpoint. A model written
-`typesafe:jev-1.13.0` is asked at TypeSafe itself, with its own key: a second route when OpenRouter
+`typesafe:jev-1.16.0` is asked at TypeSafe itself, with its own key: a second route when OpenRouter
 does not answer. Never through a source catalog such as treg. A list's keep rule then decides in code: every_post, threshold,
 top_share or top. Thresholds live in the contract, never in a prompt; nothing learns from clicks.
 

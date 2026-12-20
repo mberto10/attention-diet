@@ -143,7 +143,7 @@ A connector stream is read only through the tools its adapter names: the agent c
 
 A **watch stream** asks a question about the world instead of judging items: one Exa search with its questions attached as Exa Decisions, shown as one line when the answer is settled and the news is new. See [Exa](skills/tune/references/exa.md).
 
-When enabled, each decision model is called through OpenRouter's decisions endpoint with one key, for example `typesafe/jev-1.13`, `perplexity/pplx-decider-v1.3:free` or `google/gemini-decision-1`. Each classifier can use its own model: `python3 scripts/start.py model list` shows what OpenRouter offers, and `model test MODEL` checks one before you switch. See [decision models](skills/tune/references/decision-models.md).
+When enabled, each decision model is called through OpenRouter's decisions endpoint with one key, for example `typesafe/jev-1.16`, `perplexity/pplx-decider-v1.3:free` or `google/gemini-decision-1`. Each classifier can use its own model: `python3 scripts/start.py model list` shows what OpenRouter offers, and `model test MODEL` checks one before you switch. See [decision models](skills/tune/references/decision-models.md).
 
 ## Use it
 

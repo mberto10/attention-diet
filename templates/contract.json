@@ -8,7 +8,7 @@
   },
   "classifiers": {
     "interesting": {
-      "model": "typesafe/jev-1.13",
+      "model": "typesafe/jev-1.16",
       "interests": [
         {
           "id": "topic",

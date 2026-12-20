@@ -192,7 +192,7 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 120,
-          "description": "An OpenRouter decision model id, for example typesafe/jev-1.13 (`start.py model list` shows what is offered), or a model at its maker, written typesafe:jev-1.13.0."
+          "description": "An OpenRouter decision model id, for example typesafe/jev-1.16 (`start.py model list` shows what is offered), or a model at its maker, written typesafe:jev-1.16.0."
         },
         "fallback_model": {
           "type": "string",

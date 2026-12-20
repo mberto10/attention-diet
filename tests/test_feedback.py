@@ -78,7 +78,7 @@ class TraceTests(FeedbackRun):
         rows = traces.load(self.contract)
         self.assertEqual({r['run'] for r in rows}, {Path(state['dir']).name})
         version = traces.classifier_versions(self.contract)[rows[0]['classifier_version']]
-        self.assertEqual(version['classifier']['model'], 'typesafe/jev-1.13')
+        self.assertEqual(version['classifier']['model'], 'typesafe/jev-1.16')
         self.assertTrue(all(r['answers'] for r in rows))
         self.assertEqual(sum(r['shown'] for r in rows), 4)  # two kept and two held back for labelling
 

@@ -25,7 +25,7 @@
   },
   "classifiers": {
     "release-impact": {
-      "model": "typesafe/jev-1.13",
+      "model": "typesafe/jev-1.16",
       "interests": [
         {
           "id": "runtime-upgrade",

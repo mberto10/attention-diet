@@ -5,7 +5,7 @@
     "keeps": "Mail where a person expects an answer or a decision, someone is waiting, or a deadline is yours.",
     "drops": "Newsletters, promotions, receipts and social notifications nobody is waiting on.",
     "classifier": {
-      "model": "typesafe/jev-1.13",
+      "model": "typesafe/jev-1.16",
       "interests": [
         {"id": "reply", "focus": "A person wrote to me personally and expects an answer or a decision."},
         {"id": "someone-waiting", "focus": "A platform tells me a specific person is waiting for me: a new direct message, an invitation, a review or comment request, a mention."},
@@ -28,7 +28,7 @@
     "keeps": "Engineering reports from people who did the work, and tools or experiments you can try yourself.",
     "drops": "Product marketing, event notices and posts without technical substance.",
     "classifier": {
-      "model": "typesafe/jev-1.13",
+      "model": "typesafe/jev-1.16",
       "interests": [
         {"id": "engineering-report", "focus": "A first-hand engineering report: how something was built, debugged, measured or migrated, and what was learned."},
         {"id": "usable-tool", "focus": "A software tool, library or experiment a developer can try or reproduce, with enough detail to do so."}
@@ -48,7 +48,7 @@
     "keeps": "New methods, replications and clear explanations of research results.",
     "drops": "Funding, award and staff news, and results claimed without a method.",
     "classifier": {
-      "model": "typesafe/jev-1.13",
+      "model": "typesafe/jev-1.16",
       "interests": [
         {"id": "new-result", "focus": "A new research method or finding, with how it was obtained or tested."},
         {"id": "replication", "focus": "A replication, benchmark or critical check of earlier research results."},
@@ -69,7 +69,7 @@
     "keeps": "Well-told ideas from science, design, history and culture that surprise or connect two fields.",
     "drops": "Breaking news, listicles, shopping guides and outrage.",
     "classifier": {
-      "model": "typesafe/jev-1.13",
+      "model": "typesafe/jev-1.16",
       "interests": [
         {"id": "surprising-idea", "focus": "A surprising, well-explained idea or discovery from science, design, history or culture."},
         {"id": "connection", "focus": "A connection between two different fields, or the unexpected story behind an everyday thing."}
