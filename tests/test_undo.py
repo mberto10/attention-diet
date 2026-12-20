@@ -248,6 +248,25 @@ class ContractUndoTests(Homes):
 if __name__ == '__main__':
     unittest.main()
 
+    def test_a_prepared_proposal_says_what_to_do_with_it(self):
+        cid = self.install_sample()
+        current = contract_api.load('contract', cid)
+        prop = proposals.prepare({'reason': 'Raise it', 'patch': [
+            {'op': 'replace', 'path': '/coverage_threads/email/lists/inbox/keep/threshold', 'value': 0.8}]},
+            cid, expected_digest=contract_api.digest(current))
+        self.assertIn(f'apply --proposal {prop["proposal"]}', prop['next'])
+        self.assertNotIn('Stop', prop['next'])
+        asks = proposals.next_step('p1', {'conflicts': [{'kind': 'selective_remove'}]})
+        self.assertTrue(asks.startswith('Stop and ask') and '--approve-conflicts' in asks)
+        self.assertNotIn('apply --proposal', proposals.next_step('p1', {'conflicts': [{'kind': 'empties_view'}]}))
+
+    def test_every_outcome_of_the_keep_rule_check_says_what_it_means(self):
+        import calibrate
+        import inspect
+        import re
+        named = set(re.findall(r"'status': '(\w+)'", inspect.getsource(calibrate.check_keep_rules)))
+        self.assertEqual(named, set(calibrate.KEEP_CHECK_MEANS))
+
 
 class ViewUndoTests(Homes):
     """A view changes through install; what it replaced is kept and can be put back."""

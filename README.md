@@ -143,7 +143,7 @@ A connector stream is read only through the tools its adapter names: the agent c
 
 A **watch stream** asks a question about the world instead of judging items: one Exa search with its questions attached as Exa Decisions, shown as one line when the answer is settled and the news is new. See [Exa](skills/tune/references/exa.md).
 
-When enabled, each decision model is called through OpenRouter's decisions endpoint with one key, for example `typesafe/jev-1.13`, `perplexity/pplx-decider-v1.3:free` or `google/gemini-decision-1`. Each classifier can use its own model: `python3 scripts/start.py model list` shows what OpenRouter offers, and `model test MODEL` checks one before you switch. See [decision models](skills/tune/references/decision-models.md).
+When enabled, each decision model is called through OpenRouter's decisions endpoint with one key, for example `typesafe/jev-1.16`, `perplexity/pplx-decider-v1.3:free` or `google/gemini-decision-1`. Each classifier can use its own model: `python3 scripts/start.py model list` shows what OpenRouter offers, and `model test MODEL` checks one before you switch. See [decision models](skills/tune/references/decision-models.md).
 
 ## Use it
 
@@ -162,7 +162,7 @@ Commands work in both Claude Code (`/attention-diet:<skill>`) and Codex (`$atten
 
 Python 3.9 or later is all it needs: there are no packages to install. Versions before 2.41 kept a private environment in `~/.cache/attention-diet-venv`; you can delete that folder once none of your scheduled tasks names it.
 
-For model filtering, put your OpenRouter key in `~/.config/attention-diet/.env` as `OPENROUTER_API_KEY=…`, or in the environment. For X, sign in to the `treg` CLI; for exa streams, add `EXA_API_KEY=…` to the same file; for Gmail and Parallel, add those connectors in Claude Code or Codex. Run the tests with `python3 -m unittest discover -s tests`.
+For model filtering, put your OpenRouter key in `~/.config/attention-diet/.env` as `OPENROUTER_API_KEY=…`, or in the environment. A TypeSafe key beside it (`TYPESAFE_API_KEY=…`) is optional: it gives Jev a second route when OpenRouter does not answer. For X, sign in to the `treg` CLI; for exa streams, add `EXA_API_KEY=…` to the same file; for Gmail and Parallel, add those connectors in Claude Code or Codex. Run the tests with `python3 -m unittest discover -s tests`.
 
 ## Safety
 

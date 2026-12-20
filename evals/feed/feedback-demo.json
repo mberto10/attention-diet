@@ -25,7 +25,7 @@
       "feed": {"days": 1},
       "classifiers": {
         "builder-value": {
-          "model": "typesafe/jev-1.13",
+          "model": "typesafe/jev-1.16",
           "interests": [
             {"id": "first-hand", "focus": "First-hand engineering write-ups, postmortems, measurements and small working tools."}
           ],

@@ -25,7 +25,7 @@ class QuestionTests(unittest.TestCase):
 
     def test_body_escapes_quoted_text_and_lists_score_levels(self):
         asked = classify.questions(CLASSIFIERS['agent-builders'], 'public_posts')
-        body = classify.body('typesafe/jev-1.13', {'identifier': 'a', 'text': 'a <b> & c', 'basis': 'hidden'}, asked)
+        body = classify.body('typesafe/jev-1.16', {'identifier': 'a', 'text': 'a <b> & c', 'basis': 'hidden'}, asked)
         self.assertEqual(body['state']['item']['text'], 'a &lt;b&gt; &amp; c')
         self.assertNotIn('basis', body['state']['item'])
         self.assertTrue(body['questions']['ev']['criteria'][2].startswith('First-hand: '))
@@ -87,7 +87,7 @@ class JudgeTests(unittest.TestCase):
             return answer(url, key_env, body)
 
         result, _, errors, slept = self.judge_with(http)
-        self.assertEqual((result[0][1]['relevance'], result[0][1]['model'], errors), (0.9, 'typesafe/jev-1.13', []))
+        self.assertEqual((result[0][1]['relevance'], result[0][1]['model'], errors), (0.9, 'typesafe/jev-1.16', []))
         self.assertEqual(slept, [7, 4])  # the endpoint's Retry-After, then the second pause
 
         def refused(url, key_env, body):
@@ -104,14 +104,60 @@ class JudgeTests(unittest.TestCase):
 
         def http(url, key_env, body):
             asked.append(body['model'])
-            if body['model'] == 'typesafe/jev-1.13':
+            if body['model'] == 'typesafe/jev-1.16':
                 raise ValueError('answered 404: no such model')
             return answer(url, key_env, body)
 
         result, charged, errors, _ = self.judge_with(http, fallback_model='google/gemini-decision-1')
         self.assertEqual((result[0][1]['model'], result[0][1]['relevance'], charged, errors),
                          ('google/gemini-decision-1', 0.9, 20, []))
-        self.assertEqual(asked, ['typesafe/jev-1.13', 'google/gemini-decision-1'])
+        self.assertEqual(asked, ['typesafe/jev-1.16', 'google/gemini-decision-1'])
+
+    def test_jev_falls_back_to_typesafe_itself_when_its_key_is_set(self):
+        answer, asked = decider({'memory': 0.9}), []
+
+        def http(url, key_env, body):
+            asked.append((url, key_env, body['model']))
+            if url == classify.DECISIONS_URL:
+                raise ValueError('answered 502')
+            reply = answer(url, key_env, body)
+            return dict(reply, model='jev-1.16.0', usage={'input_tokens': 300, 'output_tokens': 20})
+
+        with mock.patch.dict(os.environ, {'TYPESAFE_API_KEY': ''}):
+            self.assertIsNone(classify.fallback_of({'model': 'typesafe/jev-1.16'}))
+            result, _, errors, _ = self.judge_with(http)
+            self.assertEqual((result[0][1], len(asked)), (None, 1))  # no key: no second route
+        del asked[:]
+        with mock.patch.dict(os.environ, {'TYPESAFE_API_KEY': 'k'}):
+            self.assertEqual(classify.fallback_of({'model': 'typesafe/jev-1.16:free'}), 'typesafe:jev-1.16.0')
+            self.assertEqual(classify.fallback_of({'model': 'typesafe/jev-1.16.0'}), 'typesafe:jev-1.16.0')
+            self.assertIsNone(classify.fallback_of({'model': 'google/gemini-decision-1'}))
+            self.assertEqual(classify.fallback_of({'model': 'typesafe/jev-1.16', 'fallback_model': 'a/b'}), 'a/b')
+            result, charged, errors, _ = self.judge_with(http)
+            only = classify.judge(dict(CLASSIFIERS['agent-builders']), 'public_posts',
+                                  [{'identifier': '1', 'text': 'agent memory file'}], http, fallback=False)
+        self.assertEqual(asked[:2], [(classify.DECISIONS_URL, 'OPENROUTER_API_KEY', 'typesafe/jev-1.16'),
+                                     ('https://api.typesafe.ai/v1/systemone', 'TYPESAFE_API_KEY', 'jev-1.16.0')])
+        # the maker counts tokens: 300 at its list price is 12.6 micro-dollars, charged as 13
+        self.assertEqual((result[0][1]['model'], result[0][1]['relevance'], charged, errors), ('typesafe:jev-1.16.0', 0.9, 13, []))
+        self.assertIsNone(only[0][0][1])  # asked alone, the model is not helped out
+
+    def test_a_model_named_at_its_maker_is_asked_there_and_must_be_the_one_that_answers(self):
+        answer = decider({'memory': 0.9})
+
+        def http(url, key_env, body):
+            return dict(answer(url, key_env, body), model='jev-1.16.0', usage={'input_tokens': 100, 'output_tokens': 5})
+
+        result, charged, errors, _ = self.judge_with(http, model='typesafe:jev-latest')
+        self.assertEqual((result[0][1]['model'], charged, errors), ('typesafe:jev-latest', 5, []))
+        with mock.patch.dict(os.environ, {'TYPESAFE_USD_PER_MILLION_TOKENS': '0.021'}):  # the reader's own price
+            _, cheaper, _, _ = self.judge_with(http, model='typesafe:jev-latest')
+        with mock.patch.dict(os.environ, {'TYPESAFE_USD_PER_MILLION_TOKENS': 'free'}):   # not a number: the list price
+            _, listed, _, _ = self.judge_with(http, model='typesafe:jev-latest')
+        self.assertEqual((cheaper, listed), (3, 5))
+        result, _, errors, _ = self.judge_with(http, model='typesafe:jev-1.14.0')
+        self.assertIsNone(result[0][1])
+        self.assertIn('not typesafe:jev-1.14.0', errors[0])
 
     def test_a_model_that_keeps_failing_is_left_alone_for_the_rest_of_the_stream(self):
         asked = []

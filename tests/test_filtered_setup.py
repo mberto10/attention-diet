@@ -100,6 +100,15 @@ class FilteredSetupTests(Homes):
         shown = feed_server.Feed('builder', 'builder-feed', clock=lambda: NOW + 10).data()['feed']
         self.assertEqual([(i['service'], i['needs_you']) for i in shown], [('gmail', True)])
 
+    def test_the_review_shows_the_questions_word_for_word_and_how_to_word_them(self):
+        doc = presets.draft(dict(BUILDER, id='mine'), judge={'focus': 'First-hand reports of running agents', 'exclude': ['Launch posts']})
+        review = presets.review_summary(doc)
+        asks = [a for row in review['classifiers'] for a in row['asks']]
+        self.assertTrue(any(a.endswith('Interest: First-hand reports of running agents') for a in asks))
+        self.assertTrue(any(a.endswith('Exclusion: Launch posts') for a in asks))
+        self.assertTrue(review['wording'])
+        self.assertNotIn('wording', presets.review_summary(presets.draft(dict(BUILDER, id='plain'))))  # nothing is judged
+
     def test_pages_are_valid_and_the_feed_always_comes_with_them(self):
         doc = presets.draft(BUILDER, gmail=MAIL, judge={'classifier': 'engineering'})
         for page in presets.pages():

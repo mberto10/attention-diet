@@ -37,10 +37,14 @@
         add(bars, name, bar, num, cost);
       });
       var since = u.cost_since ? new Date(u.cost_since * 1000) : null, start = Date.now() - u.days * 86400000;
-      byId("usage-foot").textContent = !u.lists.length ? "No stream was read in this time." :
+      var count = function (n, what) { return n.toLocaleString("en-GB") + (n === 1 ? " item " : " items ") + what; };
+      var health = [u.fallback ? "A second model answered " + count(u.fallback, "the first left open.") : "",
+                    u.unanswered ? "No model answered " + count(u.unanswered, "that the next run asks about again.") : ""];
+      var costs = !u.lists.length ? "No stream was read in this time." :
         !since ? "Cost per stream appears after the next run. The total covers every run." :
         since.getTime() > start + 86400000 ? "Cost per stream counts since " +
           since.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + ". The total covers every run." : "";
+      byId("usage-foot").textContent = health.concat(costs).filter(Boolean).join(" ");
     }).catch(function () { sub.textContent = "Couldn’t load usage. Open the view again to retry."; });
   }
 

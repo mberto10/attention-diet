@@ -4,7 +4,7 @@ A decision model answers fixed questions with probabilities instead of prose. Ev
 
 ```json
 "agent-builders": {
-  "model": "typesafe/jev-1.13",
+  "model": "typesafe/jev-1.16",
   "interests": [{"id": "agent-memory", "focus": "How agents keep memory, context or preferences across sessions."}],
   "exclude": ["Giveaways, course funnels and posts that ask for engagement."],
   "exclude_at": 0.6,
@@ -28,7 +28,7 @@ The model sees one item at a time (author, time, link, title, text, engagement) 
 
 ## The endpoint
 
-Every model is called through `POST https://openrouter.ai/api/alpha/decisions` with `OPENROUTER_API_KEY` from the environment or `~/.config/attention-diet/.env`. Never through treg. The classifier names any decision model OpenRouter serves. Each classifier can use a different one. The ready-made classifiers use `typesafe/jev-1.13`.
+Every model is called through `POST https://openrouter.ai/api/alpha/decisions` with `OPENROUTER_API_KEY` from the environment or `~/.config/attention-diet/.env`. Never through treg. The classifier names any decision model OpenRouter serves. Each classifier can use a different one. The ready-made classifiers use `typesafe/jev-1.16`.
 
 ## When a model does not answer
 
@@ -37,10 +37,12 @@ A call that fails for a moment (a timeout, a dropped connection, 429 or a 5xx an
 A classifier may name a second model for the items the first one leaves unanswered:
 
 ```json
-"needs-me": {"model": "typesafe/jev-1.13", "fallback_model": "google/gemini-decision-1", "interests": […]}
+"needs-me": {"model": "typesafe/jev-1.16", "fallback_model": "google/gemini-decision-1", "interests": […]}
 ```
 
 The fallback is asked the same questions, one item at a time, only for those items. Each record and trace names the model that answered, and the item's reason says so. Calibration counts only the answers of `model`, and `calibrate.py rejudge` asks only `model`, because scores differ between models. Test the fallback with `model test` like any other, and choose one from another maker, so one provider's outage does not take both.
+
+**A second route.** OpenRouter is one service; when it does not answer, no model behind it does. A model written `typesafe:jev-1.16.0` is asked at TypeSafe itself (`POST https://api.typesafe.ai/v1/systemone`), with `TYPESAFE_API_KEY` from the environment or the same `.env` file. It gets the same questions and gives the same kind of answers; its reply counts tokens, so the charge is TypeSafe's list price per input token ($0.042 per million). If that price changes, or you pay another, put `TYPESAFE_USD_PER_MILLION_TOKENS=…` beside the key. With that key set, a classifier whose model is a Jev version on OpenRouter (`typesafe/jev-1.16`) and that names no `fallback_model` falls back to the same version at TypeSafe (`typesafe:jev-1.16.0`) by itself. `start.py model test typesafe:jev-1.16.0` checks the key and the route. `model list` shows OpenRouter's models only.
 
 A model that fails three items in a row, or answers them without answering the interests, is not asked again in that stream: the remaining items go straight to the fallback, or stay "No answer". An unanswered item is not remembered as shown or as refreshed, so the next run or Refresh asks again. Both models go through OpenRouter, so a fallback covers a model's outage, not OpenRouter's.
 

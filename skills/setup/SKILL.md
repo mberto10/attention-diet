@@ -60,6 +60,7 @@ python3 SCRIPTS/start.py draft PRESET|custom --id ID [--sources ID ...] [--url U
   --filter [--classifier ID] [--focus "their words"] [--exclude "what they are tired of" ...] [--interface INTERFACE] --review
 ```
 
+- The review shows what the decision model will be asked, word for word (`classifiers[].asks`), and how to word a focus and an exclusion (`wording`). Read both before you show the user the draft, and reword a vague focus with them first.
 - `custom` needs `--focus`. With a preset, pass `--focus` only for something its filter does not cover: it adds one more thing to keep. `--filter` always judges mail with `needs-me`.
 - `--classifier` picks one ready-made filter for all public sources and web search. To give sources different filters, or for another service, use [Other adapters](#other-adapters).
 - Use a short new ID (up to 55 lowercase letters, digits, underscores or hyphens). Check `PYTHON SCRIPTS/contract.py list` for collisions; never overwrite a feed.

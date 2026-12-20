@@ -236,6 +236,16 @@ def add_filter(doc, judge):
     doc['classifiers'] = used
 
 
+WORDING = [  # said with the draft, where the reader's words are turned into questions
+    'Each --focus and --exclude becomes one yes/no question, shown under classifiers[].asks. Read them as the model will.',
+    'A focus names what an item must be about, concretely enough that two people would agree on an item: '
+    '"first-hand reports of running agents in production", not "AI" or "interesting things".',
+    'An exclusion names a kind of item to leave out ("launch announcements without a result"), not a quality ("boring").',
+    'One subject per focus. Keep the reader\'s own words where they are concrete; ask them when a word could mean two things.',
+    'Add nothing the reader did not name. More interests or exclusions come later, from what the feed shows (tune, explore).',
+]
+
+
 def classifier_review(doc):
     """The classifiers in use, and whether each is still the one that was calibrated."""
     ready, rows = library(), []
@@ -247,8 +257,11 @@ def classifier_review(doc):
         item = ready.get(name)
         unchanged = bool(item) and all(version(classifier, keep) == version(item['classifier'], item['keep'])
                                        for keep in keeps.values())
+        content = item['reads'] if item else 'public_posts'
         rows.append({'id': name, 'title': item['title'] if item else 'In your words', 'streams': list(keeps),
                      'model': classifier['model'],
+                     # what the decision model is asked about each item, word for word
+                     'asks': [q['instructions'] for q in classify.questions(classifier, content) if q['kind'] != 'evidence'],
                      'keeps': [i['focus'] for i in classifier['interests']], 'drops': classifier.get('exclude', []),
                      'ready_made': unchanged, 'calibration': item.get('calibration') if unchanged else None})
     return rows
@@ -308,6 +321,7 @@ def review_summary(doc, available_tools=None):
         'sources': sources_info,
         'accounts': accounts,
         'classifiers': classifier_review(doc),
+        **({'wording': WORDING} if uses_model else {}),
         'storage': {
             'contract': str(config.path_for('contract', ident)),
             'views': [str(config.path_for('view', ident)), str(config.path_for('view', ident + '-feed'))],

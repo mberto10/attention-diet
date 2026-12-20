@@ -192,13 +192,13 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 120,
-          "description": "An OpenRouter decision model id, for example typesafe/jev-1.13. `start.py model list` shows what is offered."
+          "description": "An OpenRouter decision model id, for example typesafe/jev-1.16 (`start.py model list` shows what is offered), or a model at its maker, written typesafe:jev-1.16.0."
         },
         "fallback_model": {
           "type": "string",
           "minLength": 1,
           "maxLength": 120,
-          "description": "Another OpenRouter decision model id, asked about an item only when `model` gave no answer to it. The record names the model that answered."
+          "description": "Another decision model, asked about an item only when `model` gave no answer to it. The record names the model that answered. Without it, a Jev model asked through OpenRouter falls back to the same model at TypeSafe when TYPESAFE_API_KEY is set."
         },
         "interests": {
           "type": "array",

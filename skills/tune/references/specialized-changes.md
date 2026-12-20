@@ -9,7 +9,7 @@ Paths use JSON Pointer; `~1` stands for `/` inside a key. `T` is a source (an en
 | "Fewer / more from L" | replace `/coverage_threads/T/lists/L/keep/top_share`, `/top`, `/threshold` or `/min` |
 | "Always show mail from X" / "X is always relevant" | a sort rule, no model asked: `{"op": "add", "path": "/coverage_threads/T/lists/L/sort/-", "value": {"name": "x", "match": {"from": ["x.com"]}, "then": "keep"}}` (no `sort` yet: add `/coverage_threads/T/lists/L/sort` as a list). Order matters: the first matching rule decides. |
 | "Never show mail with … in the subject" | the same with `"match": {"subject": ["…"]}, "then": "drop"` |
-| "Leave out …" | add to `/classifiers/C/exclude/-` (only the classifier the user means; ask if several judge that stream) |
+| "Leave out …" | add to `/classifiers/C/exclude/-` (only the classifier the user means; ask if several judge that stream). A classifier may judge other streams too: name them, since the exclusion reaches them as well |
 | "I care about …" | add `{"id": "...", "focus": "..."}` to `/classifiers/C/interests/-` |
 | "Use Gemini for C" / "Which models can I use?" | pick the id from `start.py model list`, check it with `start.py model test MODEL --contract ID --classifier C`, then replace `/classifiers/C/model`. See [decision models](decision-models.md#choose-a-model). |
 | "Something surprising from L" | a pooled stream `{"from": ["L"], "pool": "not_kept", "classify": C2, "keep": {"top": 2, "min": 0.6}}`, with its own classifier C2 |

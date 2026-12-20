@@ -8,6 +8,7 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).parents[1]
+os.environ.pop('TYPESAFE_API_KEY', None)  # a developer's own key must not give the tests a second route
 sys.path.insert(0, str(ROOT / 'scripts'))
 
 import adapters  # noqa: E402,F401

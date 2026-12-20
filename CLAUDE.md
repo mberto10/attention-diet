@@ -26,7 +26,7 @@ One pipeline, small modules, each with one job. The agent does only what Python 
 | `scripts/feed.py` | RSS, RSS 1.0 and Atom, https only, bounded. |
 | `scripts/item_identity.py` | One stable identity per item; normalizes X links. |
 | `scripts/sorting.py` | A stream's sort rules, applied before the decision model. |
-| `scripts/classify.py` | Classifier questions, the OpenRouter decisions call, and the keep rules. |
+| `scripts/classify.py` | Classifier questions, the decisions call (OpenRouter, or a maker asked directly as `typesafe:MODEL`), and the keep rules. |
 | `scripts/models.py` | The decision models OpenRouter offers, and a test of one against a classifier's questions. |
 | `scripts/memory.py` | The local store of shown items; documents for an optional Supermemory mirror. |
 | `scripts/interfaces.py` | The interfaces (Feed, One at a time, Newspaper, Front page, Briefing, List) from `interfaces/catalog.json`, the template each uses per target, and the join of a template with its `parts/`. |
@@ -37,6 +37,7 @@ One pipeline, small modules, each with one job. The agent does only what Python 
 | `scripts/view_sync.py` | How a view follows a contract's streams when a proposal adds or removes one. |
 | `scripts/import_following.py` | Store the accounts an X user follows, for `following_of` streams. |
 | `scripts/contract_view.py` | A contract in plain words, and the outline the feed's Attention Contract view draws. |
+| `scripts/brief.py` | For the tune and calibrate skills: a contract with the path of everything a patch can name, and one stream against the reader's labels, as Markdown made for a model. Changes nothing. |
 | `scripts/traces.py` | Traces of judged items and your labels, per contract. |
 | `scripts/labels.py` | Add labels from the conversation, an exported file or an Artifact database. |
 | `scripts/calibrate.py` | One stream against your labels: agreement, better keep rules, and re-judging with a proposed contract. |
@@ -58,7 +59,7 @@ adapter.fetch or the agent's items ─► drop shown and already taken ─► cl
 - **Shown** comes from the contract's memory store. **Taken** means an earlier stream of the same run already holds the item, so one post shows once even when two streams find it.
 - A stream with `from` and `pool: not_kept` waits until its streams are finished, then judges what they did not keep.
 - A **watch stream** skips judging: Exa answers its questions with the search, and `pipeline.watch_record` turns the answers into one record, kept when `show_when` reaches `show_at` and a page is new. Memory stores the pages it showed, not the watch.
-- `classify.judge` tries a call again after a pause when the failure passes (timeout, 429, 5xx), asks the classifier's `fallback_model` about items its model left unanswered, and leaves a model alone for the rest of a stream after three failed items in a row. An unanswered item is held as "No answer" and is not remembered, by a run or by a Refresh, so it is asked again.
+- `classify.judge` tries a call again after a pause when the failure passes (timeout, 429, 5xx), asks the classifier's `fallback_model` about items its model left unanswered (without one, a Jev model falls back to the same model at TypeSafe when `TYPESAFE_API_KEY` is set: `classify.fallback_of`), and leaves a model alone for the rest of a stream after three failed items in a row. An unanswered item is held as "No answer" and is not remembered, by a run or by a Refresh, so it is asked again.
 - A record keeps the item, the classifier, the model that answered, the scores, `kept` and the reason. The view reads kept records only.
 
 ### What the agent does
@@ -75,7 +76,7 @@ No scheduler (a scheduled task in Claude Code or Codex calls the run skill), no 
 
 ## Commands
 
-`PYTHON` is `python3` (3.9 or later); `SCRIPTS` is the plugin's `scripts` folder. Every command prints JSON; errors go to stderr as `{"error": ...}` with exit status 1.
+`PYTHON` is `python3` (3.9 or later); `SCRIPTS` is the plugin's `scripts` folder. Every command prints JSON (`contract_view.py` and `brief.py` print Markdown); errors go to stderr as `{"error": ...}` with exit status 1.
 
 ### A run
 
@@ -111,7 +112,7 @@ JSON
 PYTHON SCRIPTS/labels.py import --input ~/Downloads/labels-<run>.json
 PYTHON SCRIPTS/labels.py show --contract morning_attention
 PYTHON SCRIPTS/calibrate.py report --contract morning_attention --list morning_attention.x.agent-search
-PYTHON SCRIPTS/calibrate.py rejudge --contract morning_attention --list morning_attention.x.agent-search --file proposed.json
+PYTHON SCRIPTS/calibrate.py rejudge --contract morning_attention --list morning_attention.x.agent-search --proposal ID   # or --file proposed.json
 PYTHON SCRIPTS/feed_preview.py preview --run morning --instruction "more first-hand work"   # --markdown, --prepare; demo: a synthetic example
 PYTHON SCRIPTS/pipeline.py published --dir DIR --url https://claude.ai/…   # after publishing an Artifact view
 PYTHON SCRIPTS/pipeline.py start --contract morning_attention --test --view-file view.json
@@ -181,6 +182,8 @@ PYTHON SCRIPTS/contract.py undo --id morning_attention --revision 3   # prepares
 PYTHON SCRIPTS/contract.py undo --kind view --id morning              # puts the last replaced version back; --version, --dry-run
 PYTHON SCRIPTS/contract.py remove --kind run --id morning              # archived, never deleted
 PYTHON SCRIPTS/contract_view.py --id morning_attention
+PYTHON SCRIPTS/brief.py contract --id morning_attention --run morning   # for an agent: paths, digest, the prepare command; --run adds 14 days of figures
+PYTHON SCRIPTS/brief.py stream --contract morning_attention --list morning_attention.x.agent-search   # labels, the keep rule verdict, wrong items, near misses
 PYTHON SCRIPTS/import_following.py --handle YOUR_X_HANDLE
 ```
 
