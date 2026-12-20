@@ -63,7 +63,7 @@ A classifier is defined once per contract and used by any stream in any source. 
 | Source adapter | [sources/gmail.json](../../../sources/gmail.json), [sources/x-treg.json](../../../sources/x-treg.json), [sources/parallel-web.json](../../../sources/parallel-web.json), [sources/feed.json](../../../sources/feed.json), [sources/github.json](../../../sources/github.json), [youtube](../../../sources/youtube.json), [arxiv](../../../sources/arxiv.json), [huggingface-papers](../../../sources/huggingface-papers.json), [reddit-treg](../../../sources/reddit-treg.json), [exa](../../../sources/exa.json) | How a service is read, read-only: access, account check, fetch kinds, item identity, proof of use | Rarely, with the plugin |
 | Contract | `contracts/<id>.json` in your config home | One occasion: its sources with their streams, the classifiers and memory | Often; this is what you tune |
 | Classifier | Inside the contract | The questions, the decision model and when an exclusion counts | Often |
-| View | `views/<id>.json` | Which streams appear, in which sections, in which template | Sometimes |
+| View | `views/<id>.json` | Which streams appear, in which sections, in which interface | Sometimes |
 | Run | `runs/<id>.json` | Which contracts, which view, the budget, the output file | Rarely; the scheduled task points at it |
 
 A source names its adapter by id, in its `source` field. A view references streams. A run references contracts and a view. Nothing points back.

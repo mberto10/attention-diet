@@ -28,6 +28,18 @@ Give your coding agent a screenshot, a site or a description. For example, try
 
 Your agent can [make and share a theme](skills/compose/references/themes.md) as one JSON file: the look, where the controls sit and what a story's row holds, and its own CSS, checked so it is safe to install from someone else. Your sources, ranking and feedback stay separate. To try the reading layout with fictional stories, run `python3 scripts/start.py preview builder --theme folio`.
 
+A theme changes how a page looks. An **interface** changes how you read it:
+
+| Interface | How you read |
+|---|---|
+| Feed | One ranked column you can rate, snooze and refresh. The only one that takes themes so far |
+| Newspaper | A full edition with a lead story, sections and columns |
+| Front page | A masthead, one lead story and a grid of headlines |
+| Briefing | One column from top to bottom, what needs you first |
+| List | A plain list by section, with or without ratings |
+
+Ask your agent to switch, for example "show my morning run as a newspaper". `python3 scripts/start.py interface list` says where each one can be shown.
+
 ## Install in Claude Code
 
 ```text
@@ -89,7 +101,7 @@ Your attention gets pulled in many directions: the inbox, X, the open web. An **
 fetch (source adapter) → drop what was already shown (memory) → classify (decision model) → keep (rule)
 ```
 
-A view shows kept items in a local timeline or a static edition, and a run (usually a scheduled task) says which contracts and which view to use, with a budget. Nothing learns from clicks; the contract changes only when you ask.
+A view shows kept items through an interface, as a live local feed or a static page, and a run (usually a scheduled task) says which contracts and which view to use, with a budget. Nothing learns from clicks; the contract changes only when you ask.
 
 ## The five pieces
 
@@ -98,7 +110,7 @@ A view shows kept items in a local timeline or a static edition, and a run (usua
 | Source adapter | How one service is read, read-only | The plugin's [sources/](sources), or your own in `~/.config/attention-diet/sources` |
 | Contract | Sources, their streams, the classifiers and memory | `~/.config/attention-diet/contracts/<id>.json` |
 | Classifier | The questions a decision model answers, and which model | Inside the contract |
-| View | Which streams appear, in which sections, in which template | `~/.config/attention-diet/views/<id>.json` |
+| View | Which streams appear, in which sections, in which interface | `~/.config/attention-diet/views/<id>.json` |
 | Run | Which contracts and view, the budget, the output file | `~/.config/attention-diet/runs/<id>.json` |
 
 The [contract guide](skills/setup/references/contract-guide.md) explains every field with the example [morning_attention](examples/contracts/morning_attention.json): email through your Gmail connector, X through treg, and inspiring blog posts through your Parallel connector.

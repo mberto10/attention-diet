@@ -27,7 +27,7 @@ class ViewTests(unittest.TestCase):
         self.assertIn('&lt;b&gt;Agent&lt;/b&gt; line', html)
         self.assertIn('<p class="alert">Parallel not checked: tool missing</p>', html)
         self.assertIn('Held back', html)
-        front = views.render(dict(VIEW, template='front-page'), records)
+        front = views.render(dict(VIEW, interface='front-page'), records)
         self.assertIn('class="lead', front)
 
     def test_max_items_and_a_wildcard_section(self):
@@ -132,7 +132,7 @@ class ViewTests(unittest.TestCase):
 
     def test_a_feed_view_validates_and_its_data_block_holds_the_ranked_feed_and_the_host(self):
         view = contract_api.check('view', example('views/feed.json'))
-        self.assertEqual((view['target'], view['template_path']), ('server', 'plugin:feed'))
+        self.assertEqual((view['target'], view['interface']), ('server', 'feed'))
         first, mail = 'morning_attention.x.people', 'morning_attention.email.inbox'
         feed = {'pinned': [dict(record(mail, 1), run='r2', section='Needs you', needs_you=True, first_found=1_800_000_000)],
                 'ranked': [dict(record(first, n, engagement={'likes': 7}, line=f'Line {n}'), run='r1', section='People',
@@ -159,7 +159,7 @@ class ViewTests(unittest.TestCase):
         self.assertEqual(views.check_template(view, '<html>$data</html>'), ['data.feed'])
         self.assertEqual(views.check_template(view, '<html>data.feed</html>'), ['$data'])
         with self.assertRaisesRegex(ValueError, 'custom template'):
-            contract_api.check('view', {k: v for k, v in dict(view, template='needs-you').items() if k != 'template_path'})
+            contract_api.check('view', {k: v for k, v in dict(view, template='needs-you').items() if k != 'interface'})
 
     def test_an_empty_page_says_so(self):
         self.assertIn('Nothing new worth your time.', views.render(VIEW, []))

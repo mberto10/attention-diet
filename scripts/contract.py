@@ -198,9 +198,11 @@ def check_watch(where, spec, source):
 def check_view(view):
     names = [s['from'] for s in view['sections']]
     require(len(names) == len(set(names)), 'A list appears in one section only')
-    require(view.get('target') != 'server' or view['template'] == 'custom',
-            'A view with target server needs a custom template, such as plugin:feed')
-    if view['template'] == 'custom' or (view.get('feedback') or {}).get('enabled'):
+    import interfaces  # noqa: E402  (only needed for views)
+    wired = interfaces.wired(view)
+    require(wired.get('target') != 'server' or wired['template'] == 'custom',
+            'A view with target server needs the feed interface or a custom template')
+    if wired['template'] == 'custom' or (view.get('feedback') or {}).get('enabled'):
         import views  # noqa: E402  (only needed for custom templates)
         path = views.template_path(view)
         require(path.is_file(), f'Template not found: {path}')
@@ -308,6 +310,9 @@ def inventory():
                 row.update(revision=document['revision'], note=document.get('note'),
                            threads={t: {'source': v['source'], 'lists': list(v['lists'])}
                                     for t, v in document['coverage_threads'].items()})
+            elif kind == 'view':
+                import interfaces  # noqa: E402  (only needed for views)
+                row.update(interface=interfaces.name_of(document), target=document.get('target', 'html'))
             elif kind == 'run':
                 row.update(contracts=document['contracts'], view=document['view'])
             elif kind == 'source':

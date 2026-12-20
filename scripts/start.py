@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run a preset or theme command. Needs Python 3.9 or later and nothing else."""
+"""Run a preset, interface or theme command. Needs Python 3.9 or later and nothing else."""
 import sys
 
 if sys.version_info < (3, 9):
@@ -10,6 +10,9 @@ def main():
     if sys.argv[1:2] == ['theme']:
         del sys.argv[1]
         import themes as program
+    elif sys.argv[1:2] == ['interface']:
+        del sys.argv[1]
+        import interfaces as program
     else:
         import presets as program
     try:

@@ -1,7 +1,7 @@
 {
   "schema": "attention-view/2.0",
   "id": "morning",
-  "template": "needs-you",
+  "interface": "list",
   "sections": [
     { "from": "morning_attention.email.inbox", "label": "Inbox" },
     { "from": "morning_attention.x.people", "label": "People" },

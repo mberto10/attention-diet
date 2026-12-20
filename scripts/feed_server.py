@@ -337,7 +337,7 @@ def make_server(run_id, view_id, port=0, clock=time.time, refresher=pipeline.ref
     reads['/explore'] = feed.angles
     reads['/contract'] = feed.contract
     writes = {'/labels': feed.label, '/state': feed.set_state, '/explore': feed.decide_angle, '/prefs': feed.set_prefs}
-    if feed.view.get('template_path') == 'plugin:feed':
+    if views.shows_feed(feed.view):
         reads['/themes'] = themes.library
         writes['/theme'] = themes.select
     handler = local_handler(feed.token, feed.page, reads, writes, feed.refresh)

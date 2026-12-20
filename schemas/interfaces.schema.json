@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Attention interfaces: the ways to read a feed, by ID",
+  "type": "object",
+  "minProperties": 1,
+  "propertyNames": {"pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"},
+  "additionalProperties": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["name", "description", "pages"],
+    "properties": {
+      "name": {"type": "string", "minLength": 1, "maxLength": 40},
+      "description": {"type": "string", "minLength": 1, "maxLength": 200},
+      "themes": {"type": "boolean", "description": "Whether the interface takes feed themes. Left out: false."},
+      "pages": {
+        "type": "array",
+        "minItems": 1,
+        "description": "The template behind each place the interface can be shown. The first page that fits a view is used.",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["target", "template"],
+          "properties": {
+            "target": {"enum": ["html", "artifact", "server"]},
+            "feedback": {"type": "boolean", "description": "Only for views with feedback on (true) or off (false). Left out: both."},
+            "template": {"type": "string", "pattern": "^(needs-you|front-page|plugin:[a-z0-9-]+)$"}
+          }
+        }
+      }
+    }
+  }
+}
