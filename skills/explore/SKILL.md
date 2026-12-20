@@ -1,15 +1,19 @@
 ---
 name: explore
-description: Find new angles for an Attention Diet feed and try them before anything changes — a search or source worth adding, a stream to tighten, a stream to drop. Use for "explore new angles for my feed", "what am I missing", "find new searches for my feed", "I'm curious about … lately", "which streams should I drop". For a change the user already decided, use tune.
+description: Expand an attention contract from what the user is curious about — ask for it in a few words, show real examples, and turn the ones they pick into a stream. Use for "explore new angles for my feed", "what am I missing", "find new searches for my feed", "I'm curious about … lately", "I want to see more of …, show me some examples first". For a change the user can already name, and for tightening or dropping a stream, use tune.
 ---
 
 # Explore
 
 `PYTHON` and `SCRIPTS` as in the [run skill](../attention-diet/SKILL.md). Patches are written as in [tune's recipes](../tune/references/specialized-changes.md); the source guides next to them say what each source can fetch.
 
-An angle is one change to one stream: **add** a stream, **change** one, or **drop** one. You try it, store it, and the reader decides. Nothing reaches the contract before the reader says so.
+Explore widens the contract in one conversation: the user names an interest, picks from real examples, and agrees to the stream that finds more like them. Nothing changes before they agree.
 
-## 1. Read what there is
+- Ask with `AskUserQuestion`. Without that tool (Codex, for example), ask the same question in chat with the options as a short list, and wait.
+- Its dialog may hide what you wrote before it. Put what the user needs for the answer into the question and its options.
+- Every step needs the user's answer. In a scheduled or unattended run, stop and say so; never answer for them.
+
+## 1. Read the profile
 
 `PYTHON SCRIPTS/contract.py list` when the run is not named; ask only if several fit.
 
@@ -17,21 +21,34 @@ An angle is one change to one stream: **add** a stream, **change** one, or **dro
 PYTHON SCRIPTS/explore.py context --run RUN
 ```
 
-It returns the run's `lists` (what each fetches and keeps), the `classifiers`' interests and exclusions, `usage` per stream for the last 14 days (judged, kept, calls, cost), the reader's newest `marks` with their comments, and the `angles` already open or turned down.
+It returns the run's `lists` (what each stream fetches and keeps), the `classifiers`' interests and exclusions, `usage` per stream for the last 14 days, and the user's newest `marks` with their comments. Comments say the most: they tell why something landed. Never use clicks, opens or reading time: they are not recorded and not evidence.
 
-## 2. Think of three to five angles
+## 2. Ask what they are curious about
 
-Work from what the reader said in this conversation first, then from the marks and comments. Never from clicks, opens or reading time: they are not recorded and not evidence.
+Skip this when they already said it. Otherwise ask one question, "What are you curious about lately?", with three or four options and several answers allowed. The user can always type a few words of their own.
 
-- **Add**: a topic the reader liked several times that no stream searches for; a kind of source that is missing (the people who build a thing, when the feed only has the vendors); what the reader names as a current curiosity.
-- **Change**: a stream whose kept items are often marked as not wanted, or that keeps almost everything or almost nothing.
-- **Drop**: a stream that keeps little of what it reads, costs the most per kept item, or whose kept items are mostly marked down. Look for one whenever you propose to add: the feed is finite.
+The options are your guesses from the profile, there to help them put an interest into words. Each is a concrete topic, and its description says what in the profile led to it. Include one or two that go beyond it: the same question in another field, or the people behind a thing they follow. Leave out what a stream already covers and what the contract excludes.
 
-Leave out an angle that is already open, and one the reader turned down unless they ask for it again. Each angle needs a reason you can put in one or two sentences that the reader can check: "You marked 6 posts about X as good, all from Reddit. No stream searches for X."
+## 3. Find examples
 
-Prefer a source Python reads (RSS, GitHub, YouTube, arXiv, Hugging Face papers, Reddit, Exa) and give a new stream a small `fetch.max` and a strict `keep`. A stream read through a connector also needs that connector at every run: say so in the reason.
+Find six to eight real, recent items that read the interest in clearly different ways: practice and theory, makers and critics, a paper, a repository, a personal post. They are there to find out what the user means, so eight of one kind teach nothing.
 
-## 3. Try each one
+Use the web search of this session. Without one, try two or three draft streams as in step 5 and take examples from what they kept. Put only the topic into a search, never personal details from the contract, marks or mail. Open what you are unsure of: every example needs a working link and a title and summary taken from the page. Never invent one. If you find fewer good ones, show fewer.
+
+## 4. Let them pick
+
+List the examples in chat with their links. Then ask in one `AskUserQuestion` call which they would want in their feed: at most four options per question, several answers allowed, split over two questions. Each option is the title, with the source and one line on what it is about as its description.
+
+Read the picks for what they share: subject, depth, kind of author, kind of source. What they passed over counts as well. If the picks do not settle it, ask one short question about the difference you cannot place. If they picked nothing, ask what was off and search once more; if that fails too, stop and leave the contract as it is.
+
+## 5. Draft the stream and try it
+
+Say in one sentence what you understood. Then make the smallest change that would find more of it:
+
+- **Widen a stream** when one already reads the right place: another search term, account or interest.
+- **Add a stream** otherwise. Prefer a source Python reads (RSS, GitHub, YouTube, arXiv, Hugging Face papers, Reddit, Exa), with a small `fetch.max` and a strict `keep`. A stream read through a connector needs that connector at every run: say so.
+
+A changed classifier interest affects every stream that uses the classifier. Give the new stream its own classifier when the interest is not meant for the others.
 
 ```sh
 PYTHON SCRIPTS/explore.py trial --run RUN --input - <<'JSON'
@@ -42,34 +59,20 @@ JSON
 
 The trial reads that one stream as the patch would leave it, as a test run inside the run's budget: nothing is installed, remembered or shown in the feed. It returns `lists` (looked at, kept), `kept` (title, text, url, reason) and `charged_usd`. With `agent_tasks`, read the stream as the run skill's step 2 says, hand the items to `pipeline.py ingest --dir DIR --list LIST`, and read `pipeline.py kept --dir DIR`.
 
-Read what it kept. Is this what the reader would want more of? When it kept noise or nothing, adjust the query or the keep rule and try again, twice at most, then let the angle go. A drop needs no trial: its evidence is in `usage` and the marks.
+Compare what it kept with the picks. When it kept noise or nothing, adjust the query or the keep rule and try again, twice at most. If it still does not find what they picked, say so and do not offer it.
 
-## 4. Store the angles that held up
+## 6. Agree and apply
+
+Prepare the patch that was tried, with the contract's `digest` from step 1:
 
 ```sh
-PYTHON SCRIPTS/explore.py propose --run RUN --input - <<'JSON'
-{"kind": "add", "title": "Agent evals in practice", "why": "You marked 6 posts about eval tooling as good, all from Reddit. No list searches for it.",
- "contract": "C", "list": "C.thread.new-list", "section": "Evals", "patch": [ ... ],
- "facts": {"source": "Exa search", "per_week": 3, "cost_week_usd": 0.02, "trial_kept": 4, "trial_judged": 22},
- "samples": [{"title": "…", "url": "https://…"}]}
+PYTHON SCRIPTS/contract.py prepare --id C --expected-digest DIGEST --label C.thread.new-list=LABEL --input - <<'JSON'
+{"reason": "<what the user is curious about, in their words>", "patch": [ ... ]}
 JSON
 ```
 
-- `title`: what the reader gets, up to 80 characters. `why`: the reason from step 2, up to 300.
-- `section`: for `add`, the label of the new stream in the feed. Leave it out for `change` and `drop`.
-- `facts`: only what you measured or can work out from the trial and the stream's window. `per_week` and `cost_week_usd` are estimates: round them, and leave out what you cannot support. `trial_kept` and `trial_judged` come from the trial.
-- `samples`: up to five items the trial kept, with their own titles.
+`--label` names the added stream's section in the feed; leave it out when you widened a stream. If `view_sync.omissions` names the view the user reads, the stream would be read but not seen there: discard the proposal and prepare again with `--view V` for each view that should change, the ones under `updates` included.
 
-`propose` checks that the patch does what `kind` says and that the contract stays valid. It stores the patch, not a prepared contract, so several angles can wait side by side.
+Ask for approval with what the stream will read, two or three items the trial kept, how many a week to expect and what it costs, as far as the trial supports it. Say what the trials cost together. On yes run `contract.py apply --proposal P`, otherwise `contract.py discard --proposal P`. An added stream is read from the next run on.
 
-## 5. Hand over
-
-Tell the reader the angles in plain words, each with its reason and what the trial kept, and what the trials cost together. They decide in the feed's **Explore** view, or here:
-
-```sh
-PYTHON SCRIPTS/explore.py add --run RUN --angle ID [--view FEED_VIEW]
-PYTHON SCRIPTS/explore.py dismiss --run RUN --angle ID
-PYTHON SCRIPTS/explore.py list --run RUN
-```
-
-`add` applies the patch through a contract proposal, as every contract change does, and gives the run's view (and each `--view`) a section for an added stream or removes the section of a dropped one. Run it only for an angle the reader chose. A new stream is read from the next run on.
+If usage shows a stream that keeps little or is mostly marked down, mention it in one line and offer [tune](../tune/SKILL.md): the feed is finite.

@@ -10,9 +10,8 @@ The page is ordered by ranking.py. A click on + or - is written to the traces' l
 (see traces.py); the same click again withdraws it. The server binds 127.0.0.1 only, answers 403 to
 a request for another host, and makes a new token at each start that every write must carry. It
 runs in the foreground: no login item, no background service. It writes labels.jsonl and, for the
-items that need you, feed/state.json in the state home: snoozed, done or dismissed. It changes a
-contract in one case only: the reader adds an angle in Explore (explore.py), which goes through a
-contract proposal like every other change.
+items that need you, feed/state.json in the state home: snoozed, done or dismissed. It never
+changes a contract.
 
 It reads sources only when Refresh is clicked: one Refresh run at a time (pipeline.refresh) reads
 the lists Python reads, inside the run's budget, and its kept items join the feed. Lists an agent
@@ -37,7 +36,6 @@ from common import read_json, require, state_home, write_json  # noqa: E402
 import adapters  # noqa: E402
 import contract as contract_api  # noqa: E402
 import contract_view  # noqa: E402
-import explore  # noqa: E402
 import labels as labels_api  # noqa: E402
 import pipeline  # noqa: E402
 import ranking  # noqa: E402
@@ -165,7 +163,6 @@ class Feed:
             host['usage'] = True
             host['contract'] = True
             host['run'] = self.run['id']
-            host['explore'] = sum(1 for a in explore.stored(self.run['id'], now) if a['status'] == 'open')
             host['full_check'] = f'Run the attention-diet check for run {self.run["id"]}.'
             if history and history[-1].get('refresh') == 'done':
                 host['last_run_kind'] = 'refresh'
@@ -241,22 +238,6 @@ class Feed:
         drawn = contract_view.outline(self.run, self._current_view(), self.contracts(), ranking.run_states(self.run['id']),
                                       now, (now - start) / 86400)
         return {**drawn, 'days': max(1, (today - since).days), 'since': since.isoformat(), 'today': today.isoformat()}
-
-    def angles(self):
-        """The open angles of this run (explore.py), for the reader to add or turn down."""
-        rows = explore.listing(self.run['id'], self.clock())['angles']
-        return {'run': self.run['id'], 'angles': [a for a in rows if a['status'] == 'open']}
-
-    def decide_angle(self, row):
-        """{id, action}: add applies the angle to the contract and this feed's view; dismiss turns it down."""
-        require(isinstance(row, dict) and row.get('action') in ('add', 'dismiss') and isinstance(row.get('id'), str),
-                'Supply id and action: add or dismiss')
-        with self.lock:
-            if row['action'] == 'dismiss':
-                return explore.dismiss(self.run['id'], row['id'], self.clock())
-            result = explore.add(self.run['id'], row['id'], [self.view['id']], self.clock())
-            self.view = contract_api.load('view', self.view['id'])
-            return result
 
     def prefs(self):
         """How the reader left the page: the sidebar shown or hidden, and how far back the Attention Contract
@@ -381,9 +362,8 @@ def make_server(run_id, view_id, port=0, clock=time.time, refresher=pipeline.ref
     """The server, bound to 127.0.0.1 and not yet serving; port 0 takes a free one."""
     feed = Feed(run_id, view_id, clock, refresher)
     reads = {'/feed': feed.data, '/refresh': feed.refresh_status, '/usage': feed.usage}
-    reads['/explore'] = feed.angles
     reads['/contract'] = feed.contract
-    writes = {'/labels': feed.label, '/state': feed.set_state, '/explore': feed.decide_angle, '/prefs': feed.set_prefs, '/seen': feed.set_seen}
+    writes = {'/labels': feed.label, '/state': feed.set_state, '/prefs': feed.set_prefs, '/seen': feed.set_seen}
     if views.shows_feed(feed.view):
         view_id = feed.view['id']
         reads['/themes'] = lambda: themes.library(view_id=view_id)

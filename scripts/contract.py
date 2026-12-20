@@ -609,6 +609,9 @@ def prepare(payload, contract_id, new=False, expected_digest=None, only_views=No
     document = apply_patch(base, payload['patch'])
     document['revision'] = 1 if new else base['revision'] + 1
     check('contract', document)
+    for view_id in only_views or ():
+        load('view', view_id)
+    require(set(section_labels or {}) <= set(list_keys(document)), 'A label names a list the changed contract has')
     changes = [c for c in differences(base, document) if c['path'] != '/revision'] if new else diff(base, document)
     require(changes, 'No contract change to prepare')
     view_sync = ({'updates': [], 'omissions': [], 'conflicts': []} if new
@@ -1029,6 +1032,10 @@ def main():
     parser.add_argument('--new', action='store_true', help='prepare: start from the blank template; refuse an existing id')
     parser.add_argument('--input', help='prepare: payload JSON file, or - for stdin')
     parser.add_argument('--expected-digest', help='prepare/undo: digest returned by resolve or history')
+    parser.add_argument('--view', action='append', default=[],
+                        help='prepare: change only these views, also one that shows a selection (repeatable)')
+    parser.add_argument('--label', action='append', default=[], metavar='LIST=LABEL',
+                        help='prepare: the section label of an added list (repeatable)')
     parser.add_argument('--proposal', help='apply/discard: the id prepare returned')
     parser.add_argument('--revision', type=int, help='undo: historical revision number to reverse')
     parser.add_argument('--reason', help='undo: optional reason for the changelog')
@@ -1054,7 +1061,9 @@ def main():
         elif args.command == 'prepare':
             require(args.input, '--input is required')
             payload = json.load(sys.stdin) if args.input == '-' else read_json(args.input)
-            result = prepare(payload, args.id, args.new, args.expected_digest)
+            require(all('=' in pair for pair in args.label), '--label is LIST=LABEL')
+            result = prepare(payload, args.id, args.new, args.expected_digest, only_views=args.view or None,
+                             section_labels=dict(pair.split('=', 1) for pair in args.label))
         elif args.command == 'apply':
             result = apply_proposal(args.proposal, approve_conflicts=args.approve_conflicts)
         elif args.command == 'history':

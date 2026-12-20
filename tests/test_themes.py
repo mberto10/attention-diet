@@ -44,7 +44,7 @@ class ThemeTests(Homes):
         fine = dict(base, arrange={'sidebar': 'bottom', 'labels': 'always', 'controls': ['theme', 'divider', 'feed', 'divider', 'usage'],
                                    'actions': ['open'], 'action_labels': 'icons', 'figures': 'hidden'})
         self.assertEqual(themes.check(fine), fine)
-        self.assertEqual(themes.notes(fine), ['Leaves out of the controls: hide, needs, edition, sources, refresh, contract, explore',
+        self.assertEqual(themes.notes(fine), ['Leaves out of the controls: hide, needs, edition, sources, refresh, contract',
                                              "Leaves out of a story's row: rate, why, copy"])
         self.assertEqual(themes.notes(base), [])
         for arrange in ({'controls': ['feed', 'usage']}, {'controls': ['theme', 'usage']}, {'controls': ['feed', 'theme', 'feed']},

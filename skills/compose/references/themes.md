@@ -66,18 +66,18 @@ The [theme schema](../../../schemas/theme.schema.json) defines the available cho
 
 ## Arrange the surface
 
-The feed is made of modules that keep their behaviour wherever they sit: the controls (Feed, Needs you, Latest run, Sources, Refresh, Contract, Usage, Explore, Theme, Hide) and a story's row (Rate, Why, Open, Copy). `arrange` places them. [Desk](../../../interfaces/feed/themes/desk.json) is a bundled example.
+The feed is made of modules that keep their behaviour wherever they sit: the controls (Feed, Needs you, Latest run, Sources, Refresh, Contract, Usage, Theme, Hide) and a story's row (Rate, Why, Open, Copy). `arrange` places them. [Desk](../../../interfaces/feed/themes/desk.json) is a bundled example.
 
 | Field | Choices |
 |---|---|
 | `sidebar` | Where the controls sit on a wide screen: `left`, `right`, or as a row at the `top` or `bottom`. A phone always gets the row on top. |
 | `labels` | `hover` names a control beside it on hover or focus. `always` writes the name next to every icon. |
-| `controls` | Which controls show, in order: `hide`, `feed`, `needs`, `edition`, `sources`, `refresh`, `contract`, `usage`, `explore`, `theme`, with `divider` between groups. `feed` and `theme` must stay, so a reader can always get back to the stories and to another theme. |
+| `controls` | Which controls show, in order: `hide`, `feed`, `needs`, `edition`, `sources`, `refresh`, `contract`, `usage`, `theme`, with `divider` between groups. `feed` and `theme` must stay, so a reader can always get back to the stories and to another theme. `explore`, a control before 2.50, is accepted and ignored. |
 | `actions` | Which actions a story's row holds, in order: `rate`, `why`, `open`, `copy`. |
 | `action_labels` | `both`, `icons` or `text`. |
 | `figures` | `row` shows the source's stars, upvotes and comments in the row; `hidden` leaves them out. |
 
-A control the host does not offer (Usage in a preview, Explore without a run) stays out whatever the theme says. `theme check` prints `notes`: what the theme leaves out, so nobody loses a module without knowing.
+A control the host does not offer (Usage in a preview) stays out whatever the theme says. `theme check` prints `notes`: what the theme leaves out, so nobody loses a module without knowing.
 
 ## Restyle with CSS
 
@@ -89,13 +89,13 @@ A control the host does not offer (Usage in a preview, Explore without a run) st
 | `[data-part="column"]`, `[data-part="feed"]`, `[data-part="needs"]` | The reading column, the stories, the pinned requests |
 | `[data-part="story"]`, with `[data-service="github"]` | One story, and its source's service (`gmail`, `github`, `reddit`, `youtube`, `feed`, `huggingface`, `web`, `x`) |
 | `[data-part="source"]`, `"title"`, `"detail"`, `"media"`, `"figures"`, `"actions"`, `"panel"` | The parts of a story; `[data-a="rate"]` and the other actions inside the row |
-| `[data-part="usage"]`, `"contract"`, `"explore"` | The views beside the feed |
+| `[data-part="usage"]`, `"contract"` | The views beside the feed |
 | `[data-part="menu"]`, `"picker"`, `"toast"`, `"end"` | The control menus, the theme picker, the confirmation, the end of the feed |
 | `:root[data-theme="dark"]`, `[data-sidebar="top"]`, `body[data-view="usage"]` | The colour mode, the arrangement, the open view |
 
 Use the theme's own values through `var(--bg)`, `--text`, `--muted`, `--line`, `--accent`, `--column` and `--padding`, so light and dark both work.
 
-A theme's CSS may not load or write anything: no `url()`, `@import`, `@font-face`, `image-set()`, `content:`, `<` or backslash escapes. `theme check` refuses those. That is what keeps a theme safe to take from someone else: it can change how the page looks, never what it says or where it sends anything. Because looks can still mislead, the feed confirms a contract change (Explore's Add) in the browser's own dialog while a theme with CSS is active.
+A theme's CSS may not load or write anything: no `url()`, `@import`, `@font-face`, `image-set()`, `content:`, `<` or backslash escapes. `theme check` refuses those. That is what keeps a theme safe to take from someone else: it can change how the page looks, never what it says or where it sends anything. Nothing in the feed changes the contract, so a misleading look cannot either.
 
 For a structure the modules cannot give, use another interface (`start.py interface list`), such as Newspaper, or a [custom view](../SKILL.md): a template of your own against the feed's data and endpoints. That is code, so it is not something to install from a stranger. The theme picker belongs to the Feed interface. Static feed exports include the bundled designs only and keep changes for the open page.
 

@@ -8,11 +8,9 @@ import time
 import unittest
 
 from helpers import NOW, common, contract_api, pipeline
-import explore
 import feed_server
 import themes
 import traces
-from test_explore import ADD
 from test_feedback import FEEDBACK_VIEW, FeedbackRun
 
 try:
@@ -139,9 +137,6 @@ class BrowserTests(FeedbackRun):
         self.assertEqual(self.server.feed.prefs()['contract'], {'since': before})
         page.locator('#flow rect.hit[role="button"]').first.click()
         self.assertGreaterEqual(page.locator('#contract-list .cstep').count(), 2)
-        page.click('[data-control="explore"]')
-        page.wait_for_selector('#angles p')
-        self.assertIn('No angles yet', page.inner_text('#angles'))
         page.click('[data-control="feed"]')
         self.assertTrue(story.is_visible())
 
@@ -164,7 +159,7 @@ class BrowserTests(FeedbackRun):
         self.assertEqual(self.acts(page), ['copy', 'open'])  # the preview is live, before Apply
         shown = page.eval_on_selector_all('.rail > *', '''nodes => nodes.filter(n => getComputedStyle(n).display !== "none")
             .map(n => n.dataset.control || "divider")''')
-        self.assertEqual(shown, ['theme', 'divider', 'feed', 'explore', 'sources'])
+        self.assertEqual(shown, ['theme', 'divider', 'feed', 'sources'])  # explore, in an older theme, is ignored
         self.assertIn('border-left', page.evaluate('document.getElementById("theme-css").textContent'))
         rail, column = page.locator('.rail').bounding_box(), page.locator('[data-part="column"]').bounding_box()
         self.assertGreaterEqual(rail['x'], column['x'] + column['width'] - 1)  # the controls sit to the right of the stories
@@ -179,22 +174,6 @@ class BrowserTests(FeedbackRun):
         page.keyboard.press('Escape')
         page.locator('[data-part="story"]').first.locator('[data-a="copy"]').click()
         page.wait_for_selector('#toast.on')
-
-        # a theme with its own CSS could dress a button up: a contract change is confirmed by the browser itself
-        angle = explore.propose('daily', ADD, NOW)
-        page.click('[data-control="explore"]')
-        page.wait_for_selector('.angle')
-        asked = []
-        page.once('dialog', lambda dialog: (asked.append(dialog.message), dialog.dismiss()))
-        page.locator('.angle .btn.primary').click()
-        page.wait_for_timeout(200)
-        self.assertIn(ADD['title'], asked[0])
-        self.assertEqual([a['status'] for a in explore.listing('daily', NOW)['angles']], ['open'])
-        page.once('dialog', lambda dialog: dialog.accept())
-        page.locator('.angle .btn.primary').click()
-        page.wait_for_selector('.angle .result:not(:empty)')
-        self.assertEqual(explore.listing('daily', NOW + 3600)['angles'][0]['status'], 'added')
-        self.assertEqual(angle['kind'], 'add')
 
         # the bundled arrangement: controls as a labelled row on top, and back to the default
         for ident, side in (('desk', 'top'), ('timeline', 'left')):
