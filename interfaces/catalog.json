@@ -1,0 +1,43 @@
+{
+  "feed": {
+    "name": "Feed",
+    "description": "One ranked column that ends when you are caught up. Rate, snooze and refresh as you read.",
+    "themes": true,
+    "pages": [
+      {"target": "server", "template": "plugin:feed"},
+      {"target": "artifact", "template": "plugin:feed"}
+    ]
+  },
+  "newspaper": {
+    "name": "Newspaper",
+    "description": "A full edition: a front page with a lead story, a section index, columns and briefs.",
+    "pages": [
+      {"target": "html", "template": "plugin:newspaper"}
+    ]
+  },
+  "front-page": {
+    "name": "Front page",
+    "description": "A large masthead, one lead story and a grid of headlines. No feedback buttons.",
+    "pages": [
+      {"target": "html", "feedback": false, "template": "front-page"},
+      {"target": "artifact", "feedback": false, "template": "front-page"}
+    ]
+  },
+  "briefing": {
+    "name": "Briefing",
+    "description": "One column to read top to bottom: what needs you in a box, then the lead stories and short rows.",
+    "pages": [
+      {"target": "html", "template": "plugin:morning-paper"}
+    ]
+  },
+  "list": {
+    "name": "List",
+    "description": "A plain list by section: filter chips without feedback, or a button to rate each story with it.",
+    "pages": [
+      {"target": "html", "feedback": false, "template": "needs-you"},
+      {"target": "artifact", "feedback": false, "template": "needs-you"},
+      {"target": "html", "feedback": true, "template": "plugin:feedback-html"},
+      {"target": "artifact", "feedback": true, "template": "plugin:feedback-artifact"}
+    ]
+  }
+}

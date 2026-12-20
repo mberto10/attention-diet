@@ -15,17 +15,13 @@ import contract as config
 import classify
 from common import PLUGIN, digest, read_json, require, state_home, validate_public_https
 import feed_server
+import interfaces
 import pipeline
 import themes
 import traces
 import validation
 
 ROOT = PLUGIN / 'presets'
-PAGES = {
-    'front-page': 'A plain page with your sections and one line per story.',
-    'morning-paper': 'A salmon morning paper with a lead story, pictures and like or dislike buttons.',
-    'newspaper': 'A digital newspaper edition with a front page, briefs and like or dislike buttons.',
-}
 
 
 def catalog():
@@ -46,6 +42,11 @@ def version(classifier, keep):
     return digest({'classifier': classifier, 'keep': keep})
 
 
+def pages():
+    """The interfaces a full check can write as a local page, beside the live feed."""
+    return {ident: entry for ident, entry in interfaces.listing().items() if 'html' in entry['targets']}
+
+
 def offers():
     """What setup can propose: presets, their sources, classifiers in plain words, and how the feed can look."""
     return {
@@ -53,7 +54,8 @@ def offers():
         'catalog': catalog(),
         'classifiers': {k: {**{f: v[f] for f in ('title', 'reads', 'keeps', 'drops')}, 'calibration': v.get('calibration')}
                         for k, v in library().items()},
-        'interfaces': {'feed_themes': {t['id']: t['name'] for t in themes.library()['items']}, 'pages': PAGES},
+        'interfaces': interfaces.listing(),
+        'themes': {t['id']: t['name'] for t in themes.library()['items']},
         'filtering_key': bool(classify.api_key(classify.KEY_ENV)),
     }
 
@@ -333,16 +335,14 @@ def documents(doc, title, preview=False, page='front-page'):
             if (preview and name == 'sample') or judged_inbox:
                 section.update(label='Needs you', layout='box')
             sections.append(section)
-    edition = {'schema': 'attention-view/2.0', 'id': ident, 'title': title,
-               'template': 'front-page', 'sections': sections}
-    if page != 'front-page':
-        require(page in PAGES, 'Unknown page. Choose ' + ', '.join(PAGES))
+    require(page in pages(), 'Unknown page. Choose ' + ', '.join(pages()))
+    edition = {'schema': 'attention-view/2.0', 'id': ident, 'title': title, 'interface': page, 'sections': sections}
+    if pages()[page]['feedback']:
         lead = next((s for s in sections if 'layout' not in s), None)
-        edition.update(template='custom', template_path='plugin:' + page, target='html',
-                       feedback={'enabled': True, 'held_per_list': 1},
+        edition.update(target='html', feedback={'enabled': True, 'held_per_list': 1},
                        sections=[dict(s, layout='lead') if s is lead else s for s in sections])
-    timeline = {'schema': 'attention-view/2.0', 'id': ident + '-feed', 'title': title, 'template': 'custom',
-                'sections': sections, 'template_path': 'plugin:feed', 'target': 'server'}
+    timeline = {'schema': 'attention-view/2.0', 'id': ident + '-feed', 'title': title, 'interface': 'feed',
+                'sections': sections, 'target': 'server'}
     run = {'schema': 'attention-run/2.0', 'id': ident, 'view': ident, 'contracts': [ident],
            'budget': {'usd': 0.15, 'minutes': 2}, 'out': str(state_home().resolve() / 'latest' / (ident + '.html'))}
     for view in (edition, timeline):
@@ -367,7 +367,7 @@ def finish(docs):
     with config.edit_lock():
         for kind, body in docs:
             path = config.path_for(kind, body['id'])
-            require(not path.exists() or read_json(path) == body, 'Run or view already installed')
+            require(not path.exists() or interfaces.wired(read_json(path)) == interfaces.wired(body), 'Run or view already installed')
         for kind, body in docs:
             if not config.path_for(kind, body['id']).exists():
                 config.install_document(kind, body)
@@ -434,7 +434,7 @@ def main():
     parser.add_argument('--filter', action='store_true', help='draft, adopt: judge items instead of keeping every one (needs OPENROUTER_API_KEY)')
     parser.add_argument('--classifier', help="with --filter: a ready-made classifier (default: the preset's own)")
     parser.add_argument('--exclude', action='extend', nargs='+', help='with --filter: what the reader is tired of, one phrase each')
-    parser.add_argument('--page', choices=PAGES, default='front-page', help='draft, adopt, finish: the page a full check writes')
+    parser.add_argument('--page', choices=pages(), default='front-page', help='draft, adopt, finish: the interface of the page a full check writes')
     parser.add_argument('--view', help='open an existing feed view (default: RUN-feed)')
     parser.add_argument('--theme', help='try a theme ID on a fictional preview')
     parser.add_argument('--no-browser', action='store_true')

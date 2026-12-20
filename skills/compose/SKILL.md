@@ -9,7 +9,7 @@ description: Design or switch an Attention Diet feed theme from a screenshot, si
 
 ## Change the feed's appearance
 
-For styling or switching a `plugin:feed` theme, use this path and finish here. Keep the existing contract, view, run and shell. Do not fetch personal sources for a design preview.
+For styling or switching a theme of the Feed interface, use this path and finish here. Keep the existing contract, view, run and shell. Do not fetch personal sources for a design preview.
 
 1. Read the [theme guide](references/themes.md). Run `python3 SCRIPTS/start.py theme list`. For an explicit switch, use `theme use ID` with optional `--mode system|light|dark`. Reopen the palette to pick it up.
 2. For a custom look, inspect the supplied reference as design material. Translate its hierarchy, type, color, spacing and media treatment into the [supported settings](../../schemas/theme.schema.json). Start with `python3 SCRIPTS/start.py theme new ID --from folio` or another close match. Edit the printed file. Work in three steps, and stop at the first that is enough: the look (`layout`, `type`, `light`, `dark`); then `arrange`, to move the controls to another edge, name them, reorder or leave out controls and a story's actions; then `css` against the stable `data-part` names for everything else (cards, grids, per-source accents, a different rhythm). The modules keep working wherever they sit, so never rebuild one. Keep the reference, personal data and executable code out of the theme. Explain any visual feature the theme cannot express; only then is a custom view the answer.
@@ -18,13 +18,13 @@ For styling or switching a `plugin:feed` theme, use this path and finish here. K
 ## 1. Decide, in one round
 
 - Which streams, as `contract.thread.list` (or `contract.thread.*`), in which sections and order (`contract.py list` shows them).
-- Template: `needs-you` or `front-page` (built in), or `custom` for a page of your own.
-- `feedback`: `{"enabled": true, "held_per_list": 2}` adds like, dislike and comment, and shows the best items each stream held back so you can say what it missed. Needs a custom template.
+- `interface`: how the page reads, one of `feed`, `newspaper`, `front-page`, `briefing` or `list`. `python3 SCRIPTS/start.py interface list` describes each, and says which targets it has and whether it takes feedback and themes. Offer these names, never templates. For a page none of them gives, use `"template": "custom"` with your own file (section 2) instead of `interface`.
+- `feedback`: `{"enabled": true, "held_per_list": 2}` adds like, dislike and comment, and shows the best items each stream held back so you can say what it missed. Every interface but Front page has it.
 - `target`: `html` (a local file; labels are exported with a button), `artifact` (a claude.ai page; labels save to its database and work on the phone) or `server` (the feed, section 3). An Artifact lives on claude.ai: if the view shows a mail or other private stream, say so and let the user choose.
 
 ## 2. A custom template
 
-Start from `plugin:feedback-html`, `plugin:feedback-artifact`, `plugin:morning-paper` or `plugin:newspaper` (sections take `layout`: `box`, `lead`, `half`, `list`) ([html](../../interfaces/feedback-html/template.html), [artifact](../../interfaces/feedback-artifact/template.html)); they work as they are. For a creative page, write your own to `~/.config/attention-diet/views/<view-id>.template.html` and set `template_path` to that file name. For an Artifact, load the `artifact-design` skill first and follow its page contract (tokens, dark mode, phone width).
+Only for a page no interface gives. Briefing and Newspaper already arrange sections by `layout` (`box`, `lead`, `half`, `list`). Start from a copy of the List interface's feedback page ([html](../../interfaces/feedback-html/template.html), [artifact](../../interfaces/feedback-artifact/template.html)); write your own to `~/.config/attention-diet/views/<view-id>.template.html` and set `template_path` to that file name. For an Artifact, load the `artifact-design` skill first and follow its page contract (tokens, dark mode, phone width).
 
 The page contract, checked when the view is validated:
 
@@ -37,7 +37,7 @@ The page contract, checked when the view is validated:
 
 ## 3. A feed
 
-A feed is a second view beside the run's own: `"target": "server"`, a custom template, and the sections whose streams it shows. No run renders it. `PYTHON SCRIPTS/feed_server.py serve --run RUN --view VIEW` serves it on `127.0.0.1` from the run folders of the last days, ordered by the contract's `feed` block (see the [contract guide](../setup/references/contract-guide.md)). Start from [`examples/views/feed.json`](../../examples/views/feed.json) and `plugin:feed` ([template](../../interfaces/feed/template.html)); every contract of the run needs `memory.traces`. A section with `layout: "box"` is what needs the person: its items are pinned above the ranked posts and stay there until they are done or dismissed, for at most 14 days.
+A feed is a second view beside the run's own: `"target": "server"`, `"interface": "feed"`, and the sections whose streams it shows. No run renders it. `PYTHON SCRIPTS/feed_server.py serve --run RUN --view VIEW` serves it on `127.0.0.1` from the run folders of the last days, ordered by the contract's `feed` block (see the [contract guide](../setup/references/contract-guide.md)). Start from [`examples/views/feed.json`](../../examples/views/feed.json) ([template](../../interfaces/feed/template.html)); every contract of the run needs `memory.traces`. A section with `layout: "box"` is what needs the person: its items are pinned above the ranked posts and stay there until they are done or dismissed, for at most 14 days.
 
 A feed template of your own follows the page contract of section 2 (`$data`, `$title`, no external scripts, `textContent`, only `https://` links) and must read `data.feed`. The server allows inline script and style, requests to itself, and pictures from the hosts the adapters attach. The data block holds, beside the keys above:
 

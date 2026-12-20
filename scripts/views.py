@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """One renderer for every view: kept records in, one offline HTML page out.
 
-A view (views/<id>.json) names a template (needs-you or front-page) and its sections, each one list
+A view (views/<id>.json) names an interface (interfaces.py) or a template, and its sections, each one list
 as `contract.thread.list` (or `contract.thread.*`). Source text is always escaped; pages load
 nothing from the network, and the needs-you filters work with CSS alone, so no script is needed.
 The page shows state and controls only: alerts stay visible, nothing else is reported on it.
@@ -13,6 +13,8 @@ from pathlib import Path
 import re
 from string import Template
 from urllib.parse import urlsplit
+
+import interfaces
 
 PLUGIN = Path(__file__).resolve().parents[1]
 TEMPLATES = {'needs-you': PLUGIN / 'interfaces/needs-you/template.html',
@@ -311,6 +313,7 @@ def notices_html(notices):
 
 
 def template_path(view):
+    view = interfaces.wired(view)
     if view['template'] != 'custom':
         return TEMPLATES[view['template']]
     if view['template_path'].startswith('plugin:'):  # a template the plugin ships, such as plugin:feedback-html
@@ -324,6 +327,7 @@ def template_path(view):
 
 def check_template(view, text=None):
     """A custom template must place the data block; with feedback, the hooks that tie a label to its trace."""
+    view = interfaces.wired(view)
     text = template_path(view).read_text() if text is None else text
     missing = [] if view['template'] != 'custom' or '$data' in text else ['$data']
     if view.get('target') == 'server':  # the feed: one ranked list, labels saved by the server that serves it
@@ -419,8 +423,13 @@ def feed_page(view, block, now):
                                           data=safe_json(block), **feed_appearance(view, local=True))
 
 
+def shows_feed(view):
+    """Whether the view uses the plugin's own feed page, the one that takes themes."""
+    return interfaces.wired(view).get('template_path') == 'plugin:feed'
+
+
 def feed_appearance(view, local=False):
-    if view.get('template_path') != 'plugin:feed':
+    if not shows_feed(view):
         return {}
     import themes  # noqa: E402  (a sibling module)
     return {'appearance': safe_json(themes.library(local=local))}
@@ -428,6 +437,7 @@ def feed_appearance(view, local=False):
 
 def build(view, records, held=(), notices=(), now=None, run=None, borderline=(), contracts=None):
     """The page and the numbered rows it shows, for labels by number."""
+    view = interfaces.wired(view)
     now = now or datetime.now().astimezone()
     data = page_data(view, records, list(held), run, borderline)
     if view['template'] == 'custom':

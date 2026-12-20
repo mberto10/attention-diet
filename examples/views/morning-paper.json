@@ -2,8 +2,7 @@
   "schema": "attention-view/2.0",
   "id": "morning-paper",
   "title": "Standard Updates",
-  "template": "custom",
-  "template_path": "plugin:morning-paper",
+  "interface": "briefing",
   "target": "html",
   "feedback": {
     "enabled": true,

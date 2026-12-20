@@ -28,8 +28,8 @@ class FilteredSetupTests(Homes):
         self.assertIn('needs-me', offers['classifiers'])
         for ident, item in offers['classifiers'].items():
             self.assertEqual(item['calibration'], presets.library()[ident].get('calibration'))
-        self.assertIn('timeline', offers['interfaces']['feed_themes'])
-        self.assertEqual(set(offers['interfaces']['pages']), set(presets.PAGES))
+        self.assertIn('timeline', offers['themes'])
+        self.assertEqual(set(offers['interfaces']), {'feed', *presets.pages()})
 
     def test_calibration_holds_only_for_the_wording_that_was_measured(self):
         items = copy.deepcopy(presets.library())
@@ -102,12 +102,12 @@ class FilteredSetupTests(Homes):
 
     def test_pages_are_valid_and_the_feed_always_comes_with_them(self):
         doc = presets.draft(BUILDER, gmail=MAIL, judge={'classifier': 'engineering'})
-        for page in presets.PAGES:
+        for page in presets.pages():
             edition, feed = (body for kind, body in presets.documents(doc, 'Mine', page=page) if kind == 'view')
-            self.assertEqual((feed['template_path'], feed['target']), ('plugin:feed', 'server'))
+            self.assertEqual((feed['interface'], feed['target']), ('feed', 'server'))
             self.assertNotIn('feedback', feed)
             if page != 'front-page':
-                self.assertEqual(edition['template_path'], 'plugin:' + page)
+                self.assertEqual(edition['interface'], page)
                 self.assertEqual({s['label']: s['layout'] for s in edition['sections']}, {'GitHub Blog': 'lead', 'Needs you': 'box'})
 
 
