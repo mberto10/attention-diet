@@ -130,13 +130,29 @@ def post_json(url, key_env, payload, opener=None):
         raise ValueError(f'{url} answered {error.code}: {detail}') from None
 
 
+class WrongModel(ValueError):
+    """Another model answered: the answers are not used, but the call was charged."""
+
+    def __init__(self, message, charged):
+        super().__init__(message)
+        self.charged = charged
+
+
+def serves(model, served):
+    """Whether the model that answered is the one asked for. An alias (~maker/name-latest) is answered by a
+    model with a name of its own, so there only the maker can be checked."""
+    wanted = model.split(':')[0]
+    return served.startswith(wanted[1:].split('/')[0] + '/' if wanted.startswith('~') else wanted)
+
+
 def ask(model, entry, asked, http=None):
     """Answers and charge in micro-dollars for one entry."""
     reply = (http or post_json)(DECISIONS_URL, KEY_ENV, body(model, entry, asked))
     served = str(reply.get('model') or '')
-    require(served.startswith(model.split(':')[0]), f'The endpoint answered with model {served or "unknown"}, not {model}')
     cost = (reply.get('usage') or {}).get('cost')
     charged = round(cost * 1_000_000) if isinstance(cost, (int, float)) and not isinstance(cost, bool) else 0
+    if not serves(model, served):
+        raise WrongModel(f'The endpoint answered with model {served or "unknown"}, not {model}', charged)
     return answers_of(reply.get('answers')), charged
 
 
@@ -231,7 +247,7 @@ def judge(classifier, content, entries, http=None):
             return ask(classifier['model'], entry, asked, http)
         except (ValueError, OSError) as error:
             errors.append(f'{entry["identifier"]}: {error}')
-            return {}, 0
+            return {}, getattr(error, 'charged', 0)
 
     with ThreadPoolExecutor(max_workers=WORKERS) as pool:
         replies = list(pool.map(one, entries))

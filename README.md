@@ -134,7 +134,7 @@ A connector stream is read only through the tools its adapter names: the agent c
 
 A **watch stream** asks a question about the world instead of judging items: one Exa search with its questions attached as Exa Decisions, shown as one line when the answer is settled and the news is new. See [Exa](skills/tune/references/exa.md).
 
-When enabled, each decision model is called through OpenRouter's decisions endpoint with one key, for example `typesafe/jev-1.13`, `perplexity/pplx-decider-v1.3:free` or `google/gemini-decision-1`. See [decision models](skills/tune/references/decision-models.md).
+When enabled, each decision model is called through OpenRouter's decisions endpoint with one key, for example `typesafe/jev-1.13`, `perplexity/pplx-decider-v1.3:free` or `google/gemini-decision-1`. Each classifier can use its own model: `python3 scripts/start.py model list` shows what OpenRouter offers, and `model test MODEL` checks one before you switch. See [decision models](skills/tune/references/decision-models.md).
 
 ## Use it
 
@@ -142,7 +142,7 @@ Commands work in both Claude Code (`/attention-diet:<skill>`) and Codex (`$atten
 
 - **Set up**: ask for a first contract, or use `/attention-diet:setup` (Claude Code) / `$attention-diet:setup` (Codex). Setup writes the contract through a proposal you look at, plus a view and a run.
 - **Run**: ask for a check, or let a scheduled task run `/attention-diet:attention-diet` / `$attention-diet:attention-diet` with a run id. The page is written to the run's `out` (or served in the local timeline).
-- **Tune**: tell it what to change ("show every post from @someone", "add a search for agent memory", "fewer following posts"); `/attention-diet:tune` / `$attention-diet:tune` prepares the change and applies it after you agree.
+- **Tune**: tell it what to change ("show every post from @someone", "add a search for agent memory", "fewer following posts", "use Gemini for my mail"); `/attention-diet:tune` / `$attention-diet:tune` prepares the change and applies it after you agree.
 - **Explore**: ask what you are missing, or name a curiosity; `/attention-diet:explore` / `$attention-diet:explore` tries a few new searches or sources against your feed, and proposes streams to tighten or drop. You add or turn down each one in the feed's Explore view.
 - **Read the contract**: `/attention-diet:view-contract` / `$attention-diet:view-contract` describes it in plain words. The feed's Contract view draws it: what each stream reads, which classifier judges it, and what reaches the feed.
 - **Shape the page**: `/attention-diet:compose` / `$attention-diet:compose` builds a view or feed theme, including a page of your own with like, dislike and comment buttons, as a local file or (in Claude) a claude.ai Artifact.
