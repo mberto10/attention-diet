@@ -61,7 +61,7 @@ main.in{animation:in .2s ease}
   var data = JSON.parse(document.getElementById("attention-data").textContent);
   var host = data.host || {}, card = document.getElementById("card"), bar = document.getElementById("actions");
   var status = document.getElementById("status"), count = document.getElementById("count"), fill = document.getElementById("fill");
-  var queue = [], known = {}, at = 0, busy = false, checking = false;
+  var queue = [], known = {}, at = 0, busy = false, checking = false, due = 0;
   var resting = false;  // at the end, with new stories waiting: they never pull the reader back in
   function current() { return resting ? undefined : queue[at]; }
 
@@ -85,10 +85,14 @@ main.in{animation:in .2s ease}
 
   // A story is behind you once you moved past it or rated it. What needs you stays until you settle it.
   function take(feed, seen) {
-    var fresh = 0;
+    var fresh = 0; due = 0;
     feed.forEach(function (item) {
-      if (known[item.key]) return;
-      known[item.key] = true;
+      var queued = known[item.key];
+      if (queued) {  // a snoozed request the feed offers again is due: it needs you once more
+        if (queued.needs_you && queued.state === "snoozed" && item.state === "new") { queued.state = "new"; due += 1; }
+        return;
+      }
+      known[item.key] = item;
       if (!item.needs_you && (seen.indexOf(item.key) !== -1 || item.label)) return;
       queue.push(item); fresh += 1;
     });
@@ -221,6 +225,7 @@ main.in{animation:in .2s ease}
     return fetch("/feed").then(function (r) { if (!r.ok) throw new Error(); return r.json(); }).then(function (latest) {
       host = latest.host; var ended = !current(), fresh = take(latest.feed, host.seen || []);
       if (ended && fresh) { resting = true; show(0); }
+      else if (ended && due) show(0);  // the end screen counts what needs you again
       else if (fresh) {  // only the count and the last button change under the reader
         progress(); bar.querySelector(".main").firstChild.data = "Next"; bar.querySelector(".main").setAttribute("aria-label", "Next");
         tell(fresh === 1 ? "1 new story added at the end." : fresh + " new stories added at the end.");

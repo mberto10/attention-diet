@@ -9,7 +9,7 @@ SEARCH = '("AI agent"'
 
 
 def items_from_web(n=2, proof='search_abc'):
-    return {'via': 'mcp__e5fbfb1f-ffd8-45f4-858f-922a6cade6a9__web_search', 'items': [
+    return {'via': 'mcp__claude_ai_Parallel_Web_Systems__web_search', 'items': [
         {'identifier': f'https://blog{i}.example/post', 'url': f'https://blog{i}.example/post', 'title': f'Essay {i} on craft',
          'text': 'A long essay about craft and inspiring lessons', 'published': '2027-01-14T10:00:00Z', 'search_id': proof}
         for i in range(n)]}
@@ -61,7 +61,7 @@ class RunTests(MorningRun):
             pipeline.ingest(state, 'morning_attention.web.inspiring-posts', items_from_web(proof=None), http=self.http, now=NOW)
         with self.assertRaisesRegex(ValueError, 'via must be one of'):
             pipeline.ingest(state, 'morning_attention.web.inspiring-posts', dict(items_from_web(), via='WebSearch'), http=self.http, now=NOW)
-        mail = {'via': 'mcp__4dc43b8e-5959-4408-b178-0d3267cac4fc__search_threads', 'items': [
+        mail = {'via': 'mcp__claude_ai_Gmail__search_threads', 'items': [
             {'identifier': 'msg1', 'title': 'Can you reply?', 'author': 'Anna', 'text': 'please reply by Friday',
              'view_url': 'https://mail.google.com/mail/?authuser=someone@else.com#all/1'}]}
         with self.assertRaisesRegex(ValueError, 'another account'):
@@ -197,6 +197,23 @@ class RefreshTests(MorningRun):
         self.assertEqual(len(self.http.sent), asked)
         self.assertEqual(second['kept'], 0)
         self.assertEqual(sum(len(e['records']) for e in pipeline.load_state(second['dir'])['lists'].values()), 0)
+
+    def test_a_refresh_asks_again_about_what_the_model_left_unanswered(self):
+        answer, down = self.http, [True]
+
+        def http(url, key_env, body):
+            if down[0]:
+                raise ValueError('answered 400')
+            return answer(url, key_env, body)
+
+        self.http = http
+        first = pipeline.load_state(self.refresh()['dir'])
+        unanswered = {r['key'] for e in first['lists'].values() for r in e['records'] if r.get('held') == 'No answer'}
+        self.assertTrue(unanswered)
+        down[0] = False
+        second = pipeline.load_state(self.refresh(now=NOW + 600)['dir'])
+        again = {r['key'] for e in second['lists'].values() for r in e['records'] if r.get('scores')}
+        self.assertEqual(again, unanswered)
 
     def test_the_next_scheduled_run_judges_the_refreshed_items_again(self):
         refreshed = {r['key'] for e in pipeline.load_state(self.refresh()['dir'])['lists'].values() for r in e['records']}

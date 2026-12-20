@@ -82,7 +82,7 @@ def connectors(available):
     that names the connector (`found` says which). Never invoke a connector."""
     rows = []
     for ident in config.listed('source'):
-        access = config.load('source', ident)['access']
+        access = adapters.load(ident)['access']
         if access['type'] != 'connector':
             continue
         required = [access['tool_namespace'] + '__' + tool for tool in access['tools']]

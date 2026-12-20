@@ -62,7 +62,7 @@ def attempt(classifier, content, http):
 def test(model, classifier=None, content='public_posts', http=None):
     """Ask a model a classifier's questions about two fictional items. Nothing is saved."""
     own = classifier is not None
-    classifier = {**(classifier or SAMPLE), 'model': model}
+    classifier = {k: v for k, v in {**(classifier or SAMPLE), 'model': model}.items() if k != 'fallback_model'}  # this model alone
     judged, charged, errors = attempt(classifier, content, http)
     out = {'model': model, 'works': not errors}
     if errors:

@@ -153,6 +153,13 @@ class CrossSourceRankingTests(Homes):
         self.assertEqual(out['ranked'][0]['key'], 'scored-fresh')
         self.assertEqual(out['ranked'][-1]['key'], 'stale-repost')
 
+    def test_another_port_or_a_search_is_another_page(self):
+        same = ranking.canonical_url
+        self.assertNotEqual(same('https://example.com:8443/post'), same('https://example.com/post'))
+        self.assertEqual(same('https://example.com:443/post'), same('https://www.example.com/post/'))
+        self.assertNotEqual(same('https://example.com/find?s=agents'), same('https://example.com/find?s=memory'))
+        self.assertEqual(same('https://x.com/a/status/1?s=20&t=abc'), same('https://x.com/a/status/1'))
+
     def test_cross_source_clustering_prefers_primary_preserves_updates_and_separates_versions(self):
         # Day 1: original primary post + popular repost across sources
         self.add_run(36, [

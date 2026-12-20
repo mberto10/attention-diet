@@ -6,7 +6,7 @@
   "access": {
     "type": "connector",
     "connector": "Parallel",
-    "tool_namespace": "mcp__e5fbfb1f-ffd8-45f4-858f-922a6cade6a9",
+    "tool_namespace": "mcp__claude_ai_Parallel_Web_Systems",
     "tools": [
       "web_search",
       "web_fetch"

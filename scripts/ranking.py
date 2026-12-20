@@ -77,7 +77,10 @@ UPDATE_CUES = (
 )
 REPOST_PREFIXES = ('rt @', 'repost:', 'reposting ', 'via @', 'h/t @')
 AGGREGATOR_HOSTS = ('news.ycombinator.com', 'reddit.com', 'lobste.rs', 'x.com', 'twitter.com', 't.co')
-EXACT_TRACKING_PARAMS = {'fbclid', 'gclid', 'mc_cid', 'mc_eid', 'igshid', 's', 'si'}
+EXACT_TRACKING_PARAMS = {'fbclid', 'gclid', 'mc_cid', 'mc_eid', 'igshid'}
+# Share markers that track on these hosts only; elsewhere `s` may be a search and `si` anything.
+HOST_TRACKING_PARAMS = {'x.com': {'s', 't'}, 'twitter.com': {'s', 't'}, 'youtube.com': {'si'}, 'youtu.be': {'si'},
+                        'open.spotify.com': {'si'}}
 VERSION_RE = re.compile(r'\b(?:v\d+(?:\.\d+)*|\d+\.\d+(?:\.\d+)*|(?:rc|beta|alpha)\d+)\b', re.IGNORECASE)
 NAMED_VERSION_RE = re.compile(r'\b([a-z][a-z0-9-]{2,18})[\s-]+(\d{1,3})\b', re.IGNORECASE)
 QUARTER_RE = re.compile(r'\bq([1-4])\b', re.IGNORECASE)
@@ -175,6 +178,8 @@ def kept(states, view, since, pinned_since, cross_contracts=(), contracts=None):
             can_rescue = cid in cross_set and not box and _source_content(state, contracts, key) == 'public_posts'
             for record in entry['records']:
                 if _is_hard_excluded(record):
+                    if records.get(record['key'], {}).get('rescued'):
+                        del records[record['key']]  # promoted from an earlier run, excluded by this newer one
                     continue
                 is_kept = bool(record.get('kept'))
                 rescued = (not is_kept) and can_rescue and record.get('held') == 'Below the cut of its list'
@@ -254,10 +259,16 @@ def canonical_url(url):
     host = (parts.hostname or '').lower().removeprefix('www.')
     if not host:
         return None
+    try:
+        port = parts.port
+    except ValueError:
+        return None
     path = parts.path.rstrip('/') or '/'
+    tracking = EXACT_TRACKING_PARAMS | HOST_TRACKING_PARAMS.get(host, set())
     kept_q = [(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=False)
-              if not k.lower().startswith('utm_') and k.lower() not in EXACT_TRACKING_PARAMS]
-    return urlunsplit(('https', host, path, urlencode(sorted(kept_q)), ''))
+              if not k.lower().startswith('utm_') and k.lower() not in tracking]
+    authority = host if port in (None, 443) else f'{host}:{port}'  # another port is another site
+    return urlunsplit(('https', authority, path, urlencode(sorted(kept_q)), ''))
 
 
 def is_primary_domain(record):

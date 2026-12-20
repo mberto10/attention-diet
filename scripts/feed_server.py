@@ -120,6 +120,7 @@ class Feed:
 
     def __init__(self, run_id, view_id, clock=time.time, refresher=pipeline.refresh):
         self.preview = None
+        self.preview_prefs = {}  # what a preview's reader chose: kept while it runs, never written
         self.run = contract_api.load('run', run_id)
         view_id = view_id or self.run['view']
         self.view = contract_api.load('view', view_id)
@@ -220,7 +221,9 @@ class Feed:
         ranked = {r['key'] for r in ranking.order(self.run['id'], self._current_view(), now, self.contracts())['ranked']}
         require(row['key'] in ranked, 'Not a story of this feed')
         with self.lock:
-            kept = {k: v for k, v in self.seen().items() if k in ranked}  # a story that left the feed needs no entry
+            # A story no run holds any more needs no entry. Another view of this run keeps its own place.
+            held = {r['key'] for state in ranking.run_states(self.run['id']) for e in state['lists'].values() for r in e['records']}
+            kept = {k: v for k, v in self.seen().items() if k in held}
             write_json(seen_path(self.run['id']), {**kept, row['key']: iso(now)})
         return {'key': row['key']}
 
@@ -244,6 +247,8 @@ class Feed:
         counts ({days} or {since}) once chosen. Kept across ports in feed/prefs.json."""
         path = prefs_path()
         saved = read_json(path) if path.is_file() else {}
+        if self.preview:
+            saved = {**saved, **self.preview_prefs}
         return {'rail': 'off' if saved.get('rail') == 'off' else 'on',
                 **({'contract': saved['contract']} if saved.get('contract') else {})}
 
@@ -262,7 +267,9 @@ class Feed:
                 row = {**row, 'contract': {'since': since.isoformat()}}
         with self.lock:
             changed = {**self.prefs(), **row}
-            if not self.preview:  # a preview leaves nothing behind
+            if self.preview:  # a preview leaves nothing behind
+                self.preview_prefs = changed
+            else:
                 write_json(prefs_path(), changed)
         return changed
 

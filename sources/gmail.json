@@ -6,7 +6,7 @@
   "access": {
     "type": "connector",
     "connector": "Gmail",
-    "tool_namespace": "mcp__4dc43b8e-5959-4408-b178-0d3267cac4fc",
+    "tool_namespace": "mcp__claude_ai_Gmail",
     "tools": [
       "search_threads",
       "get_thread"
@@ -29,7 +29,14 @@
   "proof": {
     "field": "view_url",
     "pattern": "[?&]authuser=",
+    "account_param": "authuser",
     "describe": "The thread's viewUrl exactly as search_threads returned it."
+  },
+  "sections": {
+    "inbox": {
+      "label": "Needs you",
+      "layout": "box"
+    }
   },
   "item": {
     "identity": "The id of the latest message in the thread; a new reply in a known thread is a new item.",

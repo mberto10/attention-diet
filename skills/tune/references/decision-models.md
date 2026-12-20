@@ -30,6 +30,20 @@ The model sees one item at a time (author, time, link, title, text, engagement) 
 
 Every model is called through `POST https://openrouter.ai/api/alpha/decisions` with `OPENROUTER_API_KEY` from the environment or `~/.config/attention-diet/.env`. Never through treg. The classifier names any decision model OpenRouter serves. Each classifier can use a different one. The ready-made classifiers use `typesafe/jev-1.13`.
 
+## When a model does not answer
+
+A call that fails for a moment (a timeout, a dropped connection, 429 or a 5xx answer) is tried twice more, after 1 and 4 seconds, or after the endpoint's `Retry-After` up to 20 seconds. Other failures are not tried again.
+
+A classifier may name a second model for the items the first one leaves unanswered:
+
+```json
+"needs-me": {"model": "typesafe/jev-1.13", "fallback_model": "google/gemini-decision-1", "interests": […]}
+```
+
+The fallback is asked the same questions, one item at a time, only for those items. Each record and trace names the model that answered, and the item's reason says so. Calibration counts only the answers of `model`, because scores differ between models. Test the fallback with `model test` like any other, and choose one from another maker, so one provider's outage does not take both.
+
+A model that fails three items in a row is not asked again in that stream: the remaining items go straight to the fallback, or stay "No answer". An unanswered item is not remembered as shown or as refreshed, so the next run or Refresh asks again. Both models go through OpenRouter, so a fallback covers a model's outage, not OpenRouter's.
+
 ## Choose a model
 
 ```sh

@@ -76,7 +76,8 @@ def current_content(contract, list_key):
 def asks_the_same(row, versions, classifier, content):
     """Whether a trace's stored answers are to the questions, and from the model, this classifier uses."""
     snapshot = versions.get(row.get('classifier_version') or '')
-    return bool(snapshot) and snapshot['classifier']['model'] == classifier['model'] and (
+    answered_by = row.get('model') or classifier['model']  # a fallback model's answers are another model's
+    return bool(snapshot) and snapshot['classifier']['model'] == classifier['model'] == answered_by and (
         classify.questions(snapshot['classifier'], snapshot['content']) == classify.questions(classifier, content))
 
 

@@ -248,6 +248,11 @@ class FeedServerTests(FeedbackRun):
         self.assertEqual(read()['lists'][0]['judged'], 0)
         self.assertEqual(self.call('POST', '/prefs', {'contract': {'days': 30}})[0], 200)
         self.assertEqual((read()['days'], read()['lists'][0]['judged']), (30, first['lists'][0]['judged']))
+        self.server.feed.preview = 'builder'  # a preview keeps the choice while it runs and writes nothing
+        self.call('POST', '/prefs', {'contract': {'days': 7}})
+        self.assertEqual(read()['days'], 7)
+        self.server.feed.preview = None
+        self.assertEqual(read()['days'], 30)
         since = (today - timedelta(days=21)).isoformat()
         self.assertEqual(self.call('POST', '/prefs', {'contract': {'since': since}})[0], 200)
         self.assertEqual((read()['days'], read()['since'], read()['lists'][0]['judged']), (21, since, first['lists'][0]['judged']))

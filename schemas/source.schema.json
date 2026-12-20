@@ -143,6 +143,11 @@
         },
         "describe": {
           "type": "string"
+        },
+        "account_param": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]+$",
+          "description": "The query parameter of the proof link that names the signed-in account. Needed with access.account_check: ingest compares it with the source's account."
         }
       }
     },
@@ -151,6 +156,26 @@
     },
     "item": {
       "type": "object"
+    },
+    "sections": {
+      "type": "object",
+      "description": "How a view shows a stream of this name when the stream is added: its label and layout.",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "layout": {
+            "enum": [
+              "box"
+            ]
+          }
+        }
+      }
     }
   }
 }

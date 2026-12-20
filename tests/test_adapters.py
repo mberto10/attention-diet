@@ -67,7 +67,7 @@ class AgentTaskTests(unittest.TestCase):
         thread = contract['coverage_threads']['web']
         task = adapters.agent_task(adapters.load('parallel-web'), contract, 'web', thread, 'inspiring-posts',
                                    thread['lists']['inspiring-posts'])
-        self.assertEqual(task['call']['tool'], 'mcp__e5fbfb1f-ffd8-45f4-858f-922a6cade6a9__web_search')
+        self.assertEqual(task['call']['tool'], 'mcp__claude_ai_Parallel_Web_Systems__web_search')
         self.assertEqual(task['call']['args']['search_queries'], thread['lists']['inspiring-posts']['fetch']['query'])
         self.assertIn('only one of them', task['fetch']['how'])  # one result per story reaches the agent
         self.assertTrue(task['call']['args']['objective'].endswith('Published in the last 7 days.'))
@@ -78,7 +78,7 @@ class AgentTaskTests(unittest.TestCase):
         thread = contract['coverage_threads']['email']
         task = adapters.agent_task(adapters.load('gmail'), contract, 'email', thread, 'inbox', thread['lists']['inbox'])
         self.assertEqual(task['account'], thread['account'])
-        self.assertIn('mcp__4dc43b8e-5959-4408-b178-0d3267cac4fc__search_threads', task['tools'])
+        self.assertIn('mcp__claude_ai_Gmail__search_threads', task['tools'])
         self.assertEqual(task['fetch']['value'], thread['lists']['inbox']['fetch']['query'])
         self.assertEqual(task['window_hours'], 48)  # the query reads two days; the window must too
 
@@ -95,7 +95,7 @@ class DisplayTests(unittest.TestCase):
 
 
 class ConnectorToolTests(unittest.TestCase):
-    PINNED = ['mcp__4dc43b8e-5959-4408-b178-0d3267cac4fc__search_threads', 'mcp__4dc43b8e-5959-4408-b178-0d3267cac4fc__get_thread']
+    PINNED = ['mcp__11111111-2222-4333-8444-555555555555__search_threads', 'mcp__11111111-2222-4333-8444-555555555555__get_thread']
 
     def test_the_pinned_names_and_the_connectors_own_namespace_count(self):
         for name, pinned in ((self.PINNED[0], self.PINNED[0]),
@@ -114,8 +114,29 @@ class ConnectorToolTests(unittest.TestCase):
             self.assertIsNone(adapters.connector_tool('Gmail', self.PINNED, name), name)
         self.assertIsNone(adapters.connector_tool('', self.PINNED, 'mcp__x__search_threads'))
 
+    def test_a_readers_own_namespace_comes_from_their_config_home_not_the_adapter(self):
+        import tempfile
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as folder, mock.patch.dict('os.environ', {'ATTENTION_DIET_HOME': folder}):
+            self.assertEqual(adapters.load('gmail')['access']['tool_namespace'], 'mcp__claude_ai_Gmail')
+            common.write_json(adapters.bindings_path(), {'Gmail': 'mcp__11111111-2222-4333-8444-555555555555'})
+            self.assertEqual(adapters.load('gmail')['access']['tool_namespace'], 'mcp__11111111-2222-4333-8444-555555555555')
+            self.assertEqual(adapters.load('parallel-web')['access']['tool_namespace'], 'mcp__claude_ai_Parallel_Web_Systems')
+            common.write_json(adapters.bindings_path(), {'Gmail': 'WebSearch'})
+            with self.assertRaisesRegex(ValueError, 'looks like mcp__'):
+                adapters.load('gmail')
+
+    def test_the_proof_link_must_name_exactly_the_account(self):
+        proof = adapters.load('gmail')['proof']
+        link = 'https://mail.google.com/mail/u/0/?authuser=Reader%40Example.com#inbox/1'
+        self.assertTrue(adapters.names_account(proof, link, 'reader@example.com'))
+        self.assertFalse(adapters.names_account(proof, link, 'reader@example.co'))  # a prefix of it is another account
+        self.assertFalse(adapters.names_account(proof, link.replace('authuser', 'other'), 'reader@example.com'))
+        self.assertEqual(adapters.account_param({'pattern': '[?&]authuser='}), 'authuser')  # an adapter from before 2.51
+        self.assertEqual(adapters.account_param({'pattern': '^ws_', 'account_param': 'team'}), 'team')
+
     def test_a_connector_of_several_words_is_named_by_its_first(self):
-        pinned = ['mcp__e5fbfb1f-ffd8-45f4-858f-922a6cade6a9__web_search']
+        pinned = ['mcp__66666666-7777-4888-8999-000000000000__web_search']
         self.assertEqual(adapters.connector_tool('Parallel', pinned, 'mcp__claude_ai_Parallel_Web_Systems__web_search'), pinned[0])
         self.assertIsNone(adapters.connector_tool('Parallel', pinned, 'mcp__claude_ai_Exa__web_search'))
         self.assertIsNone(adapters.connector_tool('Parallel', pinned, 'mcp__claude_ai_Parallel_Web_Systems__web_fetch'))

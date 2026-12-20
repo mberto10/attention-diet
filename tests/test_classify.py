@@ -69,6 +69,62 @@ class JudgeTests(unittest.TestCase):
         self.assertIsNone(result[0][1])
         self.assertIn('someone/else', errors[0])
 
+    def judge_with(self, http, **changes):
+        entries = [{'identifier': str(n), 'text': 'agent memory file'} for n in range(changes.pop('items', 1))]
+        with mock.patch.object(classify, 'sleep') as slept:
+            result, charged, errors = classify.judge(dict(CLASSIFIERS['agent-builders'], **changes), 'public_posts', entries, http)
+        return result, charged, errors, [call.args[0] for call in slept.call_args_list]
+
+    def test_a_passing_failure_is_tried_again_after_a_pause(self):
+        answer, calls = decider({'memory': 0.9}), []
+
+        def http(url, key_env, body):
+            calls.append(body['model'])
+            if len(calls) == 1:
+                raise classify.Busy('answered 429', 7)
+            if len(calls) == 2:
+                raise TimeoutError('timed out')
+            return answer(url, key_env, body)
+
+        result, _, errors, slept = self.judge_with(http)
+        self.assertEqual((result[0][1]['relevance'], result[0][1]['model'], errors), (0.9, 'typesafe/jev-1.13', []))
+        self.assertEqual(slept, [7, 4])  # the endpoint's Retry-After, then the second pause
+
+        def refused(url, key_env, body):
+            calls.append('refused')
+            raise ValueError('answered 400: no such model')
+
+        del calls[:]
+        result, _, errors, slept = self.judge_with(refused)
+        self.assertEqual((result[0][1], len(calls), slept), (None, 1, []))  # a refusal is final
+        self.assertIn('no such model', errors[0])
+
+    def test_the_fallback_model_answers_what_the_model_left_unanswered(self):
+        answer, asked = decider({'memory': 0.9}), []
+
+        def http(url, key_env, body):
+            asked.append(body['model'])
+            if body['model'] == 'typesafe/jev-1.13':
+                raise ValueError('answered 404: no such model')
+            return answer(url, key_env, body)
+
+        result, charged, errors, _ = self.judge_with(http, fallback_model='google/gemini-decision-1')
+        self.assertEqual((result[0][1]['model'], result[0][1]['relevance'], charged, errors),
+                         ('google/gemini-decision-1', 0.9, 20, []))
+        self.assertEqual(asked, ['typesafe/jev-1.13', 'google/gemini-decision-1'])
+
+    def test_a_model_that_keeps_failing_is_left_alone_for_the_rest_of_the_stream(self):
+        asked = []
+
+        def http(url, key_env, body):
+            asked.append(body['model'])
+            raise ValueError('answered 503')
+
+        with mock.patch.object(classify, 'WORKERS', 1):
+            result, _, errors, _ = self.judge_with(http, items=6)
+        self.assertEqual((len(asked), [s for _, s in result]), (classify.GIVE_UP_AFTER, [None] * 6))
+        self.assertIn('not asked again', errors[-1])
+
     def test_free_model_ids_match_their_dated_answer(self):
         http = decider({'t': 0.8}, model='perplexity/pplx-decider-v1.3-20261112')
         classifier = dict(CLASSIFIERS['inspiring'], model='perplexity/pplx-decider-v1.3:free')

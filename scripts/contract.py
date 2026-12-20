@@ -108,8 +108,8 @@ def check_connector(source):
         raise ValueError(f'{ident}: proof.pattern is not a valid expression: {error}')
     require(any(re.match(re.escape(proof['field']) + r'\b', str(f)) for f in source['item'].get('fields', [])),
             f'{ident}: item.fields names the proof field {proof["field"]}, so the agent hands it over')
-    require(not access.get('account_check') or 'authuser' in proof.get('pattern', ''),
-            f'{ident}: account_check works only with a proof link that names the account as authuser')
+    require(not access.get('account_check') or proof.get('account_param') or 'authuser' in proof.get('pattern', ''),
+            f'{ident}: account_check needs proof.account_param, the parameter of the proof link that names the account')
 
 
 def check_contract(contract, sources=None):
@@ -423,6 +423,14 @@ def _list_signature(contract, key):
     return json.dumps(basis, sort_keys=True)
 
 
+def _source_section(source_id, name):
+    """How the source's adapter says a stream of this name is shown (its `sections`), or nothing."""
+    try:
+        return (load('source', source_id).get('sections') or {}).get(name) or {}
+    except (ValueError, OSError):
+        return {}
+
+
 def _section_label_for(contract, key, override=None):
     if override:
         return override[:60]
@@ -434,8 +442,9 @@ def _section_label_for(contract, key, override=None):
             entry = read_json(catalog_path).get(name)
             if entry and entry.get('name'):
                 return entry['name'][:60]
-    if thread['source'] == 'gmail' and name == 'inbox':
-        return 'Needs you'
+    named = _source_section(thread['source'], name).get('label')
+    if named:
+        return named[:60]
     return name.replace('-', ' ').title()[:60]
 
 
@@ -443,8 +452,9 @@ def _section_for_new_list(contract, key, override=None):
     _, thread_id, name = key.split('.')
     thread = contract['coverage_threads'][thread_id]
     section = {'from': key, 'label': _section_label_for(contract, key, override)}
-    if thread['source'] == 'gmail' and name == 'inbox':
-        section['layout'] = 'box'
+    layout = _source_section(thread['source'], name).get('layout')
+    if layout:
+        section['layout'] = layout
     return section
 
 

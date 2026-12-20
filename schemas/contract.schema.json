@@ -194,6 +194,12 @@
           "maxLength": 120,
           "description": "An OpenRouter decision model id, for example typesafe/jev-1.13. `start.py model list` shows what is offered."
         },
+        "fallback_model": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Another OpenRouter decision model id, asked about an item only when `model` gave no answer to it. The record names the model that answered."
+        },
         "interests": {
           "type": "array",
           "minItems": 1,

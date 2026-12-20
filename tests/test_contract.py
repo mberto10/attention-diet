@@ -142,7 +142,7 @@ class ConnectorSourceTests(Homes):
         refused('names a proof field', lambda s: s.pop('proof'))
         refused('not a valid expression', lambda s: s['proof'].update(pattern='('))
         refused('item.fields names the proof field', lambda s: s['item'].update(fields=['identifier']))
-        refused('authuser', lambda s: s['access'].update(account_check='Check the workspace.'))
+        refused('account_param', lambda s: s['access'].update(account_check='Check the workspace.'))
 
 
 if __name__ == '__main__':

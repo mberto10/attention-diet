@@ -22,7 +22,6 @@ from pathlib import Path
 import re
 import sys
 import time
-from urllib.parse import unquote
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # sibling helpers, also when loaded by path
 import adapters  # noqa: E402
@@ -170,10 +169,13 @@ def decide(state, key, entries, http=None):
                             'rank': 1.0 if by_rule['kept'] else 0.0, **by_rule})
             continue
         (_, scores), decision = next(decided)
-        records.append({**base, 'classifier': spec.get('classify'), 'model': classifier['model'] if classifier else None,
-                        'scores': {k: v for k, v in (scores or {}).items() if k != 'answers'} or None,
+        model = (scores or {}).get('model') or (classifier['model'] if classifier else None)  # the fallback, if it answered
+        records.append({**base, 'classifier': spec.get('classify'), 'model': model,
+                        'scores': {k: v for k, v in (scores or {}).items() if k not in ('answers', 'model')} or None,
                         'answers': (scores or {}).get('answers'),
                         'rank': (scores or {}).get('rank', 1.0 if decision['kept'] else 0.0), **decision})
+        if classifier and model != classifier['model']:
+            records[-1]['reason'] += f' (answered by {model}, the fallback model)'
     entry['records'] = records
     entry['errors'] = errors
     if errors and len(errors) == len(rest):
@@ -304,7 +306,7 @@ def normalize(item, proof, account, via):
         require(isinstance(value, str) and re.search(proof.get('pattern', '.'), value),
                 f'{identifier}: missing proof field {proof["field"]} ({proof["describe"]})')
         if account:
-            require(f'authuser={account.lower()}' in unquote(value).lower(),
+            require(adapters.names_account(proof, value, account),
                     f'{identifier}: {proof["field"]} names another account than {account}')
     text = ' '.join(str(item.get('text') or '').split())
     published = treg_source.moment(item.get('published'))
@@ -486,7 +488,9 @@ def refresh(run, now=None, runner=None, opener=None, http=None):
             judged = [r for e in state['lists'].values() if e['contract'] == contract_id for r in e['records']]
             result.setdefault('traces', {})[contract_id] = traces.write(contract, state['sources'], run_id, judged,
                                                                         {r['key'] for r in kept})
-    write_json(path, {**before, **{r['key']: now for e in state['lists'].values() for r in e['records']}})
+    # An item the model left unanswered is not remembered: the next Refresh asks again.
+    write_json(path, {**before, **{r['key']: now for e in state['lists'].values() for r in e['records']
+                                   if r.get('held') != 'No answer'}})
     state['refresh'] = 'done'
     save(state)
     return result
