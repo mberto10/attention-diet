@@ -19,15 +19,16 @@ sleep = time.sleep  # replaced in tests
 
 
 def refused_for_now(error):
-    """The server said "not now" or was never reached. A paid call can be asked again: it did not run."""
+    """The server said "not now", or the request never got out. A paid call can be asked again: it did not run.
+    A connection that drops while the answer is read is not this: the call may have run."""
     if isinstance(error, urllib.error.HTTPError):
         return error.code in RETRY_STATUS
-    return isinstance(error, (urllib.error.URLError, ConnectionError))
+    return isinstance(error, urllib.error.URLError)
 
 
 def passes(error):
     """A failure worth a second try: `refused_for_now`, or no answer in time."""
-    return refused_for_now(error) or isinstance(error, (TimeoutError, socket.timeout))
+    return refused_for_now(error) or isinstance(error, (TimeoutError, socket.timeout, ConnectionError))
 
 
 def again(call, retries=1, passing=passes, pause=RETRY_PAUSE_SECONDS):

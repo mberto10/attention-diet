@@ -211,3 +211,7 @@ class RetryTests(Homes):
             with self.assertRaises(TimeoutError):
                 exa_source.post({'query': 'q'}, silent)
             self.assertEqual(len(silent.urls), 1)
+            cut = Flaky({'exa.ai': json.dumps({'results': []})}, [ConnectionResetError('reset while reading')])
+            with self.assertRaises(ConnectionResetError):
+                exa_source.post({'query': 'q'}, cut)  # it may have run
+            self.assertEqual(len(cut.urls), 1)

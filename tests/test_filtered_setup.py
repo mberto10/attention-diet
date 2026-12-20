@@ -103,11 +103,15 @@ class FilteredSetupTests(Homes):
     def test_any_installed_source_becomes_a_stream_and_mail_is_judged_as_mail(self):
         drafted = run_cli('draft', 'custom', '--id', 'mine', '--focus', 'SQLite internals', '--filter',
                           '--connector', 'gmail', 'in:inbox label:work', '--account', 'gmail=reader@example.com',
-                          '--connector', 'github', 'sqlite', 'duckdb', '--connector-max', '7')
+                          '--connector', 'github', 'sqlite', 'duckdb', '--connector-max', '7',
+                          '--connector', 'parallel-web', 'sqlite essays')
         threads = drafted['coverage_threads']
         self.assertEqual(threads['gmail']['account'], 'reader@example.com')
         self.assertEqual(threads['gmail']['lists']['query']['fetch'], {'query': 'in:inbox label:work', 'max': 7})
         self.assertEqual(threads['gmail']['lists']['query']['classify'], 'needs-me')  # the adapter says it is mail
+        # a tool that takes the queries as one list gets a list of one, and the objective, as --parallel gives it
+        self.assertEqual(threads['parallel-web']['lists']['query']['fetch'],
+                         {'query': ['sqlite essays'], 'max': 7, 'objective': 'SQLite internals'})
         kind, stream = next(iter(threads['github']['lists'].items()))
         self.assertEqual(stream['fetch'][kind], ['sqlite', 'duckdb'])
         self.assertEqual(stream['classify'], 'interesting')

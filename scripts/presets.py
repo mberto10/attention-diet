@@ -199,7 +199,7 @@ def draft(spec, preview=False, custom_urls=None, gmail=None, parallel=None, judg
                                    'keep': 'every_post'}},
         }
     for one in connectors or ():
-        thread, stream = connector_stream(one)
+        thread, stream = connector_stream(one, spec['focus'])
         require(thread not in threads, f'{thread} is already a source of this feed')
         threads[thread] = stream
     doc['coverage_threads'] = threads
@@ -208,7 +208,7 @@ def draft(spec, preview=False, custom_urls=None, gmail=None, parallel=None, judg
     return config.check('contract', doc)
 
 
-def connector_stream(one):
+def connector_stream(one, focus=''):
     """One stream of any installed source: {'source', 'values', 'account', 'max'}. The adapter says what it can
     fetch and whether it checks an account; nothing here names a service."""
     require(one.get('source') in config.listed('source'), f'No installed source {one.get("source")}. '
@@ -220,8 +220,12 @@ def connector_stream(one):
     require(kind in source['fetch'], f'{source["id"]} reads {", ".join(source["fetch"])}, not {kind}')
     limit = one.get('max') or 10
     require(type(limit) is int and 1 <= limit <= 50, 'A connector stream reads between 1 and 50 items')
-    stream = {'source': source['id'], 'lists': {kind: {
-        'fetch': {kind: values[0] if len(values) == 1 else values, 'max': limit}, 'keep': 'every_post'}}}
+    args = [a for a in (source['fetch'][kind].get('args') or {}).values() if isinstance(a, str)]
+    whole = '{query}' in args  # the tool takes the values as one argument, a list: one value stays a list of one
+    fetch = {kind: values if whole or len(values) > 1 else values[0], 'max': limit}
+    if any('{objective}' in a for a in args):
+        fetch['objective'] = focus
+    stream = {'source': source['id'], 'lists': {kind: {'fetch': fetch, 'keep': 'every_post'}}}
     if source['access'].get('account_check'):
         require(nonempty(one.get('account')), f'{source["id"]} checks an account: --account {source["id"]}=ACCOUNT')
         stream['account'] = one['account'].strip()
