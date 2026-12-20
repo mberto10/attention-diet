@@ -195,7 +195,7 @@ def kept(states, view, since, pinned_since, cross_contracts=(), contracts=None):
                 )
                 if rescued:
                     row['rescued'] = True
-                    row['reason'] = f'Promoted into cross-source pool ({record.get("reason") or "below per-list cut"})'
+                    row['reason'] = f'Promoted into cross-source pool ({record.get("reason") or "below per-stream cut"})'
                 records[record['key']] = row
     return list(records.values())
 
@@ -561,7 +561,7 @@ def _why_factors(record, mine):
             else:
                 factors.append(f'found {age.get("discovery_hours", 0):.0f}h ago (undated)')
         elif k == 'engagement':
-            factors.append(f'list engagement {val:.2f}')
+            factors.append(f'stream engagement {val:.2f}')
     if not record.get('relevance_known', True) and not any('relevance unknown' in f for f in factors):
         factors.append(f'relevance unknown (neutral {parts["relevance"]:.2f})')
     if record.get('cluster_size', 1) > 1:

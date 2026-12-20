@@ -11,25 +11,25 @@ One pipeline, small modules, each with one job. The agent does only what Python 
 | `scripts/pipeline.py` | One run: `start`, `ingest`, `kept`, `render`. Holds the run state in one folder. |
 | `scripts/ranking.py` | Ranks a rolling window from finished runs and separates pinned requests. |
 | `scripts/feed_server.py` | Serves the local timeline, persists explicit feedback and card state, and runs refreshes. |
-| `scripts/usage.py` | What a run's lists read, judged, kept and cost over its last days, from the finished run folders. |
-| `scripts/explore.py` | Angles for a feed: tries a patched list as a test run, stores angles, and applies one through a contract proposal when the reader adds it. |
+| `scripts/usage.py` | What a run's streams read, judged, kept and cost over its last days, from the finished run folders. |
+| `scripts/explore.py` | Angles for a feed: tries a patched stream as a test run, stores angles, and applies one through a contract proposal when the reader adds it. |
 | `scripts/themes.py` | Validates [feed themes](skills/compose/references/themes.md) (look, arrangement of the modules, checked CSS), loads local designs and stores the selected theme ID and color mode. |
 | `scripts/benchmark.py` | Freezes historical candidates and compares three orders from blinded judgments. |
 | `scripts/adapters.py` | One interface for every source: `fetch(list) → entries` for Python-read sources, `agent_task(list)` for the rest. |
-| `scripts/treg_source.py` | treg calls built from an adapter and a list's values; rows normalized into entries; one retry. |
-| `scripts/exa_source.py` | Exa searches; Exa Decisions for watch lists, and the words of their answers. |
+| `scripts/treg_source.py` | treg calls built from an adapter and a stream's values; rows normalized into entries; one retry. |
+| `scripts/exa_source.py` | Exa searches; Exa Decisions for watch streams, and the words of their answers. |
 | `scripts/github_source.py` | GitHub repository searches through the signed-in `gh` CLI. |
 | `scripts/youtube_channels.py` | YouTube channel handles resolved to their public feeds. |
 | `scripts/hf_papers.py` | Hugging Face daily papers, by upvotes. |
 | `scripts/feed.py` | RSS, RSS 1.0 and Atom, https only, bounded. |
 | `scripts/item_identity.py` | One stable identity per item; normalizes X links. |
-| `scripts/sorting.py` | A list's sort rules, applied before the decision model. |
+| `scripts/sorting.py` | A stream's sort rules, applied before the decision model. |
 | `scripts/classify.py` | Classifier questions, the OpenRouter decisions call, and the keep rules. |
 | `scripts/memory.py` | The local store of shown items; documents for an optional Supermemory mirror. |
 | `scripts/views.py` | One renderer for every view: needs-you list, front page or a custom template. |
 | `scripts/newspaper.py` | The edition that `plugin:newspaper` shows, rendered in Python. |
 | `scripts/contract.py` | Validate, install and list contracts, views, runs and sources; proposals for contract changes. |
-| `scripts/import_following.py` | Store the accounts an X user follows, for `following_of` lists. |
+| `scripts/import_following.py` | Store the accounts an X user follows, for `following_of` streams. |
 | `scripts/contract_view.py` | A contract in plain words, and the outline the feed's Contract view draws. |
 | `scripts/traces.py` | Traces of judged items and your labels, per contract. |
 | `scripts/labels.py` | Add labels from the conversation, an exported file or an Artifact database. |
@@ -40,24 +40,26 @@ One pipeline, small modules, each with one job. The agent does only what Python 
 | `scripts/common.py` | Helpers the modules share. |
 | `scripts/browser_extract.js` | Bounded DOM extraction for browser sources. |
 
-### One list
+### One stream
+
+The docs and the feed say **source** for an entry under `coverage_threads` and **stream** for an entry under its `lists`. Field names, flags (`--list`) and ids (`contract.thread.list`) keep the older words; a source's `source` field names its adapter.
 
 ```
 adapter.fetch or the agent's items ─► drop shown and already taken ─► classify.judge ─► classify.keep ─► records
 ```
 
-- **Shown** comes from the contract's memory store. **Taken** means an earlier list of the same run already holds the item, so one post shows once even when two lists find it.
-- A list with `from` and `pool: not_kept` waits until its source lists are finished, then judges what they did not keep.
-- A **watch list** skips judging: Exa answers its questions with the search, and `pipeline.watch_record` turns the answers into one record, kept when `show_when` reaches `show_at` and a page is new. Memory stores the pages it showed, not the watch.
+- **Shown** comes from the contract's memory store. **Taken** means an earlier stream of the same run already holds the item, so one post shows once even when two streams find it.
+- A stream with `from` and `pool: not_kept` waits until its streams are finished, then judges what they did not keep.
+- A **watch stream** skips judging: Exa answers its questions with the search, and `pipeline.watch_record` turns the answers into one record, kept when `show_when` reaches `show_at` and a page is new. Memory stores the pages it showed, not the watch.
 - A record keeps the item, the classifier, the model, the scores, `kept` and the reason. The view reads kept records only.
 
 ### What the agent does
 
-`start` prints a task per connector or browser list: the exact tool call with its arguments, the proof field, the account to check and the window. The agent confirms the tools exist, calls them, and hands the items to `ingest`; `ingest` rejects items without proof, with another account, or from another tool. A connector's tools carry another namespace in each host (a UUID where a scheduled task runs, `mcp__claude_ai_Gmail` in Claude Code, or `mcp__gmail` / `functions.mcp__gmail` in Codex), so beside the adapter's pinned names the same tool under a namespace that names the connector counts (`adapters.connector_tool`). A list it cannot read is reported with `--unavailable`, which shows as an alert on the page.
+`start` prints a task per connector or browser stream: the exact tool call with its arguments, the proof field, the account to check and the window. The agent confirms the tools exist, calls them, and hands the items to `ingest`; `ingest` rejects items without proof, with another account, or from another tool. A connector's tools carry another namespace in each host (a UUID where a scheduled task runs, `mcp__claude_ai_Gmail` in Claude Code, or `mcp__gmail` / `functions.mcp__gmail` in Codex), so beside the adapter's pinned names the same tool under a namespace that names the connector counts (`adapters.connector_tool`). A stream it cannot read is reported with `--unavailable`, which shows as an alert on the page.
 
 ### Budget
 
-A run's budget (dollars and minutes) is checked before each list. Treg calls and decision-model calls both count, and each list keeps what it charged (`charged_micro`). When it runs out, the remaining lists are skipped and named in an alert.
+A run's budget (dollars and minutes) is checked before each stream. Treg calls and decision-model calls both count, and each stream keeps what it charged (`charged_micro`). When it runs out, the remaining streams are skipped and named in an alert.
 
 ### What is not here
 
@@ -76,7 +78,7 @@ PYTHON SCRIPTS/pipeline.py start --contract morning_attention --test   # preview
 PYTHON SCRIPTS/pipeline.py start --contract morning_attention --test --only morning_attention.x.off-map
 ```
 
-`start` reads and judges every Python-read list and prints `dir` (the run folder), `agent_tasks` and per-list status.
+`start` reads and judges every Python-read stream and prints `dir` (the run folder), `agent_tasks` and per-stream status.
 
 ```sh
 PYTHON SCRIPTS/pipeline.py ingest --dir DIR --list morning_attention.web.inspiring-posts --input - <<'JSON'
@@ -118,7 +120,7 @@ PYTHON SCRIPTS/explore.py trial --run morning --input -                   # {con
 PYTHON SCRIPTS/explore.py propose --run morning --input -                 # store an angle; then list, add --angle ID, dismiss --angle ID
 ```
 
-`serve` shows the kept items of the run's last days as one ranked column and saves +, − and comments as they are made. Items that need you carry Snooze, Done and Dismiss; their states are kept in `feed/state.json` in the state home. Nothing sits above the stories: every control is in the sidebar, which the reader can hide (kept in `feed/prefs.json`). It has three groups: reading (Feed, Needs you, Latest run), controls (Sources, Refresh) and the feed itself (Contract, Usage, Explore), then Theme; each button names itself beside it on hover or focus (`data-tip`). **Sources** filters by the services of the items on the page, until the page reloads. The **Refresh** menu says when the sources were last read and which lists were not. Under each story one row holds the source's own figures (stars, upvotes, comments), then **Rate** (more or less like this, with a comment), **Why** (the reason and the decision model's score), **Open** and **Copy**, which puts the story's title, source, link and reason on the clipboard for an agent; a panel opens under the row. Every request for an agent (Copy, Full check, a contract change, a new theme, Explore) leaves the page the same way, `handOff`: onto the clipboard, confirmed by one toast. Switching views keeps the reader's place in each. Quick refresh starts `pipeline.py refresh --run <run id>`: only the lists Python reads, inside the run's budget, judged and traced, with no page and nothing remembered as shown, so the next scheduled run judges the same items with everything else. A Refresh skips what an earlier Refresh judged (`feed/refreshed/<run-id>.json`). **Usage** in the rail draws `usage.py`'s report for the last 14 days as one bar per list on one scale, read and kept, with a cost column once a list's own cost is known (recorded from 2.25 on; older run folders hold the run's total only). Usage, Explore, Contract and an opened list share one head (`.view .vtop`: the name, and the figure that sums the view up), and the two drawings may grow wider than the reading column, to the right, so the sidebar stays put. **Contract** in the rail draws `contract_view.outline`: one flow drawn to scale, from what each list read, through its classifier, to what reached the feed, with the rest falling away as “Not shown”. Only names and counts are written; hovering traces a path, and a click opens the list's sort rules, the classifier's questions and its keep rule. It is read only: a change is a request the reader copies for an agent. **Explore** in the rail lists the open angles of `explore.py`; Add applies one to the contract and to the feed's view, Not this turns it down. That is the only way the feed changes a contract. **Full check** in the menu beside Refresh copies the request for an agent run, which also reads the connector and browser lists. The feed view names the lists and the template (`plugin:feed`, or your own: see the [compose skill](skills/compose/SKILL.md)); the run keeps its own view, or names the feed view itself: then a run writes no page, and `serve` and `top` can leave out `--view`. Every contract of the run needs `memory.traces`.
+`serve` shows the kept items of the run's last days as one ranked column and saves +, − and comments as they are made. Items that need you carry Snooze, Done and Dismiss; their states are kept in `feed/state.json` in the state home. Nothing sits above the stories: every control is in the sidebar, which the reader can hide (kept in `feed/prefs.json`). It has three groups: reading (Feed, Needs you, Latest run), controls (Sources, Refresh) and the feed itself (Contract, Usage, Explore), then Theme; each button names itself beside it on hover or focus (`data-tip`). **Sources** filters by the services of the items on the page, until the page reloads. The **Refresh** menu says when the sources were last read and which streams were not. Under each story one row holds the source's own figures (stars, upvotes, comments), then **Rate** (more or less like this, with a comment), **Why** (the reason and the decision model's score), **Open** and **Copy**, which puts the story's title, source, link and reason on the clipboard for an agent; a panel opens under the row. Every request for an agent (Copy, Full check, a contract change, a new theme, Explore) leaves the page the same way, `handOff`: onto the clipboard, confirmed by one toast. Switching views keeps the reader's place in each. Quick refresh starts `pipeline.py refresh --run <run id>`: only the streams Python reads, inside the run's budget, judged and traced, with no page and nothing remembered as shown, so the next scheduled run judges the same items with everything else. A Refresh skips what an earlier Refresh judged (`feed/refreshed/<run-id>.json`). **Usage** in the rail draws `usage.py`'s report for the last 14 days as one bar per stream on one scale, read and kept, with a cost column once a stream's own cost is known (recorded from 2.25 on; older run folders hold the run's total only). Usage, Explore, Contract and an opened stream share one head (`.view .vtop`: the name, and the figure that sums the view up), and the two drawings may grow wider than the reading column, to the right, so the sidebar stays put. **Contract** in the rail draws `contract_view.outline`: one flow drawn to scale, from what each stream read, through its classifier, to what reached the feed, with the rest falling away as “Not shown”. Only names and counts are written; hovering traces a path, and a click opens the stream's sort rules, the classifier's questions and its keep rule. It is read only: a change is a request the reader copies for an agent. **Explore** in the rail lists the open angles of `explore.py`; Add applies one to the contract and to the feed's view, Not this turns it down. That is the only way the feed changes a contract. **Full check** in the menu beside Refresh copies the request for an agent run, which also reads the connector and browser streams. The feed view names the streams and the template (`plugin:feed`, or your own: see the [compose skill](skills/compose/SKILL.md)); the run keeps its own view, or names the feed view itself: then a run writes no page, and `serve` and `top` can leave out `--view`. Every contract of the run needs `memory.traces`.
 
 ### Feed themes
 
@@ -155,7 +157,7 @@ A patch is the add/replace/remove subset of JSON Patch. The helper owns `schema`
 
 A preset is a selection of public source IDs, editorial focus, optional feed ranking settings and suggested connector capabilities. It has no account bindings. The [schema](schemas/preset.schema.json) rejects extra fields. Keep names and focus text free of personal details and secrets. Never distribute installed contracts, credentials, labels or traces.
 
-1. Copy the [Builder](presets/builder/preset.json) into a new directory named after its new ID. Choose public source IDs from [the catalog](presets/catalog.json). Each selected source becomes one list. The optional feed object uses the existing contract settings.
+1. Copy the [Builder](presets/builder/preset.json) into a new directory named after its new ID. Choose public source IDs from [the catalog](presets/catalog.json). Each selected source becomes one stream. The optional feed object uses the existing contract settings.
 2. Write a sibling [preview](presets/builder/preview.json) with at least one original fictional story per source. Only source, title and text are used. The preview adds a sample request, timestamps and a temporary profile. It never fetches the stories.
 3. Run `python3 scripts/start.py preview YOUR_ID` and check `python3 scripts/start.py draft YOUR_ID`. Run the test suite. For catalog additions verify that the existing RSS reader can fetch the public HTTPS address without authentication.
 

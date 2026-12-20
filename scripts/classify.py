@@ -174,7 +174,7 @@ def upvotes(entry):
 def keep(rule, judged):
     """Apply a list's keep rule to judged entries: [(entry, scores or None)] -> decisions in input order."""
     if rule == 'every_post':
-        return [{'kept': True, 'reason': 'Every post from this list'} for _ in judged]
+        return [{'kept': True, 'reason': 'Every post from this stream'} for _ in judged]
     out = [None] * len(judged)
     eligible = []
     for i, (_, s) in enumerate(judged):
@@ -189,7 +189,7 @@ def keep(rule, judged):
         for i in list(eligible):
             s = judged[i][1]
             if s['evidence'] is not None and s['evidence'] < evidence_floor:
-                out[i] = {'kept': False, 'reason': f'Evidence {s["evidence"]:.1f} below the list minimum {evidence_floor:g}',
+                out[i] = {'kept': False, 'reason': f'Evidence {s["evidence"]:.1f} below the stream minimum {evidence_floor:g}',
                           'held': 'Low evidence'}
                 eligible.remove(i)
     floor = rule.get('threshold', rule.get('min', 0.0))
@@ -211,12 +211,12 @@ def keep(rule, judged):
     for position, i in enumerate(ranked):
         s = judged[i][1]
         if position < count:
-            reason = (f'In the {label} of this list: ' if label else 'Matches ') + f'{s["best_interest"]} ({s["relevance"]:.2f})'
+            reason = (f'In the {label} of this stream: ' if label else 'Matches ') + f'{s["best_interest"]} ({s["relevance"]:.2f})'
             if by_votes and label:
                 reason += f', {upvotes(judged[i][0])} upvotes'
             out[i] = {'kept': True, 'reason': reason}
         else:
-            out[i] = {'kept': False, 'reason': f'Below the {label} of this list', 'held': 'Below the cut of its list'}
+            out[i] = {'kept': False, 'reason': f'Below the {label} of this stream', 'held': 'Below the cut of its list'}
     return out
 
 

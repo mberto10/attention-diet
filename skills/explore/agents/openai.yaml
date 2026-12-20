@@ -1,4 +1,4 @@
 interface:
   display_name: "Explore Angles"
-  short_description: "Trial new sources or searches and review lists to tighten or drop"
+  short_description: "Trial new sources or searches and review streams to tighten or drop"
   default_prompt: "Use $attention-diet:explore to suggest new angles or sources worth trying for my feed."

@@ -1,10 +1,10 @@
-# Exa: web search and watch lists
+# Exa: web search and watch streams
 
 The [exa adapter](../../../sources/exa.json) is read by Python through Exa's Search API, with `EXA_API_KEY` from the environment or `~/.config/attention-diet/.env`. A search costs what Exa charges for its search type (`costDollars.total` in the reply), and that counts against the run's budget. Calls go to Exa's default endpoint, because Exa Decisions is not served on its EU endpoint.
 
-Every exa list takes three extra fetch fields: `domains` (only these sites), `exclude_domains` and `search_type` (`lite`, `auto` by default, or `deep`). The window becomes Exa's published-date floor, so older pages are not returned at all.
+Every exa stream takes three extra fetch fields: `domains` (only these sites), `exclude_domains` and `search_type` (`lite`, `auto` by default, or `deep`). The window becomes Exa's published-date floor, so older pages are not returned at all.
 
-## Search lists
+## Search streams
 
 `query` runs one search per query and hands every page on as an item, with its highlights as text. The classifier judges them like any other item.
 
@@ -17,9 +17,9 @@ Every exa list takes three extra fetch fields: `domains` (only these sites), `ex
 }
 ```
 
-## Watch lists
+## Watch streams
 
-A watch list asks a question about the world, not about one item. It runs one search and attaches its questions as [Exa Decisions](https://exa.ai/docs/search/decisions). Exa answers each question once, from the top results of that search, with a probability, and adds nothing to the search's price.
+A watch stream asks a question about the world, not about one item. It runs one search and attaches its questions as [Exa Decisions](https://exa.ai/docs/search/decisions). Exa answers each question once, from the top results of that search, with a probability, and adds nothing to the search's price.
 
 ```json
 "model-releases": {
@@ -46,7 +46,7 @@ A watch list asks a question about the world, not about one item. It runs one se
 | `show_at` | The probability that answer must reach |
 | `decision_prompt` | How Exa judges every question |
 
-The list shows **one line**: the newest page the search found that you were not shown before, with every answer in its reason (`shipped: 0.93; access: general 0.80; 2 new of 4 pages`). A watch list has no `classify`, `keep` or `sort`. It is held back as:
+The stream shows **one line**: the newest page the search found that you were not shown before, with every answer in its reason (`shipped: 0.93; access: general 0.80; 2 new of 4 pages`). A watch stream has no `classify`, `keep` or `sort`. It is held back as:
 
 - **Watch not settled** when `show_when` stays below `show_at`, or a choice lands on an option not in `show_on`
 - **No answer** when Exa refuses the question because its results don't cover it

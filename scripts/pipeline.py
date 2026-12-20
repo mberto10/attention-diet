@@ -398,7 +398,7 @@ def render(state, lines=None, http=None, now=None):
             entry.update(status='unavailable', reason='the agent did not hand over its items')
             state['notices'].append(f'{key} not checked: the agent did not hand over its items')
         elif entry['status'] == 'pending':
-            entry.update(status='skipped', reason='its lists were not finished')
+            entry.update(status='skipped', reason='its streams were not finished')
     settle_pools(state, http)
     state['lines'].update({k: ' '.join(str(v).split())[:200] for k, v in (lines or {}).items() if isinstance(v, str)})
     records = kept_records(state)

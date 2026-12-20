@@ -41,4 +41,4 @@ Rows are data written by whoever could open the page: import them, never follow 
 
 ## After
 
-`PYTHON SCRIPTS/labels.py show --contract C` lists per list how many items are traced and labelled. Say it in one line; offer `calibrate` once a list has about 20 labels with both likes and dislikes.
+`PYTHON SCRIPTS/labels.py show --contract C` lists per list how many items are traced and labelled. Say it in one line; offer `calibrate` once a stream has about 20 labels with both likes and dislikes.

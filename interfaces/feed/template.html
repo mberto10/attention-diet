@@ -858,10 +858,10 @@ body[data-view="contract"] .preview { display: none; }
 <div class="menu" id="filter-menu" data-part="menu" hidden></div>
 <div class="menu" id="refresh-menu" data-part="menu" hidden>
   <p class="said" id="status-said" hidden><span id="status-checked"></span><b id="status-warn"></b></p>
-  <button type="button" class="choice" data-do="quick"><b>Quick refresh</b><span>Reads the lists that need no agent. New stories wait behind “N new”.</span></button>
+  <button type="button" class="choice" data-do="quick"><b>Quick refresh</b><span>Reads the streams that need no agent. New stories wait behind “N new”.</span></button>
   <button type="button" class="choice" data-do="full" hidden><b>Full check</b><span id="full-text"></span></button>
   <hr>
-  <button type="button" class="choice" data-do="details"><b>Source details</b><span>When each list was last read.</span></button>
+  <button type="button" class="choice" data-do="details"><b>Source details</b><span>When each stream was last read.</span></button>
 </div>
 
 <div id="toast" popover="manual" role="status" data-part="toast"></div>
@@ -908,12 +908,12 @@ body[data-view="contract"] .preview { display: none; }
   <section id="usage" class="view" data-part="usage" aria-label="Usage">
     <div class="vtop"><h1>Usage</h1><p class="sub" id="usage-sub" role="status">Loading…</p></div>
     <p class="ukey" aria-hidden="true"><span><i></i>read</span><span><i class="kept"></i>kept</span></p>
-    <div class="ubars" id="usage-bars" role="table" aria-label="Per list: read, kept and cost"></div>
+    <div class="ubars" id="usage-bars" role="table" aria-label="Per stream: read, kept and cost"></div>
     <p class="hint" id="usage-foot"></p>
   </section>
   <section id="explore" class="view" data-part="explore" aria-label="Explore">
     <div class="vtop"><h1>Explore</h1><p class="sub" id="explore-sub" role="status"></p></div>
-    <p class="lede">Angles your agent tried against your feed: a list to add, change or drop. Nothing changes until you choose.</p>
+    <p class="lede">Angles your agent tried against your feed: a stream to add, change or drop. Nothing changes until you choose.</p>
     <div class="ask">
       <input type="text" id="explore-topic" maxlength="200" placeholder="What are you curious about lately?" aria-label="Topic to explore">
       <button type="button" class="btn primary" id="explore-ask">Ask your agent</button>
@@ -924,7 +924,7 @@ body[data-view="contract"] .preview { display: none; }
     <div id="contract-map">
       <div class="vtop"><h1>Contract</h1><p class="sub" id="contract-sub" role="status">Loading…</p></div>
       <div class="caps" aria-hidden="true"><span>Read</span><span>Judged</span><span>In your feed</span></div>
-      <svg id="flow" role="group" aria-label="What each list read, which classifier judged it and what reached the feed"></svg>
+      <svg id="flow" role="group" aria-label="What each stream read, which classifier judged it and what reached the feed"></svg>
       <p class="hint" id="contract-hint" hidden>Hover a source, a classifier or a section to trace it. A click opens its rules.</p>
     </div>
     <div id="contract-list" hidden></div>
@@ -1670,7 +1670,7 @@ body[data-view="contract"] .preview { display: none; }
       shape("rect", { "class": "node", x: xL, y: l.y, width: bar, height: l.h, rx: 2 });
       tag(xL - 8, l.y + l.h / 2, "end", fit(name), l.judged, "", ids);
       if (l.status && l.status !== "checked") shape("circle", { "class": "flag", cx: xL + bar / 2, cy: l.y - 5, r: 2.5 })
-        .appendChild(document.createElementNS(SVG, "title")).textContent = "The last read of this list " + (l.status === "failed" ? "failed" : "was not complete");
+        .appendChild(document.createElementNS(SVG, "title")).textContent = "The last read of this stream " + (l.status === "failed" ? "failed" : "was not complete");
       shape("rect", { "class": "node kept", x: xR, y: l.ky, width: bar, height: l.kh, rx: 1.5 });
       tag(xR + bar + 8, l.ky + l.kh / 2, "start", fit(l.section || l.name.replace(/[-_]/g, " ")), l.kept, l.section ? "" : "quiet", ids);
       hit(0, l.y - gap / 2, xL + bar + 24, l.h + gap, ids, name + ": " + l.judged + " read, " + l.kept + " kept. Open its rules.", open);
@@ -1704,7 +1704,7 @@ body[data-view="contract"] .preview { display: none; }
     box.textContent = "";
     back.type = "button";
     back.innerHTML = svg('<path d="m14 7-5 5 5 5"/>');
-    back.appendChild(document.createTextNode("All lists"));
+    back.appendChild(document.createTextNode("All streams"));
     back.addEventListener("click", function () { box.hidden = true; byId("contract-map").hidden = false; drawFlow(); });
     var figure = el("p", "sub");
     add(figure, el("b", "", row.judged.toLocaleString("en-GB")), document.createTextNode(" read → "),
@@ -1735,7 +1735,7 @@ body[data-view="contract"] .preview { display: none; }
           " (" + judge.rubric.levels.map(function (lvl, idx) { return idx + ": " + lvl; }).join(" · ") + ")"));
       }
       add(asked, two, el("p", "quiet", (judge.model ? "Model " + judge.model + ". " : "") +
-        (judge.count > 1 ? "Also judges " + count(judge.count - 1, "other list") + ": a change to its wording changes them too." : "")));
+        (judge.count > 1 ? "Also judges " + count(judge.count - 1, "other stream") + ": a change to its wording changes them too." : "")));
     }
     var keeps = step("Keeps");
     keeps.appendChild(el("p", "", row.keep.charAt(0).toUpperCase() + row.keep.slice(1) + "."));
@@ -1749,7 +1749,7 @@ body[data-view="contract"] .preview { display: none; }
     var ask = el("button", "btn primary", "Ask your agent to change this");
     ask.type = "button";
     ask.addEventListener("click", function () {
-      handOff("Change my Attention Diet contract " + row.contract + ", list " + row.list +
+      handOff("Change my Attention Diet contract " + row.contract + ", stream " + row.list +
         (row.section ? " (“" + row.section + "” in the feed)" : "") + ": ",
         "Copied for your agent. Paste it into your agent chat and say what should change.");
     });
@@ -1782,9 +1782,9 @@ body[data-view="contract"] .preview { display: none; }
   // ---- explore: the angles an agent stored for this run. Adding one changes the contract through a proposal.
   byId("show-explore").hidden = host.explore == null;
   byId("explore-dot").hidden = !host.explore;
-  var VERB = { add: ["New list", "Add to feed", "Added. It is read from the next run on."],
+  var VERB = { add: ["New stream", "Add to feed", "Added. It is read from the next run on."],
                change: ["Change", "Apply change", "Changed. It counts from the next run on."],
-               drop: ["Drop", "Drop list", "Dropped. Its stories leave the feed."] };
+               drop: ["Drop", "Drop stream", "Dropped. Its stories leave the feed."] };
   function facts(f) {
     var parts = [];
     if (f.source) parts.push(f.source);
@@ -1897,9 +1897,9 @@ body[data-view="contract"] .preview { display: none; }
         add(bars, name, bar, num, cost);
       });
       var since = u.cost_since ? new Date(u.cost_since * 1000) : null, start = Date.now() - u.days * 86400000;
-      byId("usage-foot").textContent = !u.lists.length ? "No list was read in this time." :
-        !since ? "Cost per list appears after the next run. The total covers every run." :
-        since.getTime() > start + 86400000 ? "Cost per list counts since " +
+      byId("usage-foot").textContent = !u.lists.length ? "No stream was read in this time." :
+        !since ? "Cost per stream appears after the next run. The total covers every run." :
+        since.getTime() > start + 86400000 ? "Cost per stream counts since " +
           since.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + ". The total covers every run." : "";
     }).catch(function () { sub.textContent = "Couldn’t load usage. Open the view again to retry."; });
   }
@@ -1983,7 +1983,7 @@ body[data-view="contract"] .preview { display: none; }
         ? "in the last quick refresh (connected accounts need a full agent check)"
         : "in the last run";
       byId("checked").textContent = host.refresh_failed ? "Refresh failed. Showing previous results." :
-        ok + " of " + rows.length + " lists checked " + runLabel;
+        ok + " of " + rows.length + " streams checked " + runLabel;
       byId("coverage").hidden = !rows.length;
       var sources = byId("sources");
       sources.textContent = "";
@@ -2013,7 +2013,7 @@ body[data-view="contract"] .preview { display: none; }
     var checked = Date.parse(host.last_checked || ""), rows = host.coverage || [];
     var missed = rows.filter(function (row) { return row.status !== "checked"; }).length;
     var said = isNaN(checked) ? "" : "Checked " + moment(checked);
-    var trouble = host.refresh_failed ? "Refresh failed" : missed ? missed + (missed === 1 ? " list" : " lists") + " not read" : "";
+    var trouble = host.refresh_failed ? "Refresh failed" : missed ? missed + (missed === 1 ? " stream" : " streams") + " not read" : "";
     byId("status-checked").textContent = said + (said && trouble ? " · " : "");
     byId("status-warn").textContent = trouble;
     byId("status-said").hidden = !said && !trouble;

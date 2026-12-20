@@ -1,6 +1,6 @@
 ---
 name: attention-diet
-description: Run an attention check — a run (often scheduled) or a contract with a view — across its coverage threads, and write the page of what deserves attention. Use for an attention-diet check, "what's new", a morning or daily briefing, or a scheduled run with a run id.
+description: Run an attention check — a run (often scheduled) or a contract with a view — across its sources, and write the page of what deserves attention. Use for an attention-diet check, "what's new", a morning or daily briefing, or a scheduled run with a run id.
 ---
 
 # Attention Diet
@@ -11,9 +11,9 @@ description: Run an attention check — a run (often scheduled) or a contract wi
 
 - A run id given (a scheduled task passes one): `PYTHON SCRIPTS/pipeline.py start --run ID`.
 - Otherwise `PYTHON SCRIPTS/contract.py list`; with one run installed use it, else ask which. A contract and view: `start --contract C --view V`. Nothing installed: offer `setup`.
-- "Test", "preview", "try a list": `start --contract C --test [--only C.thread.list]`. No memory is read or saved.
+- "Test", "preview", "try a stream": `start --contract C --test [--only C.thread.list]`. No memory is read or saved.
 
-`start` has already read and judged every list Python reads (X through treg, feeds). Keep its `dir`. It also imports the labels pages exported with Tune preferences since the last run; when it returns `labels`, the reply says so (see 4).
+`start` has already read and judged every stream Python reads (X through treg, feeds). Keep its `dir`. It also imports the labels pages exported with Tune preferences since the last run; when it returns `labels`, the reply says so (see 4).
 
 ## 2. Read each agent task
 
@@ -22,9 +22,9 @@ For every entry in `agent_tasks`, in order:
 1. **Pre-flight.** Find the connector's tools in your host:
    - Look for each name in `tools` first. In **Claude Code**, use `ToolSearch` with `select:<name>` for deferred tools. In **Codex**, check the session's registered MCP and connected-app tools directly.
    - A host gives the same connector its own namespace, so when the pinned names are not loaded, look for the same tool names (`tool_names`) under a namespace that names the `connector` — for example `mcp__claude_ai_Gmail__search_threads` in Claude Code or `mcp__gmail__search_threads` / `functions.mcp__gmail__search_threads` in Codex (in Claude Code, `ToolSearch` with the connector's name).
-   - Use the tool name you find for `call` and as `via`; `ingest` accepts both and no other tool. None loaded: `PYTHON SCRIPTS/pipeline.py ingest --dir DIR --list LIST --unavailable "<connector> connector not found"` and go on. Never read the list with another tool: not built-in web search, not treg, not another browser, not another connector with a tool of the same name.
+   - Use the tool name you find for `call` and as `via`; `ingest` accepts both and no other tool. None loaded: `PYTHON SCRIPTS/pipeline.py ingest --dir DIR --list LIST --unavailable "<connector> connector not found"` and go on. Never read the stream with another tool: not built-in web search, not treg, not another browser, not another connector with a tool of the same name.
 2. **Account.** When the task has `account`, check it as `account_check` says before reading any subject or content. Another account: `--unavailable "signed in as another account"`.
-3. **Read.** Make exactly `call` (tool and args), or follow `fetch.how` with `fetch.value`, up to `fetch.max` items. `open_thread` / `open_page` say when a follow-up read is allowed. See [connectors](references/connectors.md) for Gmail and Parallel, [browsers](references/browsers.md) for browser lists.
+3. **Read.** Make exactly `call` (tool and args), or follow `fetch.how` with `fetch.value`, up to `fetch.max` items. `open_thread` / `open_page` say when a follow-up read is allowed. See [connectors](references/connectors.md) for Gmail and Parallel, [browsers](references/browsers.md) for browser streams.
 4. **Hand over.** Map each result to the task's `fields`, copying the `proof` field verbatim from the tool's answer, then:
 
 ```sh
@@ -54,7 +54,7 @@ If `render` returns `publish` (an Artifact view, Claude only): publish `publish.
 
 ## 4. Reply
 
-Two lines at most: where the page is (`out`, or for a feed run the `serve` command), and any list that was not checked (from `notices`). When `start` returned `labels`, add one line: how many labels were saved and that `/attention-diet:calibrate` (Claude Code) or `$attention-diet:calibrate` (Codex) tunes the lists from them, or which export could not be imported. No other counts, costs or scores in the reply unless asked.
+Two lines at most: where the page is (`out`, or for a feed run the `serve` command), and any stream that was not checked (from `notices`). When `start` returned `labels`, add one line: how many labels were saved and that `/attention-diet:calibrate` (Claude Code) or `$attention-diet:calibrate` (Codex) tunes the streams from them, or which export could not be imported. No other counts, costs or scores in the reply unless asked.
 
 ## Rules
 

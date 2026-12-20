@@ -180,7 +180,7 @@ def read_feeds(template, value, limit, seen, hours, opener=None, now=None):
             got['coverage'][name] += one['coverage'][name]
         got['coverage']['more_available'] |= one['coverage']['more_available']
     require(len(got['coverage']['failed']) < len(values) or not values,
-            'no feed of this list could be read: ' + '; '.join(got['coverage']['failed']))
+            'no feed of this stream could be read: ' + '; '.join(got['coverage']['failed']))
     got['coverage']['more_available'] |= len(got['entries']) > limit
     got['entries'] = got['entries'][:limit]
     return got

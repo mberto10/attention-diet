@@ -1,6 +1,6 @@
 # Feedback and calibration
 
-Tuning by feel works until a list has a few hundred items a week. Then it helps to know which decisions you disagreed with. Four pieces make that possible; each is optional.
+Tuning by feel works until a stream has a few hundred items a week. Then it helps to know which decisions you disagreed with. Four pieces make that possible; each is optional.
 
 ```
 traces (memory.traces) → a page with feedback (compose) → your labels (label) → calibrate: measure, test, propose
@@ -8,11 +8,11 @@ traces (memory.traces) → a page with feedback (compose) → your labels (label
 
 ## Traces
 
-`"memory": {"directory": "…", "traces": true}` makes every run append one trace per judged item to `<memory dir>/traces/traces.jsonl`: run, list, key, the item's text and link, the contract revision, the classifier version (its full definition is stored once in `classifiers.json`), the model, every question's answer, the scores, kept or not, and the reason. Traces are never rewritten, so an old decision can always be compared with a new wording. Item text, mail snippets included, is stored locally; that is why traces are off by default.
+`"memory": {"directory": "…", "traces": true}` makes every run append one trace per judged item to `<memory dir>/traces/traces.jsonl`: run, stream, key, the item's text and link, the contract revision, the classifier version (its full definition is stored once in `classifiers.json`), the model, every question's answer, the scores, kept or not, and the reason. Traces are never rewritten, so an old decision can always be compared with a new wording. Item text, mail snippets included, is stored locally; that is why traces are off by default.
 
 ## A page with feedback
 
-A view with `"feedback": {"enabled": true, "held_per_list": 2}` and a custom template shows like, dislike and comment on every item, and adds the best items each list held back, so a label can also say "you missed this". Four templates ship and work as they are:
+A view with `"feedback": {"enabled": true, "held_per_list": 2}` and a custom template shows like, dislike and comment on every item, and adds the best items each stream held back, so a label can also say "you missed this". Four templates ship and work as they are:
 
 | `template_path` | `target` | Labels |
 |---|---|---|
@@ -37,7 +37,7 @@ On the feed (`feed_server.py serve`), a click on + or − is written to `labels.
 
 ## Calibrate
 
-- `calibrate.py report` measures each list against your labels without a model call: agreement, the items it got wrong, how each question scored liked versus disliked items, your comments, and keep rules (including an evidence floor) that would agree better.
+- `calibrate.py report` measures each stream against your labels without a model call: agreement, the items it got wrong, how each question scored liked versus disliked items, your comments, and keep rules (including an evidence floor) that would agree better.
 - `calibrate.py rejudge --file proposed.json` asks the model again about the labelled runs with a proposed contract and shows agreement before and after and every item that flips. It costs one decision call per item.
 - The `calibrate` skill turns the best change into a contract proposal you approve.
 

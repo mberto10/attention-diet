@@ -55,7 +55,7 @@ class YoutubeTests(Homes):
         self.assertEqual(sum('/@good' in u for u in opener.urls), 1)  # remembered after the first lookup
 
     def test_a_list_whose_every_feed_fails_is_not_read(self):
-        with self.assertRaisesRegex(ValueError, 'no feed of this list could be read'):
+        with self.assertRaisesRegex(ValueError, 'no feed of this stream could be read'):
             adapters.fetch(adapters.load('youtube'), {'fetch': {'channels': ['@missing']}}, opener=Opener({}), now=NOW)
 
     def test_failed_channels_become_notices_in_a_run(self):

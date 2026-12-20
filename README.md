@@ -61,7 +61,7 @@ python3 scripts/start.py list
 python3 scripts/start.py draft builder --sources github cloudflare go
 ```
 
-Public starters read up to five unseen items per source per refresh and store article text and feedback locally. They use source selection, recency and list diversity. AI filtering is optional. When enabled it sends item content to OpenRouter and the model provider and may incur costs. Review [data handling](skills/setup/references/data-handling.md) first.
+Public starters read up to five unseen items per source per refresh and store article text and feedback locally. They use source selection, recency and stream diversity. AI filtering is optional. When enabled it sends item content to OpenRouter and the model provider and may incur costs. Review [data handling](skills/setup/references/data-handling.md) first.
 
 To approve that selection, fetch live RSS and open the feed, run
 
@@ -83,7 +83,7 @@ For a custom feed and connector setup, run `/attention-diet:setup` in Claude Cod
 
 ## How it works
 
-Your attention gets pulled in many directions: the inbox, X, the open web. An **attention contract** says, per funnel, what deserves it. Each funnel is a coverage thread with lists (accounts to read, searches to run, a mailbox query), and every list goes through the same four steps:
+Your attention gets pulled in many directions: the inbox, X, the open web. An **attention contract** says, per source, what deserves it. Each source has one or more streams (accounts to read, searches to run, a mailbox query), and every stream goes through the same four steps (in the contract file, sources are `coverage_threads` and streams are `lists`):
 
 ```
 fetch (source adapter) → drop what was already shown (memory) → classify (decision model) → keep (rule)
@@ -96,9 +96,9 @@ A view shows kept items in a local timeline or a static edition, and a run (usua
 | Piece | Says | Lives in |
 |---|---|---|
 | Source adapter | How one service is read, read-only | The plugin's [sources/](sources), or your own in `~/.config/attention-diet/sources` |
-| Contract | Coverage threads, their lists, the classifiers and memory | `~/.config/attention-diet/contracts/<id>.json` |
+| Contract | Sources, their streams, the classifiers and memory | `~/.config/attention-diet/contracts/<id>.json` |
 | Classifier | The questions a decision model answers, and which model | Inside the contract |
-| View | Which lists appear, in which sections, in which template | `~/.config/attention-diet/views/<id>.json` |
+| View | Which streams appear, in which sections, in which template | `~/.config/attention-diet/views/<id>.json` |
 | Run | Which contracts and view, the budget, the output file | `~/.config/attention-diet/runs/<id>.json` |
 
 The [contract guide](skills/setup/references/contract-guide.md) explains every field with the example [morning_attention](examples/contracts/morning_attention.json): email through your Gmail connector, X through treg, and inspiring blog posts through your Parallel connector.
@@ -114,13 +114,13 @@ The [contract guide](skills/setup/references/contract-guide.md) explains every f
 | `arxiv` | Python (arXiv API, Atom) | New papers matching an arXiv search |
 | `huggingface-papers` | Python (Hugging Face API) | The community's daily papers, by upvotes |
 | `reddit-treg` | Python through treg (ScrapeCreators) | Top posts of the subreddits you name |
-| `exa` | Python (Exa Search API) | Web pages published in the window, and watch lists that Exa Decisions answers |
+| `exa` | Python (Exa Search API) | Web pages published in the window, and watch streams that Exa Decisions answers |
 | `treg` | Python | Only social media that is hard to read without a custom adapter, such as X |
 | `browser` | The agent, in an isolated browser | Last resort |
 
-A connector list is read only through the tools its adapter names: the agent checks they are loaded first, every item carries the connector's own proof (Parallel's `search_id`, Gmail's `viewUrl` with the account), and a missing tool shows on the page as "not checked" instead of being replaced by another search. See [connectors](skills/attention-diet/references/connectors.md).
+A connector stream is read only through the tools its adapter names: the agent checks they are loaded first, every item carries the connector's own proof (Parallel's `search_id`, Gmail's `viewUrl` with the account), and a missing tool shows on the page as "not checked" instead of being replaced by another search. See [connectors](skills/attention-diet/references/connectors.md).
 
-A **watch list** asks a question about the world instead of judging items: one Exa search with its questions attached as Exa Decisions, shown as one line when the answer is settled and the news is new. See [Exa](skills/tune/references/exa.md).
+A **watch stream** asks a question about the world instead of judging items: one Exa search with its questions attached as Exa Decisions, shown as one line when the answer is settled and the news is new. See [Exa](skills/tune/references/exa.md).
 
 When enabled, each decision model is called through OpenRouter's decisions endpoint with one key, for example `typesafe/jev-1.13`, `perplexity/pplx-decider-v1.3:free` or `google/gemini-decision-1`. See [decision models](skills/tune/references/decision-models.md).
 
@@ -131,11 +131,11 @@ Commands work in both Claude Code (`/attention-diet:<skill>`) and Codex (`$atten
 - **Set up**: ask for a first contract, or use `/attention-diet:setup` (Claude Code) / `$attention-diet:setup` (Codex). Setup writes the contract through a proposal you look at, plus a view and a run.
 - **Run**: ask for a check, or let a scheduled task run `/attention-diet:attention-diet` / `$attention-diet:attention-diet` with a run id. The page is written to the run's `out` (or served in the local timeline).
 - **Tune**: tell it what to change ("show every post from @someone", "add a search for agent memory", "fewer following posts"); `/attention-diet:tune` / `$attention-diet:tune` prepares the change and applies it after you agree.
-- **Explore**: ask what you are missing, or name a curiosity; `/attention-diet:explore` / `$attention-diet:explore` tries a few new searches or sources against your feed, and proposes lists to tighten or drop. You add or turn down each one in the feed's Explore view.
-- **Read the contract**: `/attention-diet:view-contract` / `$attention-diet:view-contract` describes it in plain words. The feed's Contract view draws it: what each list reads, which classifier judges it, and what reaches the feed.
+- **Explore**: ask what you are missing, or name a curiosity; `/attention-diet:explore` / `$attention-diet:explore` tries a few new searches or sources against your feed, and proposes streams to tighten or drop. You add or turn down each one in the feed's Explore view.
+- **Read the contract**: `/attention-diet:view-contract` / `$attention-diet:view-contract` describes it in plain words. The feed's Contract view draws it: what each stream reads, which classifier judges it, and what reaches the feed.
 - **Shape the page**: `/attention-diet:compose` / `$attention-diet:compose` builds a view or feed theme, including a page of your own with like, dislike and comment buttons, as a local file or (in Claude) a claude.ai Artifact.
-- **Learn from feedback**: `/attention-diet:label` / `$attention-diet:label` records your likes and dislikes; `/attention-diet:calibrate` / `$attention-diet:calibrate` measures a list against them and proposes a better keep rule or wording. See [feedback and calibration](skills/calibrate/references/feedback.md).
-- **Test your ranking** with a [blind review](evals/feed/README.md). Compare your first ten picks with newest-first and list rotation on the same saved items.
+- **Learn from feedback**: `/attention-diet:label` / `$attention-diet:label` records your likes and dislikes; `/attention-diet:calibrate` / `$attention-diet:calibrate` measures a stream against them and proposes a better keep rule or wording. See [feedback and calibration](skills/calibrate/references/feedback.md).
+- **Test your ranking** with a [blind review](evals/feed/README.md). Compare your first ten picks with newest-first and stream rotation on the same saved items.
 
 ## Runtime setup
 
@@ -146,7 +146,7 @@ python3 -m venv ~/.cache/attention-diet-venv
 ~/.cache/attention-diet-venv/bin/python -m pip install -r requirements.txt
 ```
 
-For model filtering, put your OpenRouter key in `~/.config/attention-diet/.env` as `OPENROUTER_API_KEY=…`, or in the environment. For X, sign in to the `treg` CLI; for exa lists, add `EXA_API_KEY=…` to the same file; for Gmail and Parallel, add those connectors in Claude Code or Codex. Run the tests with `~/.cache/attention-diet-venv/bin/python -m unittest discover -s tests`.
+For model filtering, put your OpenRouter key in `~/.config/attention-diet/.env` as `OPENROUTER_API_KEY=…`, or in the environment. For X, sign in to the `treg` CLI; for exa streams, add `EXA_API_KEY=…` to the same file; for Gmail and Parallel, add those connectors in Claude Code or Codex. Run the tests with `~/.cache/attention-diet-venv/bin/python -m unittest discover -s tests`.
 
 ## Safety
 
