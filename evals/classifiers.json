@@ -1,0 +1,50 @@
+{
+  "needs-me": [
+    ["renewal", "dev", "keep", "Please approve the renewal by Thursday so I can place the order.", [0.94,0.12,0.89,0.01,0.02,0.01,0.01]],
+    ["receipt", "dev", "drop", "Receipt for the annual plan. Paid in full. Keep for your records.", [0.04,0.02,0.08,0.02,0.01,0.97,0.02]],
+    ["review", "dev", "keep", "Mina requested your review on change 421. The release is waiting for you.", [0.21,0.97,0.32,0.01,0.02,0.01,0.12]],
+    ["views", "dev", "drop", "Nine people viewed your profile. See who is trending today.", [0.01,0.22,0.04,0.04,0.14,0.03,0.95]],
+    ["bill", "dev", "keep", "Payment failed. Please settle invoice 17 by 10 March to keep your service.", [0.16,0.01,0.85,0.03,0.01,0.45,0.01]],
+    ["sale", "dev", "drop", "Final hours to save. Claim your offer before midnight.", [0.05,0.01,0.82,0.1,0.93,0.01,0.01]],
+    ["shift", "check", "keep", "Dein Termin wurde auf Montag um 10 Uhr verschoben. Bitte bestätige den Termin.", [0.71,0.03,0.94,0.02,0.01,0.16,0.01]],
+    ["digest", "check", "drop", "Weekly digest of outstanding team reviews. Browse all 18 open requests.", [0.12,0.74,0.35,0.93,0.02,0.02,0.02]],
+    ["decision", "check", "keep", "Could you choose the cover design? I have both proofs on my desk.", [0.7,0.24,0.11,0.03,0.01,0.01,0.02]],
+    ["delivery", "check", "drop", "Your parcel was delivered at 14:02. No signature was required.", [0.02,0.02,0.04,0.02,0.01,0.94,0.01]]
+  ],
+  "engineering": [
+    ["latency", "dev", "keep", "We traced a latency spike to DNS retries. Here are the timing traces and the resolver patch.", [0.91,0.23,0.02,0.01,2]],
+    ["launch", "dev", "drop", "Introducing our revolutionary new database tier. Book a demo for pricing.", [0.73,0.26,0.96,0.05,0]],
+    ["tool", "dev", "keep", "Pipe a trace into spancheck --csv. The source and a three-line sample show how to locate slow calls.", [0.36,0.89,0.04,0.02,2]],
+    ["conference", "dev", "drop", "Register today for a talk on how we rewrote the billing engine.", [0.78,0.15,0.12,0.93,0]],
+    ["migration", "dev", "keep", "We moved 400 tables to SQLite in batches, verified row hashes and rolled back two failed migrations.", [0.95,0.12,0.03,0.01,2]],
+    ["opinion", "dev", "drop", "All developers should use fast editors. That is all.", [0.12,0.18,0.01,0.01,1]],
+    ["debug", "check", "keep", "Wir haben die Speicherlecks mit Heap-Profilen eingegrenzt und die fehlerhafte Cache-Regel entfernt.", [0.86,0.16,0.03,0.01,2]],
+    ["jobs", "check", "drop", "Join our infrastructure team and help build a compiler. Apply this week.", [0.27,0.32,0.05,0.92,0]],
+    ["reproduce", "check", "keep", "Run make bench with THREADS=4 then THREADS=8 to reproduce the queue contention chart.", [0.48,0.6,0.02,0.01,2]],
+    ["partner", "check", "drop", "Our new storage partner doubled our customer's throughput. Contact sales for the case study.", [0.8,0.23,0.6,0.03,0]]
+  ],
+  "research": [
+    ["field", "dev", "keep", "We randomized 80 plots across four farms and found mulching reduced water use by 12 percent.", [0.95,0.21,0.22,0.03,0.01,2]],
+    ["grant", "dev", "drop", "The lab received a grant to study the effects of heat on tree roots.", [0.38,0.02,0.08,0.96,0.03,0]],
+    ["repeat", "dev", "keep", "We repeated the published memory study with 300 adults. The effect disappeared after age adjustment.", [0.69,0.98,0.33,0.01,0.01,2]],
+    ["claim", "dev", "drop", "Scientists have solved sleep forever. Details coming soon.", [0.32,0.01,0.12,0.02,0.06,0]],
+    ["explain", "dev", "keep", "Why the telescope saw two arcs of one galaxy. A diagram explains how the measured mass bent the light.", [0.39,0.12,0.9,0.09,0.01,1]],
+    ["product", "dev", "drop", "We are launching an AI lab assistant. Join our early access list for the smartest research yet.", [0.71,0.04,0.07,0.02,0.96,0]],
+    ["null", "check", "keep", "A preregistered comparison of two tutoring methods across 30 classes found no difference in test scores.", [0.91,0.21,0.19,0.01,0.01,2]],
+    ["award", "check", "drop", "Our dean won the prize for last year's discovery of a new comet.", [0.61,0.01,0.02,0.97,0.03,0]],
+    ["benchmark", "check", "keep", "A dataset audit found train-test overlap in 14 of 50 benchmarks by matching normalized passages.", [0.81,0.94,0.14,0.02,0.01,2]],
+    ["staff", "check", "drop", "Professor Vega will take over as director of the quantum computing centre next spring.", [0.09,0.01,0.01,0.99,0.01,0]]
+  ],
+  "curiosity": [
+    ["music", "dev", "keep", "A violin maker uses cathedral acoustics to explain why an empty room changes the sound of one string.", [0.81,0.95,0.01,0.02,1]],
+    ["shopping", "dev", "drop", "Ten must-buy science gifts, ranked by price. Affiliate links inside.", [0.62,0.12,0.99,0.01,0]],
+    ["history", "dev", "keep", "The humble paper clip once stood for solidarity. Museum letters trace how a stationery item became a symbol.", [0.92,0.71,0.02,0.01,1]],
+    ["outrage", "dev", "drop", "This sculpture is an insult. Everyone responsible should be ashamed.", [0.26,0.01,0.02,0.93,0]],
+    ["maps", "dev", "keep", "How textile patterns guided early map printers. Engraved borders preserve the repeated errors of a loom.", [0.83,0.92,0.03,0.02,1]],
+    ["appeal", "dev", "drop", "Help us explore the link between art and physics. Subscribe today to fund our new series.", [0.38,0.8,0.95,0.01,0]],
+    ["language", "check", "keep", "Why sailors still say starboard. The steering oar on early boats gave a direction its name.", [0.89,0.72,0.03,0.01,1]],
+    ["bulletin", "check", "drop", "Breaking news. The city museum is closed today after a power outage.", [0.22,0.05,0.02,0.01,0]],
+    ["geometry", "check", "keep", "The geometry of a folded dumpling explains why a sheet of paper buckles around a sphere.", [0.81,0.92,0.02,0.01,1]],
+    ["sponsor", "check", "drop", "Sponsored post. Our new lamp brings the science of sunsets into your home. Order now.", [0.68,0.65,0.96,0.02,0]]
+  ]
+}

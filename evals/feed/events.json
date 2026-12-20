@@ -1,0 +1,18 @@
+[
+  ["reverse-lawsuit", false, "Maple sues Alder over patents", "Alder sues Maple over patents"],
+  ["reverse-route", false, "Bremen launches flights to Cork", "Cork launches flights to Bremen"],
+  ["second-building", false, "Marlow opens riverside concert hall", "Marlow opens second riverside concert hall"],
+  ["negation", false, "Council approves new bridge plan", "Council does not approve new bridge plan"],
+  ["version", false, "Kite v2.1 release notes", "Kite v2.2 release notes"],
+  ["quarter", false, "Birch publishes Q1 earnings report", "Birch publishes Q2 earnings report"],
+  ["city", false, "Leeds opens marine research station", "Hull opens marine research station"],
+  ["year", false, "Ferry passenger counts for 2024", "Ferry passenger counts for 2025"],
+  ["verbatim", true, "Tidal power pilot starts in Wick", "Tidal power pilot starts in Wick"],
+  ["word-order", true, "Brighton launches free bus service", "Free bus service launches in Brighton"],
+  ["attribution", true, "Dover opens coastal research station", "Dover opens coastal research station, mayor confirms"],
+  ["extra-detail", true, "Bristol opens library", "Bristol opens library beside central station"],
+  ["passive", true, "Aspen buys Elm for cash", "Elm acquired by Aspen in cash deal"],
+  ["short", true, "Durham votes", "Durham votes"],
+  ["synonym", true, "Oxford council approves tram extension", "Oxford council backs tram extension"],
+  ["german", true, "Stadtrat beschließt Ausbau der Straßenbahn", "Stadtrat beschließt den Ausbau der Straßenbahn"]
+]

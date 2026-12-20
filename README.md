@@ -172,4 +172,5 @@ Checks are read-only: nothing is sent, replied to, labelled, archived, marked re
 
 - [Contract guide](skills/setup/references/contract-guide.md): every field, the keep rules, one run.
 - [Architecture and commands](CLAUDE.md), for working on the plugin.
+- [Evaluation guide](evals/README.md) for ranking replay, filters and agent workflows.
 - Source guides: [treg](skills/tune/references/treg.md), [feeds](skills/tune/references/feeds.md), [GitHub](skills/tune/references/github.md), [YouTube](skills/tune/references/youtube.md), [Exa](skills/tune/references/exa.md), [papers](skills/tune/references/papers.md), [connectors](skills/attention-diet/references/connectors.md), [browsers](skills/attention-diet/references/browsers.md), [decision models](skills/tune/references/decision-models.md), [memory](skills/tune/references/memory.md).
