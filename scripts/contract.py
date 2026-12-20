@@ -8,6 +8,8 @@ Installed files live in the config home (~/.config/attention-diet):
   sources/<id>.json     your own source adapters; the plugin's sources/ folder ships the rest
 A contract changes only through prepare (a proposal you look at) and apply (a new revision).
 Saved revisions can be inspected with history and reversed cleanly through undo (which prepares a proposal).
+A view, run or source changes through install: validate shows what an install would change, history lists
+the versions it replaced, and undo puts one back.
 """
 import argparse
 import copy
@@ -255,10 +257,71 @@ def install_document(kind, document):
             name = '%d.json' % current['revision']
         else:
             changes = [c for c in differences(current, document)]
-            name = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ') + '.json'
+            if not changes:
+                return {'kind': kind, 'id': document['id'], 'path': str(target), 'revision': None, 'changes': []}
+            name = _version_name(history_dir(kind, document['id']))
         write_json(history_dir(kind, document['id']) / name, current)
     write_json(target, document)
     return {'kind': kind, 'id': document['id'], 'path': str(target), 'revision': document.get('revision'), 'changes': changes}
+
+
+def _version_name(folder):
+    """The time a version was replaced, to the second; a second one in that second gets a number."""
+    stamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
+    name, n = stamp + '.json', 1
+    while (folder / name).exists():
+        name, n = '%s-%d.json' % (stamp, n), n + 1
+    return name
+
+
+def versions(kind, ident):
+    """The versions of a view, run or source that an install replaced, oldest first, and what each change did.
+    A contract has numbered revisions instead (proposals.history)."""
+    require(kind != 'contract', 'A contract has revisions: use history without --kind')
+    current = load(kind, ident)
+    folder = history_dir(kind, ident)
+    saved = []
+    for path in sorted(folder.glob('*.json'), key=lambda p: p.stem) if folder.is_dir() else []:
+        if path.is_symlink() or not re.fullmatch(r'\d{8}T\d{6}Z(-\d+)?', path.stem):
+            continue
+        try:
+            document = read_json(path)
+        except (ValueError, OSError):
+            continue
+        if isinstance(document, dict) and document.get('id') == ident:
+            saved.append((path.stem, document))
+    rows = []
+    for i, (stamp, document) in enumerate(saved):
+        after = saved[i + 1][1] if i + 1 < len(saved) else current
+        rows.append({'version': stamp, 'replaced': stamp[:16], 'changes': differences(document, after)})
+    return {'kind': kind, 'id': ident, 'digest': digest(current), 'versions': rows}
+
+
+def restore(kind, ident, version=None, dry_run=False, reason=None):
+    """Put back a version an install replaced: the last one, or the one named. The version it replaces is
+    kept like any other, so an undo can itself be undone."""
+    with edit_lock():
+        rows = versions(kind, ident)['versions']
+        require(rows, f'No earlier version of {kind} {ident} is kept')
+        version = version or rows[-1]['version']
+        require(any(row['version'] == version for row in rows), f'No version {version} of {kind} {ident}')
+        document = check(kind, read_json(history_dir(kind, ident) / (version + '.json')))
+        changes = differences(load(kind, ident), document)
+        if dry_run or not changes:
+            return {'kind': kind, 'id': ident, 'version': version, 'restored': False, 'changes': changes}
+        result = install_document(kind, document)
+        log_change(kind, ident, None, reason or f'Restored the version of {version}', result['changes'])
+        return {'kind': kind, 'id': ident, 'version': version, 'restored': True, 'changes': result['changes']}
+
+
+def preview(kind, document):
+    """What installing this document would change. Writes nothing."""
+    check(kind, document)
+    target = path_for(kind, document['id'])
+    if not target.exists():
+        return {'installed': False, 'changes': []}
+    current = read_json(target)
+    return {'installed': True, 'changes': diff(current, document) if kind == 'contract' else differences(current, document)}
 
 
 def log_change(kind, ident, revision, reason, changes, marker=''):
@@ -421,8 +484,9 @@ def main():
                         help='prepare: the section label of an added list (repeatable)')
     parser.add_argument('--proposal', help='apply/discard: the id prepare returned')
     parser.add_argument('--revision', type=int, help='undo: historical revision number to reverse')
+    parser.add_argument('--version', help='undo: the version of a view, run or source to put back (default: the last one replaced)')
     parser.add_argument('--reason', help='undo: optional reason for the changelog')
-    parser.add_argument('--dry-run', action='store_true', help='undo: inspect reversal changes and conflicts without preparing a proposal')
+    parser.add_argument('--dry-run', action='store_true', help='undo: show the changes and conflicts without preparing a proposal or restoring anything')
     parser.add_argument('--approve-conflicts', action='store_true',
                         help='apply: also update selective custom views whose referenced list is being removed')
     args = parser.parse_args()
@@ -436,7 +500,7 @@ def main():
         elif args.command == 'validate':
             require(args.file, '--file is required')
             document = check(args.kind, read_json(args.file))
-            result = {'valid': True, 'kind': args.kind, 'id': document['id']}
+            result = {'valid': True, 'kind': args.kind, 'id': document['id'], **preview(args.kind, document)}
         elif args.command == 'install':
             require(args.file, '--file is required')
             result = install(args.kind, args.file)
@@ -451,17 +515,20 @@ def main():
         elif args.command == 'apply':
             result = proposals.apply_proposal(args.proposal, approve_conflicts=args.approve_conflicts)
         elif args.command == 'history':
-            require(args.kind == 'contract', 'history only supports --kind contract')
             require(args.id, '--id is required')
-            result = proposals.history(args.id)
+            result = proposals.history(args.id) if args.kind == 'contract' else versions(args.kind, args.id)
         elif args.command == 'undo':
-            require(args.kind == 'contract', 'undo only supports --kind contract')
             require(args.id, '--id is required')
-            require(args.revision is not None, '--revision is required')
-            if args.dry_run:
-                result = proposals.plan_undo(args.id, args.revision)
+            if args.kind != 'contract':
+                require(args.revision is None, '--revision is for a contract; a view, run or source takes --version')
+                result = restore(args.kind, args.id, args.version, dry_run=args.dry_run, reason=args.reason)
             else:
-                result = proposals.prepare_undo(args.id, args.revision, args.expected_digest, reason=args.reason)
+                require(args.version is None, '--version is for a view, run or source; a contract takes --revision')
+                require(args.revision is not None, '--revision is required')
+                if args.dry_run:
+                    result = proposals.plan_undo(args.id, args.revision)
+                else:
+                    result = proposals.prepare_undo(args.id, args.revision, args.expected_digest, reason=args.reason)
         else:
             result = proposals.discard_proposal(args.proposal)
         print(json.dumps(result, ensure_ascii=False, indent=2))

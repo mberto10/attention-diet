@@ -58,7 +58,9 @@ def use(ident, view_id):
     with contract.edit_lock():
         view = contract.load('view', view_id)
         changed = {**{k: v for k, v in view.items() if k not in ('template', 'template_path')}, 'interface': ident}
-        contract.install_document('view', changed)
+        result = contract.install_document('view', changed)
+        if result['changes']:
+            contract.log_change('view', view_id, None, f'Interface: {ident}', result['changes'])
     return {'view': view_id, 'interface': ident, 'before': name_of(view)}
 
 

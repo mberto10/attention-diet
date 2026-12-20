@@ -247,3 +247,41 @@ class ContractUndoTests(Homes):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class ViewUndoTests(Homes):
+    """A view changes through install; what it replaced is kept and can be put back."""
+    def write_temp(self, doc):
+        p = self.home / '_tmp' / 'doc.json'
+        common.write_json(p, doc)
+        return p
+
+    def test_a_view_is_previewed_listed_and_restored_and_the_undo_can_be_undone(self):
+        view = example('views/feed.json')
+        contract_api.install('view', str(self.write_temp(view)))
+        self.assertEqual(contract_api.preview('view', view), {'installed': True, 'changes': []})
+        changed = dict(view, title='Evening')
+        self.assertEqual([c['path'] for c in contract_api.preview('view', changed)['changes']], ['/title'])
+        self.assertEqual(contract_api.load('view', view['id']), view)  # a preview writes nothing
+        with self.assertRaises(ValueError):
+            contract_api.restore('view', view['id'])
+
+        contract_api.install('view', str(self.write_temp(changed)))
+        contract_api.install('view', str(self.write_temp(changed)))  # nothing changed: no version is kept
+        listed = contract_api.versions('view', view['id'])['versions']
+        self.assertEqual([[c['path'] for c in row['changes']] for row in listed], [['/title']])
+
+        dry = contract_api.restore('view', view['id'], dry_run=True)
+        self.assertFalse(dry['restored'])
+        self.assertEqual(contract_api.load('view', view['id']), changed)
+        self.assertTrue(contract_api.restore('view', view['id'])['restored'])
+        self.assertEqual(contract_api.load('view', view['id']), view)
+        # the restored-over version is kept too, in the same second
+        self.assertEqual(len(contract_api.versions('view', view['id'])['versions']), 2)
+        contract_api.restore('view', view['id'])
+        self.assertEqual(contract_api.load('view', view['id']), changed)
+        self.assertIn('Restored the version', (contract_api.history_dir('view', view['id']) / 'changelog.md').read_text())
+
+    def test_a_contract_keeps_its_own_history(self):
+        with self.assertRaises(ValueError):
+            contract_api.versions('contract', 'morning_attention')
