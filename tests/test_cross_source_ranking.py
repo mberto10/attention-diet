@@ -6,6 +6,7 @@ import unittest
 from helpers import NOW, ROOT, Homes, common, contract_api, views
 import benchmark
 import contract_view
+import cross_source
 import ranking
 
 HOUR = 3600
@@ -154,7 +155,7 @@ class CrossSourceRankingTests(Homes):
         self.assertEqual(out['ranked'][-1]['key'], 'stale-repost')
 
     def test_another_port_or_a_search_is_another_page(self):
-        same = ranking.canonical_url
+        same = cross_source.canonical_url
         self.assertNotEqual(same('https://example.com:8443/post'), same('https://example.com/post'))
         self.assertEqual(same('https://example.com:443/post'), same('https://www.example.com/post/'))
         self.assertNotEqual(same('https://example.com/find?s=agents'), same('https://example.com/find?s=memory'))
@@ -205,24 +206,24 @@ class CrossSourceRankingTests(Homes):
         self.assertTrue(any('collapsed 2 related reports (+1 update)' in f for f in story['why_factors']))
 
         # Distinct versions, integer model editions, quarters and semantic query params stay separate!
-        self.assertFalse(ranking._same_story(
+        self.assertFalse(cross_source.same_story(
             rec('m1', 'c.blogs.posts', 'Claude 4 benchmarks and pricing breakdown'),
             rec('m2', 'c.blogs.posts', 'Claude 5 benchmarks and pricing breakdown'),
             0.55,
         ))
-        self.assertFalse(ranking._same_story(
+        self.assertFalse(cross_source.same_story(
             rec('q1', 'c.blogs.posts', 'Q1 2026 cloud revenue report'),
             rec('q2', 'c.blogs.posts', 'Q2 2026 cloud revenue report'),
             0.55,
         ))
-        self.assertFalse(ranking._same_story(
+        self.assertFalse(cross_source.same_story(
             rec('s1', 'c.blogs.posts', 'OpenAI releases new model'),
             rec('s2', 'c.blogs.posts', 'OpenAI releases audio model benchmark for voice agent developers'),
             0.55,
         ))
         self.assertNotEqual(
-            ranking.canonical_url('https://example.org/release?ref=v1'),
-            ranking.canonical_url('https://example.org/release?ref=v2'),
+            cross_source.canonical_url('https://example.org/release?ref=v1'),
+            cross_source.canonical_url('https://example.org/release?ref=v2'),
         )
 
         # Contradictory evidence is detected immediately (<12h) and older posts are NEVER flagged as updates;
@@ -232,8 +233,8 @@ class CrossSourceRankingTests(Homes):
                             published_ago=2, url=None)  # URL-less update
         older_post = rec('p_old', 'c.blogs.posts', 'Fixed bug in earlier Acme 10x faster database engine claims',
                          published_ago=90)
-        self.assertTrue(ranking._is_update_signal(contradiction, primary_story))
-        self.assertFalse(ranking._is_update_signal(older_post, primary_story))
+        self.assertTrue(cross_source.is_update_signal(contradiction, primary_story))
+        self.assertFalse(cross_source.is_update_signal(older_post, primary_story))
         fresh_check = ranking.rank(VIEW, [
             dict(primary_story, section='Blogs', needs_you=False, first_found=NOW - 70 * HOUR),
             dict(contradiction, section='Web', needs_you=False, first_found=NOW - 2 * HOUR),
@@ -316,7 +317,7 @@ class CrossSourceRankingTests(Homes):
             text='RT @someone wild read on the Acme database outage fixed today by ops team.',
             url='https://acme.example.org/postmortem?utm_source=x', relevance=0.7, evidence=0.0, published_ago=1,
         )
-        self.assertFalse(ranking._is_update_signal(rt_same, postmortem))
+        self.assertFalse(cross_source.is_update_signal(rt_same, postmortem))
         res1 = ranking.rank(VIEW, [
             dict(postmortem, section='Blogs', needs_you=False, first_found=NOW - 60 * HOUR),
             dict(rt_same, section='Social', needs_you=False, first_found=NOW - 1 * HOUR),
@@ -338,7 +339,7 @@ class CrossSourceRankingTests(Homes):
             text='RT @hypebot absolutely incredible engineering work everyone should bookmark immediately.',
             url='https://social.example.org/post/999', relevance=0.6, evidence=0.0, published_ago=1,
         )
-        self.assertFalse(ranking._is_update_signal(rt_blur, orig))
+        self.assertFalse(cross_source.is_update_signal(rt_blur, orig))
         res2 = ranking.rank(VIEW, [
             dict(orig, section='Blogs', needs_you=False, first_found=NOW - 60 * HOUR),
             dict(rt_blur, section='Social', needs_you=False, first_found=NOW - 1 * HOUR),
@@ -358,7 +359,7 @@ class CrossSourceRankingTests(Homes):
             text='Root cause patched and service fully restored across European storage nodes.',
             url='https://status.acme.example.org/outage-2', relevance=0.85, evidence=1.8, published_ago=1,
         )
-        self.assertTrue(ranking._same_story(u1, u2, 0.55))
+        self.assertTrue(cross_source.same_story(u1, u2, 0.55))
 
     def test_benchmark_replay_matches_rescued_cluster_update_and_native_cross_source_contract(self):
         # Case A: candidate='cross_source' where a rescued borderline item collapses as a newer update
@@ -433,11 +434,11 @@ class CrossSourceRankingTests(Homes):
         # Distinct 4-digit years do not collapse
         y25 = rec('y25', 'c.blogs.posts', 'Annual SQLite conference 2025 engineering notes', published_ago=10)
         y26 = rec('y26', 'c.blogs.posts', 'Annual SQLite conference 2026 engineering notes', published_ago=1)
-        self.assertFalse(ranking._same_story(y25, y26, 0.55))
+        self.assertFalse(cross_source.same_story(y25, y26, 0.55))
 
     def test_similar_headlines_about_different_things_stay_separate(self):
         def same(a, b, url_a='https://one.example.org/a', url_b='https://two.example.net/b', **kw):
-            return ranking._same_story(rec('a', 'c.blogs.posts', a, url=url_a), rec('b', 'c.news.web', b, url=url_b, **kw), 0.55)
+            return cross_source.same_story(rec('a', 'c.blogs.posts', a, url=url_a), rec('b', 'c.news.web', b, url=url_b, **kw), 0.55)
 
         for a, b in (
             ('Senate passes the AI safety bill', 'Senate rejects the AI safety bill'),

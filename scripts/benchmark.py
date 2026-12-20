@@ -15,6 +15,7 @@ import time
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import contract as config  # noqa: E402
 from common import PLUGIN, digest, read_json, require, state_home, write_json  # noqa: E402
+import cross_source  # noqa: E402
 import ranking  # noqa: E402
 import feed_server  # noqa: E402
 from views import safe_json  # noqa: E402
@@ -153,12 +154,12 @@ def snapshot(states, view, candidate=None):
             item['title'] = (r.get('title') or '')[:300]
             item['text'] = (r.get('text') or '')[:240]
             item['must_show'] = bool(r.get('must_show'))
-            item['primary_domain'] = ranking.is_primary_domain(r)
-            item['publisher'] = digest(ranking.publisher(r))
-            c_url = ranking.canonical_url(r.get('url'))
+            item['primary_domain'] = cross_source.is_primary_domain(r)
+            item['publisher'] = digest(cross_source.publisher(r))
+            c_url = cross_source.canonical_url(r.get('url'))
             if c_url:
                 item['url_group'] = digest(c_url)
-            a_key = ranking._author_key(r)
+            a_key = cross_source.author_key(r)
             if a_key:
                 item['author_id'] = digest(a_key)
         inputs.append(item)

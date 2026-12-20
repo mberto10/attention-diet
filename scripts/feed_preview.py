@@ -22,6 +22,7 @@ import calibrate  # noqa: E402
 import classify  # noqa: E402
 from common import PLUGIN, digest, read_json, require  # noqa: E402
 import contract as contract_api  # noqa: E402
+import cross_source  # noqa: E402
 import ranking  # noqa: E402
 import traces  # noqa: E402
 
@@ -426,11 +427,11 @@ def _removal_reason(rec_before, after_ranked, after_pos, sim_states):
     if not any(rec_before['list'] in (st.get('lists') or {}) for st in sim_states):
         return 'Its list is removed'
     # Check if collapsed into another story (either in alternatives or via identical canonical URL)
-    ug = ranking._url_group(rec_before)
+    ug = cross_source.url_group(rec_before)
     for r in after_ranked:
         if any(alt.get('key') == rec_before['key'] for alt in (r.get('alternatives') or [])):
             return f'Collapsed as duplicate coverage into "{_headline(r)}"'
-        if ug and ug == ranking._url_group(r) and r['key'] != rec_before['key']:
+        if ug and ug == cross_source.url_group(r) and r['key'] != rec_before['key']:
             return f'Collapsed as duplicate link into "{_headline(r)}"'
     # Check if filtered out by a stricter keep rule in the record's own resimulated run (or newest matching run)
     rec_run = rec_before.get('run')
