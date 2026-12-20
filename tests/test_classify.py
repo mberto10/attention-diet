@@ -150,6 +150,11 @@ class JudgeTests(unittest.TestCase):
 
         result, charged, errors, _ = self.judge_with(http, model='typesafe:jev-latest')
         self.assertEqual((result[0][1]['model'], charged, errors), ('typesafe:jev-latest', 5, []))
+        with mock.patch.dict(os.environ, {'TYPESAFE_USD_PER_MILLION_TOKENS': '0.021'}):  # the reader's own price
+            _, cheaper, _, _ = self.judge_with(http, model='typesafe:jev-latest')
+        with mock.patch.dict(os.environ, {'TYPESAFE_USD_PER_MILLION_TOKENS': 'free'}):   # not a number: the list price
+            _, listed, _, _ = self.judge_with(http, model='typesafe:jev-latest')
+        self.assertEqual((cheaper, listed), (3, 5))
         result, _, errors, _ = self.judge_with(http, model='typesafe:jev-1.14.0')
         self.assertIsNone(result[0][1])
         self.assertIn('not typesafe:jev-1.14.0', errors[0])

@@ -143,11 +143,14 @@ def stream_brief(contract, list_key):
     if kept or near:
         lines += ['', f'## Latest run ({rows[-1]["run"]})', 'Kept:'] + [item_line(r) for r in kept]
         lines += ['Dropped, nearest first:'] + [item_line(r) for r in near]
+    ident = contract['id']
     lines += ['', '## Next',
               'A keep rule: only the one named above, with its held-out figures. Wording: when the wrong items share a '
-              'pattern the questions miss, one sharper exclusion or interest in the reader\'s words; test it first with '
-              f'`calibrate.py rejudge --contract {contract["id"]} --list {list_key} --file PROPOSED.json`. '
-              f'Then prepare it: `brief.py contract --id {contract["id"]}` gives the paths and the command.']
+              'pattern the questions miss, one sharper exclusion or interest in the reader\'s words.',
+              f'1. `brief.py contract --id {ident}` gives the paths and the prepare command; prepare the change (proposal P).',
+              f'2. For wording or a model: `calibrate.py rejudge --contract {ident} --list {list_key} --proposal P` '
+              'shows agreement before and after and every item that flips. A keep rule named above needs no such test.',
+              '3. Show the reader the result, then `contract.py apply --proposal P` if they agree, else `contract.py discard --proposal P`.']
     return '\n'.join(lines)
 
 

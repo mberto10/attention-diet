@@ -112,7 +112,7 @@ JSON
 PYTHON SCRIPTS/labels.py import --input ~/Downloads/labels-<run>.json
 PYTHON SCRIPTS/labels.py show --contract morning_attention
 PYTHON SCRIPTS/calibrate.py report --contract morning_attention --list morning_attention.x.agent-search
-PYTHON SCRIPTS/calibrate.py rejudge --contract morning_attention --list morning_attention.x.agent-search --file proposed.json
+PYTHON SCRIPTS/calibrate.py rejudge --contract morning_attention --list morning_attention.x.agent-search --proposal ID   # or --file proposed.json
 PYTHON SCRIPTS/feed_preview.py preview --run morning --instruction "more first-hand work"   # --markdown, --prepare; demo: a synthetic example
 PYTHON SCRIPTS/pipeline.py published --dir DIR --url https://claude.ai/…   # after publishing an Artifact view
 PYTHON SCRIPTS/pipeline.py start --contract morning_attention --test --view-file view.json

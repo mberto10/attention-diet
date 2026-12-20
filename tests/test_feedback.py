@@ -202,7 +202,7 @@ class CalibrateTests(FeedbackRun):
         text = brief.stream_brief(self.contract, 'xonly.x.search')
         for expected in ('2 liked, 2 disliked', 'agrees with 50% of 4 labels', 'Too few labels to recommend a keep rule',
                          'disliked but kept · ', 'ROADMAP hype thread on agents', 'liked but dropped · ',
-                         '## Latest run', 'Dropped, nearest first:', 'calibrate.py rejudge --contract xonly --list xonly.x.search'):
+                         '## Latest run', 'Dropped, nearest first:', 'calibrate.py rejudge --contract xonly --list xonly.x.search --proposal P'):
             self.assertIn(expected, text)
         whole = brief.contract_brief(self.contract)
         spec = self.contract['coverage_threads']['x']['lists']['search']
@@ -255,6 +255,17 @@ class CalibrateTests(FeedbackRun):
                           excluded=('giveaway', 'ROADMAP'))
         result = calibrate.rejudge(self.contract, 'xonly.x.search', proposed, http=sharper)
         self.assertEqual((result['agreement_before'], result['agreement_after']), (0.0, 1.0))
+        # the same change as a prepared proposal: nothing is written by hand, and nothing is installed
+        import argparse
+        import proposals
+        prop = proposals.prepare({'reason': 'From 2 labels: drop roadmap threads', 'patch': [
+            {'op': 'add', 'path': '/classifiers/agent-builders/exclude/-',
+             'value': 'Roadmaps and hype threads without a result of their own'}]}, 'xonly',
+            expected_digest=common.digest(self.contract))
+        target = calibrate.proposed_contract(argparse.Namespace(file=None, proposal=prop['proposal']))
+        again = calibrate.rejudge(self.contract, 'xonly.x.search', target, http=sharper)
+        self.assertEqual((again['agreement_before'], again['agreement_after']), (0.0, 1.0))
+        self.assertEqual(contract_api.load('contract', 'xonly')['revision'], self.contract['revision'])
         flipped = {f['text']: (f['before'], f['after']) for f in result['flips']}
         self.assertEqual(flipped['ROADMAP hype thread on agents'], (True, False))
         self.assertEqual(flipped['agent workflow I built, results inside'], (False, True))

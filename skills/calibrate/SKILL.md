@@ -46,16 +46,18 @@ It gives the stream's keep rule and questions, how far the installed rule agrees
 - **Wording**: when the wrong items share a pattern the questions miss (the comments usually name it), draft one sharper exclusion or interest in the user's words. When an exclusion does not separate liked from disliked items, say so instead of adding another. The brief says which other streams the classifier judges: the change reaches them too.
 - **Model**: only when the user asks, or when the wrong items look like the model misread plain text.
 
-Write the proposed contract to a file (the resolved contract with the change and `revision + 1`).
+Prepare it as `tune` does: the `prepare` command from `PYTHON SCRIPTS/brief.py contract --id C`, with the patch and a reason that names the labels ("From 24 labels: drop roadmap and hype threads"). That writes a proposal `P` and changes nothing.
 
-## 3. Test it on the labelled items
+## 3. Test the proposal on the labelled items
+
+A keep rule taken from the brief is already measured: skip this step. For wording or a model:
 
 ```sh
-PYTHON SCRIPTS/calibrate.py rejudge --contract C --list C.thread.list --file PROPOSED.json
+PYTHON SCRIPTS/calibrate.py rejudge --contract C --list C.thread.list --proposal P
 ```
 
-It asks the model again about the items of the labelled runs (one call per item, `charged_usd` reported) and returns agreement before and after, and every item that flips. With `outdated_answers` above 0, run `rejudge` once without `--file` and compare the two `agreement_after` values instead. Show the user the agreement change, the flips with their labels, and the cost. A keep rule taken from the brief needs no model call.
+It asks the model again about the items of the labelled runs (one call per item, `charged_usd` reported) and returns agreement before and after, and every item that flips. With `outdated_answers` above 0, run `rejudge` once without `--proposal` and compare the two `agreement_after` values instead.
 
-## 4. Propose
+## 4. Apply or discard
 
-If agreement improves without new disagreements the user would mind, prepare the change as `tune` does (the `prepare` command from `brief.py contract`, with a reason that names the labels, for example "From 24 labels: drop roadmap and hype threads"), show it, and apply after the user agrees. Otherwise report what was tried and what did not help.
+Show the user the change, the agreement before and after, the flips with their labels, and the cost. If agreement improves without new disagreements they would mind and they agree: `contract.py apply --proposal P`. Otherwise `contract.py discard --proposal P`, and report what was tried and what did not help.

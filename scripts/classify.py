@@ -31,8 +31,10 @@ DECISIONS_URL = 'https://openrouter.ai/api/alpha/decisions'
 KEY_ENV = 'OPENROUTER_API_KEY'
 # Makers asked directly, as `maker:model`. Same questions and answers as OpenRouter's endpoint; the reply
 # counts tokens instead of naming a cost, so the charge is the maker's list price per input token.
+# The price is the maker's list price in dollars per million input tokens; `price` names a setting that
+# replaces it (environment or the key file) when the maker changes its price.
 DIRECT = {'typesafe': {'url': 'https://api.typesafe.ai/v1/systemone', 'key': 'TYPESAFE_API_KEY',
-                       'micro_usd_per_token': 0.042}}
+                       'usd_per_million_tokens': 0.042, 'price': 'TYPESAFE_USD_PER_MILLION_TOKENS'}}
 SAME_AT_MAKER = re.compile(r'typesafe/(jev-\d+\.\d+)(\.\d+)?(?::[a-z]+)?')  # OpenRouter's name for a Jev version
 TIMEOUT_SECONDS = 60
 WORKERS = 4
@@ -169,13 +171,23 @@ class WrongModel(ValueError):
         self.charged = charged
 
 
+def price_of(direct):
+    """Dollars per million input tokens, which is also micro-dollars per token: the reader's setting if it is
+    a number, else the list price."""
+    try:
+        own = float(api_key(direct['price']) or '')
+    except ValueError:
+        return direct['usd_per_million_tokens']
+    return own if 0 <= own < 1000 else direct['usd_per_million_tokens']
+
+
 def route(model):
     """Where a model is asked: the address, the name of its key, the model's name there, and the price of an
     input token in micro-dollars where the reply does not name a cost (else None)."""
     maker, sep, name = model.partition(':')
     if sep and maker in DIRECT:
         direct = DIRECT[maker]
-        return direct['url'], direct['key'], name, direct['micro_usd_per_token']
+        return direct['url'], direct['key'], name, price_of(direct)
     return DECISIONS_URL, KEY_ENV, model, None
 
 
