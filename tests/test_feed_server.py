@@ -1,4 +1,5 @@
 """The feed server: one ranked page on 127.0.0.1, and labels that save as they are clicked. Local socket only."""
+from datetime import datetime, timedelta
 import json
 from pathlib import Path
 import threading
@@ -236,6 +237,28 @@ class FeedServerTests(FeedbackRun):
         classifier = self.contract['classifiers']['agent-builders']
         self.assertEqual((judge['id'], judge['name'], judge['model']), ('xonly/agent-builders', 'agent-builders', classifier['model']))
         self.assertEqual(judge['interests'], [i['focus'] for i in classifier['interests']])
+
+    def test_the_reader_sets_how_far_back_the_contract_counts(self):
+        today = datetime.fromtimestamp(self.clock[0]).date()
+        first = json.loads(self.call('GET', '/contract')[1])
+        self.assertEqual((first['days'], first['since']), (14, (today - timedelta(days=14)).isoformat()))
+        self.clock[0] += 20 * 86400  # the run is older than 14 days now
+        today += timedelta(days=20)
+        read = lambda: json.loads(self.call('GET', '/contract')[1])  # noqa: E731
+        self.assertEqual(read()['lists'][0]['judged'], 0)
+        self.assertEqual(self.call('POST', '/prefs', {'contract': {'days': 30}})[0], 200)
+        self.assertEqual((read()['days'], read()['lists'][0]['judged']), (30, first['lists'][0]['judged']))
+        since = (today - timedelta(days=21)).isoformat()
+        self.assertEqual(self.call('POST', '/prefs', {'contract': {'since': since}})[0], 200)
+        self.assertEqual((read()['days'], read()['since'], read()['lists'][0]['judged']), (21, since, first['lists'][0]['judged']))
+        self.call('POST', '/prefs', {'contract': {'since': today.isoformat()}})
+        self.assertEqual((read()['since'], read()['lists'][0]['judged']), (today.isoformat(), 0))
+        # the sidebar and the time do not overwrite each other, and a wrong time changes nothing
+        self.call('POST', '/prefs', {'rail': 'off'})
+        for wrong in ({'days': 0}, {'days': True}, {'days': 1, 'since': since}, {'since': 'soon'}, {'since': 5}, {},
+                      {'since': (today + timedelta(days=1)).isoformat()}):
+            self.assertEqual(self.call('POST', '/prefs', {'contract': wrong})[0], 400, wrong)
+        self.assertEqual(self.serve('feed').feed.prefs(), {'rail': 'off', 'contract': {'since': today.isoformat()}})
 
     def test_usage_counts_what_each_list_judged_kept_and_cost(self):
         report = json.loads(self.call('GET', '/usage')[1])

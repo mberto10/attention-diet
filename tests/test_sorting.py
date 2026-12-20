@@ -147,7 +147,7 @@ class SortInRunTests(Homes):
             pipeline.contract_api.check('contract', contract)
         text = contract_view.describe(self.contract)
         self.assertIn('keeps items whose from has "linkedin.com" (linkedin); drops items whose subject has "newsletter" or '
-                      '"digest" (newsletters), the rest, judged by needs-me', text)
+                      '"digest" (newsletters), the rest, classified by needs-me', text)
 
 
 if __name__ == '__main__':
