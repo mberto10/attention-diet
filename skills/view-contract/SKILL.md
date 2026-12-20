@@ -5,4 +5,4 @@ description: Show an attention contract in plain words — per source and stream
 
 # View contract
 
-Run `~/.cache/attention-diet-venv/bin/python` [contract_view.py](../../scripts/contract_view.py) `--id ID` (`contract.py list` when the id is unclear) and show its Markdown as it is. Offer `tune` for changes; do not change anything here.
+Run `python3` [contract_view.py](../../scripts/contract_view.py) `--id ID` (`contract.py list` when the id is unclear) and show its Markdown as it is. Offer `tune` for changes; do not change anything here.

@@ -5,7 +5,7 @@ This publishable walkthrough uses the synthetic builder starter fixture ([feedba
 Reproduce this output deterministically from the repository root:
 
 ```sh
-"$HOME/.cache/attention-diet-venv/bin/python" scripts/calibrate.py demo --markdown
+python3 scripts/calibrate.py demo --markdown
 ```
 
 ---
