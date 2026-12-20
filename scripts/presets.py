@@ -12,6 +12,7 @@ from urllib.parse import urlsplit
 
 import adapters
 import contract as config
+import proposals  # noqa: E402
 import classify
 from common import PLUGIN, digest, read_json, require, state_home, validate_public_https
 import feed_server
@@ -146,7 +147,7 @@ def draft(spec, preview=False, custom_urls=None, gmail=None, parallel=None, judg
     if spec.get('sources') or custom or preview:
         require(config.load('source', 'feed') == read_json(PLUGIN / 'sources/feed.json'),
                 'The public starter needs the bundled feed adapter. A local override is installed.')
-    doc = config.blank(ident)
+    doc = proposals.blank(ident)
     doc.update(note=spec['focus'], feed=spec.get('feed', {}),
                memory={'traces': True, 'directory': str(state_home().resolve() / ident)})
     # A starting rubric for later tuning. No starter list calls a model.
@@ -366,8 +367,8 @@ def install(spec, preview=False, custom_urls=None, gmail=None, parallel=None, ju
         require(not config.path_for(kind, body['id']).exists(), 'Name already in use. Choose another --id.')
     patch = [{'op': 'add', 'path': '/' + k, 'value': doc[k]}
              for k in ('note', 'memory', 'classifiers', 'coverage_threads', 'feed')]
-    proposal = config.prepare({'reason': 'Create ' + spec['title'], 'patch': patch}, doc['id'], new=True)
-    config.apply_proposal(proposal['proposal'])
+    proposal = proposals.prepare({'reason': 'Create ' + spec['title'], 'patch': patch}, doc['id'], new=True)
+    proposals.apply_proposal(proposal['proposal'])
     return finish(docs)
 
 

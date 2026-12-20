@@ -25,6 +25,7 @@ import adapters  # noqa: E402
 import classify  # noqa: E402
 from common import read_json, require  # noqa: E402
 import contract as contract_api  # noqa: E402
+import proposals  # noqa: E402
 import traces  # noqa: E402
 
 FEW_LABELS = 20
@@ -329,7 +330,7 @@ def proposed_contract(args):
     if args.file:
         return contract_api.check('contract', read_json(args.file))
     if args.proposal:
-        return read_json(contract_api.proposal_path(args.proposal))['contract']
+        return read_json(proposals.proposal_path(args.proposal))['contract']
     return None
 
 

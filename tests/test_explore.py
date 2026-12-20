@@ -8,6 +8,7 @@ import explore
 import history  # noqa: E402
 import ranking
 from test_feedback import FEEDBACK_VIEW, TEXTS, FeedbackRun
+import proposals
 
 FEED_VIEW = {'schema': 'attention-view/2.0', 'id': 'feed', 'title': 'Feed', 'template': 'custom', 'template_path': 'plugin:feed',
              'target': 'server', 'sections': [{'from': 'xonly.x.search', 'label': 'Search'}]}
@@ -54,7 +55,7 @@ class ExploreTests(FeedbackRun):
         done = self.prepare('--label', 'xonly.x.evals=Evals', '--view', 'feed')
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(self.lists(), ['search'])  # not before the reader agrees
-        applied = contract_api.apply_proposal(json.loads(done.stdout)['proposal'])
+        applied = proposals.apply_proposal(json.loads(done.stdout)['proposal'])
         self.assertEqual((applied['updated_views'], self.lists()), (['feed'], ['evals', 'search']))
         self.assertEqual(contract_api.load('view', 'feed')['sections'][-1], {'from': 'xonly.x.evals', 'label': 'Evals'})
         self.assertEqual(contract_api.load('view', FEEDBACK_VIEW['id']), FEEDBACK_VIEW)

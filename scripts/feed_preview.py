@@ -22,6 +22,7 @@ import calibrate  # noqa: E402
 import classify  # noqa: E402
 from common import PLUGIN, digest, read_json, require  # noqa: E402
 import contract as contract_api  # noqa: E402
+import proposals  # noqa: E402
 import cross_source  # noqa: E402
 import history  # noqa: E402
 import ranking  # noqa: E402
@@ -314,7 +315,7 @@ def _candidate_proposals(contracts, train_labels, states, instruction=None):
         if doc['feed'].get('mode') != 'cross_source':
             for k in ('author_decay', 'unknown_relevance', 'candidate_pool', 'max_items', 'cluster_threshold'):
                 doc['feed'].pop(k, None)
-        patch = contract_api.patch_from_diff(base, doc)
+        patch = proposals.patch_from_diff(base, doc)
         if not patch:
             return
         if base.get('schema'):
@@ -390,7 +391,7 @@ def _candidate_proposals(contracts, train_labels, states, instruction=None):
                 continue
             doc = copy.deepcopy(base)
             doc['coverage_threads'][tid]['lists'][lname]['keep']['min_evidence'] = floor
-            patch = contract_api.patch_from_diff(base, doc)
+            patch = proposals.patch_from_diff(base, doc)
             if not patch:
                 continue
             if base.get('schema'):
@@ -673,7 +674,7 @@ def preview(run_id=None, view_id=None, *, proposed=None, instruction=None, top=1
     if proposed is not None:
         cid = proposed['id']
         require(cid in contracts, f'Proposed contract {cid} is not part of this run')
-        patch = contract_api.patch_from_diff(contracts[cid], proposed)
+        patch = proposals.patch_from_diff(contracts[cid], proposed)
         require(patch, 'Proposed contract has no differences from the installed contract')
         chosen = {
             'id': 'explicit-proposal',
@@ -767,7 +768,7 @@ def preview(run_id=None, view_id=None, *, proposed=None, instruction=None, top=1
         require(sufficient or proposed is not None, 'Cannot prepare a proposal with insufficient evidence')
         cid = chosen['contract_id']
         installed = contract_api.load('contract', cid)
-        out['proposal'] = contract_api.prepare(
+        out['proposal'] = proposals.prepare(
             {'reason': reason_text, 'patch': chosen['patch']},
             cid, new=False, expected_digest=digest(installed),
         )

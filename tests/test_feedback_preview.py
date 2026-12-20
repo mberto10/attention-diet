@@ -7,6 +7,7 @@ from helpers import ROOT, Homes, common, contract_api
 import calibrate
 import feed_preview
 import traces
+import proposals
 
 
 class FeedbackPreviewTests(Homes):
@@ -269,22 +270,22 @@ class FeedbackPreviewTests(Homes):
         self.assertIn(prep1['proposal']['proposal'], md_prep)
         self.assertIn(f"contract.py apply --proposal {prep1['proposal']['proposal']}", md_prep)
         self.assertEqual(contract_api.load('contract', cid)['revision'], 1)
-        contract_api.discard_proposal(prep1['proposal']['proposal'])
+        proposals.discard_proposal(prep1['proposal']['proposal'])
         self.assertEqual(contract_api.load('contract', cid)['revision'], 1)
 
         # Prepare again -> apply -> rev 2 installed, rev 1 retained in history
         prep2 = feed_preview.preview(
             'builder-demo', instruction='more first-hand work, fewer announcements', top=5, prepare_proposal=True,
         )
-        applied = contract_api.apply_proposal(prep2['proposal']['proposal'])
+        applied = proposals.apply_proposal(prep2['proposal']['proposal'])
         self.assertEqual(applied['revision'], 2)
         c2 = contract_api.load('contract', cid)
         self.assertEqual(c2['feed']['mode'], 'cross_source')
         self.assertTrue((contract_api.history_dir('contract', cid) / '1.json').is_file())
 
-        # Rollback via contract.prepare_undo -> rev 3 restores legacy feed cleanly
-        undo_prop = contract_api.prepare_undo(cid, 2, contract_api.digest(c2), reason='Roll back feedback change')
-        undone = contract_api.apply_proposal(undo_prop['proposal'])
+        # Rollback via proposals.prepare_undo -> rev 3 restores legacy feed cleanly
+        undo_prop = proposals.prepare_undo(cid, 2, contract_api.digest(c2), reason='Roll back feedback change')
+        undone = proposals.apply_proposal(undo_prop['proposal'])
         self.assertEqual(undone['revision'], 3)
         c3 = contract_api.load('contract', cid)
         self.assertNotIn('mode', c3.get('feed') or {})
