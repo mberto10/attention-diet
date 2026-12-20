@@ -140,3 +140,14 @@ class ConnectorToolTests(unittest.TestCase):
         self.assertEqual(adapters.connector_tool('Parallel', pinned, 'mcp__claude_ai_Parallel_Web_Systems__web_search'), pinned[0])
         self.assertIsNone(adapters.connector_tool('Parallel', pinned, 'mcp__claude_ai_Exa__web_search'))
         self.assertIsNone(adapters.connector_tool('Parallel', pinned, 'mcp__claude_ai_Parallel_Web_Systems__web_fetch'))
+
+
+class LookTests(Homes):
+    def test_a_readers_adapter_says_how_its_items_look_and_does_not_replace_a_shipped_one(self):
+        self.assertEqual(adapters.look('youtube'), {'name': 'YouTube', 'shows': 'video'})
+        self.assertEqual(adapters.look('vimeo'), {})
+        own = dict(adapters.load('youtube'), id='vimeo', service='vimeo', display={'name': 'Vimeo', 'shows': 'video'})
+        common.write_json(self.home / 'sources' / 'vimeo.json', own)
+        common.write_json(self.home / 'sources' / 'tube.json', dict(own, id='tube', service='youtube', display={'shows': 'mail'}))
+        self.assertEqual(adapters.look('vimeo'), {'name': 'Vimeo', 'shows': 'video'})
+        self.assertEqual(adapters.look('youtube')['shows'], 'video')

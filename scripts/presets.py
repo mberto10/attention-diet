@@ -13,6 +13,7 @@ from urllib.parse import urlsplit
 import adapters
 import contract as config
 import proposals  # noqa: E402
+import view_sync  # noqa: E402
 import classify
 from common import PLUGIN, digest, read_json, require, state_home, validate_public_https
 import feed_server
@@ -338,10 +339,12 @@ def documents(doc, title, preview=False, page='front-page', reader='feed'):
             source = sources.get(name, {}) if coverage['source'] == 'feed' else {}
             label = source.get('name', name.replace('-', ' ').title())
             section = {'from': f'{ident}.{thread}.{name}', 'label': label}
-            # Only judged mail is known to need the reader; an unfiltered inbox is just an inbox.
-            judged_inbox = coverage['source'] == 'gmail' and name == 'inbox' and coverage['lists'][name].get('classify')
-            if (preview and name == 'sample') or judged_inbox:
+            # A stream its adapter boxes (a mail inbox) needs the reader only once it is judged; unfiltered, it is just a list.
+            boxed = view_sync.source_section(coverage['source'], name) if coverage['lists'][name].get('classify') else {}
+            if preview and name == 'sample':
                 section.update(label='Needs you', layout='box')
+            elif boxed.get('layout'):
+                section.update({k: boxed[k] for k in ('label', 'layout') if k in boxed})
             sections.append(section)
     require(page in pages(), 'Unknown page. Choose ' + ', '.join(pages()))
     require(reader in live(), 'Unknown live interface. Choose ' + ', '.join(live()))

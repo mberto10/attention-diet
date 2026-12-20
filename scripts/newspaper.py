@@ -42,26 +42,31 @@ def person(author):
     return name or str(author or '').strip('<>')
 
 
+def shows(entry):
+    """What the item's source says it is (its adapter's `display`): repository, paper, video, mail, discussion."""
+    return (entry.get('look') or {}).get('shows')
+
+
 def publication(entry):
     """Where an item comes from, as a reader would name it."""
-    service, list_name = entry.get('service'), entry['list'].split('.')[-1]
-    if service == 'github':
-        return 'GitHub'
-    if service == 'reddit':
+    look, kind, list_name = entry.get('look') or {}, shows(entry), entry['list'].split('.')[-1]
+    if kind == 'repository':
+        return look.get('name') or words(list_name)
+    if kind == 'discussion':  # the community, where the link names one
         path = urlsplit(entry.get('url') or '').path.split('/')
-        return f'r/{path[2]}' if len(path) > 2 and path[1] == 'r' else 'Reddit'
-    if service in ('huggingface', 'arxiv'):
+        return f'r/{path[2]}' if len(path) > 2 and path[1] == 'r' else look.get('name') or words(list_name)
+    if kind == 'paper':
         return person(entry.get('author')) or 'Papers'
-    if service in ('youtube', 'gmail'):
+    if kind in ('video', 'mail'):
         return person(entry.get('author'))
     return words(list_name)
 
 
 def byline_author(entry):
     """The person behind an item, when the publication does not already name them."""
-    if entry.get('service') in ('huggingface', 'arxiv', 'youtube', 'gmail'):
+    if shows(entry) in ('paper', 'video', 'mail'):
         return ''
-    if entry.get('service') == 'github':
+    if shows(entry) == 'repository':
         return entry.get('original') or person(entry.get('author'))
     return person(entry.get('author'))
 
@@ -91,7 +96,7 @@ def reach(entry):
     if entry.get('stars'):
         return f'{entry["stars"]:,} stars'
     if entry.get('likes'):
-        return f'{entry["likes"]:,} upvotes' if entry.get('service') in ('reddit', 'huggingface') else f'{entry["likes"]:,} likes'
+        return f'{entry["likes"]:,} {(entry.get("look") or {}).get("reach") or "likes"}'
     return ''
 
 
@@ -148,11 +153,11 @@ OWNER = re.compile(r'^https://github\.com/([A-Za-z0-9](?:[A-Za-z0-9-]{0,38}))/[^
 def picture_src(entry):
     """The picture an item can show: a video still, a paper's first page, a repository owner's avatar, a Reddit image.
     GitHub's preview cards repeat the text as an image, so a repository shows its owner instead."""
-    service, image = entry.get('service'), entry.get('image')
-    if service == 'github':
+    kind, image = shows(entry), entry.get('image')
+    if kind == 'repository':
         match = OWNER.match(entry.get('url') or '')
         return f'https://avatars.githubusercontent.com/{match.group(1)}?s=160' if match else None
-    if service in ('youtube', 'huggingface', 'reddit'):
+    if kind in ('video', 'paper', 'discussion'):
         return image
     return None
 
@@ -161,13 +166,13 @@ def picture_for(entry, first=False):
     """How a picture sits in its story: frame (video), page or pagethumb (paper), avatar (repository), thumb."""
     if not picture_src(entry):
         return None
-    return {'youtube': 'frame', 'github': 'avatar', 'reddit': 'thumb',
-            'huggingface': 'page' if first else 'pagethumb'}.get(entry.get('service'))
+    return {'video': 'frame', 'repository': 'avatar', 'discussion': 'thumb',
+            'paper': 'page' if first else 'pagethumb'}.get(shows(entry))
 
 
 def is_screen(section):
     """A section of videos, each with its still: shown as a full-width band of pictures."""
-    return all(e.get('service') == 'youtube' and e.get('image') for e in section['entries'])
+    return all(shows(e) == 'video' and e.get('image') for e in section['entries'])
 
 
 def section_html(section, now, feedback):

@@ -14,6 +14,7 @@ import re
 from string import Template
 from urllib.parse import urlsplit
 
+import adapters
 import interfaces
 
 PLUGIN = Path(__file__).resolve().parents[1]
@@ -177,7 +178,8 @@ def item(record, line_mode, run, n):
             'text': text, 'original': record.get('title'),
             'score': scores.get('relevance'), 'tag': record.get('sorted') or scores.get('best_interest'),
             'likes': engagement.get('likes') or None, 'stars': engagement.get('stars') or None,
-            'comments': engagement.get('comments') or None, 'image': image_of(record), 'service': record.get('service')}
+            'comments': engagement.get('comments') or None, 'image': image_of(record), 'service': record.get('service'),
+            'look': adapters.look(record.get('service'))}
 
 
 def page_data(view, records, held, run=None, borderline=()):
@@ -261,7 +263,7 @@ def paper_row(entry, layout, first, feedback):
     cls = 'row first' if layout == 'lead' and first else 'row'
     picture = ''
     if entry.get('image') and layout != 'box':
-        wide = entry.get('service') == 'youtube'  # a video gets its frame at full width
+        wide = (entry.get('look') or {}).get('shows') == 'video'  # a video gets its frame at full width
         cls += ' wide' if wide else ' pic'
         picture = (f'<img class="{"frame" if wide else "thumb"}" src="{escape(entry["image"], quote=True)}" alt="" '
                    'loading="lazy" referrerpolicy="no-referrer">')

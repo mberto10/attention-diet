@@ -19,6 +19,10 @@
     }
   },
   "window": "Videos published inside the window (default 2 days).",
+  "display": {
+    "name": "YouTube",
+    "shows": "video"
+  },
   "item": {
     "identity": "The video's feed id (yt:video:…).",
     "author": "The channel's name.",

@@ -11,7 +11,7 @@ import time
 from urllib.parse import parse_qs, quote, urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # sibling helpers, also when loaded by path
-from common import home, read_json, require, state_home  # noqa: E402
+from common import PLUGIN, home, read_json, require, state_home  # noqa: E402
 import contract as contract_api  # noqa: E402
 import exa_source  # noqa: E402
 import feed  # noqa: E402
@@ -63,6 +63,31 @@ def names_account(proof, value, account):
 def display(source):
     """The name a reader knows a source by, where its service is too broad to say it: a connector, or Exa."""
     return source['access'].get('connector') or {'exa': 'Exa'}.get(source['access']['type'])
+
+
+_LOOKS = {}
+
+
+def looks():
+    """How each service's items are named and pictured, from every adapter's `display`: the shipped ones, then
+    the reader's own for services the shipped ones do not cover. Read again only when a file changed."""
+    paths = sorted((PLUGIN / 'sources').glob('*.json')) + sorted((home() / 'sources').glob('*.json'))
+    version = tuple((str(p), p.stat().st_mtime_ns) for p in paths)
+    if _LOOKS.get('version') != version:
+        found = {}
+        for path in paths:
+            try:
+                source = read_json(path)
+                if isinstance(source.get('display'), dict) and isinstance(source.get('service'), str):
+                    found.setdefault(source['service'], source['display'])
+            except (ValueError, OSError, AttributeError):
+                continue
+        _LOOKS.update(version=version, found=found)
+    return _LOOKS['found']
+
+
+def look(service):
+    return looks().get(service) or {}
 
 
 def _words(text):

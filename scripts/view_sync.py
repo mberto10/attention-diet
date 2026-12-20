@@ -28,7 +28,7 @@ def _list_signature(contract, key):
     return json.dumps(basis, sort_keys=True)
 
 
-def _source_section(source_id, name):
+def source_section(source_id, name):
     """How the source's adapter says a stream of this name is shown (its `sections`), or nothing."""
     try:
         return (contract_api.load('source', source_id).get('sections') or {}).get(name) or {}
@@ -47,7 +47,7 @@ def _section_label_for(contract, key, override=None):
             entry = read_json(catalog_path).get(name)
             if entry and entry.get('name'):
                 return entry['name'][:60]
-    named = _source_section(thread['source'], name).get('label')
+    named = source_section(thread['source'], name).get('label')
     if named:
         return named[:60]
     return name.replace('-', ' ').title()[:60]
@@ -57,7 +57,7 @@ def _section_for_new_list(contract, key, override=None):
     _, thread_id, name = key.split('.')
     thread = contract['coverage_threads'][thread_id]
     section = {'from': key, 'label': _section_label_for(contract, key, override)}
-    layout = _source_section(thread['source'], name).get('layout')
+    layout = source_section(thread['source'], name).get('layout')
     if layout:
         section['layout'] = layout
     return section
