@@ -34,7 +34,7 @@
         {"id": "usable-tool", "focus": "A software tool, library or experiment a developer can try or reproduce, with enough detail to do so."}
       ],
       "exclude": [
-        "Product marketing, customer success stories, pricing or partnership news that does not explain how something was built or works.",
+        "Product marketing, customer success stories and pricing or partnership announcements.",
         "Event, webinar, hiring and community notices."
       ],
       "exclude_at": 0.6,
