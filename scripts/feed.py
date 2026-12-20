@@ -12,12 +12,11 @@ from html.parser import HTMLParser
 import json
 from pathlib import Path
 import sys
-from urllib.parse import urlsplit
 import urllib.request
 import xml.etree.ElementTree as ET
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # sibling helpers, also when loaded by path
-from common import require, tls_context, validate_public_https  # noqa: E402
+from common import require, tls_context, validate_public_https, web_link  # noqa: E402
 import item_identity as identity  # noqa: E402
 
 MAX_BYTES = 5 * 1024 * 1024
@@ -92,11 +91,6 @@ def _atom_link(entry):
     return links[0].get('href', '').strip() if links else ''
 
 
-def _https(value):
-    parts = urlsplit(value or '')
-    return value if parts.scheme == 'https' and parts.hostname and not parts.username and not parts.password else None
-
-
 def parse(document):
     """Parse RSS 2.0, RSS 1.0 (RDF) or Atom bytes into a feed header and entries in document order."""
     require(isinstance(document, bytes), 'Feed document must be bytes')
@@ -109,7 +103,7 @@ def parse(document):
     except ET.ParseError as error:
         raise ValueError(f'Not a well-formed feed: {error}') from None
     if root.tag == ATOM + 'feed':
-        header = {'title': _text(root, ATOM + 'title'), 'link': _https(_atom_link(root))}
+        header = {'title': _text(root, ATOM + 'title'), 'link': web_link(_atom_link(root))}
         raw = []
         for entry in root.findall(ATOM + 'entry'):
             author = _text(entry, f'{ATOM}author/{ATOM}name') or _text(root, f'{ATOM}author/{ATOM}name')
@@ -121,7 +115,7 @@ def parse(document):
     elif root.tag == 'rss':
         channel = root.find('channel')
         require(channel is not None, 'RSS document has no channel')
-        header = {'title': _text(channel, 'title'), 'link': _https(_text(channel, 'link'))}
+        header = {'title': _text(channel, 'title'), 'link': web_link(_text(channel, 'link'))}
         raw = [{'id': _text(item, 'guid'), 'link': _text(item, 'link'), 'title': _text(item, 'title'),
                 'author': _text(item, DC + 'creator', 'author'), 'published': _text(item, 'pubDate', DC + 'date'),
                 'body': _text(item, 'description', MEDIA + 'description', CONTENT + 'encoded')}
@@ -130,7 +124,7 @@ def parse(document):
     elif root.tag.endswith('RDF'):
         channel = root.find(RSS1 + 'channel')
         header = {'title': _text(channel, RSS1 + 'title') if channel is not None else '',
-                  'link': _https(_text(channel, RSS1 + 'link')) if channel is not None else None}
+                  'link': web_link(_text(channel, RSS1 + 'link')) if channel is not None else None}
         raw = [{'id': item.get('{http://www.w3.org/1999/02/22-rdf-syntax-ns#}about', ''), 'link': _text(item, RSS1 + 'link'),
                 'title': _text(item, RSS1 + 'title'), 'author': _text(item, DC + 'creator'),
                 'published': _text(item, DC + 'date'), 'body': _text(item, RSS1 + 'description', CONTENT + 'encoded')}
@@ -152,7 +146,7 @@ def parse(document):
         basis = {'sender': sender, 'text': (title + '\n' + text).strip() or title or identifier}
         if occurred:
             basis['occurred_at'] = occurred
-        entries.append({'identifier': identity.canonical_identifier(identifier), 'url': _https(item['link']),
+        entries.append({'identifier': identity.canonical_identifier(identifier), 'url': web_link(item['link']),
                         'title': title, 'author': sender, 'published': occurred, 'text': text,
                         'text_truncated': truncated, 'basis': basis})
     return {'format': kind, 'feed': header, 'entries': entries, 'unidentified_entries': unidentified}

@@ -154,6 +154,12 @@ class RunTests(MorningRun):
         self.assertEqual(json.dumps(again, sort_keys=True), json.dumps(state, sort_keys=True))
 
 
+class NormalizeTests(unittest.TestCase):
+    def test_an_http_address_an_agent_read_becomes_an_https_link(self):
+        item = pipeline.normalize({'identifier': 'http://news.example/a', 'url': 'http://news.example/a'}, None, None, 'web_search')
+        self.assertEqual((item['identifier'], item['url']), ('http://news.example/a', 'https://news.example/a'))
+
+
 class RefreshTests(MorningRun):
     """A Refresh, as the feed starts it: the Python-read lists only, traced, no page, nothing remembered."""
 
