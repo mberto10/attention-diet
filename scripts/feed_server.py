@@ -51,6 +51,9 @@ POLICY = ("default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inl
           'img-src ' + ' '.join('https://' + host for host in views.IMAGE_HOSTS) + '; '
           "base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 
+# A finished page talks to no server; it may bring its own fonts inside the file.
+PAGE_POLICY = POLICY.replace("connect-src 'self'", 'font-src data:')
+
 
 STATES = ('new', 'snoozed', 'done', 'dismissed')
 
@@ -352,6 +355,13 @@ def serve(run_id, view_id, port=0, preview=None, launch=False):
     server = make_server(run_id, view_id, port)
     server.feed.preview = preview
     run_server(server, launch)
+
+
+def make_page_server(page, port=0):
+    """Serves one finished page, drawn again on every load, so an edited theme shows after a reload. Saves nothing."""
+    server = ThreadingHTTPServer(('127.0.0.1', port), local_handler(secrets.token_urlsafe(24), page, {}, {}, policy=PAGE_POLICY))
+    server.daemon_threads = True
+    return server
 
 
 def run_server(server, launch=False):

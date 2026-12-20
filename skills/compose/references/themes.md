@@ -24,6 +24,8 @@ python3 scripts/start.py theme use folio                                # the de
 
 `contract.py list` shows the view IDs. On a Newspaper, the reader's Dark/Light button wins over the chosen mode. An Artifact carries the theme chosen for its own view, also one of your designs, and no other.
 
+To see a page in a theme first, with fictional stories, run `python3 scripts/start.py preview builder --page newspaper --theme folio`. Reload it after editing the theme file.
+
 ## Make a theme
 
 Attach a reference to your coding agent and describe what you want to keep. In Claude Code, use `/attention-diet:compose`; in Codex, use `$attention-diet:compose`. In another coding tool, point the agent to this guide.

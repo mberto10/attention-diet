@@ -108,7 +108,7 @@ class FilteredSetupTests(Homes):
             self.assertNotIn('feedback', feed)
             if page != 'front-page':
                 self.assertEqual(edition['interface'], page)
-                self.assertEqual({s['label']: s['layout'] for s in edition['sections']}, {'GitHub Blog': 'lead', 'Needs you': 'box'})
+                self.assertEqual([(s['label'], s['layout']) for s in edition['sections']], [('Needs you', 'box'), ('GitHub Blog', 'lead')])
 
 
 if __name__ == '__main__':
