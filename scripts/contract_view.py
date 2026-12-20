@@ -51,7 +51,7 @@ def window_words(fetch):
 
 def outline(run, view, contracts, states, now=None, days=14):
     """What a page needs to draw a run's contracts: each list with what it reads, its sort rules, its
-    classifier, its keep rule and the section it reaches, with the counts of the last days; and each
+    classifier, its keep rule and the section it reaches, with the counts of the last days and how many a sort rule decided; and each
     classifier once. Lists that share a classifier follow each other."""
     import ranking  # noqa: E402  (sibling modules)
     import usage  # noqa: E402
@@ -89,7 +89,8 @@ def outline(run, view, contracts, states, now=None, days=14):
                     'keep': f'one line when {watch["show_when"]} reaches {watch["show_at"]:g}' if watch else keep_words(spec['keep']),
                     'threshold': None if watch or not isinstance(spec['keep'], dict) else spec['keep'].get('threshold', spec['keep'].get('min')),
                     'section': section['label'] if section else None,
-                    'judged': count.get('judged', 0), 'kept': count.get('kept', 0), 'status': count.get('status')})
+                    'judged': count.get('judged', 0), 'kept': count.get('kept', 0),
+                    'ruled': count.get('ruled', 0), 'ruled_kept': count.get('ruled_kept', 0), 'status': count.get('status')})
     first = {}
     for position, row in enumerate(lists):
         first.setdefault(row['judge'] or row['list'], position)

@@ -47,6 +47,7 @@ def report(run, view, contracts, states, now=None, days=DAYS):
                 rows[key] = {'list': key, 'name': label, 'source': spec['source'], 'service': source['service'],
                              'label': adapters.display(source),
                              'agent': adapters.reads_by(source) == 'agent', 'runs': 0, 'calls': 0, 'judged': 0, 'kept': 0,
+                             'ruled': 0, 'ruled_kept': 0,  # of these, what a sort rule decided without a model
                              'charged_usd': None, 'status': None, 'checked': None}
     charged = {}
     cost_since = None
@@ -59,6 +60,9 @@ def report(run, view, contracts, states, now=None, days=DAYS):
             row['calls'] += (entry.get('coverage') or {}).get('calls') or 0
             row['judged'] += len(entry['records'])
             row['kept'] += sum(1 for r in entry['records'] if r.get('kept'))
+            ruled = [r for r in entry['records'] if r.get('sorted')]
+            row['ruled'] += len(ruled)
+            row['ruled_kept'] += sum(1 for r in ruled if r.get('kept'))
             row['status'] = list_status(entry)
             if row['status'] == 'checked':
                 row['checked'] = entry.get('checked_at', state['started'])
