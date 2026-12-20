@@ -20,7 +20,7 @@ reads wait for a run: the page offers the request to copy. The page asks
 for the feed again once a minute, so the items of a scheduled run arrive without a reload.
 """
 import argparse
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import hmac
 import json
@@ -210,7 +210,14 @@ class Feed:
 
     def contract(self):
         """The run's contracts as the page draws them (contract_view.outline). Read only."""
-        return contract_view.outline(self.run, self._current_view(), self.contracts(), ranking.run_states(self.run['id']), self.clock())
+        now = self.clock()
+        today = datetime.fromtimestamp(now).date()
+        span = self.prefs().get('contract') or {'days': usage.DAYS}
+        since = date.fromisoformat(span['since']) if 'since' in span else today - timedelta(days=span['days'])
+        start = datetime.combine(since, datetime.min.time()).timestamp()  # midnight where the reader is
+        drawn = contract_view.outline(self.run, self._current_view(), self.contracts(), ranking.run_states(self.run['id']),
+                                      now, (now - start) / 86400)
+        return {**drawn, 'days': max(1, (today - since).days), 'since': since.isoformat(), 'today': today.isoformat()}
 
     def angles(self):
         """The open angles of this run (explore.py), for the reader to add or turn down."""
@@ -229,17 +236,31 @@ class Feed:
             return result
 
     def prefs(self):
-        """How the reader left the page: the sidebar shown or hidden. Kept across ports in feed/prefs.json."""
+        """How the reader left the page: the sidebar shown or hidden, and how far back the Attention Contract
+        counts ({days} or {since}) once chosen. Kept across ports in feed/prefs.json."""
         path = prefs_path()
         saved = read_json(path) if path.is_file() else {}
-        return {'rail': 'off' if saved.get('rail') == 'off' else 'on'}
+        return {'rail': 'off' if saved.get('rail') == 'off' else 'on',
+                **({'contract': saved['contract']} if saved.get('contract') else {})}
 
     def set_prefs(self, row):
-        require(isinstance(row, dict) and row.get('rail') in ('on', 'off'), 'rail is on or off')
-        if not self.preview:  # a preview leaves nothing behind
-            with self.lock:
-                write_json(prefs_path(), {'rail': row['rail']})
-        return {'rail': row['rail']}
+        """{rail} or {contract: {days} or {since}}: only what is named changes."""
+        require(isinstance(row, dict) and row and set(row) <= {'rail', 'contract'}, 'Supply rail or contract')
+        require(row.get('rail', 'on') in ('on', 'off'), 'rail is on or off')
+        if 'contract' in row:
+            span = row['contract']
+            require(isinstance(span, dict) and len(span) == 1 and set(span) <= {'days', 'since'}, 'contract takes days or since')
+            if 'days' in span:
+                require(type(span['days']) is int and 1 <= span['days'] <= 3650, 'days is a whole number from 1 to 3650')
+            else:
+                since = date.fromisoformat(span['since'])
+                require(date(2000, 1, 1) <= since <= datetime.fromtimestamp(self.clock()).date(), 'since is a past date or today')
+                row = {**row, 'contract': {'since': since.isoformat()}}
+        with self.lock:
+            changed = {**self.prefs(), **row}
+            if not self.preview:  # a preview leaves nothing behind
+                write_json(prefs_path(), changed)
+        return changed
 
     def refresh_status(self):
         return {'running': bool(self.refreshing and self.refreshing.is_alive()), 'last': self.refreshed}
