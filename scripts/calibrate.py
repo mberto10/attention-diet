@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Measure a list or whole feed against your explicit labels, and preview a change before applying it.
 
-  report        Per list: how often the current decisions agree with your labels, which items it got
-                wrong, how each question scored liked versus disliked items, your comments, and the keep
-                rules that would agree best, computed from the stored answers (no model call).
+  report        Per list: how often the installed rules, replayed over the stored answers, agree with
+                your labels, which items they get wrong, how each question scored liked versus disliked
+                items, your comments, and a better keep rule when there are enough labels to choose one
+                on the earlier labels and confirm it on the later ones (no model call).
   rejudge       Ask the decision model again about traced items with the current or a proposed contract
                 (--file or --proposal) and show agreement before and after, and every item that flips.
   feed-preview  Replay the whole feed on historical candidates using explicit marks and comments only
@@ -68,15 +69,30 @@ def rescore(row, versions, exclude_at=None):
     return classify.scores(row['answers'], asked, at)
 
 
-def simulate(rows, rule, scored):
-    """Kept or not per (run, key), applying the rule per run as a real run would."""
+def current_content(contract, list_key):
+    return adapters.load(contract['coverage_threads'][list_key.split('.')[1]]['source'])['content']
+
+
+def asks_the_same(row, versions, classifier, content):
+    """Whether a trace's stored answers are to the questions, and from the model, this classifier uses."""
+    snapshot = versions.get(row.get('classifier_version') or '')
+    return bool(snapshot) and snapshot['classifier']['model'] == classifier['model'] and (
+        classify.questions(snapshot['classifier'], snapshot['content']) == classify.questions(classifier, content))
+
+
+def decide(rows, rule, scored):
+    """The decision per (run, key), applying the rule per run as a real run would."""
     out = {}
     for run, group in itertools.groupby(sorted(range(len(rows)), key=lambda i: rows[i]['run']), key=lambda i: rows[i]['run']):
         group = list(group)
         decisions = classify.keep(rule, [(rows[i], scored[i]) for i in group])
         for i, decision in zip(group, decisions):
-            out[(run, rows[i]['key'])] = decision['kept']
+            out[(run, rows[i]['key'])] = decision
     return out
+
+
+def simulate(rows, rule, scored):
+    return {pair: decision['kept'] for pair, decision in decide(rows, rule, scored).items()}
 
 
 def label_run(label, rows):
@@ -121,59 +137,108 @@ def candidates(rule, max_evidence=2):
     return [{**b, **by, **({'min_evidence': e} if e is not None else {})} for b in base for e in evidence]
 
 
+def rule_distance(rule, other):
+    """How far a candidate is from the installed rule: settings changed, then by how much."""
+    names = set(rule) | set(other)
+    changed = [n for n in names if rule.get(n) != other.get(n)]
+    size = sum(abs((rule.get(n) or 0) - (other.get(n) or 0)) / (max(rule.get(n) or 0, other.get(n) or 0) or 1)
+               for n in changed if n != 'rank_by')
+    return len(changed), round(size, 4), json.dumps(rule, sort_keys=True)
+
+
+def check_keep_rules(rule, rows, scored, labels, max_evidence):
+    """Choose one keep rule on the earlier labels and confirm it on the later ones.
+    Returns (rules worth proposing, how the check went)."""
+    sides = [sum(label['label'] == side for label in labels) for side in ('like', 'dislike')]
+    check = {'labels': len(labels), 'needs': FEW_LABELS}
+    if len(labels) < FEW_LABELS:
+        return [], {**check, 'status': 'too_few_labels'}
+    if min(sides) < MIN_PER_SIDE:
+        return [], {**check, 'status': 'one_sided_labels'}
+    ordered = sorted(({**label, 'run': label_run(label, rows)} for label in labels),
+                     key=lambda m: (m['run'], _parse_iso_ts(m.get('at')), m['key']))
+    train, hold, split_by = _split_labels(ordered)
+    if len(train) < len(hold):  # one big recent run must not leave the choice to a handful of labels
+        cut = round(len(ordered) * 0.7)
+        train, hold, split_by = ordered[:cut], ordered[cut:], 'timestamp_within_run'
+    check.update(train=len(train), held_out=len(hold), split_by=split_by)
+    if any({label['label'] for label in part} != {'like', 'dislike'} for part in (train, hold)):
+        return [], {**check, 'status': 'one_sided_split'}
+    now = simulate(rows, rule, scored)
+    train_now, hold_now = agreement(train, rows, now)[0], agreement(hold, rows, now)[0]
+    tried = []
+    for candidate in candidates(rule, max_evidence=max_evidence):
+        value = agreement(train, rows, simulate(rows, candidate, scored))[0]
+        if value > train_now:
+            tried.append((-value, rule_distance(candidate, rule), candidate))
+    if not tried:
+        return [], {**check, 'status': 'no_better_rule'}
+    value, _, best = min(tried, key=lambda t: t[:2])
+    hold_best = agreement(hold, rows, simulate(rows, best, scored))[0]
+    found = {'keep': best, 'train_before': train_now, 'train_after': -value,
+             'held_out_before': hold_now, 'held_out_after': hold_best}
+    if hold_best <= hold_now:
+        return [], {**check, 'status': 'not_confirmed', 'tried': found}
+    return [found], {**check, 'status': 'confirmed'}
+
+
 def report(contract, list_key):
     spec = list_spec(contract, list_key)
     rows = judged_rows(contract, list_key)
     labelled = list(traces.labels(contract, list_key).values())
     versions = traces.classifier_versions(contract)
-    stored = {(r['run'], r['key']): r['kept'] for r in rows}
-    current, pairs = agreement(labelled, rows, stored)
-    by_key = {}
-    for r in rows:
-        by_key[r['key']] = r
+    by_pair = {(r['run'], r['key']): r for r in rows}
+    if spec.get('classify'):  # the installed rule over the stored answers, not what older revisions decided
+        classifier = contract['classifiers'][spec['classify']]
+        content = current_content(contract, list_key)
+        at = classifier.get('exclude_at', classify.EXCLUDE_AT)
+        same = [asks_the_same(r, versions, classifier, content) for r in rows]
+        scored = [rescore(r, versions, at) for r in rows]
+        decisions = decide(rows, spec['keep'], scored)
+        comparable = {(r['run'], r['key']) for r, ok in zip(rows, same) if ok}
+    else:
+        decisions = {pair: {'kept': r['kept'], 'reason': r['reason']} for pair, r in by_pair.items()}
+        comparable = set(by_pair)
+    traced = [label for label in labelled if label_run(label, rows)]
+    current_labels = [label for label in traced if (label_run(label, rows), label['key']) in comparable]
+    current, pairs = agreement(current_labels, rows, {pair: d['kept'] for pair, d in decisions.items()})
     wrong = []
-    for label, kept in pairs:
-        if kept != (label['label'] == 'like'):
-            r = by_key[label['key']]
-            wrong.append({'key': label['key'], 'label': label['label'], 'kept': kept, 'comment': label.get('comment'),
-                          'text': (r.get('title') or r.get('text') or '')[:160], 'scores': r.get('scores'), 'reason': r['reason']})
     questions = {}
-    for label, _ in pairs:
-        s = rescore(by_key[label['key']], versions)
-        snapshot = versions.get(by_key[label['key']].get('classifier_version') or '')
-        if not s or not snapshot:
+    for label, kept in pairs:
+        pair = (label_run(label, rows), label['key'])
+        r = by_pair[pair]
+        s = rescore(r, versions)
+        if kept != (label['label'] == 'like'):
+            wrong.append({'key': label['key'], 'label': label['label'], 'kept': kept, 'comment': label.get('comment'),
+                          'text': (r.get('title') or r.get('text') or '')[:160], 'scores': r.get('scores'),
+                          'reason': decisions[pair]['reason']})
+        if not s:
             continue
+        snapshot = versions[r['classifier_version']]
         for q in classify.questions(snapshot['classifier'], snapshot['content']):
             value = s['answers'].get(q['name'])
             if value is not None:
                 questions.setdefault(q['ref'], {'like': [], 'dislike': []})[label['label']].append(value)
     question_means = {ref: {k: (round(sum(v) / len(v), 2) if v else None) for k, v in sides.items()}
                       for ref, sides in questions.items()}
-    best = []
-    if spec.get('classify') and labelled:
-        scored = [rescore(r, versions) for r in rows]
-        clf = contract['classifiers'][spec['classify']]
-        thread = contract['coverage_threads'][list_key.split('.')[1]]
-        src_content = adapters.load(thread['source'])['content']
-        ev_on = clf.get('evidence', bool(clf.get('rubric')) or src_content == 'public_posts')
-        max_ev = ((len(clf['rubric']['levels']) - 1) if clf.get('rubric') else 2) if ev_on else None
-        for rule in candidates(spec['keep'], max_evidence=max_ev):
-            value, _ = agreement(labelled, rows, simulate(rows, rule, scored))
-            if value is not None:
-                best.append({'keep': rule, 'agreement': value})
-        best.sort(key=lambda c: (-c['agreement'], len(json.dumps(c['keep']))))
-        best = best[:3]
+    better, check = [], None
+    if spec.get('classify') and isinstance(spec['keep'], dict):
+        ev_on = classifier.get('evidence', bool(classifier.get('rubric')) or content == 'public_posts')
+        max_ev = ((len(classifier['rubric']['levels']) - 1) if classifier.get('rubric') else 2) if ev_on else None
+        better, check = check_keep_rules(spec['keep'], rows, scored, current_labels, max_ev)
     likes = sum(1 for label in labelled if label['label'] == 'like')
     return {'list': list_key, 'keep': spec.get('keep'), 'classifier': spec.get('classify'),
             'traced_items': len({r['key'] for r in rows}), 'runs': len({r['run'] for r in rows}),
             'labels': {'like': likes, 'dislike': len(labelled) - likes}, 'few_labels': len(labelled) < FEW_LABELS,
-            'agreement_now': current, 'wrong': wrong, 'question_means': question_means,
+            'agreement_now': current, 'compared_labels': len(pairs),
+            'outdated_labels': len(traced) - len(current_labels), 'wrong': wrong, 'question_means': question_means,
             'comments': [{'label': label['label'], 'comment': label['comment']} for label in labelled if label.get('comment')],
-            'better_keep_rules': [c for c in best if current is None or c['agreement'] > current]}
+            'better_keep_rules': better, 'keep_rule_check': check}
 
 
 def rejudge(contract, list_key, proposed=None, all_items=False, limit=100, http=None):
-    """Ask the model again with the current or a proposed contract; compare with the stored decisions."""
+    """Ask the model again with the current or a proposed contract; compare with the installed keep rule
+    over the stored answers, so a decision an older rule made does not count as a flip."""
     target = proposed or contract
     spec = list_spec(target, list_key)
     require(spec.get('classify'), 'This list keeps every post; there is nothing to judge')
@@ -189,13 +254,23 @@ def rejudge(contract, list_key, proposed=None, all_items=False, limit=100, http=
             break
         chosen += group
         picked.add(run)
-    content = adapters.load(target['coverage_threads'][list_key.split('.')[1]]['source'])['content']
+    content = current_content(target, list_key)
     classifier = target['classifiers'][spec['classify']]
     entries = [{'identifier': r['identifier'] or r['key'], 'url': r.get('url'), 'title': r.get('title'),
-                'author': r.get('author'), 'published': r.get('published'), 'text': r.get('text')} for r in chosen]
+                'author': r.get('author'), 'published': r.get('published'), 'text': r.get('text'), 'engagement': r.get('engagement')} for r in chosen]
     judged, charged, errors = classify.judge(classifier, content, entries, http)
     after = simulate(chosen, spec['keep'], [s for _, s in judged])
-    before = {(r['run'], r['key']): r['kept'] for r in chosen}
+    installed = list_spec(contract, list_key) if proposed else spec
+    outdated = 0
+    if installed.get('classify'):
+        versions = traces.classifier_versions(contract)
+        was_asked = contract['classifiers'][installed['classify']]
+        was_content = current_content(contract, list_key)
+        at = was_asked.get('exclude_at', classify.EXCLUDE_AT)
+        before = simulate(chosen, installed['keep'], [rescore(r, versions, at) for r in chosen])
+        outdated = sum(not asks_the_same(r, versions, was_asked, was_content) for r in chosen)
+    else:
+        before = {(r['run'], r['key']): r['kept'] for r in chosen}
     in_scope = [label for label in labelled if label_run(label, chosen) in picked]
     was, _ = agreement(in_scope, chosen, before)
     now, _ = agreement(in_scope, chosen, after)
@@ -204,7 +279,8 @@ def rejudge(contract, list_key, proposed=None, all_items=False, limit=100, http=
               'before': before[(r['run'], r['key'])], 'after': after[(r['run'], r['key'])], 'label': labels_by_key.get(r['key'])}
              for r in chosen if before[(r['run'], r['key'])] != after[(r['run'], r['key'])]]
     return {'list': list_key, 'model': classifier['model'], 'items': len(chosen), 'runs': len(picked),
-            'labelled': len(in_scope), 'agreement_before': was, 'agreement_after': now, 'flips': flips,
+            'labelled': len(in_scope), 'agreement_before': was, 'agreement_after': now,
+            'outdated_answers': outdated, 'flips': flips,
             'errors': errors[:5], 'charged_usd': round(charged / 1_000_000, 6)}
 
 
@@ -235,21 +311,12 @@ def _headline(record):
     return ' '.join(text.split())[:140] or '(untitled)'
 
 
-def _is_essential_label(label, record=None):
+def _is_essential_label(label):
+    """Essential by the reader's own word only. The classifier's score must not decide what it missed."""
     if label.get('label') != 'like':
         return False
-    if label.get('essential') is True:
-        return True
     comment = str(label.get('comment') or '').lower()
-    if any(w in comment for w in ESSENTIAL_WORDS):
-        return True
-    scores = (record or {}).get('scores') or {}
-    rel = scores.get('relevance')
-    ev = scores.get('evidence')
-    ev_max = scores.get('evidence_max') or 2
-    if rel is not None and rel >= 0.85 and (ev is None or (ev_max > 0 and ev / ev_max >= 0.75)):
-        return True
-    return False
+    return label.get('essential') is True or any(w in comment for w in ESSENTIAL_WORDS)
 
 
 def _not_simulated(old, new):
@@ -390,7 +457,7 @@ def _collect_explicit_labels(contracts, states, view, explicit_labels=None):
             'run': run_name,
             'state_idx': next((i for i, s in enumerate(states) if s.get('name') == run_name), rec['_state_idx']),
             'started': started,
-            'essential': _is_essential_label(lbl, rec),
+            'essential': _is_essential_label(lbl),
             'title': _headline(rec),
         })
     matched.sort(key=lambda m: (m['started'], _parse_iso_ts(m.get('at')), m['list'], m['key']))
