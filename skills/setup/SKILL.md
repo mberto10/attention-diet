@@ -29,10 +29,10 @@ After learning preferences, before proposing live sources, inspect the host's av
 
 Do this only for a service the user asked for, when its tools are in this session and no installed source covers it. Drafting reads tool definitions, never the account.
 
-1. Load the definitions of the service's tools and pick the fewest that list or search its items and, if needed, open one. Judge a tool by its description, not only its name: never pick one that sends, changes, marks or deletes anything.
+1. Start from what the user wants to see from the service, such as mentions, one channel or new documents. Load the definitions of its tools and use every reading tool that this takes, with one fetch kind per way of reading. Ask only if the request leaves open what to show. Judge a tool by its description, not only its name: never use one that sends, changes, marks or deletes anything.
 2. Write the adapter to a temporary file, following [Writing a connector adapter](../attention-diet/references/connectors.md#writing-a-connector-adapter). Take tool names, arguments and result fields from the definitions. Never invent a field.
 3. Run `PYTHON SCRIPTS/contract.py validate --kind source --file FILE`. Fix what it reports and run it again. Never get past the read-only check by renaming or leaving out a tool the adapter needs: that service cannot be a source.
-4. Show the user, in plain words: the service, the exact tools and what each reads, what counts as one item, the first query and limit, and anything you could not confirm from the definitions. Ask for approval.
+4. Show the user, in plain words: what they will see in the feed, the service, the exact tools and what each reads, what counts as one item, the first query and limit, and anything you could not confirm from the definitions. Ask for approval.
 5. After approval run `PYTHON SCRIPTS/contract.py install --kind source --file FILE`. Then add its stream: in a new feed through **Custom classifiers or other adapters** below, in an existing feed through the [tune skill](../tune/SKILL.md).
 6. Make the first read a test: `PYTHON SCRIPTS/pipeline.py start --contract ID --test --only ID.THREAD.STREAM`, then read and `ingest` as in the [run skill](../attention-diet/SKILL.md). Show a few items. If an ID, a date or the proof is not what the adapter says, correct the adapter, validate and install it again.
 
