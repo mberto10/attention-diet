@@ -1,17 +1,28 @@
 ---
 name: explore
-description: Expand an attention contract from what the user is curious about — ask for it in a few words, show real examples, and turn the ones they pick into a stream. Use for "explore new angles for my feed", "what am I missing", "find new searches for my feed", "I'm curious about … lately", "I want to see more of …, show me some examples first". For a change the user can already name, and for tightening or dropping a stream, use tune.
+description: Expand an attention contract with a new stream — from a request that already says what to find ("add padel highlight videos from the best tournaments": drafted, tried and offered with one question), or from what the user is curious about, with real examples to pick from. Use for "add … to my feed", "I want to see …", "explore new angles for my feed", "what am I missing", "find new searches for my feed", "I'm curious about … lately", "show me some examples first". For a change to an existing stream, a named account or search, and for tightening or dropping a stream, use tune.
 ---
 
 # Explore
 
 `PYTHON` and `SCRIPTS` as in the [run skill](../attention-diet/SKILL.md). Patches are written as in [tune's recipes](../tune/references/specialized-changes.md); the source guides next to them say what each source can fetch.
 
-Explore widens the contract in one conversation: the user names an interest, picks from real examples, and agrees to the stream that finds more like them. Nothing changes before they agree.
+Explore widens the contract in one conversation: the user names an interest, picks from real examples, and agrees to the stream that finds more like them. When the request already says what to find, the [quick path](#quick-path) goes straight to a tried stream and one question. Nothing changes before they agree.
 
 - Ask with `AskUserQuestion`. Without that tool (Codex, for example), ask the same question in chat with the options as a short list, and wait.
 - Its dialog may hide what you wrote before it. Put what the user needs for the answer into the question and its options.
 - Every step needs the user's answer. In a scheduled or unattended run, stop and say so; never answer for them.
+
+## Quick path
+
+Take it when the request already says what to find: a subject and the kind of item, enough to search for. "Padel highlight videos from the best tournaments", "new releases of DuckDB", "papers on sparse autoencoders" qualify; "something about sports" or "what am I missing" does not. Without the quick path, start at step 1. Use the quick path when the user asks for examples first only if they also say what to find, and then start at step 3.
+
+1. **Profile.** Run step 1. If a stream already reads the right place, plan to widen it, as step 5 says.
+2. **Where it appears.** Pick the source that publishes these items, preferring one Python reads (see step 5). When the source reads named places (YouTube channels, feeds, accounts, repositories), find them with the session's web search, from the topic alone: the official channel of a tour or league, the project's own release feed. Open each one to confirm that it exists and posted recently. Take three to five at most. When no named place covers the request, use a search: Exa with `query`, or `agent-web` with an `intent` (it needs an agent at every run: say so).
+3. **Draft and try.** Write the stream with its own classifier. Its one interest is the user's request in their words. It has no exclusions they did not name, and its keep rule is strict (`{"top": 5, "min": 0.7}`, or `threshold` for a stream that reads only a few channels). Run the trial and adjust it as step 5 says. If two adjustments still keep nothing that fits, say so and continue at step 3 with examples.
+4. **One question.** Prepare the proposal as step 6 says. Then ask one `AskUserQuestion` with what the stream reads (the channels or search, by name), the two or three best items the trial kept as linked titles, how many a week to expect and the cost, from the trial. Options: **Add it**, **Adjust** (the user says what in their own words: adjust, try again and ask once more), **Show examples first** (discard, then step 3), **Don't add** (discard). Apply only on **Add it**.
+
+The quick path skips steps 2 to 4, not the trial or the approval.
 
 ## 1. Read the profile
 
