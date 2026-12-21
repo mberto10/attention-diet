@@ -12,18 +12,18 @@ The runner exits nonzero on a regression or execution error. JSON reports record
 
 ## Offline baseline
 
-Recorded against `70e10b9` on 2026-12-20. Each row answers a different question.
+The saved feed orders come from `70e10b9`. The table shows the current regression requirements.
 
 | Check | Baseline | Failure condition |
 |---|---|---|
 | Saved feed orders | 3 dates × 4 methods, 6 exact ranked and cross-source replays after JSON serialization | Any order changes, a replay differs, an edition is incomplete or pin counts change |
-| Story clustering | 5 of 8 distinct pairs preserved, 4 of 8 same-event pairs joined | Any newly wrong pair, even if another improves |
+| Story clustering | 8 of 8 distinct pairs preserved, 8 of 8 same-event pairs joined | Any false merge or missed merge |
 | Filter rules | 24 development and 16 check cases pass across four presets | Any wrong or missing keep/drop decision |
 | CLI workflows | 12 passes across 11 scenarios covering all eight skills | Missing evidence, wrong result or unexpected profile writes |
 
 [Saved orders](feed/baseline.json) are independent of the current ranker. Item numbers refer to the daily keys in [the fixture](feed/fixture.json). Check order changes against the old baseline before updating it. The essential and worthwhile choices describe a fictional reader. Use the [blind comparison](feed/README.md) with real judgments to decide whether to promote a ranker. Compare worthwhile items in the first ten on the same completed days. Check missed essentials, repeats, pins and discounted gain separately.
 
-[Event pairs](feed/events.json) use two publishers and distinct URLs. A pair belongs together if it reports the same occurrence. The known false merges reverse the parties to a lawsuit, reverse a route or add a second building. Missed merges involve added detail, passive voice, a short title and a synonym. Remove a known error from the baseline when its fix lands.
+[Event pairs](feed/events.json) use two publishers and distinct URLs. A pair belongs together if it reports the same occurrence. The original run at `289c432` merged three distinct events and missed four duplicates. All seven cases remain in the suite, with no exceptions. These synthetic pairs cover specific headline patterns and cannot establish accuracy across a real feed.
 
 ## Classifiers
 

@@ -46,6 +46,12 @@ FOLLOW_UP_LABEL_RE = re.compile(
     r'^(?:update|correction|retraction|postmortem|errata|follow-?up|clarification)\b[^:]{0,12}:', re.IGNORECASE)
 NEGATIONS = {'not', 'no', 'never', 'without', 'cannot', 'nicht', 'kein', 'keine', 'nie', 'ohne'}
 SMALL_WORDS = {'a', 'an', 'as', 'at', 'be', 'by', 'in', 'is', 'it', 'of', 'on', 'or', 'to', 's', 't'}
+ORDINALS = {'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'}
+ROLE_MARKERS = {'sues', 'sued', 'buys', 'beats', 'defeats', 'accuses', 'pays', 'to', 'from'}
+SHORT_ACTIONS = {'votes', 'wins', 'resigns', 'retires', 'withdraws', 'reopens', 'closes', 'strikes'}
+LOCATION_WORDS = {'at', 'beside', 'near', 'opposite', 'along', 'outside', 'inside'}
+PASSIVE_PURCHASE = re.compile(
+    r'^(.+?) (?:(?:is|was|has been) )?(?:acquired|bought) by (.+?)( (?:in|for|with|on|after)\b.*)?$', re.I)
 DEFAULT_EVIDENCE_LABELS = ('Echo', 'Claim', 'First-hand')
 
 
@@ -82,9 +88,8 @@ def _tokens(record):
     return {t for t in TOKEN_RE.findall(raw) if t not in STOP_WORDS and not t.isdigit()}
 
 
-def _title_tokens(record):
-    raw = str(record.get('title') or '').lower()
-    return {t for t in TOKEN_RE.findall(raw) if t not in STOP_WORDS and not t.isdigit()}
+def _title_tokens(title):
+    return {t for t in TOKEN_RE.findall(str(title or '').lower()) if t not in STOP_WORDS and not t.isdigit()}
 
 
 def _discriminators(record):
@@ -108,14 +113,6 @@ def _discriminators(record):
         ):
             discs.setdefault('named:' + key, set()).add(num)
     return discs
-
-
-def _discriminators_conflict(a, b):
-    da, db = _discriminators(a), _discriminators(b)
-    for k in set(da) & set(db):
-        if da[k] != db[k]:
-            return True
-    return False
 
 
 def _is_repost(record):
@@ -173,7 +170,7 @@ def is_update_signal(record, primary):
         if phrase in r_blob and phrase not in p_blob:
             return True
     if p_ts is not None and r_ts is not None and (r_ts - p_ts) > 12 * 3600:
-        novel_title = _title_tokens(record) - _title_tokens(primary)
+        novel_title = _title_tokens(_match_title(record)) - _title_tokens(_match_title(primary))
         if len(novel_title) >= 2 and (record.get('_orig', 0.5) >= 0.5 or is_primary_domain(record)):
             return True
     return False
@@ -193,53 +190,106 @@ def publisher(record):
     return host or 'list:' + record['list']
 
 
-def _headline_words(record):
-    """{word: whether it is written as a name} of the title, or of the opening text without one."""
-    raw = str(record.get('title') or '').strip() or str(record.get('text') or '')[:240]
-    raw = re.sub(r"n['’]t\b", ' not', raw)
-    words = {}
-    for word in re.findall(r'\w+', raw):
-        low = word.lower()
-        if low in NEGATIONS or low not in STOP_WORDS | SMALL_WORDS:
-            words[low] = words.get(low, False) or word[0].isupper()
-    return words
+def _match_title(record):
+    """Compare wording without changing what the reader sees. Preserve the parties and deal terms."""
+    title = ' '.join(str(record.get('title') or '').split())
+    purchase = PASSIVE_PURCHASE.match(title)
+    if purchase:
+        target, buyer, terms = purchase.groups()
+        title = f'{buyer} buys {target}{terms or ""}'
+    title = re.sub(r'\bacquires\b', 'buys', title, flags=re.I)
+    return re.sub(r'\b(council|senate|parliament|assembly|board) backs\b(?! up\b)', r'\1 approves', title, flags=re.I)
+
+
+class _Headline:
+    """Comparison features computed once per candidate, kept only for this ranking pass."""
+    def __init__(self, record):
+        self.record = record
+        self.url = url_group(record)
+        self.discs = _discriminators(record)
+        title = str(record.get('title') or '').strip()
+        self.follow_up = bool(FOLLOW_UP_LABEL_RE.match(title))
+        normalized = _match_title(record)
+        self.tokens = _title_tokens(normalized)
+        raw = normalized or str(record.get('text') or '')[:240]
+        words = re.findall(r'\w+', re.sub(r"n['’]t\b", ' not', raw))
+        self.sequence = [w.lower() for w in words]
+        self.names = {w.lower() for w in words if w[0].isupper()}
+        self.content = set(self.sequence) - ((STOP_WORDS | SMALL_WORDS) - NEGATIONS)
+        self.ordinals = {w for w in self.content if w in ORDINALS or re.fullmatch(r'\d+(?:st|nd|rd|th)', w)}
+
+
+def _reversed_roles(a, b):
+    """Shared words crossing a directional verb or preposition in both directions swap the participants."""
+    for marker in ROLE_MARKERS.intersection(a, b):
+        i, j = a.index(marker), b.index(marker)
+        left_a, right_a = set(a[:i]), set(a[i + 1:])
+        left_b, right_b = set(b[:j]), set(b[j + 1:])
+        # A word on both sides (e.g. "the") carries no directional information.
+        if (left_a - right_a) & (right_b - left_b) and (left_b - right_b) & (right_a - left_a):
+            return True
+    return False
 
 
 def _headlines_disagree(a, b, follow_up):
-    """Whether each headline says something the other does not: "passes" against "rejects", one company
-    against another. A headline that only adds words to the other does not disagree, unless it negates it.
-    A labelled follow-up ("Correction: ...") may reword the story, but not swap one name for another."""
-    wa, wb = _headline_words(a), _headline_words(b)
-    if bool(NEGATIONS & set(wa)) != bool(NEGATIONS & set(wb)):
+    """Guard against different events even when the titles have nearly identical vocabularies.
+    A labelled follow-up may reword the story, but cannot substitute a different name."""
+    wa, wb = a.content, b.content
+    if bool(NEGATIONS & wa) != bool(NEGATIONS & wb):
         return not follow_up
-    only_a, only_b = set(wa) - set(wb), set(wb) - set(wa)
+    only_a, only_b = wa - wb, wb - wa
     if follow_up:
         labels = set(UPDATE_CUES) | {'retraction', 'clarification'}
-        return any(wa[w] for w in only_a - labels) and any(wb[w] for w in only_b - labels)
-    return bool(only_a and only_b)
+        return bool((only_a - labels) & a.names and (only_b - labels) & b.names)
+    return (bool(only_a and only_b) or a.ordinals != b.ordinals or
+            _reversed_roles(a.sequence, b.sequence))
+
+
+def _short_event(a, b):
+    """An identical name and event verb can stand alone for a day. Generic headings cannot."""
+    if not a.tokens or not b.tokens or len(a.sequence) != 2 or a.sequence != b.sequence:
+        return False
+    name, action = a.sequence
+    if name not in a.names & b.names or action not in SHORT_ACTIONS:
+        return False
+    times = [ranking.moment(h.record) or h.record.get('first_found') for h in (a, b)]
+    return None not in times and abs(times[0] - times[1]) <= 86400
 
 
 def same_story(a, b, threshold):
     """Whether two records cover the same event. A wrong match hides a story and a missed one only shows
     it twice, so apart from a shared link this needs headlines that agree, not merely similar ones."""
-    ug_a, ug_b = url_group(a), url_group(b)
-    if ug_a and ug_b and ug_a == ug_b:
+    return _matches(_Headline(a), _Headline(b), threshold)
+
+
+def _matches(a, b, threshold):
+    if a.url and a.url == b.url:
         return True
-    if a.get('must_show') or b.get('must_show'):
+    if a.record.get('must_show') or b.record.get('must_show'):
         return False  # an item the reader asked to always see keeps its own place
-    if _discriminators_conflict(a, b):
+    if any(a.discs[k] != b.discs[k] for k in a.discs.keys() & b.discs.keys()):
         return False
-    follow_up = any(FOLLOW_UP_LABEL_RE.match(str(r.get('title') or '').strip()) for r in (a, b))
-    if publisher(a) == publisher(b) and not follow_up and not (_is_repost(a) or _is_repost(b)):
+    follow_up = a.follow_up or b.follow_up
+    if (not follow_up and publisher(a.record) == publisher(b.record)
+            and not (_is_repost(a.record) or _is_repost(b.record))):
         return False  # one publisher's two links are two items, such as notifications or weekly issues
     if _headlines_disagree(a, b, follow_up):
         return False
-    ta, tb = _title_tokens(a), _title_tokens(b)
+    ta, tb = a.tokens, b.tokens
     if not ta or not tb:
-        ta, tb = _tokens(a), _tokens(b)
+        ta, tb = _tokens(a.record), _tokens(b.record)
     shared = ta & tb
     if len(shared) < 3:
-        return False
+        return len(shared) == 2 and _short_event(a, b)
+    if len(shared) == 3 and not follow_up:
+        short, long = sorted((a.sequence, b.sequence), key=len)
+        if long[:len(short)] == short and len(long) > len(short):
+            extra = long[len(short):]
+            if {'and', 'but', 'then'} & set(extra) or extra[0] in {'next', 'last', 'again'}:
+                return False
+            if extra[0] in LOCATION_WORDS and len(extra) > 1:
+                # Count a trailing location as one additional detail even for a multi-word place.
+                return len(shared) / (len(shared) + 1) >= threshold
     union = ta | tb
     jaccard = len(shared) / len(union)
     if jaccard >= threshold:
@@ -257,16 +307,17 @@ def cluster_stories(records, threshold=0.55):
     # Deterministic order: highest originality & relevance first so cluster[0] is the strongest anchor
     for record in sorted(records, key=lambda r: (-(r['_orig']), -(r['_rel']), ranking.tie(r))):
         placed = False
-        for cluster in clusters:
-            if same_story(record, cluster[0], threshold):
+        headline = _Headline(record)
+        for anchor, cluster in clusters:
+            if _matches(headline, anchor, threshold):
                 cluster.append(record)
                 placed = True
                 break
         if not placed:
-            clusters.append([record])
+            clusters.append((headline, [record]))
 
     merged = []
-    for cluster in clusters:
+    for _, cluster in clusters:
         if len(cluster) == 1:
             merged.append(cluster[0])
             continue

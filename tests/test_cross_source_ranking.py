@@ -460,6 +460,78 @@ class CrossSourceRankingTests(Homes):
         self.assertFalse(same(title, title, 'https://git.example.org/1', 'https://git.example.org/2'))
         self.assertTrue(same(title, title, 'https://git.example.org/1', 'https://git.example.org/1?utm_source=x'))
 
+    def test_event_pairs_match_in_both_source_orders(self):
+        for case, expected, left, right in common.read_json(ROOT / 'evals/feed/events.json'):
+            a = rec('a', 'c.blogs.posts', left)
+            b = rec('b', 'c.news.web', right)
+            with self.subTest(case=case):
+                self.assertEqual(cross_source.same_story(a, b, 0.55), expected)
+                self.assertEqual(cross_source.same_story(b, a, 0.55), expected)
+
+    def test_direction_and_number_matter_even_with_identical_context(self):
+        for left, right in (
+            ('north sues south over trademark rights', 'south sues north over trademark rights'),
+            ('Flights from Dublin to Oslo resume', 'Flights from Oslo to Dublin resume'),
+            ('Rome starts direct trains to Paris', 'Paris starts direct trains to Rome'),
+            ('Aster buys Birch for cash', 'Aster acquired by Birch in cash deal'),
+            ('Aster buys Birch for cash', 'Birch acquired by Aster in stock deal'),
+            ('York opens a riverside hotel', 'York opens a third riverside hotel'),
+            ('York opens a riverside hotel', 'York opens a 2nd riverside hotel'),
+            ('York council approves rail extension', 'York council opposes rail extension'),
+            ('York council approves rail extension', 'York council does not back rail extension'),
+        ):
+            with self.subTest(left=left, right=right):
+                a = rec('a', 'c.blogs.posts', left, text='Local news from the regional desk')
+                b = rec('b', 'c.news.web', right, text=a['text'])
+                self.assertFalse(cross_source.same_story(a, b, 0.35))
+
+    def test_matching_paraphrases_keep_primary_and_alternative(self):
+        for left, right in (
+            ('The town sues the county over taxes', 'The town sues the county over taxes'),
+            ('North Star acquires Blue River for cash', 'Blue River was bought by North Star in cash deal'),
+            ('Leeds council backs rail extension', 'Leeds council approves rail extension'),
+            ('Bath opens museum', 'Bath opens museum near the central station'),
+            ('Sheffield votes', 'Sheffield votes!'),
+        ):
+            with self.subTest(left=left, right=right):
+                rows = [dict(rec(str(i), 'c.news.web', title, url=f'https://s{i}.example.org/news', evidence=2-i),
+                             section='Web', needs_you=False, first_found=NOW - HOUR)
+                        for i, title in enumerate((left, right))]
+                result = ranking.rank(VIEW, rows[::-1], NOW, {'c': CS_CONTRACT})['ranked']
+                self.assertEqual([r['key'] for r in result], ['0'])
+                self.assertEqual(result[0]['title'], left)
+                self.assertEqual([r['title'] for r in result[0]['alternatives']], [right])
+
+    def test_later_paraphrase_does_not_refresh_the_story(self):
+        primary = rec('p', 'c.blogs.posts', 'Aspen buys Elm for cash', evidence=2, published_ago=20)
+        echo = rec('e', 'c.news.web', 'Elm acquired by Aspen in cash deal', evidence=1, published_ago=2)
+        rows = [dict(r, section='Web', needs_you=False, first_found=NOW - HOUR) for r in (primary, echo)]
+        story, = ranking.rank(VIEW, rows, NOW, {'c': CS_CONTRACT})['ranked']
+        self.assertEqual(story['age']['effective_hours'], 20)
+        self.assertFalse(story['alternatives'][0]['update'])
+        self.assertTrue(cross_source.is_update_signal(dict(echo, text='Correction: the price was misstated.'), primary))
+
+    def test_short_titles_require_specific_matching_evidence(self):
+        for left, right in (
+            ('Weekly roundup', 'Weekly roundup'),
+            ('Breaking news', 'Breaking news'),
+            ('Durham votes', 'Durham votes again'),
+            ('Bath opens museum', 'Bath opens museum and closes library'),
+            ('Bath opens museum', 'Bath opens museum next year'),
+            ('Bath opens museum', 'Bath opens second museum near central station'),
+        ):
+            with self.subTest(left=left, right=right):
+                a = rec('a', 'c.blogs.posts', left)
+                b = rec('b', 'c.news.web', right)
+                self.assertFalse(cross_source.same_story(a, b, 0.55))
+        a = rec('a', 'c.blogs.posts', 'Durham votes')
+        b = rec('b', 'c.news.web', 'Durham votes')
+        for other in (dict(b, published=iso_ago(50)), dict(b, must_show=True), dict(b, list=a['list'])):
+            self.assertFalse(cross_source.same_story(a, other, 0.55))
+        short = dict(a, title='Bath opens museum')
+        detailed = dict(b, title='Bath opens museum near the central station')
+        self.assertFalse(cross_source.same_story(short, detailed, 1.0))
+
     def test_items_that_must_show_each_keep_their_place(self):
         rows = [dict(rec(f'm{i}', 'c.news.web', 'Production deploy failed again tonight', url=f'https://s{i}.example.org/x'),
                      section='Web', needs_you=False, first_found=NOW - HOUR, must_show=True) for i in range(8)]

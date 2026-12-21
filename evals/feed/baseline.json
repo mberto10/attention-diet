@@ -1,8 +1,8 @@
 {
   "commit": "70e10b9",
   "known_errors": {
-    "false_merges": ["reverse-lawsuit", "reverse-route", "second-building"],
-    "missed_merges": ["extra-detail", "passive", "short", "synonym"]
+    "false_merges": [],
+    "missed_merges": []
   },
   "pinned": [1,2,3],
   "ranked": [7,6,5,12,4,11,3,10,2,9,1,8],
