@@ -222,6 +222,40 @@ class RunTests(MorningRun):
         self.assertEqual(json.dumps(again, sort_keys=True), json.dumps(state, sort_keys=True))
 
 
+class BuiltinSearchTests(MorningRun):
+    """A stream read with the host's own web search, not a connector."""
+    LIST = 'morning_attention.news.macro'
+
+    def setUp(self):
+        super().setUp()
+        contract = example('contracts/morning_attention.json')
+        contract['coverage_threads']['news'] = {'source': 'agent-web', 'lists': {'macro': {
+            'fetch': {'query': ['ECB rate decision', 'US inflation data'], 'max': 10}, 'classify': 'inspiring', 'keep': {'top': 3}}}}
+        self.install('contract', contract)
+
+    def results(self, via='WebSearch', url='https://news{i}.example/ecb'):
+        return {'via': via, 'items': [{'identifier': url.format(i=i), 'url': url.format(i=i), 'title': f'Essay {i} on craft',
+                                       'text': 'inspiring lessons on craft'} for i in range(2)]}
+
+    def test_only_the_hosts_own_search_and_https_links_are_taken(self):
+        state = self.start()
+        task = {t['list']: t for t in pipeline.summary(state)['agent_tasks']}[self.LIST]
+        self.assertEqual(task['call']['tool'], 'WebSearch')
+        for via in ('mcp__claude_ai_Parallel_Web_Systems__web_search', 'mcp__claude_ai_Exa__web_search_exa', 'Bash'):
+            with self.assertRaisesRegex(ValueError, 'via must be one of'):
+                pipeline.ingest(state, self.LIST, self.results(via=via), http=self.http, now=NOW)
+        with self.assertRaisesRegex(ValueError, 'missing proof field url'):
+            pipeline.ingest(state, self.LIST, self.results(url='http://news{i}.example/ecb'), http=self.http, now=NOW)
+        pipeline.ingest(state, self.LIST, self.results(via='functions.web_search'), http=self.http, now=NOW)  # Codex
+        records = state['lists'][self.LIST]['records']
+        self.assertEqual((state['lists'][self.LIST]['status'], len(records), records[0]['via']), ('done', 2, 'functions.web_search'))
+
+    def test_a_missing_search_shows_as_not_checked(self):
+        state = self.start()
+        pipeline.ingest(state, self.LIST, unavailable='web search not loaded', http=self.http, now=NOW)
+        self.assertIn('agent-web not checked: web search not loaded', state['notices'])
+
+
 class NormalizeTests(unittest.TestCase):
     def test_an_http_address_an_agent_read_becomes_an_https_link(self):
         item = pipeline.normalize({'identifier': 'http://news.example/a', 'url': 'http://news.example/a'}, None, None, 'web_search')

@@ -19,6 +19,10 @@ The adapter keeps the connector's name next to its namespace, and is the same fo
 
 One `web_search` call per stream with the task's `objective` and `search_queries` (Parallel takes at most 5). When several results report the same event, hand over one: the outlet that reported it first or most fully. The pipeline cannot tell two outlets' pages about one story apart, so without this one story can fill a stream. Each result becomes an item: `identifier` and `url` (the page URL), `title`, `published` (`publish_date`), `text` (the excerpts, joined) and `search_id` from the call. `web_fetch` only when the excerpts do not show what the page argues. The tool has no date filter; the pipeline drops items older than the stream's window. `publish_date` is a bare date: it counts as that whole day.
 
+## Built-in web search (`agent-web`)
+
+The [agent-web](../../../sources/agent-web.json) adapter has `access.type: agent`: no connector, only the host's own read tools (`WebSearch` and `WebFetch` in Claude Code, `web_search` in Codex; a source of this type may name no others). One search per query of the stream, with the window in the query's words, since the search has no date filter. Each result link becomes an item: `identifier` and `url` (the https link as returned), `title`, `author` (the domain), `text` (the search's own words about it) and `published` only when the result or the page states it. When several results report one event, hand over one. `WebFetch` only to read a page's date or what it reports. The proof is the link itself: `ingest` refuses an item without an https `url`, and any tool not in the adapter's `tools`. That proves less than a connector's `search_id`, so prefer a connector or Exa where you have one.
+
 ## Writing a connector adapter
 
 Start from a shipped adapter: [gmail](../../../sources/gmail.json) for a query and an account, [parallel-web](../../../sources/parallel-web.json) for fixed arguments. Give it an `id` no other source has; the same `id` as a shipped adapter replaces that one.

@@ -73,6 +73,17 @@ class AgentTaskTests(unittest.TestCase):
         self.assertTrue(task['call']['args']['objective'].endswith('Published in the last 7 days.'))
         self.assertEqual((task['proof']['field'], task['window_hours']), ('search_id', 168))
 
+    def test_a_built_in_search_task_names_one_call_per_query_and_the_hosts_tools(self):
+        contract = example('contracts/morning_attention.json')
+        spec = {'fetch': {'query': ['ECB rate decision', 'US inflation data'], 'max': 20}, 'classify': 'inspiring', 'keep': {'top': 3}}
+        task = adapters.agent_task(adapters.load('agent-web'), contract, 'news', {'source': 'agent-web'}, 'macro', spec)
+        self.assertEqual(task['call'], {'tool': 'WebSearch', 'queries': ['ECB rate decision', 'US inflation data']})
+        self.assertEqual(task['tools'], ['WebSearch', 'web_search', 'WebFetch'])
+        self.assertNotIn('connector', task)
+        self.assertEqual((task['proof']['field'], task['window_hours']), ('url', 48))
+        self.assertIn('only one of them', task['fetch']['how'])
+        self.assertIn('open_page', task['fetch'])
+
     def test_a_mail_task_carries_the_account_to_check(self):
         contract = example('contracts/morning_attention.json')
         thread = contract['coverage_threads']['email']
@@ -92,6 +103,16 @@ class DisplayTests(unittest.TestCase):
         self.assertEqual(adapters.display({'access': {'type': 'connector', 'connector': 'Parallel'}}), 'Parallel')
         self.assertEqual(adapters.display({'access': {'type': 'exa'}}), 'Exa')
         self.assertIsNone(adapters.display({'access': {'type': 'feed'}}))
+        self.assertEqual(adapters.display({'access': {'type': 'agent'}}), 'Web search')
+
+
+class BuiltinToolTests(unittest.TestCase):
+    def test_a_built_in_tool_counts_by_its_name_or_codexs_and_nothing_else(self):
+        tools = ['WebSearch', 'web_search', 'WebFetch']
+        self.assertEqual(adapters.connector_tool(None, tools, 'WebSearch'), 'WebSearch')
+        self.assertEqual(adapters.connector_tool(None, tools, 'functions.web_search'), 'web_search')
+        for other in ('mcp__claude_ai_Parallel_Web_Systems__web_search', 'mcp__web__WebSearch', 'Bash', None):
+            self.assertIsNone(adapters.connector_tool(None, tools, other))
 
 
 class ConnectorToolTests(unittest.TestCase):
