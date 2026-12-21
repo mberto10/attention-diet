@@ -102,7 +102,7 @@
       if (toast.hidePopover) try { toast.hidePopover(); } catch (e) {}
     }, stay ? 12000 : 3200);
   }
-  // Every request for an agent leaves the page the same way: onto the clipboard, with one line saying so.
+  // Explicit copy actions only. Refresh uses the local server.
   function handOff(text, done) {
     function shown() { tell("Couldn’t copy. Select it here: " + text, true); }
     if (!navigator.clipboard) { shown(); return; }

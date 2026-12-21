@@ -171,7 +171,7 @@ main.in{animation:in .2s ease}
     if (waiting.length) keys.appendChild(button("Go to what needs you", function () { resting = false; at = queue.indexOf(waiting[0]); tell(""); show(-1); }));
     if (host.refresh) { var check = button(checking ? "Checking…" : "Check for new stories", refresh); check.id = "check"; check.disabled = checking; keys.appendChild(check); }
     if (at) keys.appendChild(button("Go through them again", function () { resting = false; at = 0; tell(""); show(-1); }));
-    if (missed.length && host.full_check) keys.appendChild(button("Copy request for a full check", function () {
+    if (!checking && host.full_check && (host.coverage || []).some(function (c) { return c.agent && c.status !== "checked"; })) keys.appendChild(button("Copy request for an agent", function () {
       function failed() { tell("Couldn’t copy. Ask your agent: " + host.full_check); }
       if (!navigator.clipboard) { failed(); return; }
       navigator.clipboard.writeText(host.full_check).then(function () { tell("Copied. Paste it into your agent chat."); }, failed);
@@ -233,17 +233,19 @@ main.in{animation:in .2s ease}
       return fresh;
     });
   }
-  function refresh() {
+  function refresh(resume) {
+    if (checking) return;
     checking = true; show(0); tell("");
     function finish(text) { checking = false; return look().then(function (fresh) { if (!fresh) { if (!current()) show(0); tell(text); } }); }
     function wait() {
       return fetch("/refresh").then(function (r) { return r.json(); }).then(function (now) {
-        if (now.running) { setTimeout(function () { wait().catch(failed); }, 1500); return; }
+        if (now.running) { tell((now.progress || "Checking sources") + "…"); setTimeout(function () { wait().catch(failed); }, 1500); return; }
         return finish(now.last && now.last.error ? "The check failed. Try again later." : "No new stories.");
       });
     }
     function failed() { checking = false; show(0); tell("Couldn’t check. Is the feed still running?"); }
-    post("/refresh", {}).then(wait).catch(failed);
+    if (resume === true) wait().catch(failed);
+    else post("/refresh", {}).then(wait).catch(failed);
   }
 
   document.addEventListener("keydown", function (e) {
@@ -274,6 +276,9 @@ main.in{animation:in .2s ease}
   if (host.preview) document.getElementById("notes").appendChild(el("p", "", "Preview with fictional stories. Your marks disappear when it stops."));
   (data.notices || []).forEach(function (n) { document.getElementById("notes").appendChild(el("p", "", n)); });
   take(data.feed, host.seen || []); show(0);
+  if (host.schedule === "open") post("/opened", {}).then(function (result) {
+    if (result.started) refresh(true);
+  }).catch(function () { tell("Couldn’t check the feed."); });
   if (host.labels === "server") setInterval(function () { if (!document.hidden && !busy && !checking && document.activeElement.tagName !== "INPUT") look().catch(function () {}); }, 60000);
 })();
 </script>

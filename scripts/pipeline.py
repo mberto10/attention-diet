@@ -54,7 +54,7 @@ def test_view(contracts, only=None):
 
 
 def new_state(run=None, contract_ids=(), view_id=None, test=False, only=None, now=None, view_file=None, refresh=False,
-              drafts=None):
+              drafts=None, connected=False):
     """`drafts` maps a contract id to a document to read instead of the installed one, for a test run only."""
     now = time.time() if now is None else now
     require(not drafts or test, 'Only a test run reads a contract that is not installed')
@@ -97,8 +97,8 @@ def new_state(run=None, contract_ids=(), view_id=None, test=False, only=None, no
                 if wanted is not None and key not in wanted:
                     continue
                 source = sources[thread['source']]
-                if refresh and ('from' in spec or 'watch' in spec or adapters.reads_by(source) != 'python'):
-                    continue  # a Refresh reads what Python reads; pools, watches and the agent's lists wait for a run
+                if refresh and not connected and ('from' in spec or 'watch' in spec or adapters.reads_by(source) != 'python'):
+                    continue  # without `connected`: pools, watches and the agent's lists wait for a run
                 lists[key] = {'contract': c['id'], 'thread': thread_id, 'list': list_name, 'status': 'pending',
                               'reads_by': 'pool' if 'from' in spec else adapters.reads_by(source), 'records': []}
     return {'dir': str(folder), 'run': run, 'test': test, 'view': view, 'out': str(out) if out else None, 'started': now,
@@ -389,9 +389,16 @@ def ingest(state, key, payload=None, unavailable=None, http=None, now=None):
     require(not task.get('tools') or adapters.connector_tool(task.get('connector'), task['tools'], via),
             f'via must be one of {task.get("tools")}' + (f', or the same tool under a namespace that names {task["connector"]}'
                                                        if task.get('connector') else ''))
+    accept_items(state, key, payload['items'], via, http, now)
+
+
+def accept_items(state, key, items, via, http=None, now=None):
+    """Apply the same account, proof, age, deduplication and filter rules to verified API and agent reads."""
+    entry = state['lists'][key]
+    task = entry['task']
     cutoff = (time.time() if now is None else now) - task['window_hours'] * 3600
     taken, entries, older = claimed(state), [], 0
-    for raw in payload['items']:
+    for raw in items:
         item = normalize(raw, task.get('proof'), task.get('account'), via)
         whole_day = isinstance(raw.get('published'), str) and treg_source.DAY_ONLY.match(raw['published'].strip())
         if item['published'] and datetime.fromisoformat(item['published']).timestamp() + (86399 if whole_day else 0) < cutoff:
@@ -402,7 +409,7 @@ def ingest(state, key, payload=None, unavailable=None, http=None, now=None):
             taken.add(key_)
             entries.append(item)
     entry['checked_at'] = time.time() if now is None else now
-    entry['coverage'] = {'handed_over': len(payload['items']), 'outside_window': older,
+    entry['coverage'] = {'handed_over': len(items), 'outside_window': older,
                          'more_available': len(entries) > task['fetch']['max']}
     decide(state, key, entries[:task['fetch']['max']], http, now)
     entry['status'] = 'done'
@@ -521,15 +528,16 @@ def refreshed_keys(run_id, cutoff):
             for entry in state['lists'].values() for record in entry['records']}
 
 
-def refresh(run, now=None, runner=None, opener=None, http=None):
-    """A Refresh run for the feed: the run's Python-read lists, inside its budget. The items are judged and
+def refresh(run, now=None, runner=None, opener=None, http=None, connected=None):
+    """A Refresh run for the feed: the run's Python-read lists, inside its budget. With `connected`, all lists of the
+    run: it gets the state after those reads and settles the agent's lists (refresh.connect). The items are judged and
     traced, so they can be labelled, and the folder is marked as a completed Refresh, which is how the
     feed counts it. No page is written and nothing is remembered as shown: the next scheduled run
     judges the same items with everything else. Keys an earlier Refresh judged are skipped at the
     source, so a Refresh with nothing new makes no decision call."""
     fixed_time = now
     now = time.time() if now is None else now
-    state = new_state(run, now=now, refresh=True)
+    state = new_state(run, now=now, refresh=True, connected=connected is not None)
     # A second click inside one second must not overwrite the populated first run.
     if Path(state['dir']).exists():
         state['dir'] += '-' + str(time.time_ns())
@@ -538,6 +546,8 @@ def refresh(run, now=None, runner=None, opener=None, http=None):
     before = refreshed_keys(run['id'], cutoff)
     state['shown'] = sorted(set(state['shown']) | set(before))
     collect(state, runner, opener, http, fixed_time)
+    if connected is not None:
+        connected(state)
     run_id = Path(state['dir']).name
     kept = kept_records(state)
     result = {'dir': state['dir'], 'kept': len(kept), 'lists': summary(state)['lists'],
@@ -549,7 +559,10 @@ def refresh(run, now=None, runner=None, opener=None, http=None):
                                                                         {r['key'] for r in kept})
     # An item the model left unanswered is not remembered: the next Refresh asks again.
     write_json(path, {**before, **{r['key']: now for e in state['lists'].values() for r in e['records']
-                                   if r.get('held') != 'No answer'}})
+                                   if r.get('held') != 'No answer'},
+                      # a watch is remembered by the pages it showed, as in memory: the same news is not new twice
+                      **{page['key']: now for e in state['lists'].values() for r in e['records']
+                         if r['kept'] and r.get('watch') for page in r['watch']['pages']}})
     state['refresh'] = 'done'
     save(state)
     return result
@@ -561,7 +574,7 @@ def read_input(value):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('command', choices=['start', 'ingest', 'kept', 'render', 'published', 'refresh'])
+    parser.add_argument('command', choices=['start', 'tasks', 'ingest', 'kept', 'render', 'published', 'refresh'])
     parser.add_argument('--run', help='start, refresh: an installed run id')
     parser.add_argument('--contract', action='append', default=[], help='start: a contract id (repeatable)')
     parser.add_argument('--view', help='start: a view id, with --contract')
@@ -595,7 +608,12 @@ def main():
         else:
             require(args.dir, '--dir is required')
             state = load_state(args.dir)
-            if args.command == 'ingest':
+            if state.get('refresh_handoff'):
+                require(args.command in ('tasks', 'ingest'), 'The feed server finishes this refresh')
+            if args.command == 'tasks':
+                skip_expired_tasks(state)
+                result = summary(state)
+            elif args.command == 'ingest':
                 require(args.list, '--list is required')
                 ingest(state, args.list, read_input(args.input) if args.input else None, args.unavailable)
                 save(state)

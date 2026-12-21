@@ -63,6 +63,8 @@ def report(run, view, contracts, states, now=None, days=DAYS):
             row = rows.get(key)
             if not row:
                 continue  # a list the contract no longer has
+            if state.get('refresh') and row['agent'] and entry['status'] == 'skipped':
+                continue  # a Refresh without an agent leaves these streams alone: not a read that failed
             row['runs'] += 1
             row['calls'] += (entry.get('coverage') or {}).get('calls') or 0
             row['judged'] += len(entry['records'])

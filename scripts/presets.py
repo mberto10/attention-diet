@@ -20,6 +20,7 @@ import feed_server
 import import_feeds
 import interfaces
 import pipeline
+import refresh as refresh_api
 import themes
 import traces
 import validation
@@ -388,7 +389,7 @@ def review_summary(doc, available_tools=None):
             'note': ' '.join(notes),
         },
         'refresh_behavior': {
-            'quick_refresh': 'Reads Python sources only. Agent sources keep their last check time.',
+            'quick_refresh': 'Reads public sources and direct connections. A click on Refresh can also ask the agent that opened the feed for the other streams.',
             'full_check': 'Agent run reads both public feeds and connected accounts, reporting unavailable accounts without blocking public feeds.',
             'needs_agent_check': has_agent,
         },
@@ -570,7 +571,7 @@ def main():
                 'Customize with draft or adopt')
     if args.action == 'refresh':
         run = config.load('run', args.name)
-        result = pipeline.refresh(run)
+        result = pipeline.refresh(run, connected=refresh_api.connect)
         for notice in result['notices']:
             print(notice, file=sys.stderr)
         print(json.dumps(result, indent=2))

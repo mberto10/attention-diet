@@ -55,10 +55,11 @@
 <div class="menu" id="filter-menu" data-part="menu" hidden></div>
 <div class="menu" id="refresh-menu" data-part="menu" hidden>
   <p class="said" id="status-said" hidden><span id="status-checked"></span><b id="status-warn"></b></p>
-  <button type="button" class="choice" data-do="quick"><b>Quick refresh</b><span>Reads the streams that need no agent. New stories wait behind “N new”.</span></button>
-  <button type="button" class="choice" data-do="full" hidden><b>Full check</b><span id="full-text"></span></button>
+  <div class="check-progress" role="status"><b id="check-result"></b><span id="check-detail"></span></div>
+  <button type="button" class="choice" data-do="again" hidden><b>Check again</b></button>
+  <button type="button" class="choice" data-do="copy" hidden><b>Copy request for an agent</b><span>Paste in your preferred client to run a separate full check.</span></button>
   <hr>
-  <button type="button" class="choice" data-do="details"><b>Source details</b><span>When each stream was last read.</span></button>
+  <button type="button" class="choice" data-do="details"><b>Source details &amp; schedule</b><span id="schedule-summary"></span></button>
 </div>
 
 <div id="toast" popover="manual" role="status" data-part="toast"></div>
@@ -126,7 +127,18 @@
   <div class="more" id="more"><div class="spinner"></div></div>
   <div class="end" id="end" data-part="end" hidden>
     <div><b id="closing">You're all caught up</b><small id="checked" aria-live="polite"></small>
-      <details class="coverage" id="coverage" hidden><summary>Source details</summary><div id="sources"></div></details>
+      <details class="coverage" id="coverage" hidden><summary>Source details &amp; schedule</summary>
+        <label id="schedule-label" hidden>Automatic refresh
+          <select id="schedule">
+            <option value="off">Off</option>
+            <option value="open">On opening after an hour</option>
+            <option value="morning">Every morning at 08:00</option>
+            <option value="four-hours">Every four hours</option>
+          </select>
+          <small>While the local server runs. Direct sources only. Each check can use your run budget.</small>
+        </label>
+        <div id="sources"></div>
+      </details>
     </div>
   </div>
 </main>

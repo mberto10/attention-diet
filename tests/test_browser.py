@@ -218,13 +218,53 @@ class BrowserTests(FeedbackRun):
         self.assertEqual(page.locator(lit).count(), page.locator('#flow path').count())
         self.assertEqual(self.errors, [])
 
+    def test_refresh_does_not_touch_the_clipboard_when_an_agent_is_missing(self):
+        attempts = []
+        self.server.feed.refresher = lambda run: attempts.append(run['id']) or {'kept': 0}
+        data = self.server.feed.data
+
+        def partial():
+            block = data()
+            block['host']['coverage'].append(dict(name='Inbox', agent=True, label='Gmail',
+                                                  source='gmail', service='gmail', status='skipped'))
+            return block
+
+        self.server.feed.data = partial
+        page = self.open()
+        page.route('**/feed', lambda route: route.fulfill(json=partial()))
+        page.evaluate('navigator.clipboard.writeText("unchanged")')
+        page.click('#refresh')
+        page.wait_for_selector('[data-do="copy"]')
+        self.assertIn('Gmail', page.inner_text('#check-detail'))
+        self.assertEqual(page.evaluate('navigator.clipboard.readText()'), 'unchanged')
+        self.assertEqual(attempts, ['daily'])
+        page.click('#refresh')
+        page.click('#refresh')  # opened again: the result, not another check
+        page.wait_for_selector('[data-do="again"]')
+        self.assertEqual(attempts, ['daily'])
+        page.click('[data-do="again"]')
+        self.eventually(lambda: attempts, ['daily', 'daily'])
+        page.wait_for_selector('#refresh:not(.busy)')
+        page.click('[data-do="copy"]')
+        self.eventually(lambda: page.evaluate('navigator.clipboard.readText()'), 'Run the attention-diet check for run daily.')
+        self.assertEqual(self.errors, [])
+
     def test_a_phone_gets_every_control_in_one_row(self):
+        calls = []
+        self.server.feed.refresher = lambda run: calls.append(run['id']) or {'kept': 0}
         page = self.open(width=390)
         widths = page.eval_on_selector('.rail', 'rail => [rail.scrollWidth, rail.clientWidth, document.documentElement.scrollWidth]')
         self.assertLessEqual(widths[0], widths[1])
         self.assertLessEqual(widths[2], 390)
         page.click('[data-control="refresh"]')
+        self.eventually(lambda: calls, ['daily'])
+        page.wait_for_selector('#refresh:not(.busy)')
         menu = page.locator('#refresh-menu').bounding_box()
         self.assertGreaterEqual(menu['x'], 0)
         self.assertLessEqual(menu['x'] + menu['width'], 390)
+        self.assertIn('1 of 1 streams checked', page.inner_text('#check-result'))
+        page.click('[data-do="details"]')
+        page.select_option('#schedule', 'four-hours')
+        self.eventually(lambda: self.server.feed.schedule.read()['mode'], 'four-hours')
+        self.assertEqual(calls, ['daily'])
         self.assertEqual(self.errors, [])

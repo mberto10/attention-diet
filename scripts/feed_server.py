@@ -13,10 +13,8 @@ runs in the foreground: no login item, no background service. It writes labels.j
 items that need you, feed/state.json in the state home: snoozed, done or dismissed. It never
 changes a contract.
 
-It reads sources only when Refresh is clicked: one Refresh run at a time (pipeline.refresh) reads
-the lists Python reads, inside the run's budget, and its kept items join the feed. Lists an agent
-reads wait for a run: the page offers the request to copy. The page asks
-for the feed again once a minute, so the items of a scheduled run arrive without a reload.
+Refresh reads local and connected sources under one budget. Only a manual click can ask the
+launching agent for remaining streams. Optional schedules run while this server is open.
 """
 import argparse
 from datetime import date, datetime, timedelta, timezone
@@ -40,6 +38,7 @@ import labels as labels_api  # noqa: E402
 import pipeline  # noqa: E402
 import history  # noqa: E402
 import ranking  # noqa: E402
+import refresh as refresh_api  # noqa: E402
 import themes  # noqa: E402
 import traces  # noqa: E402
 import usage  # noqa: E402
@@ -97,7 +96,7 @@ def coverage(contracts, view, states):
                         result = 'unavailable'
                     if state is states[-1]:
                         status = result
-                        if result in ('unavailable', 'failed') and item.get('reason'):
+                        if result in ('unavailable', 'failed', 'skipped') and item.get('reason'):
                             reason = item['reason']
                     if result == 'checked':
                         checked = iso(item.get('checked_at', state['started']))
@@ -114,7 +113,7 @@ def coverage(contracts, view, states):
 class Feed:
     """One run's feed: the data block the page reads, and the labels it writes."""
 
-    def __init__(self, run_id, view_id, clock=time.time, refresher=pipeline.refresh):
+    def __init__(self, run_id, view_id, clock=time.time, refresher=None):
         self.preview = None
         self.preview_prefs = {}  # what a preview's reader chose: kept while it runs, never written
         self.run = contract_api.load('run', run_id)
@@ -127,6 +126,9 @@ class Feed:
         self.token = secrets.token_urlsafe(24)
         self.lock = threading.Lock()
         self.refresher = refresher
+        self.target = refresh_api.bridge()
+        self.schedule = refresh_api.Schedule(run_id)
+        self.progress = None
         self.refreshing = None  # the thread of the Refresh that is running
         self.refreshed = None   # what the last Refresh of this server answered
         for contract in self.contracts().values():
@@ -156,7 +158,7 @@ class Feed:
             host.update(preview=self.preview, refresh=False, last_checked=None)
         else:
             host['coverage'] = coverage(contracts, view, past)
-            # A Refresh reads what Python reads. The reader hands this request to an agent for the other lists.
+            host['schedule'] = self.schedule.read()['mode']
             host['usage'] = True
             host['contract'] = True
             host['run'] = self.run['id']
@@ -270,16 +272,37 @@ class Feed:
         return changed
 
     def refresh_status(self):
-        return {'running': bool(self.refreshing and self.refreshing.is_alive()), 'last': self.refreshed}
+        running = bool(self.refreshing and self.refreshing.is_alive())
+        return {'running': running, 'last': self.refreshed,
+                **({'progress': self.progress} if running and self.progress else {})}
 
-    def refresh(self):
+    def set_schedule(self, row):
+        require(not self.preview and isinstance(row, dict) and set(row) == {'mode'}, 'Supply a schedule')
+        with self.lock:
+            return self.schedule.set(row['mode'], self.clock())
+
+    def automatic(self, opened=False):
+        if self.preview or self.schedule.read()['mode'] == 'off':
+            return False
+        past = history.run_states(self.run['id'])
+        return self.refresh(automatic=True, opened=opened, last_run=past[-1]['started'] if past else None)
+
+    def refresh(self, automatic=False, opened=False, last_run=None):
         """Start one Refresh run of this feed's run definition, unless one is running."""
         if self.preview:
             return False
 
+        def progress(message):
+            self.progress = message
+
         def work():
             try:
-                result = self.refresher(self.run)
+                run = contract_api.load('run', self.run['id'])
+                if self.refresher:
+                    result = self.refresher(run)
+                else:
+                    target = None if automatic else self.target
+                    result = pipeline.refresh(run, connected=lambda state: refresh_api.connect(state, target, progress))
                 self.refreshed = {'kept': result.get('kept'), 'notices': result.get('notices', [])}
             except Exception as error:  # noqa: BLE001  whatever a source or the model raised: shown, not fatal
                 self.refreshed = {'error': str(error)}
@@ -287,6 +310,11 @@ class Feed:
         with self.lock:
             if self.refresh_status()['running']:
                 return False
+            now = self.clock()
+            if automatic and not self.schedule.due(now, opened, last_run):
+                return False
+            self.schedule.mark(now)
+            self.progress = 'Checking sources'
             self.refreshing = threading.Thread(target=work, daemon=True)
             self.refreshing.start()
             return True
@@ -361,18 +389,32 @@ def local_handler(token, page, reads, writes, refresh=None, policy=POLICY):
     return Handler
 
 
-def make_server(run_id, view_id, port=0, clock=time.time, refresher=pipeline.refresh):
+class FeedServer(ThreadingHTTPServer):
+    next_check = 0
+
+    def service_actions(self):
+        if time.monotonic() >= self.next_check:
+            self.next_check = time.monotonic() + 30
+            try:
+                self.feed.automatic()
+            except (OSError, ValueError, KeyError, TypeError):
+                self.feed.refreshed = {'error': 'Could not read the refresh schedule'}
+
+
+def make_server(run_id, view_id, port=0, clock=time.time, refresher=None):
     """The server, bound to 127.0.0.1 and not yet serving; port 0 takes a free one."""
     feed = Feed(run_id, view_id, clock, refresher)
     reads = {'/feed': feed.data, '/refresh': feed.refresh_status, '/usage': feed.usage}
     reads['/contract'] = feed.contract
     writes = {'/labels': feed.label, '/state': feed.set_state, '/prefs': feed.set_prefs, '/seen': feed.set_seen}
+    writes['/schedule'] = feed.set_schedule
+    writes['/opened'] = lambda _: {'started': feed.automatic(opened=True)}
     if views.shows_feed(feed.view):
         view_id = feed.view['id']
         reads['/themes'] = lambda: themes.library(view_id=view_id)
         writes['/theme'] = lambda choice: themes.select(choice, view_id)
     handler = local_handler(feed.token, feed.page, reads, writes, feed.refresh)
-    server = ThreadingHTTPServer(('127.0.0.1', port), handler)
+    server = FeedServer(('127.0.0.1', port), handler)
     server.daemon_threads = True
     server.feed = feed
     return server
