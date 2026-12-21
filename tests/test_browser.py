@@ -148,6 +148,16 @@ class BrowserTests(FeedbackRun):
         self.assertTrue(page.locator('[data-part="controls"]').is_visible())
         self.assertEqual(self.errors, [])
 
+    def test_a_buttons_name_is_drawn_over_the_column(self):
+        page = self.open()
+        page.add_style_tag(content='.rail button[data-tip]::after { pointer-events: auto; opacity: 1; }')
+        box = page.locator('.rail button[data-tip]:visible').first.bounding_box()
+        column = page.locator('[data-part="column"]').bounding_box()
+        x, y = box['x'] + box['width'] + 12, box['y'] + box['height'] / 2
+        self.assertGreater(x + 30, column['x'])  # the name reaches into the column
+        top = page.evaluate('([x, y]) => !!document.elementFromPoint(x, y)?.closest(".rail")', [column['x'] + 4, y])
+        self.assertTrue(top, 'the column covers the name')
+
     def test_a_theme_rearranges_the_modules_and_they_still_work(self):
         themes.install(dict(themes.resolve('folio')[1], id='mine', name='Mine', **REARRANGED))
         page = self.open()

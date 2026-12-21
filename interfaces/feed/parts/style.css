@@ -89,6 +89,7 @@ svg { display: block; }
     width: 76px;
     height: 100vh;
     padding: 12px 0;
+    z-index: 6;  /* above the column, so a button's name beside it is not cut off */
   }
   #show-rail { right: auto; top: 12px; left: calc((100% - var(--rail-width)) / 2 - 60px); }
   /* what a button is, said at once beside it: the icons alone ask too much */
