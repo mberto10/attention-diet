@@ -137,7 +137,7 @@ The [contract guide](skills/setup/references/contract-guide.md) explains every f
 | `reddit-treg` | Python through treg (ScrapeCreators) | Top posts of the subreddits you name |
 | `exa` | Python (Exa Search API) | Web pages published in the window, and watch streams that Exa Decisions answers |
 | `treg` | Python | Only social media that is hard to read without a custom adapter, such as X |
-| `agent` | The agent, with its own web search (`WebSearch` in Claude Code, `web_search` in Codex) | News and pages found by search, without a search connector: `agent-web` |
+| `agent` | The agent, with its own web search (`WebSearch` in Claude Code, `web_search` in Codex) | News and pages found by search, without a search connector: `agent-web`, with fixed queries or an `intent` the agent plans its own searches for |
 | `browser` | The agent, in an isolated browser | Last resort |
 
 A connector stream is read only through the tools its adapter names: the agent checks they are loaded first, every item carries the connector's own proof (Parallel's `search_id`, Gmail's `viewUrl` with the account), and a missing tool shows on the page as "not checked" instead of being replaced by another search. See [connectors](skills/attention-diet/references/connectors.md). An `agent-web` stream is the one exception: it is read with the host's own web search, and its proof is the https link the search returned, which is weaker than a connector's search id.

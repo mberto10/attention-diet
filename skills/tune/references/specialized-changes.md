@@ -6,6 +6,7 @@ Paths use JSON Pointer; `~1` stands for `/` inside a key. `T` is a source (an en
 |---|---|
 | "Show every post from @a" | add `a` to a stream with `fetch.accounts` and `keep: "every_post"`: `{"op": "add", "path": "/coverage_threads/x/lists/people/fetch/accounts/-", "value": "a"}`. No such stream: add one. |
 | "Add a search for …" | a new stream `{"fetch": {"query": "…", "max": 30}, "classify": C, "keep": {"top_share": 0.2, "min": 0.5}}` at `/coverage_threads/T/lists/<name>` |
+| "Find … on the web, let the agent search" | a stream of the `agent-web` source with an intent instead of queries: `{"fetch": {"intent": "What to find, in plain words.", "window_days": 2, "max": 30}, "classify": C, "keep": {"top": 5, "min": 0.8}}` |
 | "Fewer / more from L" | replace `/coverage_threads/T/lists/L/keep/top_share`, `/top`, `/threshold` or `/min` |
 | "Always show mail from X" / "X is always relevant" | a sort rule, no model asked: `{"op": "add", "path": "/coverage_threads/T/lists/L/sort/-", "value": {"name": "x", "match": {"from": ["x.com"]}, "then": "keep"}}` (no `sort` yet: add `/coverage_threads/T/lists/L/sort` as a list). Order matters: the first matching rule decides. |
 | "Never show mail with … in the subject" | the same with `"match": {"subject": ["…"]}, "then": "drop"` |

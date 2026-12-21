@@ -84,6 +84,14 @@ class AgentTaskTests(unittest.TestCase):
         self.assertIn('only one of them', task['fetch']['how'])
         self.assertIn('open_page', task['fetch'])
 
+    def test_an_intent_leaves_the_searches_to_the_agent_up_to_a_cap(self):
+        contract = example('contracts/morning_attention.json')
+        spec = {'fetch': {'intent': 'The most important  macro news.', 'max': 20}, 'classify': 'inspiring', 'keep': {'top': 3}}
+        task = adapters.agent_task(adapters.load('agent-web'), contract, 'news', {'source': 'agent-web'}, 'macro', spec)
+        self.assertEqual(task['call'], {'tool': 'WebSearch', 'intent': 'The most important macro news.', 'max_searches': 8})
+        self.assertEqual(task['fetch']['kind'], 'intent')
+        self.assertIn('plans its own searches', task['fetch']['how'])
+
     def test_a_mail_task_carries_the_account_to_check(self):
         contract = example('contracts/morning_attention.json')
         thread = contract['coverage_threads']['email']
