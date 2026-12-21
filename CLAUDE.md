@@ -25,7 +25,7 @@ One pipeline, small modules, each with one job. The agent does only what Python 
 | `scripts/github_source.py` | GitHub repository searches through the signed-in `gh` CLI. |
 | `scripts/youtube_channels.py` | YouTube channel handles resolved to their public feeds. |
 | `scripts/hf_papers.py` | Hugging Face daily papers, by upvotes. |
-| `scripts/feed.py` | RSS, RSS 1.0 and Atom, https only, bounded. |
+| `scripts/feed.py` | RSS, RSS 1.0 and Atom, https only, bounded; and the feed behind a homepage. |
 | `scripts/item_identity.py` | One stable identity per item; normalizes X links. |
 | `scripts/sorting.py` | A stream's sort rules, applied before the decision model. |
 | `scripts/classify.py` | Classifier questions, the decisions call (OpenRouter, or a maker asked directly as `typesafe:MODEL`), and the keep rules. |
@@ -37,6 +37,7 @@ One pipeline, small modules, each with one job. The agent does only what Python 
 | `scripts/contract.py` | The store: validate, install and list contracts, views, runs and sources; the versions an install replaced, and putting one back. |
 | `scripts/proposals.py` | The only way a contract changes: prepare, apply, discard, history and undo. |
 | `scripts/view_sync.py` | How a view follows a contract's streams when a proposal adds or removes one. |
+| `scripts/import_feeds.py` | Setup's optional import: an OPML file or homepages, to checked feeds in groups that `draft` and `adopt` take with `--import`. Adds nothing itself. |
 | `scripts/import_following.py` | Store the accounts an X user follows, for `following_of` streams. |
 | `scripts/contract_view.py` | A contract in plain words, and the outline the feed's Attention Contract view draws. |
 | `scripts/brief.py` | For the tune and calibrate skills: a contract with the path of everything a patch can name, and one stream against the reader's labels, as Markdown made for a model. Changes nothing. |
@@ -44,7 +45,7 @@ One pipeline, small modules, each with one job. The agent does only what Python 
 | `scripts/labels.py` | Add labels from the conversation, an exported file or an Artifact database. |
 | `scripts/calibrate.py` | One stream against your labels: agreement, better keep rules, and re-judging with a proposed contract. |
 | `scripts/feed_preview.py` | The whole feed replayed with your labels: one proposed change, before and after side by side, confirmed on held-out labels. |
-| `scripts/start.py` | The launcher: checks the Python version, then runs a preset or theme command. |
+| `scripts/start.py` | The launcher: checks the Python version, then runs a preset, import or theme command. |
 | `scripts/presets.py` | Presets and starters: list, connectors, preview, draft, adopt, refresh, finish, open. |
 | `scripts/validation.py` | Validates documents against `schemas/`, with the standard library. Refuses a schema keyword it does not implement. |
 | `scripts/common.py` | Helpers the modules share, among them `again`: the one retry every source reads through. |
