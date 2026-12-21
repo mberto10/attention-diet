@@ -157,6 +157,17 @@ class WatchRunTests(Homes):
         state, _ = self.run_once(reply)
         self.assertEqual((self.watch(state)['kept'], self.watch(state)['held']), (False, 'Nothing new'))
 
+    def test_a_refresh_does_not_show_the_same_watch_news_twice(self):
+        self.install('run', {'schema': 'attention-run/2.0', 'id': 'watching', 'contracts': ['morning_attention'], 'view': 'web',
+                             'budget': {'usd': 1, 'minutes': 5}})
+        run = contract_api.load('run', 'watching')
+        http = exa({'model release': {'results': [page(1)], 'decisions': {'answers': answers()}},
+                    'agent memory': {'results': []}}, judge=decider({}))
+        states = [pipeline.load_state(pipeline.refresh(run, now=NOW + i * 60, http=http, connected=lambda state: None)['dir'])
+                  for i in range(2)]
+        self.assertEqual([self.watch(state)['kept'] for state in states], [True, False])
+        self.assertEqual(self.watch(states[1])['held'], 'Nothing new')
+
     def test_an_unsettled_or_refused_watch_is_held_back(self):
         state, _ = self.run_once({'results': [page(1)], 'decisions': {'answers': answers(shipped=0.4)}}, test=True)
         self.assertEqual(self.watch(state)['held'], 'Watch not settled')

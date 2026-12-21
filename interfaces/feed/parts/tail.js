@@ -72,10 +72,7 @@
       var incomplete = host.refresh_failed || ok < rows.length;
       byId("closing").textContent = incomplete ? "Some sources need a check" :
         (items.length || held.length ? "You're all caught up" : "No new items");
-      var hasAgent = rows.some(function (row) { return row.agent; });
-      var runLabel = host.last_run_kind === "refresh" && hasAgent
-        ? "in the last quick refresh (connected accounts need a full agent check)"
-        : "in the last run";
+      var runLabel = host.last_run_kind === "refresh" ? "in the last refresh" : "in the last run";
       byId("checked").textContent = host.refresh_failed ? "Refresh failed. Showing previous results." :
         ok + " of " + rows.length + " streams checked " + runLabel;
       byId("coverage").hidden = !rows.length;
@@ -115,14 +112,24 @@
     refresh.hidden = !host.refresh && !rows.length;
     refresh.dataset.tip = "Refresh" + (trouble ? " · " + trouble : said ? " · " + said.toLowerCase() : "");
     refresh.setAttribute("aria-label", refresh.dataset.tip);
-    var allAgent = rows.length > 0 && rows.every(function (row) { return row.agent; });
-    refreshMenu.querySelector('[data-do="quick"]').hidden = !host.refresh || allAgent;
     filter.hidden = !items.length;
+    var schedule = byId("schedule");
+    byId("schedule-label").hidden = !host.schedule;
+    if (host.schedule && !schedule.disabled) schedule.value = host.schedule;
+    byId("schedule-summary").textContent = "Automatic refresh · " + schedule.selectedOptions[0].textContent;
     var agents = [];
-    rows.forEach(function (row) { if (row.agent) agents.push(row.name); });
-    var full = refreshMenu.querySelector('[data-do="full"]');
-    full.hidden = !host.full_check || !agents.length;
-    byId("full-text").textContent = "Also reads " + agents.join(", ") + ", which only your agent can read. Asks your agent for a run.";
+    rows.forEach(function (row) {
+      var name = row.label || row.name;
+      if (row.agent && row.status !== "checked" && agents.indexOf(name) < 0) agents.push(name);
+    });
+    refreshMenu.querySelector('[data-do="again"]').hidden = checking || !checkedAt;
+    refreshMenu.querySelector('[data-do="copy"]').hidden = checking || !host.full_check || !agents.length;
+    if (!checking) {
+      byId("check-result").textContent = host.refresh_failed ? "Refresh failed" :
+        (held.length ? held.length + " new" : "No new stories") + " · " + (rows.length - missed) + " of " + rows.length + " streams checked";
+      byId("check-detail").textContent = agents.length ? "Needs attention: " + agents.join(", ") + ". Check the connection or use another agent." :
+        missed || host.refresh_failed ? "See source details for the last successful checks." : "Your feed is up to date.";
+    }
     if (!filterMenu.hidden) drawFilter();
   }
   function beside(at, width, height) {  // where a panel opens for a control: away from the edge the controls sit on
@@ -192,7 +199,11 @@
       if (open && pair[1] === filterMenu) drawFilter();
       pair[1].hidden = !open;
       pair[0].setAttribute("aria-expanded", String(open));
-      if (open) place(pair[0], pair[1]);
+      if (open) {
+        // Opening the menu checks the sources, but not twice in a row: a check can cost money and ask an agent.
+        if (pair[0] === refresh && host.refresh && !(Date.now() - checkedAt < 120000)) startRefresh();
+        place(pair[0], pair[1]);
+      }
     });
   });
   window.addEventListener("scroll", function () { if (window.innerWidth < 780) closeMenus(); }, { passive: true });
@@ -207,26 +218,60 @@
   refreshMenu.addEventListener("click", function (e) {
     var choice = e.target.closest("button[data-do]");
     if (!choice) return;
+    if (choice.dataset.do === "again") { startRefresh(); return; }
     closeMenus();
-    if (choice.dataset.do === "full") {  // only an agent reads these lists: the reader hands it the request
-      handOff(host.full_check, "Copied for your agent. Paste it into your agent chat to run the full check.");
-      return;
-    }
-    if (choice.dataset.do === "quick") startRefresh(); else details();
+    if (choice.dataset.do === "copy") handOff(host.full_check);
+    else details();
   });
-  function watch() {  // until the Refresh run has finished, then ask for the feed
+  function writeRefresh(path, body) {
+    return fetch(path, { method: "POST", headers: { "Content-Type": "application/json", "X-Attention-Token": host.token }, body: JSON.stringify(body) })
+      .then(function (r) { if (!r.ok && r.status !== 409) throw new Error(); return r.json(); });
+  }
+  byId("schedule").addEventListener("change", function () {
+    var select = this;
+    select.disabled = true;
+    writeRefresh("/schedule", {mode: select.value}).then(function (saved) {
+      host.schedule = saved.mode;
+      tell(saved.mode === "off" ? "Automatic refresh off" : "Refresh schedule saved");
+    }).catch(function () { tell("Couldn’t save the schedule."); }).finally(function () { select.disabled = false; status(); });
+  });
+  var checking = false, checkedAt = 0;  // when this page last saw a check finish
+  function busy(message) {
+    checking = true;
     refresh.classList.add("busy");
-    fetch("/refresh").then(function (r) { return r.json(); }).then(function (status) {
-      if (status.running) { setTimeout(watch, 2000); return; }
-      refresh.classList.remove("busy");
-      poll();
-    }).catch(function () { refresh.classList.remove("busy"); });
+    refresh.setAttribute("aria-busy", "true");
+    byId("check-result").textContent = message + "…";
+    byId("check-detail").textContent = "You can keep reading while we check.";
+    refreshMenu.querySelector('[data-do="copy"]').hidden = true;
+    refreshMenu.querySelector('[data-do="again"]').hidden = true;
+  }
+  function stopChecking() {
+    checking = false;
+    refresh.classList.remove("busy");
+    refresh.removeAttribute("aria-busy");
+  }
+  function failed() {
+    stopChecking();
+    byId("check-result").textContent = "Couldn’t check the feed";
+    byId("check-detail").textContent = "Check that the local server is running and reload this page.";
+    tell(byId("check-result").textContent);
+  }
+  function watch() {
+    fetch("/refresh").then(function (r) { if (!r.ok) throw new Error(); return r.json(); }).then(function (state) {
+      if (state.running) { busy(state.progress || "Checking sources"); setTimeout(watch, 1500); return; }
+      return fetch("/feed").then(function (r) { if (!r.ok) throw new Error(); return r.json(); }).then(function (block) {
+        stopChecking();
+        checkedAt = Date.now();
+        take(block);
+        if (refreshMenu.hidden) tell(byId("check-result").textContent);
+        else place(refresh, refreshMenu);
+      });
+    }).catch(failed);
   }
   function startRefresh() {
-    if (refresh.classList.contains("busy")) return;
-    refresh.classList.add("busy");
-    fetch("/refresh", { method: "POST", headers: { "Content-Type": "application/json", "X-Attention-Token": host.token }, body: "{}" })
-      .then(watch, function () { refresh.classList.remove("busy"); });
+    if (checking) return;
+    busy("Refreshing your feed");
+    writeRefresh("/refresh", {}).then(watch, failed);
   }
 
   // ---- the theme picker opens beside its button, not over the sidebar; on a phone it stays a sheet
@@ -252,5 +297,8 @@
   byId("show-rail").addEventListener("click", function () { rail(false, true); });
   rail(host.rail === "off");
   tail();
-  if (host.refreshing) watch();
+  if (host.refreshing) { busy("Checking sources"); watch(); }
+  else if (host.schedule === "open") writeRefresh("/opened", {}).then(function (result) {
+    if (result.started) { busy("Checking sources"); watch(); }
+  }).catch(failed);
 })();

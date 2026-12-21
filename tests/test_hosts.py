@@ -96,7 +96,7 @@ class HostWorkflowTests(Homes):
                 spec = dict(presets.bundled()['builder'], sources=['github'])
                 presets.install(spec)
                 real_refresh = pipeline.refresh
-                with patch('presets.pipeline.refresh', side_effect=lambda r: real_refresh(r, now=NOW, opener=FixtureFeeds())):
+                with patch('presets.pipeline.refresh', side_effect=lambda r, **kw: real_refresh(r, now=NOW, opener=FixtureFeeds(), **kw)):
                     buf = io.StringIO()
                     with patch('sys.argv', ['start.py', 'refresh', 'builder']), patch('sys.stdout', buf):
                         presets.main()

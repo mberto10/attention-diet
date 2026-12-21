@@ -577,6 +577,10 @@ body[data-view="needs"] .more { display: none; }
 .menu hr { border: 0; border-top: 1px solid var(--line); margin: 6px 0; }
 .menu .choice { display: block; }
 .menu .choice b { display: block; }
+.check-progress { padding: 10px; line-height: 1.4; }
+.check-progress span { display: block; margin-top: 4px; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+#schedule-label:not([hidden]) { display: block; margin: 14px 0; font-size: 14px; }
+#schedule { font: inherit; background: var(--bg); color: var(--text); border: 1px solid var(--line); padding: 6px; border-radius: 6px; max-width: 100%; }
 .menu .choice span { display: block; margin-top: 2px; color: var(--muted); font-size: 12.5px; line-height: 1.4; font-weight: 400; overflow-wrap: anywhere; }
 .post.off { display: none; }
 

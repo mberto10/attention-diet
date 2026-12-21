@@ -74,7 +74,7 @@ class FeedServerTests(FeedbackRun):
         self.assertEqual(block['host'].pop('coverage'), [{'name': 'Search', 'source': 'x-treg', 'service': 'x', 'label': None, 'agent': False,
                                                          'status': 'checked', 'checked': '2027-01-15T08:00:00+00:00'}])
         self.assertEqual(block['host'], {'labels': 'server', 'states': True, 'rail': 'on', 'refresh': True, 'refreshing': False, 'token': self.token,
-                                         'last_checked': '2027-01-15T08:00:00+00:00',
+                                         'last_checked': '2027-01-15T08:00:00+00:00', 'schedule': 'off',
                                          'usage': True, 'contract': True, 'run': 'daily', 'full_check': 'Run the attention-diet check for run daily.'})
         self.assertEqual(self.feed()['feed'], block['feed'])
         self.assertEqual([(s['label'], s['items']) for s in block['sections']], [('Search', block['feed'])])
@@ -281,6 +281,19 @@ class FeedServerTests(FeedbackRun):
         self.clock[0] += 15 * 86400  # the run has left the window
         later = json.loads(self.call('GET', '/usage')[1])
         self.assertEqual((later['runs'], later['judged'], later['lists'][0]['charged_usd']), (0, 0, None))
+
+    def test_schedule_requires_token_and_refuses_untrusted_inputs_and_previews(self):
+        body = {'mode': 'four-hours'}
+        self.assertEqual(self.call('POST', '/schedule', body, token='bad')[0], 403)
+        self.assertEqual(self.call('POST', '/opened', {}, token='bad')[0], 403)
+        self.assertEqual(self.call('POST', '/schedule', {'mode': 'hourly'})[0], 400)
+        self.assertEqual(self.call('POST', '/schedule', dict(body, command='other'))[0], 400)
+        self.assertEqual(self.feed()['host']['schedule'], 'off')
+        self.assertEqual(self.call('POST', '/schedule', body)[0], 200)
+        self.assertEqual(self.feed()['host']['schedule'], 'four-hours')
+        self.server.feed.preview = 'builder'
+        self.assertEqual(self.call('POST', '/schedule', {'mode': 'morning'})[0], 400)
+        self.assertNotIn('schedule', self.feed()['host'])
 
     def test_one_refresh_runs_at_a_time_and_its_items_join_the_feed(self):
         go, calls = threading.Event(), []

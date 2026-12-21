@@ -111,6 +111,19 @@ Later, refresh or reopen your saved timeline:
 
 For a custom feed and connector setup, run `/attention-diet:setup` in Claude Code or `$attention-diet:setup` in Codex.
 
+## Refresh your feed
+
+Click **Refresh**. The feed checks its local sources, then any direct connections. If streams still need an agent, the server can ask the client that opened the feed to finish just those streams. You can keep reading. New stories wait behind **N new**. Opening the menu again within two minutes shows the result; **Check again** starts another check.
+
+Open **Source details & schedule** at the end of the feed to see missed sources and their last successful checks. Automatic refresh starts off. Choose 08:00 local time, every four hours, or on opening a feed that's at least an hour old. The schedule runs while the local server is running. It never prompts an agent. Each check has its own budget and can incur provider charges.
+
+**Agent support.** When launched from T3 Code, the feed checks that the original thread is idle and has no outstanding questions before sending it a refresh request. Other hosts can supply a trusted executable through `ATTENTION_DIET_AGENT_COMMAND` in the server environment. Use an absolute path. It receives the fixed request on standard input and must wait for the agent to finish. It has the rest of the run's time budget, two minutes in all unless you change the run. Without a bridge, direct sources still refresh. For skipped streams you can explicitly copy a full-check request to your client. That starts a separate run and may repeat paid reads.
+
+**Optional direct connections.** These work without an open chat, including with `python3 scripts/start.py refresh builder`. Existing connector logins stay in their host. Read [data handling](skills/setup/references/data-handling.md) first.
+
+- **Gmail** — Enable the Gmail API in your Google Cloud project, create a [desktop OAuth client](https://developers.google.com/identity/protocols/oauth2/native-app) and download its JSON outside this repository. Run `python3 scripts/direct_sources.py reader@example.com --client /path/to/client.json` with the account in your feed and approve read-only access in the browser. While the Google project's publishing status is "Testing", Google [ends the access after seven days](https://developers.google.com/identity/protocols/oauth2#expiration) and the feed asks you to connect again. To disconnect locally, run `python3 scripts/direct_sources.py reader@example.com --disconnect`.
+- **Parallel** — Set `PARALLEL_API_KEY` and `ATTENTION_DIET_PARALLEL_RUNS=builder` in the plugin's private `.env` file. Replace `builder` with your run ID or a comma-separated list. This enables the [Search API](https://docs.parallel.ai/search/search-quickstart) for those runs. The budget reserves $0.005 per request plus $0.001 per result requested beyond ten, including on an uncertain failure. Check [provider pricing](https://docs.parallel.ai/getting-started/pricing) for your actual cost.
+
 ## How it works
 
 Your attention gets pulled in many directions: the inbox, X, the open web. An **attention contract** says, per source, what deserves it. Each source has one or more streams (accounts to read, searches to run, a mailbox query), and every stream goes through the same four steps (in the contract file, sources are `coverage_threads` and streams are `lists`):

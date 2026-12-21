@@ -9,6 +9,7 @@ description: Run an attention check — a run (often scheduled) or a contract wi
 
 ## 1. Start
 
+- For a refresh already started by the feed, use the supplied `pipeline.py tasks --dir DIR` command, follow section 2 only and stop when no tasks remain. The local server owns completion. Never repeat the initial reads, render a page or start a second feed for that request.
 - A run id given (a scheduled task passes one): `PYTHON SCRIPTS/pipeline.py start --run ID`.
 - Otherwise `PYTHON SCRIPTS/contract.py list`; with one run installed use it, else ask which. A contract and view: `start --contract C --view V`. Nothing installed: offer `setup`.
 - "Test", "preview", "try a stream": `start --contract C --test [--only C.thread.list]`. No memory is read or saved.
