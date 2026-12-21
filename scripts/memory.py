@@ -25,6 +25,16 @@ def seen(contract):
     return set(read_json(path)['items']) if path.is_file() else set()
 
 
+def recent(contract, since):
+    """The shown items with a title from `since` (an aware datetime) on: what a new story is compared with."""
+    path = store(contract)
+    rows = read_json(path)['items'] if path.is_file() else {}
+    return [{'key': key, 'title': row['title'], 'url': row.get('url'), 'list': row.get('list') or '',
+             'shown_at': row.get('shown_at')}
+            for key, row in rows.items()
+            if row.get('title') and row.get('shown_at') and datetime.fromisoformat(row['shown_at']) >= since]
+
+
 def save(contract, records, now=None):
     """Add the shown records; earlier rows are never rewritten."""
     path = store(contract)

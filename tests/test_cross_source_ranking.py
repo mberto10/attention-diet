@@ -455,6 +455,12 @@ class CrossSourceRankingTests(Homes):
         # The same headline elsewhere, or one that only adds to it, is still one story
         self.assertTrue(same('Senate passes the AI safety bill', 'Senate passes the AI safety bill'))
         self.assertTrue(same('Senate passes the AI safety bill', 'Senate passes the AI safety bill after long debate'))
+        # One amount written two ways, and one page over http and https
+        self.assertTrue(same('Sharon AI secures up to $400M in GPU-backed debt from Brookfield',
+                             'Sharon AI secures up to US$400 million in GPU-backed debt from Brookfield and says it has '
+                             'deployed its 8,000-GPU Nvidia B300 cluster'))
+        self.assertFalse(same('Acme raises $400M from Globex investors', 'Acme raises $40M from Globex investors'))
+        self.assertTrue(same('Acme notes', 'Other words', 'http://www.one.example.org/a', 'https://one.example.org/a'))
         # Two links of one publisher are two items, even with one title; a shared link is one
         title = 'New comment on your pull request'
         self.assertFalse(same(title, title, 'https://git.example.org/1', 'https://git.example.org/2'))

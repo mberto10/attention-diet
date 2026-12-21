@@ -4,6 +4,7 @@ import unittest
 from helpers import ROOT
 import common
 import feed
+import item_identity as identity
 
 
 class FeedParseTests(unittest.TestCase):
@@ -22,6 +23,8 @@ class FeedParseTests(unittest.TestCase):
         entry = feed.parse(b'<rss><channel><title>T</title><item><title>One</title>'
                            b'<link>http://news.example/one</link></item></channel></rss>')['entries'][0]
         self.assertEqual((entry['identifier'], entry['url']), ('http://news.example/one', 'https://news.example/one'))
+        # Counted once whichever scheme a source reports it under
+        self.assertEqual(identity.count_key(entry['identifier']), identity.count_key('https://news.example/one'))
 
 
 class WebLinkTests(unittest.TestCase):

@@ -16,7 +16,7 @@
 State lives in one run folder (~/.local/state/attention-diet/runs/<run>), printed by start.
 """
 import argparse
-from datetime import datetime
+from datetime import datetime, timezone
 import json
 from pathlib import Path
 import re
@@ -28,6 +28,7 @@ import adapters  # noqa: E402
 import classify  # noqa: E402
 from common import read_json, require, state_home, web_link, write_json, write_private  # noqa: E402
 import contract as contract_api  # noqa: E402
+import cross_source  # noqa: E402
 import exa_source  # noqa: E402
 import history  # noqa: E402
 import item_identity as identity  # noqa: E402
@@ -80,7 +81,9 @@ def new_state(run=None, contract_ids=(), view_id=None, test=False, only=None, no
         out = None  # the feed serves the run; no page is written
     else:
         out = Path((run or {}).get('out') or folder / 'view.html').expanduser()
-    shown = set() if test else {k for c in contracts for k in memory.seen(c)}
+    shown = set() if test else {identity.count_key(k) for c in contracts for k in memory.seen(c)}  # older keys too
+    since = datetime.fromtimestamp(now - STORY_DAYS * 86400, timezone.utc)
+    stories = [] if test else [row for c in contracts for row in memory.recent(c, since)]
     wanted = None
     if only:
         contract_id, thread_id, list_name = only.split('.')
@@ -101,7 +104,7 @@ def new_state(run=None, contract_ids=(), view_id=None, test=False, only=None, no
     return {'dir': str(folder), 'run': run, 'test': test, 'view': view, 'out': str(out) if out else None, 'started': now,
             'budget': (run or {}).get('budget') or {'usd': 1.0, 'minutes': 10}, 'charged_micro': 0,
             'contracts': {c['id']: c for c in contracts}, 'sources': sources, 'shown': sorted(shown),
-            'lists': lists, 'notices': [], 'lines': {}}
+            'shown_stories': stories, 'lists': lists, 'notices': [], 'lines': {}}
 
 
 def save(state):
@@ -131,6 +134,36 @@ def claimed(state):
     return keys
 
 
+STORY_DAYS = 14  # how far back an item counts as a story already shown
+
+
+def repeats(state, key, entries):
+    """For each entry, the story it repeats: one shown in the last STORY_DAYS days, or kept by another list of
+    this run, under another link. Matched by headline (cross_source.same_story), so a repeat costs no model call."""
+    # url_group is the item's own key: a shared link is identity's job, and mail links differ only after '#'.
+    earlier = [{**row, 'text': '', 'url_group': row['key'], 'shown': (row.get('shown_at') or '')[:10]}
+               for row in state.get('shown_stories', [])]
+    earlier += [{'key': r['key'], 'title': r['title'], 'url': r.get('url'), 'url_group': r['key'], 'list': r['list'],
+                 'text': '', 'shown': 'in this run'}
+                for other, entry in state['lists'].items() if other != key
+                for r in entry['records'] if r.get('kept') and r.get('title')]
+    anchors = [cross_source._Headline(row) for row in earlier]
+    found = []
+    for item in entries:
+        match = None
+        if anchors and item.get('title'):
+            own = identity.count_key(item['identifier'])
+            headline = cross_source._Headline({'title': item['title'], 'url': item.get('url'), 'url_group': own,
+                                               'list': key, 'text': ''})
+            match = next((a.record for a in anchors if a.record['key'] != own
+                          and cross_source._matches(headline, a, STORY_THRESHOLD)), None)
+        found.append(match)
+    return found
+
+
+STORY_THRESHOLD = 0.55  # cross_source's own default
+
+
 def over_budget(state, now=None, pending_micro=0):
     elapsed = (time.time() if now is None else now) - state['started']
     if elapsed >= state['budget']['minutes'] * 60:
@@ -150,6 +183,10 @@ def decide(state, key, entries, http=None, now=None):
     content = state['sources'][thread_of(state, key)['source']]['content']
     service = state['sources'][thread_of(state, key)['source']]['service']
     sorted_ = sorting.apply(spec.get('sort'), entries)
+    repeated = repeats(state, key, entries)
+    sorted_ = [s if s or not r else {'kept': False, 'reason': f'Same story as “{r["title"][:90]}”, shown {r["shown"]}',
+                                      'held': 'Shown before', 'repeat_of': r['key']}
+               for s, r in zip(sorted_, repeated)]
     rest = [e for e, s in zip(entries, sorted_) if s is None]
     if spec['keep'] == 'every_post' or not rest:
         judged, errors = [(e, None) for e in rest], []

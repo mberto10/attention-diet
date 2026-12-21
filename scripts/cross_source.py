@@ -53,13 +53,16 @@ LOCATION_WORDS = {'at', 'beside', 'near', 'opposite', 'along', 'outside', 'insid
 PASSIVE_PURCHASE = re.compile(
     r'^(.+?) (?:(?:is|was|has been) )?(?:acquired|bought) by (.+?)( (?:in|for|with|on|after)\b.*)?$', re.I)
 DEFAULT_EVIDENCE_LABELS = ('Echo', 'Claim', 'First-hand')
+# One amount written several ways: $400M, US$400 million, $400m, €1.5bn. Compared, never shown.
+AMOUNT_RE = re.compile(r'(?:\b(us|a|c|hk|s)\$|\$|€|£)\s?(\d+(?:[.,]\d+)?)\s?(million|billion|thousand|mn|bn|m|b|k)?\b', re.I)
+AMOUNT_UNITS = {'million': 'm', 'mn': 'm', 'm': 'm', 'billion': 'b', 'bn': 'b', 'b': 'b', 'thousand': 'k', 'k': 'k'}
 
 
 def canonical_url(url):
     """Normalize an https URL for cross-source duplicate detection, preserving semantic query parameters."""
-    if not isinstance(url, str) or not url.startswith('https://'):
+    if not isinstance(url, str) or not url.startswith(('https://', 'http://')):
         return None
-    parts = urlsplit(url.strip())
+    parts = urlsplit(url.strip())  # one page over http and https is one page
     host = (parts.hostname or '').lower().removeprefix('www.')
     if not host:
         return None
@@ -71,7 +74,7 @@ def canonical_url(url):
     tracking = EXACT_TRACKING_PARAMS | HOST_TRACKING_PARAMS.get(host, set())
     kept_q = [(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=False)
               if not k.lower().startswith('utm_') and k.lower() not in tracking]
-    authority = host if port in (None, 443) else f'{host}:{port}'  # another port is another site
+    authority = host if port in (None, 80, 443) else f'{host}:{port}'  # another port is another site
     return urlunsplit(('https', authority, path, urlencode(sorted(kept_q)), ''))
 
 
@@ -198,7 +201,14 @@ def _match_title(record):
         target, buyer, terms = purchase.groups()
         title = f'{buyer} buys {target}{terms or ""}'
     title = re.sub(r'\bacquires\b', 'buys', title, flags=re.I)
+    title = AMOUNT_RE.sub(_amount, title)
     return re.sub(r'\b(council|senate|parliament|assembly|board) backs\b(?! up\b)', r'\1 approves', title, flags=re.I)
+
+
+def _amount(match):
+    prefix, number, unit = match.groups()
+    currency = {'€': 'eur', '£': 'gbp'}.get(match.group(0)[0], (prefix or 'us').lower() + 'd')
+    return f'{currency}{number.replace(",", ".")}{AMOUNT_UNITS.get((unit or "").lower(), "")}'
 
 
 class _Headline:

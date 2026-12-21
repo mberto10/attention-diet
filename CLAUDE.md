@@ -55,10 +55,11 @@ One pipeline, small modules, each with one job. The agent does only what Python 
 The docs and the feed say **source** for an entry under `coverage_threads` and **stream** for an entry under its `lists`. Field names, flags (`--list`) and ids (`contract.thread.list`) keep the older words; a source's `source` field names its adapter.
 
 ```
-adapter.fetch or the agent's items ─► drop shown and already taken ─► classify.judge ─► classify.keep ─► records
+adapter.fetch or the agent's items ─► drop shown and already taken ─► hold repeats ─► classify.judge ─► classify.keep ─► records
 ```
 
 - **Shown** comes from the contract's memory store. **Taken** means an earlier stream of the same run already holds the item, so one post shows once even when two streams find it.
+- A **repeat** is the same story under another link: its headline matches (`cross_source.same_story`, amounts such as $400M and US$400 million read alike) one shown in the last 14 days or kept earlier in the run. It is held as “Shown before” without a model call. A page reported over http and https counts as one item (`item_identity.count_key`).
 - A stream with `from` and `pool: not_kept` waits until its streams are finished, then judges what they did not keep.
 - A **watch stream** skips judging: Exa answers its questions with the search, and `pipeline.watch_record` turns the answers into one record, kept when `show_when` reaches `show_at` and a page is new. Memory stores the pages it showed, not the watch.
 - `classify.judge` tries a call again after a pause when the failure passes (timeout, 429, 5xx), asks the classifier's `fallback_model` about items its model left unanswered (without one, a Jev model falls back to the same model at TypeSafe when `TYPESAFE_API_KEY` is set: `classify.fallback_of`), and leaves a model alone for the rest of a stream after three failed items in a row. An unanswered item is held as "No answer" and is not remembered, by a run or by a Refresh, so it is asked again.

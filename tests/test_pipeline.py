@@ -120,6 +120,28 @@ class RunTests(MorningRun):
         again = self.start()  # the next run skips what was shown
         self.assertEqual(again['lists']['morning_attention.x.people']['records'], [])
 
+    def test_a_story_shown_under_another_link_is_held_without_asking_the_model(self):
+        from datetime import datetime, timezone
+        contract = pipeline.contract_api.load('contract', 'morning_attention')
+        pipeline.memory.save(contract, [{'key': 'https://digest.example/sharon', 'list': 'morning_attention.web.inspiring-posts',
+                                         'url': 'https://digest.example/sharon',
+                                         'title': 'Sharon AI secures up to $400M in GPU-backed debt from Brookfield'}],
+                             now=datetime.fromtimestamp(NOW - 86400, timezone.utc))
+        state = self.start()
+        items = items_from_web()
+        items['items'].append({'identifier': 'http://hub.example/sharon', 'url': 'https://hub.example/sharon',
+                               'title': 'Sharon AI secures up to US$400 million in GPU-backed debt from Brookfield and says '
+                                        'it has deployed its GPU cluster', 'text': 'craft', 'published': '2027-01-14T10:00:00Z',
+                               'search_id': 'search_abc'})
+        pipeline.ingest(state, 'morning_attention.web.inspiring-posts', items, http=self.http, now=NOW)
+        records = {r['url']: r for r in state['lists']['morning_attention.web.inspiring-posts']['records']}
+        repeat = records['https://hub.example/sharon']
+        self.assertFalse(repeat['kept'])
+        self.assertEqual((repeat['repeat_of'], repeat['scores'], repeat['held']),
+                         ('https://digest.example/sharon', None, 'Shown before'))
+        self.assertIn('Same story as', repeat['reason'])
+        self.assertTrue(all(r['scores'] for u, r in records.items() if u != 'https://hub.example/sharon'))  # the rest were judged
+
     def test_a_test_run_reads_without_memory_and_previews_every_list(self):
         state = self.start()
         pipeline.render(state, http=self.http, now=NOW)
