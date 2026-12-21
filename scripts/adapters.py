@@ -300,9 +300,14 @@ def agent_task(source, contract, thread_id, thread, name, spec):
                             'query': value}
     if access['type'] == 'agent':
         # The host's own tools: Claude Code and Codex name the same search differently, so `call` names
-        # the first and `tools` every name that counts. Each query is one call.
+        # the first and `tools` every name that counts. A query is one call each; an intent leaves the
+        # searches to the agent, up to the adapter's max_searches.
         task['tools'] = list(access['tools'])
-        task['call'] = {'tool': template['tool'], 'queries': as_list(value)}
+        task['call'] = {'tool': template['tool']}
+        if kind == 'intent':
+            task['call'].update(intent=' '.join(str(value).split()), max_searches=template.get('max_searches', 8))
+        else:
+            task['call']['queries'] = as_list(value)
     if access['type'] in ('connector', 'agent'):
         for extra in ('open_thread', 'open_page'):
             if template.get(extra):

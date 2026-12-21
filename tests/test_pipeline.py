@@ -250,6 +250,18 @@ class BuiltinSearchTests(MorningRun):
         records = state['lists'][self.LIST]['records']
         self.assertEqual((state['lists'][self.LIST]['status'], len(records), records[0]['via']), ('done', 2, 'functions.web_search'))
 
+    def test_an_intent_stream_validates_and_waits_for_the_agent(self):
+        contract = example('contracts/morning_attention.json')
+        contract['coverage_threads']['news'] = {'source': 'agent-web', 'lists': {'macro': {
+            'fetch': {'intent': 'The most important macroeconomic news.', 'max': 10}, 'classify': 'inspiring', 'keep': {'top': 3}}}}
+        self.install('contract', contract)
+        pipeline.contract_api.check('contract', contract)
+        state = self.start()
+        task = {t['list']: t for t in pipeline.summary(state)['agent_tasks']}[self.LIST]
+        self.assertEqual(task['call']['intent'], 'The most important macroeconomic news.')
+        pipeline.ingest(state, self.LIST, self.results(), http=self.http, now=NOW)
+        self.assertEqual(state['lists'][self.LIST]['status'], 'done')
+
     def test_a_missing_search_shows_as_not_checked(self):
         state = self.start()
         pipeline.ingest(state, self.LIST, unavailable='web search not loaded', http=self.http, now=NOW)
