@@ -1,4 +1,4 @@
 interface:
   display_name: "Explore Interests"
-  short_description: "Name an interest, pick from real examples, and add a stream that finds more"
+  short_description: "Say what you want to see, or pick from real examples, and add a stream that finds more"
   default_prompt: "Use $attention-diet:explore to expand my attention contract with something I am curious about."
