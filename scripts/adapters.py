@@ -68,7 +68,7 @@ def service_name(source):
 
 def display(source):
     """The name a reader knows a source by, where its service is too broad to say it: a connector, or Exa."""
-    return source['access'].get('connector') or {'exa': 'Exa'}.get(source['access']['type'])
+    return source['access'].get('connector') or {'exa': 'Exa', 'agent': 'Web search'}.get(source['access']['type'])
 
 
 _LOOKS = {}
@@ -110,12 +110,12 @@ def connector_tool(connector, tools, name):
     item still needs the adapter's proof field."""
     if name in tools:
         return name
-    if not isinstance(name, str) or not connector:
+    if not isinstance(name, str):
         return None
-    normalized = name.removeprefix('functions.') if name.startswith('functions.mcp__') else name
+    normalized = name[len('functions.'):] if name.startswith('functions.') else name  # Codex's names
     if normalized in tools:
         return normalized
-    if not normalized.startswith('mcp__'):
+    if not connector or not normalized.startswith('mcp__'):
         return None
     namespace, _, tool = normalized[5:].rpartition('__')
     if not namespace or _words(connector) not in _words(namespace):
@@ -298,6 +298,12 @@ def agent_task(source, contract, thread_id, thread, name, spec):
         elif template.get('tool'):
             task['call'] = {'tool': f'{access["tool_namespace"]}__{template["tool"]}', 'tool_name': template['tool'],
                             'query': value}
+    if access['type'] == 'agent':
+        # The host's own tools: Claude Code and Codex name the same search differently, so `call` names
+        # the first and `tools` every name that counts. Each query is one call.
+        task['tools'] = list(access['tools'])
+        task['call'] = {'tool': template['tool'], 'queries': as_list(value)}
+    if access['type'] in ('connector', 'agent'):
         for extra in ('open_thread', 'open_page'):
             if template.get(extra):
                 task['fetch'][extra] = template[extra]

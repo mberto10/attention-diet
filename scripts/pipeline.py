@@ -350,7 +350,8 @@ def ingest(state, key, payload=None, unavailable=None, http=None, now=None):
     require(isinstance(payload, dict) and isinstance(payload.get('items'), list), 'Supply {"via": tool, "items": [...]}')
     via = payload.get('via')
     require(not task.get('tools') or adapters.connector_tool(task.get('connector'), task['tools'], via),
-            f'via must be one of {task.get("tools")}, or the same tool under a namespace that names {task.get("connector")}')
+            f'via must be one of {task.get("tools")}' + (f', or the same tool under a namespace that names {task["connector"]}'
+                                                       if task.get('connector') else ''))
     cutoff = (time.time() if now is None else now) - task['window_hours'] * 3600
     taken, entries, older = claimed(state), [], 0
     for raw in payload['items']:

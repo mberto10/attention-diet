@@ -65,9 +65,13 @@ def check_source(source):
     for name, spec in source['fetch'].items():
         require(re.fullmatch(ID_PATTERN, name.replace('_', '-')), f'Invalid fetch kind name {name}')
         require(source['access']['type'] != 'treg' or 'catalog_id' in spec, f'Fetch kind {name} names no catalog_id')
-    if source['access']['type'] == 'connector':
+    if source['access']['type'] in ('connector', 'agent'):
         check_connector(source)
     return source
+
+
+# The agent's own read tools, by host: Claude Code's, then Codex's. An `agent` source names only these.
+BUILTIN_TOOLS = ('WebSearch', 'WebFetch', 'web_search')
 
 
 # The first verb of a tool's name says what it does: list_drafts reads, draft_reply does not.
@@ -88,12 +92,14 @@ def writes(tool):
 
 
 def check_connector(source):
-    """A connector adapter names read tools only, calls only those, and can prove where an item came from."""
+    """A connector or built-in (`agent`) adapter names read tools only, calls only those, and can prove where an item came from."""
     ident, access, tools = source['id'], source['access'], source['access']['tools']
     require(tools and all(re.fullmatch(r'[A-Za-z0-9_-]+', t) and not t.startswith('mcp__') for t in tools),
             f'{ident}: access.tools lists bare tool names, without the namespace')
     changing = [t for t in tools if writes(t)]
     require(not changing, f'{ident}: {", ".join(changing)} changes something; a source only reads')
+    other = [t for t in tools if access['type'] == 'agent' and t not in BUILTIN_TOOLS]
+    require(not other, f'{ident}: {", ".join(other)} is not a built-in read tool ({", ".join(BUILTIN_TOOLS)})')
     for name, spec in source['fetch'].items():
         require(spec.get('tool') in tools, f'{ident}: fetch kind {name} names one tool of access.tools')
         for arg, value in (spec.get('args') or {}).items():
@@ -102,7 +108,7 @@ def check_connector(source):
             except (AttributeError, IndexError, KeyError, ValueError):
                 raise ValueError(f'{ident}: fetch.{name}.args.{arg} may use {{query}}, {{objective}} and {{window_days}} only')
     proof = source.get('proof')
-    require(proof, f'{ident}: a connector source names a proof field that every item carries')
+    require(proof, f'{ident}: an agent-read source names a proof field that every item carries')
     try:
         re.compile(proof.get('pattern', '.'))
     except re.error as error:

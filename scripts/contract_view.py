@@ -83,7 +83,7 @@ def outline(run, view, contracts, states, now=None, days=14):
                 lists.append({
                     'list': key, 'contract': ident, 'name': name, 'service': source['service'], 'label': adapters.display(source),
                     'from': list(spec.get('from') or []), 'agent': agent,
-                    'reader': source['access'].get('connector', source['access']['type']) if agent else None,
+                    'reader': (adapters.display(source) or source['access']['type']) if agent else None,
                     'reads': reads, 'window': window_words(spec.get('fetch') or {}),
                     'rules': [{'name': r['name'], 'then': r['then'], 'says': sort_words(r)} for r in spec.get('sort', [])],
                     'judge': judge,
@@ -107,7 +107,7 @@ def describe(contract):
         lines.append(contract['note'])
     for thread_id, thread in contract['coverage_threads'].items():
         source = adapters.load(thread['source'])
-        reader = 'read by the agent through ' + source['access'].get('connector', source['access']['type']) \
+        reader = 'read by the agent through ' + (adapters.display(source) or source['access']['type']) \
             if adapters.reads_by(source) == 'agent' else f'read through {source["access"]["type"]}'
         lines += ['', f'## {thread_id} · {source["id"]}, {reader}']
         for name, spec in thread['lists'].items():
