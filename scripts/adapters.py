@@ -5,6 +5,8 @@ and arXiv), `github`, `huggingface` and `exa` sources itself. `connector` and `b
 back through `pipeline.py ingest` with the adapter's proof field on every item.
 """
 from collections import namedtuple
+from concurrent.futures import ThreadPoolExecutor
+import itertools
 from pathlib import Path
 import re
 import sys
@@ -23,6 +25,7 @@ import treg_source  # noqa: E402
 import youtube_channels  # noqa: E402
 
 DEFAULT_MAX = 30
+FEED_WORKERS = 8  # feeds of one stream read at the same time
 sleep = time.sleep  # replaced in tests
 
 
@@ -248,31 +251,57 @@ def read_feeds(template, value, limit, seen, hours, opener=None, now=None):
     """Every feed of a list; one that fails is reported in coverage and the others still count."""
     got = {'entries': [], 'charged_micro': 0, 'coverage': {'calls': 0, 'identified': 0, 'outside_window': 0,
                                                             'unidentified': 0, 'more_available': False, 'failed': []}}
-    keys = set(seen)
     values = as_list(value)
-    for number, one_value in enumerate(values):
+
+    def read_one(numbered):
+        number, one_value = numbered
         if number and template.get('pause_seconds'):
             sleep(template['pause_seconds'])  # arXiv asks for a pause between calls
         try:
-            one = feed.fetch_url(feed_url(template, one_value, limit, opener), limit, keys, hours, now, opener)
+            return feed.fetch_url(feed_url(template, one_value, limit, opener), limit, seen, hours, now, opener)
         except (ValueError, OSError) as error:
-            got['coverage']['failed'].append(f'{one_value}: {error}')
+            return error
+
+    # Plain feeds are other sites each, so they are read side by side; a paused or resolved source one after another.
+    side_by_side = len(values) > 1 and not template.get('pause_seconds') and not template.get('resolve')
+    if side_by_side:
+        with ThreadPoolExecutor(FEED_WORKERS) as pool:
+            answers = list(pool.map(read_one, enumerate(values)))
+    else:
+        answers = map(read_one, enumerate(values))
+    read = []
+    for one_value, one in zip(values, answers):
+        if isinstance(one, Exception):
+            got['coverage']['failed'].append(f'{one_value}: {one}')
             continue
-        keys |= {identity.count_key(e['identifier']) for e in one['entries']}
         if template.get('resolve') == 'youtube_channel':
             for entry in one['entries']:
                 video = entry['identifier'].removeprefix('yt:video:')
                 if video != entry['identifier']:
                     entry['image'] = f'https://i.ytimg.com/vi/{quote(video, safe="")}/hqdefault.jpg'
-        got['entries'] += one['entries']
+        read.append(one['entries'])
         for name in ('calls', 'identified', 'outside_window', 'unidentified'):
             got['coverage'][name] += one['coverage'][name]
         got['coverage']['more_available'] |= one['coverage']['more_available']
     require(len(got['coverage']['failed']) < len(values) or not values,
             'no feed of this stream could be read: ' + '; '.join(got['coverage']['failed']))
+    got['entries'] = by_turns(read, seen)
     got['coverage']['more_available'] |= len(got['entries']) > limit
     got['entries'] = got['entries'][:limit]
     return got
+
+
+def by_turns(feeds, seen=()):
+    """The entries of several feeds, each entry once: every feed's first, then every feed's second, and so on, the
+    newest first within a turn. So a busy feed, or the first one named, cannot use up the stream's limit."""
+    keys, order = set(seen), []
+    for turn in itertools.zip_longest(*feeds):
+        for entry in sorted((e for e in turn if e), key=lambda e: e['published'] or '', reverse=True):
+            key = identity.count_key(entry['identifier'])
+            if key not in keys:
+                keys.add(key)
+                order.append(entry)
+    return order
 
 
 def agent_task(source, contract, thread_id, thread, name, spec):

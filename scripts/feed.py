@@ -12,6 +12,7 @@ from html.parser import HTMLParser
 import json
 from pathlib import Path
 import sys
+from urllib.parse import urljoin
 import urllib.request
 import xml.etree.ElementTree as ET
 
@@ -91,10 +92,16 @@ def _atom_link(entry):
     return links[0].get('href', '').strip() if links else ''
 
 
+def is_page(document):
+    head = document[:4096].lstrip(b'\xef\xbb\xbf \t\r\n').lower()
+    return head.startswith((b'<!doctype html', b'<html')) or (b'<html' in head and b'<rss' not in head and b'<feed' not in head)
+
+
 def parse(document):
     """Parse RSS 2.0, RSS 1.0 (RDF) or Atom bytes into a feed header and entries in document order."""
     require(isinstance(document, bytes), 'Feed document must be bytes')
     head = document[:4096].lower()
+    require(not is_page(document), 'This address is a web page, not a feed. start.py import finds the feed of a site')
     # Entity declarations are how XML expansion attacks work; ordinary feeds never need them.
     require(b'<!doctype' not in head and b'<!entity' not in document.lower(),
             'Feed declares a DOCTYPE or entities; refusing to parse it')
@@ -163,17 +170,67 @@ class _HttpsOnly(urllib.request.HTTPRedirectHandler):
 
 def read(opener, request):
     with opener.open(request, timeout=TIMEOUT_SECONDS) as response:
-        return response.read(MAX_BYTES + 1)
+        return response.read(MAX_BYTES + 1), getattr(response, 'url', None) or request.full_url
 
 
 def download(url, opener=None):
+    return locate(url, opener)[0]
+
+
+def locate(url, opener=None):
+    """The document at an address, and the address that answered after redirects."""
     validate_public_https(url)
     opener = opener or urllib.request.build_opener(_HttpsOnly(), urllib.request.HTTPSHandler(context=tls_context()))
     request = urllib.request.Request(url, headers={'User-Agent': USER_AGENT,
         'Accept': 'application/atom+xml, application/rss+xml, application/xml;q=0.9, text/xml;q=0.8'})
-    body = again(lambda: read(opener, request))
+    body, final = again(lambda: read(opener, request))
     require(len(body) <= MAX_BYTES, 'Feed document exceeds 5 MB; not read')
-    return body
+    return body, final
+
+
+class _Links(HTMLParser):
+    """The feeds a page names in <link rel="alternate">, and its <base>."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.base, self.found = None, []
+
+    def handle_starttag(self, tag, attrs):
+        fields = {k: (v or '').strip() for k, v in attrs}
+        if tag == 'base' and self.base is None:
+            self.base = fields.get('href')
+        elif (tag == 'link' and 'alternate' in fields.get('rel', '').lower().split() and fields.get('href')
+              and fields.get('type', '').lower().partition(';')[0].strip() in FEED_TYPES):
+            self.found.append((fields['href'], fields.get('title', '')))
+
+
+FEED_TYPES = {'application/rss+xml', 'application/atom+xml', 'application/rdf+xml'}
+FEED_PATHS = ('feed', 'rss', 'feed.xml', 'atom.xml', 'rss.xml', 'index.xml')
+MAX_NAMED = 5
+
+
+def discover(url, opener=None):
+    """The feed behind an address: the address itself, else a feed its page names, else one at a usual path.
+    Returns the feed's address and its parsed document."""
+    body, final = locate(url, opener)
+    if any(mark in body[:4096].lower() for mark in (b'<rss', b'<feed', b'<rdf:rdf')) and not is_page(body):
+        return url, parse(body)  # the address as given: a redirect may be temporary
+    page = _Links()
+    page.feed(body.decode('utf-8', 'replace'))
+    base = urljoin(final, page.base or '')
+    # The comments feed of a blog is named like its posts: it goes last.
+    named = sorted(page.found, key=lambda link: 'comments' in (link[0] + ' ' + link[1]).lower())[:MAX_NAMED]
+    folder = final.partition('?')[0].partition('#')[0].rstrip('/') + '/'
+    usual = [urljoin(start, path) for start in dict.fromkeys((folder, urljoin(final, '/'))) for path in FEED_PATHS]
+    for candidate in dict.fromkeys(web_link(link) for link in [urljoin(base, href) for href, _ in named] + usual):
+        try:
+            require(candidate, 'No public address')
+            parsed = parse(locate(candidate, opener)[0])
+        except (ValueError, OSError):
+            continue
+        if parsed['entries']:
+            return candidate, parsed
+    raise ValueError('No feed found on this page')
 
 
 def fetch_url(url, max_items, seen=(), window_hours=None, now=None, opener=None):

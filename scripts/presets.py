@@ -17,6 +17,7 @@ import view_sync  # noqa: E402
 import classify
 from common import PLUGIN, digest, nonempty, read_json, require, state_home, validate_public_https
 import feed_server
+import import_feeds
 import interfaces
 import pipeline
 import themes
@@ -130,10 +131,11 @@ def parse_public_urls(entries):
     return parsed
 
 
-def draft(spec, preview=False, custom_urls=None, gmail=None, parallel=None, judge=None, connectors=None):
+def draft(spec, preview=False, custom_urls=None, gmail=None, parallel=None, judge=None, connectors=None, imported=None):
     """Expand trusted catalog IDs, optional custom public HTTPS feed URLs, and optional
     approved connector lists: Gmail and Parallel with their own defaults, any other installed source
     through `connectors`. Never invokes a connector.
+    imported holds the groups the reader picked from an import: each becomes one stream of its feeds.
     judge turns filtering on: {'classifier': library id or None, 'focus': the reader's words, 'exclude': [...]}."""
     spec = dict(spec)
     sources = catalog()
@@ -142,11 +144,12 @@ def draft(spec, preview=False, custom_urls=None, gmail=None, parallel=None, judg
         validation.validate(spec, 'preset.schema.json')
         require(set(spec['sources']) <= sources.keys(), 'Unknown source. Run list for available source IDs.')
     else:
-        require(custom or gmail or parallel or connectors, 'Choose at least one catalog source, public feed URL or connector.')
+        require(custom or gmail or parallel or connectors or imported,
+                'Choose at least one catalog source, public feed URL, import or connector.')
         check_spec = {**spec, 'sources': ['github']}
         validation.validate(check_spec, 'preset.schema.json')
     ident = spec['id']
-    if spec.get('sources') or custom or preview:
+    if spec.get('sources') or custom or imported or preview:
         require(config.load('source', 'feed') == read_json(PLUGIN / 'sources/feed.json'),
                 'The public starter needs the bundled feed adapter. A local override is installed.')
     doc = proposals.blank(ident)
@@ -160,6 +163,14 @@ def draft(spec, preview=False, custom_urls=None, gmail=None, parallel=None, judg
     for slug, url in custom.items():
         require(slug not in lists, f'Public feed URL id {slug!r} collides with catalog source; pass slug=URL')
         lists[slug] = {'fetch': {'url': url, 'max': 5}, 'keep': 'every_post'}
+    named = {one['fetch']['url'] for one in lists.values()}
+    for one in imported or ():
+        urls = [f['url'] for f in one['feeds'] if f['url'] not in named]
+        if not urls:
+            continue  # every feed of it is a source of its own already
+        named.update(urls)
+        require(one['id'] not in lists, f'Import group {one["id"]!r} has the name of another source; rename that one with slug=URL')
+        lists[one['id']] = {'fetch': {'url': urls, 'max': 5, 'window_days': import_feeds.WINDOW_DAYS}, 'keep': 'every_post'}
     if preview:
         lists['sample'] = {'fetch': {'url': 'https://example.invalid/'}, 'keep': 'every_post'}
     threads = {}
@@ -384,14 +395,14 @@ def review_summary(doc, available_tools=None):
     }
 
 
-def documents(doc, title, preview=False, page='front-page', reader='feed'):
+def documents(doc, title, preview=False, page='front-page', reader='feed', labels=None):
     ident = doc['id']
     sources = catalog()
     sections = []
     for thread, coverage in doc['coverage_threads'].items():
         for name in coverage['lists']:
             source = sources.get(name, {}) if coverage['source'] == 'feed' else {}
-            label = source.get('name', name.replace('-', ' ').title())
+            label = (labels or {}).get(name) or source.get('name', name.replace('-', ' ').title())
             section = {'from': f'{ident}.{thread}.{name}', 'label': label}
             # A stream its adapter boxes (a mail inbox) needs the reader only once it is judged; unfiltered, it is just a list.
             boxed = view_sync.source_section(coverage['source'], name) if coverage['lists'][name].get('classify') else {}
@@ -418,9 +429,11 @@ def documents(doc, title, preview=False, page='front-page', reader='feed'):
 
 
 def install(spec, preview=False, custom_urls=None, gmail=None, parallel=None, judge=None, page='front-page', reader='feed',
-            connectors=None):
-    doc = draft(spec, preview, custom_urls=custom_urls, gmail=gmail, parallel=parallel, judge=judge, connectors=connectors)
-    docs = documents(doc, spec['title'], preview=preview, page=page, reader=reader)
+            connectors=None, imported=None):
+    doc = draft(spec, preview, custom_urls=custom_urls, gmail=gmail, parallel=parallel, judge=judge, connectors=connectors,
+                imported=imported)
+    docs = documents(doc, spec['title'], preview=preview, page=page, reader=reader,
+                     labels={one['id']: one['name'] for one in imported or ()})
     for kind, body in docs:
         require(not config.path_for(kind, body['id']).exists(), 'Name already in use. Choose another --id.')
     patch = [{'op': 'add', 'path': '/' + k, 'value': doc[k]}
@@ -499,11 +512,13 @@ def preview_page(state, theme=None):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__, epilog='For feed designs, run start.py theme --help.')
+    parser = argparse.ArgumentParser(description=__doc__, epilog='For feed designs, run start.py theme --help. To bring feeds you already follow, run start.py import --help.')
     parser.add_argument('action', choices=['list', 'connectors', 'preview', 'draft', 'adopt', 'refresh', 'finish', 'open'])
     parser.add_argument('name', nargs='?', help='preset, custom, or installed run ID for open/refresh/finish')
     parser.add_argument('--sources', action='extend', nargs='+', help='replace public sources with these catalog IDs')
     parser.add_argument('--url', action='extend', nargs='+', help='add public HTTPS feed URLs (URL or slug=URL)')
+    parser.add_argument('--import', dest='imported', metavar='ID', help='add the feeds of an import (see start.py import)')
+    parser.add_argument('--group', action='extend', nargs='+', help='with --import: only these groups, by id (default: all)')
     parser.add_argument('--gmail', help='add read-only Gmail inbox coverage for this account email')
     parser.add_argument('--gmail-query', default='in:inbox newer_than:2d', help='Gmail search query (default: in:inbox newer_than:2d)')
     parser.add_argument('--gmail-max', type=int, default=20, help='max Gmail threads per check (default: 20)')
@@ -540,6 +555,7 @@ def main():
     require(not args.review or args.action == 'draft', '--review is only for draft')
     require(not args.no_serve or args.action == 'adopt', '--no-serve is only for adopt')
     require(args.filter or not (args.classifier or args.exclude), '--classifier and --exclude go with --filter')
+    require(args.imported or not args.group, '--group goes with --import')
     if args.action == 'connectors':
         available = json.load(sys.stdin)
         require(isinstance(available, list) and all(isinstance(t, str) for t in available), 'Supply tool names as a JSON array')
@@ -550,7 +566,7 @@ def main():
         return
     require(args.name, 'Specify a preset or starter ID')
     if args.action in ('open', 'preview', 'finish', 'refresh'):
-        require(not (args.id or args.sources or args.focus or args.url or args.gmail or args.parallel or args.connector or args.filter),
+        require(not (args.id or args.sources or args.focus or args.url or args.imported or args.gmail or args.parallel or args.connector or args.filter),
                 'Customize with draft or adopt')
     if args.action == 'refresh':
         run = config.load('run', args.name)
@@ -584,8 +600,8 @@ def main():
                 return feed_server.run_server(feed_server.make_page_server(lambda: preview_page(state, args.theme)), launch=not args.no_browser)
             return feed_server.serve(args.name, args.name + '-feed', preview=spec['title'], launch=not args.no_browser)
     if args.name == 'custom':
-        require((args.sources or args.url or args.gmail or args.parallel or args.connector) and args.focus,
-                'Use --sources, --url, --gmail, --parallel or --connector together with --focus for a custom feed')
+        require((args.sources or args.url or args.imported or args.gmail or args.parallel or args.connector) and args.focus,
+                'Use --sources, --url, --import, --gmail, --parallel or --connector together with --focus for a custom feed')
         spec = dict(schema='attention-preset/1', id='custom', title='My feed', sources=[], suggestions=[])
     else:
         require(args.name in choices, 'Unknown preset')
@@ -601,8 +617,10 @@ def main():
                for c in args.connector or ()]
     judge = {'classifier': args.classifier or spec.get('classifier'), 'focus': args.focus,
              'exclude': args.exclude} if args.filter else None
+    imported = import_feeds.chosen(args.imported, args.group) if args.imported else None
     if args.action == 'draft':
-        doc = draft(spec, custom_urls=args.url, gmail=gmail_spec, parallel=parallel_spec, judge=judge, connectors=streams)
+        doc = draft(spec, custom_urls=args.url, gmail=gmail_spec, parallel=parallel_spec, judge=judge, connectors=streams,
+                    imported=imported)
         out = {'contract': doc, 'review': review_summary(doc)} if args.review else doc
         print(json.dumps(out, indent=2))
         return
@@ -612,7 +630,7 @@ def main():
     if args.theme:
         themes.resolve(args.theme)  # an unknown theme stops here, before anything is installed
     run = install(spec, custom_urls=args.url, gmail=gmail_spec, parallel=parallel_spec, judge=judge, page=page, reader=reader,
-                  connectors=streams)
+                  connectors=streams, imported=imported)
     if args.theme:
         for view_id in (run['id'], run['id'] + '-feed'):
             themes.select({'id': args.theme, 'mode': args.mode or 'system'}, view_id)

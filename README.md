@@ -56,7 +56,9 @@ Leave out `--interface` for the live feed, and add `--mode light` or `--mode dar
 /plugin install attention-diet@attention-diet
 ```
 
-Start a new session and run `/attention-diet:setup`. It asks **what deserves your attention**, looks at which of your connected services could answer that, and proposes sources, ready-made filters and a look. You settle what is open, approve, and it explains your first attention contract. Nothing is read before you approve.
+Start a new session and run `/attention-diet:setup`. It asks **what deserves your attention**, looks at which of your connected services could answer that, and proposes sources, ready-made filters and a look. You settle what is open, approve, and it explains your first attention contract. No account and no story is read before you approve.
+
+Setup can also bring what you already follow. This step is optional: paste a few homepages, or give it the OPML export of your RSS reader or podcast app. It finds and checks the feeds and lets you pick by folder.
 
 > I want to follow advances in space science, and see messages where someone needs my decision.
 
@@ -84,7 +86,14 @@ python3 scripts/start.py draft builder --sources github cloudflare go
 
 Public starters read up to five unseen items per source per refresh and store article text and feedback locally. Without filtering they show every new item. Add `--filter` to keep only what fits: each preset brings a [ready-made classifier](presets/classifiers.json), and `--focus` and `--exclude` add your own words. Filtering needs an OpenRouter key. It sends item content to OpenRouter and the model provider and may incur costs. Review [data handling](skills/setup/references/data-handling.md) first.
 
-To approve that selection, fetch live RSS and open the feed, run
+To bring sites you already follow, import them first. This adds nothing by itself; it prints the groups it found and an ID for `draft` and `adopt`:
+
+```sh
+python3 scripts/start.py import subscriptions.opml        # or homepages: https://example.com …
+python3 scripts/start.py draft custom --focus "design and cities" --import ID --group GROUP
+```
+
+To approve the Builder selection, fetch live RSS and open the feed, run
 
 ```sh
 python3 scripts/start.py adopt builder --sources github cloudflare go --yes
