@@ -19,6 +19,8 @@ def canonical_identifier(identifier):
 
 def count_key(identifier):
     value = canonical_identifier(identifier)
+    if value.startswith('http://'):
+        value = 'https://' + value[len('http://'):]  # one page over http and https is one item
     opaque = re.fullmatch(r'x:post:([0-9]+)', value)
     if opaque:
         return 'x-status:' + opaque[1]
