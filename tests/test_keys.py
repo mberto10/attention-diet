@@ -47,6 +47,13 @@ class KeyTests(Homes):
             self.adopt()
         self.assert_nothing_installed()
 
+    def test_the_add_command_saves_where_the_check_looks(self):
+        with patch.dict(os.environ, {'XDG_CONFIG_HOME': str(self.state)}):
+            del os.environ['ATTENTION_DIET_HOME']
+            self.assertIn('ATTENTION_DIET_HOME=' + str(classify.key_file().parent), keys.command('add'))
+            del os.environ['XDG_CONFIG_HOME']
+            self.assertTrue(keys.command('add').startswith('python3 '))
+
     def test_a_refused_key_stops_setup_and_is_never_printed(self):
         keys.save(SECRET)
         for code, status in ((401, 'refused'), (402, 'no_credit'), (403, 'refused'), (503, 'unreachable'), (400, 'failed')):

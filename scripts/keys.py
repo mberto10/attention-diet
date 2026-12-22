@@ -14,7 +14,7 @@ import shlex
 import sys
 
 import classify
-from common import require, write_private
+from common import home, require, write_private
 
 MODEL = 'typesafe/jev-1.16'  # what the ready-made classifiers ask
 QUESTION = [{'name': 'i1', 'kind': 'interest', 'ref': 'bread', 'type': 'binary',
@@ -26,7 +26,7 @@ CREDITS_PAGE = 'https://openrouter.ai/credits'
 
 def command(action):
     """The command as the reader can paste it into a terminal of their own, which has none of this session's settings."""
-    own = os.environ.get('ATTENTION_DIET_HOME')
+    own = str(home().absolute()) if home() != Path('~/.config/attention-diet').expanduser() else ''  # set here, unknown there
     program = Path(__file__).resolve().with_name('start.py')
     return (f'ATTENTION_DIET_HOME={shlex.quote(own)} ' if own else '') + f'python3 {shlex.quote(str(program))} key {action}'
 
