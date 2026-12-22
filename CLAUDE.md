@@ -34,6 +34,7 @@ One pipeline, small modules, each with one job. The agent does only what Python 
 | `scripts/item_identity.py` | One stable identity per item; normalizes X links. |
 | `scripts/sorting.py` | A stream's sort rules, applied before the decision model. |
 | `scripts/classify.py` | Classifier questions, the decisions call (OpenRouter, or a maker asked directly as `typesafe:MODEL`), and the keep rules. |
+| `scripts/keys.py` | The key filtering needs: checks it with one tiny call, and takes it in the reader's own terminal. `presets.py adopt` stops without a working one. |
 | `scripts/models.py` | The decision models OpenRouter offers, and a test of one against a classifier's questions. |
 | `scripts/memory.py` | The local store of shown items; documents for an optional Supermemory mirror. |
 | `scripts/interfaces.py` | The interfaces from `interfaces/catalog.json` and the reader's own from the config home, the template each uses per target, the join of a template with its `parts/`, and of a layout with the runtime. |
@@ -52,7 +53,7 @@ One pipeline, small modules, each with one job. The agent does only what Python 
 | `scripts/labels.py` | Add labels from the conversation, an exported file or an Artifact database. |
 | `scripts/calibrate.py` | One stream against your labels: agreement, better keep rules, and re-judging with a proposed contract. |
 | `scripts/feed_preview.py` | The whole feed replayed with your labels: one proposed change, before and after side by side, confirmed on held-out labels. |
-| `scripts/start.py` | The launcher: checks the Python version, then runs a preset, import or theme command. |
+| `scripts/start.py` | The launcher: checks the Python version, then runs a preset, key, import or theme command. |
 | `scripts/presets.py` | Presets and starters: list, connectors, preview, draft, adopt, refresh, finish, open. |
 | `scripts/validation.py` | Validates documents against `schemas/`, with the standard library. Refuses a schema keyword it does not implement. |
 | `scripts/common.py` | Helpers the modules share, among them `again`: the one retry every source reads through. |
@@ -173,6 +174,13 @@ python3 SCRIPTS/start.py preview builder --theme sunday
 python3 SCRIPTS/start.py theme use sunday --view VIEW --mode system
 python3 SCRIPTS/start.py theme undo --view VIEW                # the choice the last change replaced
 python3 SCRIPTS/start.py theme install FILE
+```
+
+### The key
+
+```sh
+python3 SCRIPTS/start.py key check    # one tiny real call; status missing, refused, no_credit, unreachable, failed or working
+python3 SCRIPTS/start.py key add      # only in a reader's own terminal: hidden prompt, saved, tested
 ```
 
 ### Decision models

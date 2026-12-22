@@ -75,14 +75,13 @@ class FilteredSetupTests(Homes):
         for judge in ({'classifier': 'needs-me'}, {'classifier': 'nope'}, {}):
             with self.assertRaises(ValueError):
                 presets.draft(BUILDER, judge=judge or {'classifier': None})
-        with self.assertRaisesRegex(ValueError, 'go with --filter'):
-            run_cli('draft', 'builder', '--exclude', 'x')
+        with self.assertRaisesRegex(ValueError, 'are for draft and adopt'):
+            run_cli('list', '--exclude', 'x')
 
-    def test_adopting_a_filter_without_a_key_installs_nothing(self):
-        with patch('presets.classify.api_key', return_value=None), patch('pipeline.refresh', side_effect=AssertionError):
-            with self.assertRaisesRegex(ValueError, 'OPENROUTER_API_KEY'):
-                run_cli('adopt', 'builder', '--filter', '--yes', '--no-serve')
-        self.assertFalse(contract_api.path_for('contract', 'builder').exists())
+    def test_a_new_feed_is_always_filtered(self):
+        for flags in ([], ['--filter']):  # the flag is still accepted: older commands name it
+            doc = run_cli('draft', 'builder', '--sources', 'github', *flags)
+            self.assertEqual(doc['coverage_threads']['feeds']['lists']['github']['classify'], 'engineering')
 
     def test_filtered_feed_holds_back_stories_and_pins_only_judged_mail(self):
         run = presets.install(BUILDER, gmail=MAIL, judge={'classifier': 'engineering'}, page='newspaper')
@@ -120,15 +119,16 @@ class FilteredSetupTests(Homes):
 
     def test_source_costs_and_credentials_are_disclosed_even_without_a_filter(self):
         for source, requirement in [('exa', 'EXA_API_KEY'), ('x-treg', 'treg'), ('github', 'gh')]:
-            for flags in ([], ['--filter']):
-                with self.subTest(source=source, flags=flags):
-                    out = run_cli('draft', 'custom', '--focus', 'code', '--connector', source, 'code', '--review', *flags)
-                    costs = out['review']['costs']
+            custom = dict(schema='attention-preset/1', id='mine', title='My feed', sources=[], suggestions=[], focus='code')
+            for judge in (None, {'focus': 'code'}):
+                with self.subTest(source=source, judge=judge):
+                    doc = presets.draft(custom, connectors=[{'source': source, 'values': ['code']}], judge=judge)
+                    costs = presets.review_summary(doc)['costs']
                     self.assertIn(requirement, costs['note'])
                     if source != 'github':
                         self.assertIsNone(costs['estimated_usd_per_run'])
                         self.assertIn('charge', costs['note'])
-                    if flags:
+                    if judge:
                         self.assertIn('OpenRouter', costs['note'])
 
     def test_any_installed_source_becomes_a_stream_and_mail_is_judged_as_mail(self):

@@ -21,6 +21,7 @@ import import_feeds
 import interface_check
 import interface_samples
 import interfaces
+import keys
 import pipeline
 import refresh as refresh_api
 import themes
@@ -546,9 +547,9 @@ def main():
     parser.add_argument('--review', action='store_true', help='draft: include pre-read source, scope, storage and cost summary')
     parser.add_argument('--id', help='install under a different name')
     parser.add_argument('--focus', help="what deserves attention, in the reader's words")
-    parser.add_argument('--filter', action='store_true', help='draft, adopt: judge items instead of keeping every one (needs OPENROUTER_API_KEY)')
-    parser.add_argument('--classifier', help="with --filter: a ready-made classifier (default: the preset's own)")
-    parser.add_argument('--exclude', action='extend', nargs='+', help='with --filter: what the reader is tired of, one phrase each')
+    parser.add_argument('--filter', action='store_true', help='kept for older commands: a new feed is always filtered (needs OPENROUTER_API_KEY)')
+    parser.add_argument('--classifier', help="draft, adopt: a ready-made classifier (default: the preset's own)")
+    parser.add_argument('--exclude', action='extend', nargs='+', help='draft, adopt: what the reader is tired of, one phrase each')
     parser.add_argument('--interface', '--page', choices=interfaces.known(), metavar='INTERFACE',
                         help='how to read it: ' + ', '.join(live()) + ' for the live feed (default: feed); ' + ', '.join(pages())
                              + ' for the page a full check writes (default: front-page). preview shows the one you name')
@@ -570,7 +571,7 @@ def main():
     reader = args.interface if args.interface in live() else 'feed'
     require(not args.review or args.action == 'draft', '--review is only for draft')
     require(not args.no_serve or args.action == 'adopt', '--no-serve is only for adopt')
-    require(args.filter or not (args.classifier or args.exclude), '--classifier and --exclude go with --filter')
+    require(args.action in ('draft', 'adopt') or not (args.classifier or args.exclude), '--classifier and --exclude are for draft and adopt')
     require(args.imported or not args.group, '--group goes with --import')
     if args.action == 'connectors':
         available = json.load(sys.stdin)
@@ -637,7 +638,7 @@ def main():
     streams = [{'source': c[0], 'values': c[1:], 'account': accounts.get(c[0]), 'max': args.connector_max}
                for c in args.connector or ()]
     judge = {'classifier': args.classifier or spec.get('classifier'), 'focus': args.focus,
-             'exclude': args.exclude} if args.filter else None
+             'exclude': args.exclude}  # a new feed always has a filter; feeds installed without one keep running
     imported = import_feeds.chosen(args.imported, args.group) if args.imported else None
     if args.action == 'draft':
         doc = draft(spec, custom_urls=args.url, gmail=gmail_spec, parallel=parallel_spec, judge=judge, connectors=streams,
@@ -646,10 +647,10 @@ def main():
         print(json.dumps(out, indent=2))
         return
     require(args.yes, 'Review draft first. Adoption stores article text and feedback locally. Use --yes to approve.')
-    require(not judge or classify.api_key(classify.KEY_ENV),
-            f'Filtering needs {classify.KEY_ENV} in {classify.key_file()} or the environment. Without it, adopt without --filter.')
     if args.theme:
         themes.resolve(args.theme)  # an unknown theme stops here, before anything is installed
+    draft(spec, custom_urls=args.url, gmail=gmail_spec, parallel=parallel_spec, judge=judge, connectors=streams, imported=imported)
+    keys.require_working()  # one tiny call: a feed that cannot filter is not set up
     run = install(spec, custom_urls=args.url, gmail=gmail_spec, parallel=parallel_spec, judge=judge, page=page, reader=reader,
                   connectors=streams, imported=imported)
     if args.theme:

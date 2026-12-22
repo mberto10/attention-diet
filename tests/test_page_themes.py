@@ -124,6 +124,7 @@ class PageThemeTests(Homes):
 
     def test_adopt_sets_the_theme_for_the_new_feed_and_its_page_only(self):
         with patch('sys.argv', ['start.py', 'adopt', 'builder', '--page', 'newspaper', '--theme', 'folio', '--yes', '--no-serve']), \
+                patch('presets.keys.require_working'), \
                 patch('presets.pipeline.refresh', return_value={'notices': []}), redirect_stdout(StringIO()):
             presets.main()
         self.assertEqual(set(common.read_json(self.home / 'appearance.json')['views']), {'builder', 'builder-feed'})

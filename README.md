@@ -11,7 +11,7 @@ Most feeds decide for you, from what you click. Here you decide first, in an **a
 - **You can see and undo it.** **Why** under a story gives the reason it was kept. The **Attention Contract** view shows what each source brought in and how much was left out, and lets you change it: you see on your recent items what would appear or go before you save. Every change to the contract can be undone.
 - **It ends.** You reach the end of the feed, and stories you were shown don't come back in later runs.
 
-Two limits. Leaving things out by meaning needs an [API key for a decision model](#make-your-own-rules); without one, a new feed shows new items unfiltered. And the plugin gives you a place to read by your own rules, but it does not mute the original apps or their notifications.
+Two limits. Your rules are applied by a decision model, so setting up a feed needs [your own OpenRouter key](#the-key-for-filtering); the [sample feed](#try-it-with-sample-stories) works without one. And the plugin gives you a place to read by your own rules, but it does not mute the original apps or their notifications.
 
 ## Install in Claude Code
 
@@ -20,7 +20,7 @@ Two limits. Leaving things out by meaning needs an [API key for a decision model
 /plugin install attention-diet@attention-diet
 ```
 
-Start a new session and run `/attention-diet:setup`. It asks **what deserves your attention**, looks at which of your connected services could answer that, and proposes sources, ready-made filters and a look. You settle what is open, approve, and it explains your first attention contract. No account and no story is read before you approve.
+You need Python 3.9 or later and an OpenRouter key, which setup helps you add. Start a new session and run `/attention-diet:setup`. It asks **what deserves your attention**, looks at which of your connected services could answer that, and proposes sources, ready-made filters and a look. You settle what is open, approve, and it explains your first attention contract. No account and no story is read before you approve.
 
 Setup can also bring what you already follow. This step is optional: paste a few homepages, or give it the OPML export of your RSS reader or podcast app. It finds and checks the feeds and lets you pick by folder.
 
@@ -66,7 +66,7 @@ python3 scripts/start.py list
 python3 scripts/start.py draft builder --sources github cloudflare go
 ```
 
-Public starters read up to five unseen items per source per refresh and store article text and feedback locally. Without filtering they show every new item. Add `--filter` to keep only what fits: each preset brings a [ready-made classifier](presets/classifiers.json), and `--focus` and `--exclude` add your own words. Filtering needs an OpenRouter key. It sends item content to OpenRouter and the model provider and may incur costs. Review [data handling](skills/setup/references/data-handling.md) first.
+Public starters read up to ten unseen items per source per refresh and store article text and feedback locally. Only what fits is kept: each preset brings a [ready-made classifier](presets/classifiers.json), and `--focus` and `--exclude` add your own words. Filtering sends item content to OpenRouter and the model provider and costs about $0.00002 per item. Review [data handling](skills/setup/references/data-handling.md) first.
 
 To bring sites you already follow, import them first. This adds nothing by itself; it prints the groups it found and an ID for `draft` and `adopt`:
 
@@ -90,6 +90,16 @@ Later, refresh or reopen your saved timeline:
   python3 scripts/start.py refresh builder
   python3 scripts/start.py open builder
   ```
+
+### The key for filtering
+
+Create a key at [openrouter.ai/keys](https://openrouter.ai/keys) and put a little credit on the account. You can set a spending limit on the key. Then, in a terminal window of your own, run
+
+```sh
+python3 scripts/start.py key add
+```
+
+It asks for the key without showing it, saves it in `~/.config/attention-diet/.env`, readable by you only, and tests it with one tiny call. Setup gives you the same command with the right path. Never paste a key into a chat. `python3 scripts/start.py key check` tests the saved key again. Without a working key, no new feed is set up. A feed you made earlier without a filter keeps running as it is.
 
 ## Change your rules
 
@@ -210,7 +220,7 @@ When enabled, each decision model is called through OpenRouter's decisions endpo
 
 Python 3.9 or later is all it needs: there are no packages to install. Versions before 2.41 kept a private environment in `~/.cache/attention-diet-venv`; you can delete that folder once none of your scheduled tasks names it.
 
-For model filtering, put your OpenRouter key in `~/.config/attention-diet/.env` as `OPENROUTER_API_KEY=…`, or in the environment. A TypeSafe key beside it (`TYPESAFE_API_KEY=…`) is optional: it gives Jev a second route when OpenRouter does not answer. For X, sign in to the `treg` CLI; for exa streams, add `EXA_API_KEY=…` to the same file; for Gmail and Parallel, add those connectors in Claude Code or Codex. Run the tests with `python3 -m unittest discover -s tests`.
+Your [OpenRouter key](#the-key-for-filtering) is the line `OPENROUTER_API_KEY=…` in `~/.config/attention-diet/.env`, or a variable of that name in the environment, which wins. A TypeSafe key beside it (`TYPESAFE_API_KEY=…`) is optional: it gives Jev a second route when OpenRouter does not answer. For X, sign in to the `treg` CLI; for exa streams, add `EXA_API_KEY=…` to the same file; for Gmail and Parallel, add those connectors in Claude Code or Codex. Run the tests with `python3 -m unittest discover -s tests`.
 
 ## Safety
 
