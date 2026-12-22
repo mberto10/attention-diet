@@ -261,7 +261,8 @@ def preview(source, mode='system', view_ids=()):
         # its selection separately, inside the temporary profile, and never writes a theme.
         folder = home() / 'themes'
         folder.mkdir(parents=True, mode=0o700, exist_ok=True)
-        (folder / source.name).symlink_to(source)
+        if not (folder / source.name).exists():  # a copy of the reader's profile has their themes already
+            (folder / source.name).symlink_to(source)
     for view_id in (None, *view_ids):
         select({'id': source.stem, 'mode': mode}, view_id)
 

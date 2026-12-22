@@ -16,6 +16,7 @@ import presets
 import proposals
 import rules_changed
 import ranking
+import themes
 import traces
 
 SPEC = {'schema': 'attention-preset/1', 'id': 'mine', 'title': 'My feed', 'focus': 'methods; gardening', 'sources': ['github'], 'suggestions': []}
@@ -174,6 +175,7 @@ class FirstFeedTests(Homes):
         self.start(decider({'': 0.9}))
         common.write_private(self.home / '.env', 'OPENROUTER_API_KEY=invented\n')
         (self.home / 'interfaces').mkdir(exist_ok=True)
+        themes.install(dict(themes.resolve('folio')[1], id='sunday', name='Sunday'))
 
         def everything():
             return {str(p): p.read_bytes() for base in (self.home, self.state) for p in base.rglob('*') if p.is_file()}
@@ -191,7 +193,7 @@ class FirstFeedTests(Homes):
             tried.append(contract_api.load('view', 'mine-feed')['interface'])
             server.server_close()
         with patch('feed_server.run_server', run_server), \
-                patch('sys.argv', ['start.py', 'preview', 'mine', '--interface', 'posters', '--no-browser']):
+                patch('sys.argv', ['start.py', 'preview', 'mine', '--interface', 'posters', '--no-browser', '--theme', 'sunday']):
             presets.main()
         self.assertEqual((tried, everything()), (['posters'], before))
 
