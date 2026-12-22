@@ -38,7 +38,7 @@ DIRECT = {'typesafe': {'url': 'https://api.typesafe.ai/v1/systemone', 'key': 'TY
                        'usd_per_million_tokens': 0.042, 'price': 'TYPESAFE_USD_PER_MILLION_TOKENS'}}
 SAME_AT_MAKER = re.compile(r'typesafe/(jev-\d+\.\d+)(\.\d+)?(?::[a-z]+)?')  # OpenRouter's name for a Jev version
 TIMEOUT_SECONDS = 60
-WORKERS = 4
+WORKERS = 8
 RETRY_WAITS = (1, 4)   # seconds before the second and the third try
 RETRY_WAIT_MAX = 20    # the longest a Retry-After is honoured
 GIVE_UP_AFTER = 3      # failed items in a row before a model is left alone for the rest of a stream

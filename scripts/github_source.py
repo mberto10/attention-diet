@@ -12,6 +12,7 @@ For every unseen candidate, up to the list's max, the README is read and its ope
 and markup stripped) joins the description as the item's text, so a classifier judges what the
 repository says about itself. Read-only: only GET requests through gh.
 """
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
@@ -27,6 +28,7 @@ import item_identity as identity  # noqa: E402
 TIMEOUT_SECONDS = 30
 MAX_OUTPUT_BYTES = 8 * 1024 * 1024
 README_CHARS = 700
+READMES_AT_ONCE = 8
 TEXT_LIMIT = 1000
 
 
@@ -130,11 +132,16 @@ def fetch(kind, value, window_hours, max_items, seen=(), runner=None, now=None, 
     picked.sort(key=lambda r: -(r.get('stargazers_count') or 0))
     coverage['more_available'] |= len(picked) > max_items
     entries = []
-    for repo in picked[:max_items]:
+
+    def read_readme(repo):
         try:
-            readme = call(run, readme_argv(binary, repo['full_name']), retries)
+            return call(run, readme_argv(binary, repo['full_name']), retries)
         except ValueError:
-            readme = ''  # no README: the description alone
+            return ''  # no README: the description alone
+
+    with ThreadPoolExecutor(READMES_AT_ONCE) as pool:
+        readmes = list(pool.map(read_readme, picked[:max_items]))
+    for repo, readme in zip(picked, readmes):
         coverage['calls'] += 1
         one = entry(repo, readme)
         if one is None:
