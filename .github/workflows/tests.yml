@@ -58,7 +58,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        tests: [test_browser, test_runtime, test_own_interfaces]
+        tests: [test_browser, test_runtime, test_own_interfaces, test_one_at_a_time]
     name: browser (${{ matrix.tests }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
