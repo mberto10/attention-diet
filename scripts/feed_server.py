@@ -171,8 +171,6 @@ class Feed:
             if any(row['agent'] for row in host['coverage']):
                 host['chat_refresh'] = (f'Refresh my attention-diet run {self.run["id"]} here: only the streams an agent reads '
                                         f'(pipeline.py start --run {self.run["id"]} --agent).')
-            if past:
-                host['last_run'] = past[-1]['name']
             if past and past[-1].get('refresh') == 'done':
                 host['last_run_kind'] = 'refresh'
             if (self.refreshed or {}).get('error'):

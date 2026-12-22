@@ -110,7 +110,7 @@
   }
 
   // What a theme may arrange: which controls show and in which order, and what a story's row holds.
-  var CONTROLS = ["hide", "feed", "needs", "edition", "divider", "sources", "refresh", "divider", "contract", "usage", "divider", "theme"];
+  var CONTROLS = ["hide", "feed", "divider", "sources", "refresh", "divider", "contract", "usage", "divider", "theme"];
   var ACTIONS = ["rate", "why", "open", "copy"];
   var actionOrder;
   function arrangePost(post) {
@@ -404,7 +404,7 @@
   }
 
   function render(it) {
-    var s = source(it), post = el("article", "post" + (it.needs_you ? " needs" : "") + (it.run === newest ? " newest" : ""));
+    var s = source(it), post = el("article", "post" + (it.needs_you ? " needs" : ""));
     var avatar = el("div", "avatar " + s.cls, s.text);
     if (s.glyph) avatar.innerHTML = s.glyph;
     var head = add(el("div", "head"), el("span", "src", s.name), el("span", "by" + (s.need ? " need" : ""), s.by));
@@ -491,8 +491,6 @@
 
   // ---- the column: a collapsed list of requests, then the ranked posts a screen at a time
   var requests = byId("requests"), pins = byId("pins"), ranked = byId("ranked");
-  function latest() { return items.reduce(function (m, it) { return it.run > m ? it.run : m; }, ""); }
-  var newest = latest();
   var needs = items.filter(function (it) { return it.needs_you; });
   var queue = items.filter(function (it) { return !it.needs_you; });
   var shown = 0;
@@ -506,13 +504,10 @@
   function filtered(it) { return Object.keys(picked).length > 0 && !picked[it.service || ""]; }
 
   function updateRequests() {
-    byId("dot").hidden = !pins.childElementCount;
-    var count = pins.querySelectorAll(document.body.dataset.view === "edition" ? ".newest:not(.off)" : ".post:not(.off)").length;
+    var count = pins.querySelectorAll(".post:not(.off)").length;
     byId("request-count").textContent = count;
     requests.hidden = !count;
     if (!count) requests.open = false;
-    // The last run can have kept nothing; then the stories of the run before stay, and the page says so.
-    byId("edition-note").hidden = document.body.dataset.view !== "edition" || !host.last_run || host.last_run === newest;
   }
 
   function append(n) {
@@ -649,7 +644,7 @@
     input.blur();
   });
 
-  // ---- rail: the whole feed, only what needs you, only the latest run
+  // ---- rail: the feed, the Attention Contract, Usage
   var places = {};  // where the reader was in each view; the same view's button again goes to its top
   document.querySelector(".rail").addEventListener("click", function (e) {
     var b = e.target.closest("button[data-view]");
@@ -658,9 +653,6 @@
     places[before] = window.scrollY;
     document.querySelectorAll(".rail button[data-view]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
     document.body.dataset.view = b.dataset.view;
-    requests.open = b.dataset.view === "needs";
-    updateRequests();
-    if ((b.dataset.view === "needs" || b.dataset.view === "edition") && shown < queue.length) append(queue.length);
     if (b.dataset.view === "usage") usage();
     if (b.dataset.view === "contract") contractView();
     window.scrollTo({ top: b.dataset.view === before ? 0 : places[b.dataset.view] || 0 });

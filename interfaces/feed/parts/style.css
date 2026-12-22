@@ -398,7 +398,6 @@ body[data-view="feed"] .col.has-new #feed { padding-top: 60px; }
 .post.less .text, .post.less .title, .post.less .media, .post.less .figs, .post.less .avatar { opacity: 0.7; transition: opacity 0.2s; }
 .text, .title, .media, .figs, .avatar { transition: opacity 0.2s; }
 
-.note-line { margin: 0; padding: 14px 16px; color: var(--muted); font-size: 14px; }
 /* reveal rows: why + comment */
 .reveal { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.22s ease, opacity 0.22s ease, margin 0.22s ease, visibility 0.22s; opacity: 0; visibility: hidden; }
 .reveal > div { overflow: hidden; min-height: 0; }
@@ -471,7 +470,6 @@ body[data-view="feed"] .col.has-new #feed { padding-top: 60px; }
 #request-count { padding: 1px 7px; border-radius: 999px; background: var(--chip); font-size: 12px; }
 #requests .chevron { margin-left: auto; }
 #requests[open] .chevron { transform: rotate(180deg); }
-body[data-view="needs"] #requests summary { display: none; }
 .post.needs {
   background: var(--need-bg);
   box-shadow: inset 3px 0 0 var(--need);
@@ -498,11 +496,6 @@ body[data-view="needs"] #requests summary { display: none; }
   .btns { gap: 6px; }
   .btn { padding: 0 11px; font-size: 13px; }
 }
-
-/* views */
-body[data-view="needs"] .post:not(.needs) { display: none; }
-body[data-view="edition"] .post:not(.newest) { display: none; }
-body[data-view="needs"] .more { display: none; }
 
 /* tail */
 .more { display: grid; place-items: center; height: 72px; }

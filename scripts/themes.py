@@ -69,7 +69,8 @@ def page_style(theme):
             f':root[data-theme=dark]{{{dark}}}</style>')
 
 
-CONTROLS = ('hide', 'feed', 'needs', 'edition', 'sources', 'refresh', 'contract', 'usage', 'theme')
+# The schema still accepts needs, edition and explore, controls an older shared theme may name; the page ignores them.
+CONTROLS = ('hide', 'feed', 'sources', 'refresh', 'contract', 'usage', 'theme')
 ACTIONS = ('rate', 'why', 'open', 'copy')
 # A shared theme is data from someone else. Its CSS may restyle and move what the shell draws; it may not
 # load anything, write text onto the page or hide what it does behind an escape.

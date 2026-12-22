@@ -21,7 +21,7 @@ except ImportError:  # the suite stays runnable without a browser
 FEED_VIEW = {'schema': 'attention-view/2.0', 'id': 'feed', 'title': 'Feed', 'template': 'custom', 'template_path': 'plugin:feed',
              'target': 'server', 'sections': [{'from': 'xonly.x.search', 'label': 'Search'}]}
 RUN = {'schema': 'attention-run/2.0', 'id': 'daily', 'contracts': ['xonly'], 'view': 'feed', 'budget': {'usd': 1.0, 'minutes': 10}}
-REARRANGED = {'arrange': {'sidebar': 'right', 'labels': 'always', 'controls': ['theme', 'divider', 'feed', 'explore', 'sources'],
+REARRANGED = {'arrange': {'sidebar': 'right', 'labels': 'always', 'controls': ['theme', 'divider', 'feed', 'needs', 'edition', 'explore', 'sources'],
                           'actions': ['copy', 'open'], 'action_labels': 'text', 'figures': 'hidden'},
               'css': '[data-part="story"] { border-left: 4px solid var(--accent); }'}
 
@@ -51,7 +51,8 @@ class BrowserTests(FeedbackRun):
         pipeline.collect(state, runner=self.runner, http=self.http, now=NOW)
         pipeline.render(state, http=self.http, now=NOW)
         pipeline.save(state)
-        self.server = feed_server.make_server('daily', 'feed', clock=lambda: NOW + 3600)
+        # Never a real Refresh: it would read live sources, and end in the next test's folders.
+        self.server = feed_server.make_server('daily', 'feed', clock=lambda: NOW + 3600, refresher=lambda run: {'kept': 0})
         threading.Thread(target=self.server.serve_forever, kwargs={'poll_interval': 0.02}, daemon=True).start()
         self.addCleanup(self.server.server_close)
         self.addCleanup(self.server.shutdown)
@@ -119,17 +120,6 @@ class BrowserTests(FeedbackRun):
         page.click('#refresh-menu [data-do="details"]')
         self.eventually(lambda: page.locator('body').get_attribute('data-view'), 'feed')
         self.assertTrue(page.locator('#schedule').is_visible())
-
-    def test_a_latest_run_that_kept_nothing_is_named(self):
-        run = contract_api.load('run', 'daily')
-        state = pipeline.new_state(run, now=NOW + 1800)
-        state['rendered'] = 'x'
-        pipeline.save(state)
-        page = self.open()
-        self.assertFalse(page.locator('#edition-note').is_visible())
-        page.click('[data-control="edition"]')
-        self.assertTrue(page.locator('#edition-note').is_visible())
-        self.assertEqual(page.locator('[data-part="story"]:visible').count(), 2)
 
     def test_every_module_answers_in_the_default_arrangement(self):
         page = self.open()
@@ -219,7 +209,7 @@ class BrowserTests(FeedbackRun):
         self.assertEqual(self.acts(page), ['copy', 'open'])  # the preview is live, before Apply
         shown = page.eval_on_selector_all('.rail > *', '''nodes => nodes.filter(n => getComputedStyle(n).display !== "none")
             .map(n => n.dataset.control || "divider")''')
-        self.assertEqual(shown, ['theme', 'divider', 'feed', 'sources'])  # explore, in an older theme, is ignored
+        self.assertEqual(shown, ['theme', 'divider', 'feed', 'sources'])  # controls only an older theme names are ignored
         self.assertIn('border-left', page.evaluate('document.getElementById("theme-css").textContent'))
         rail, column = page.locator('.rail').bounding_box(), page.locator('[data-part="column"]').bounding_box()
         self.assertGreaterEqual(rail['x'], column['x'] + column['width'] - 1)  # the controls sit to the right of the stories
@@ -326,7 +316,8 @@ class BrowserTests(FeedbackRun):
         page = self.browser.new_page()
         self.addCleanup(page.close)
         page.goto(self.url)
-        page.click('[data-control="needs"]')
+        self.assertEqual(page.inner_text('#request-count'), '2')
+        page.click('#requests summary')
         self.assertEqual(page.locator('.post.needs').count(), 2)
         page.locator('[data-r="snoozed"]').first.click()
         self.eventually(lambda: page.locator('.post.needs').count(), 1)

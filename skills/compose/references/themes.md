@@ -67,13 +67,13 @@ The [theme schema](../../../schemas/theme.schema.json) defines the available cho
 
 ## Arrange the surface
 
-The feed is made of modules that keep their behaviour wherever they sit: the controls (Feed, Needs you, Latest run, Sources, Refresh, Contract, Usage, Theme, Hide) and a story's row (Rate, Why, Open, Copy). `arrange` places them. [Desk](../../../interfaces/feed/themes/desk.json) is a bundled example.
+The feed is made of modules that keep their behaviour wherever they sit: the controls (Feed, Sources, Refresh, Contract, Usage, Theme, Hide) and a story's row (Rate, Why, Open, Copy). `arrange` places them. [Desk](../../../interfaces/feed/themes/desk.json) is a bundled example.
 
 | Field | Choices |
 |---|---|
 | `sidebar` | Where the controls sit on a wide screen: `left`, `right`, or as a row at the `top` or `bottom`. A phone always gets the row on top. |
 | `labels` | `hover` names a control beside it on hover or focus. `always` writes the name next to every icon. |
-| `controls` | Which controls show, in order: `hide`, `feed`, `needs`, `edition`, `sources`, `refresh`, `contract`, `usage`, `theme`, with `divider` between groups. `feed` and `theme` must stay, so a reader can always get back to the stories and to another theme. `explore`, a control before 2.50, is accepted and ignored. |
+| `controls` | Which controls show, in order: `hide`, `feed`, `sources`, `refresh`, `contract`, `usage`, `theme`, with `divider` between groups. `feed` and `theme` must stay, so a reader can always get back to the stories and to another theme. `needs`, `edition` and `explore`, controls of earlier versions, are accepted and ignored. |
 | `actions` | Which actions a story's row holds, in order: `rate`, `why`, `open`, `copy`. |
 | `action_labels` | `both`, `icons` or `text`. |
 | `figures` | `row` shows the source's stars, upvotes and comments in the row; `hidden` leaves them out. |

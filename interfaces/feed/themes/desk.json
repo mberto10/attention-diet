@@ -18,7 +18,7 @@
   "arrange": {
     "sidebar": "top",
     "labels": "always",
-    "controls": ["feed", "needs", "edition", "divider", "sources", "refresh", "divider", "contract", "usage", "divider", "theme"],
+    "controls": ["feed", "divider", "sources", "refresh", "divider", "contract", "usage", "divider", "theme"],
     "actions": ["open", "rate", "why", "copy"],
     "action_labels": "text",
     "figures": "row"
