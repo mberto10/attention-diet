@@ -212,6 +212,9 @@ class BrowserTests(FeedbackRun):
         for css in ('.act', '.head', '[data-control="theme"]'):
             self.assertIn('Georgia', look(css)[0])
         self.assertGreater(look('.act')[1], plain[1])
+        self.assertGreater(page.eval_on_selector('[data-control="theme"]', 'n => parseFloat(getComputedStyle(n, "::after").fontSize)'), 17)
+        self.assertEqual(page.evaluate('''() => [...document.querySelectorAll('.rail button')].filter(b => b.offsetWidth)
+            .filter(b => b.scrollWidth > b.clientWidth + 1 || b.querySelector('.ic').getBoundingClientRect().width < 18).map(b => b.dataset.name)'''), [])
         page.locator('#ranked .body').first.evaluate('n => n.append(Object.assign(document.createElement("p"), { className: "title" }))')
         self.assertGreaterEqual(look('.title')[1], 20)
         for css, least in (('.head', 18), ('.src', 15)):  # folio's small capitals have sizes of their own

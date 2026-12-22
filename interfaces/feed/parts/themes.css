@@ -57,8 +57,10 @@
   [data-labels="always"] .rail button { width: auto; display: flex; align-items: center; justify-content: flex-start; gap: 12px; padding: 0 12px; border-radius: 22px; }
   [data-labels="always"] .rail button[data-name]::after {
     content: attr(data-name); display: block; position: static; transform: none; padding: 0;
-    background: none; color: inherit; opacity: 1; font: 500 14px/1 var(--sans);
+    background: none; color: inherit; opacity: 1; font: 500 14px/1.1 var(--sans);
   }
+  [data-everywhere][data-labels="always"] .rail button[data-name]::after { font-size: clamp(14px, calc(var(--story-size) * 0.76), 19px); white-space: normal; text-align: left; min-width: 0; }
+  [data-labels="always"] .rail .ic { flex: none; }  /* a long name wraps before it squeezes its icon */
   [data-labels="always"] .rail button[aria-pressed="true"]::after { font-weight: 700; }
   [data-labels="always"] .rail .dot { right: auto; left: 28px; }
   [data-labels="always"]:is([data-sidebar="left"], [data-sidebar="right"]) .rail .rule { width: auto; margin: 5px 12px; }
