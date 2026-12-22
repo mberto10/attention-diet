@@ -505,6 +505,12 @@ def preview(spec, page='front-page', reader='feed'):
     return state
 
 
+def own_interface(view_id, file):
+    """Show an installed live view through an interface file, as the reader's own template."""
+    view = {k: v for k, v in config.load('view', view_id).items() if k != 'interface'}
+    config.install_document('view', {**view, 'template': 'custom', 'template_path': str(Path(file).expanduser().resolve())})
+
+
 def preview_page(state, theme=None):
     """The page a full check of this preview would write, with the theme as it is now."""
     ident = state['run']['id']
@@ -544,6 +550,8 @@ def main():
     parser.add_argument('--interface', '--page', choices=interfaces.catalog(), metavar='INTERFACE',
                         help='how to read it: ' + ', '.join(live()) + ' for the live feed (default: feed); ' + ', '.join(pages())
                              + ' for the page a full check writes (default: front-page). preview shows the one you name')
+    parser.add_argument('--interface-file', metavar='FILE',
+                        help='preview: try an interface of your own as the live feed; reload the page to see an edit')
     parser.add_argument('--view', help='open an existing feed view (default: RUN-feed)')
     parser.add_argument('--theme', help='preview: try this theme. adopt: use it for the new feed and its page')
     parser.add_argument('--mode', choices=themes.MODES, help='with --theme: light, dark or your system setting (default)')
@@ -556,6 +564,7 @@ def main():
     require(not args.mode or args.theme, '--mode goes with --theme')
     require(not args.interface or args.action in ('preview', 'draft', 'adopt', 'finish'),
             '--interface is for preview, draft, adopt and finish. Use interface use ID --view VIEW for an installed feed.')
+    require(not args.interface_file or args.action == 'preview' and not args.interface, '--interface-file is for preview, without --interface')
     page = args.interface if args.interface in pages() else 'front-page'
     reader = args.interface if args.interface in live() else 'feed'
     require(not args.review or args.action == 'draft', '--review is only for draft')
@@ -602,6 +611,8 @@ def main():
                 themes.preview(design, args.mode or 'system', (args.name, args.name + '-feed'))
             spec = choices[args.name]
             state = preview(spec, page, reader)
+            if args.interface_file:
+                own_interface(args.name + '-feed', args.interface_file)
             if args.interface in pages():
                 return feed_server.run_server(feed_server.make_page_server(lambda: preview_page(state, args.theme)), launch=not args.no_browser)
             return feed_server.serve(args.name, args.name + '-feed', preview=spec['title'], launch=not args.no_browser)

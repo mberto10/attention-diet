@@ -1,0 +1,128 @@
+"""The shared runtime: an interface of your own holds only its layout, and everything else keeps working."""
+from pathlib import Path
+import tempfile
+import threading
+import unittest
+
+from helpers import contract_api
+import interfaces
+import traces
+from test_browser import sync_playwright
+from test_one_at_a_time import Reading
+
+SAMPLES = sorted((interfaces.PLUGIN / 'examples' / 'interfaces').glob('*.html'))
+
+
+class WrapTests(unittest.TestCase):
+    def test_a_layout_gets_the_page_and_the_runtime_around_it(self):
+        for path in SAMPLES:
+            with self.subTest(path.stem):
+                text = interfaces.template_text(path)
+                self.assertNotIn('@runtime', text)
+                self.assertNotIn('<!--@interface-->', text)
+                for name in ('$data', '$theme', '$scheme', 'data.feed'):
+                    self.assertIn(name, text)
+                self.assertIn('$${', text)  # a template literal survives the page's own placeholders
+
+
+@unittest.skipUnless(sync_playwright, 'Playwright is not installed')
+class RuntimeBrowserTests(Reading):
+    @classmethod
+    def setUpClass(cls):
+        cls.playwright = sync_playwright().start()
+        try:
+            cls.browser = cls.playwright.chromium.launch()
+        except Exception as error:  # noqa: BLE001  no browser binary: skip, do not fail
+            cls.playwright.stop()
+            raise unittest.SkipTest(f'Chromium is not available: {error}')
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.browser.close()
+        cls.playwright.stop()
+
+    def open(self, path, change=None, width=1280):
+        view = {k: v for k, v in contract_api.load('view', 'feed').items() if k not in ('interface', 'template_path')}
+        contract_api.install_document('view', {**view, 'template': 'custom', 'template_path': str(path)})
+        server = self.server()
+        if change:
+            read = server.feed.data
+            server.feed.data = lambda: change(read())
+        threading.Thread(target=server.serve_forever, kwargs={'poll_interval': 0.02}, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        page = self.browser.new_page(viewport={'width': width, 'height': 800})
+        self.addCleanup(page.close)
+        self.errors = []
+        page.on('pageerror', lambda error: self.errors.append(str(error)))
+        page.goto(f'http://127.0.0.1:{server.server_address[1]}/')
+        return page
+
+    def written(self, text):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        path = Path(folder.name) / 'mine.html'
+        path.write_text(text)
+        return path
+
+    def test_marks_are_saved_and_taken_back_in_every_sample(self):
+        for path in SAMPLES:
+            with self.subTest(path.stem):
+                page = self.open(path)
+                like = page.locator('[data-feedback="like"]').first
+                like.click()
+                page.wait_for_selector('[data-feedback="like"][aria-pressed="true"]')
+                self.assertEqual([r['label'] for r in traces.labels(self.contract).values()], ['like'])
+                note = page.get_by_label('Why? (optional)').first
+                note.fill('first-hand')
+                note.press('Enter')
+                page.wait_for_timeout(300)  # the page's policy allows no eval, so no wait_for_function
+                self.assertEqual([r['comment'] for r in traces.labels(self.contract).values()], ['first-hand'])
+                like.click()
+                page.wait_for_selector('[data-feedback="like"][aria-pressed="false"]')
+                self.assertEqual(traces.labels(self.contract), {})
+                self.assertEqual(self.errors, [])
+
+    def test_awkward_feeds_fit_the_page(self):
+        def none(data):
+            return dict(data, feed=[])
+
+        def many(data):
+            one = data['feed'][0]
+            return dict(data, feed=[dict(one, key=f'k{i}', section=f'Section {i % 4}', title='Anunbrokenword' * 12 if i == 1 else one['title'],
+                                         needs_you=i == 0) for i in range(100)])
+        for path in SAMPLES:
+            for width in (390, 1280):
+                with self.subTest(path.stem, width=width):
+                    self.assertEqual(self.open(path, none, width).locator('[data-part="empty"]').count(), 1)
+                    page = self.open(path, many, width)
+                    self.assertEqual(page.locator('[data-part="story"]').count(), 100)
+                    self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width)
+                    self.assertEqual(self.errors, [])
+
+    def test_new_stories_wait_until_the_reader_asks(self):
+        hold = {'on': True}
+        page = self.open(SAMPLES[0], lambda data: dict(data, feed=data['feed'][:1] if hold['on'] else data['feed'],
+                                                       host=dict(data['host'], refresh=True)))
+        self.assertEqual(page.locator('[data-part="story"]').count(), 1)
+        hold['on'] = False
+        page.route('**/refresh', lambda route: route.fulfill(json={'running': False, 'last': None}))
+        page.locator('[data-part="refresh"]').click()
+        page.wait_for_selector('[data-part="new"]:not([hidden])')
+        self.assertEqual(page.locator('[data-part="story"]').count(), 1)
+        page.locator('[data-part="new"]').click()
+        self.assertEqual(page.locator('[data-part="story"]').count(), 2)
+
+    def test_a_broken_interface_still_shows_the_stories(self):
+        for name, text in (('throws', '<script>Attention.interface(() => { nothing.here(); });</script>'),
+                           ('does not parse', '<script>Attention.interface((</script>'),
+                           ('never starts', '<p>Hello</p>'),
+                           ('unknown piece', '<script>Attention.interface((f, p) => p.append(Attention.story(f.stories[0], ["poster"])));</script>')):
+            with self.subTest(name):
+                page = self.open(self.written(text))
+                page.wait_for_selector('[data-part="broken"]')
+                self.assertEqual(page.locator('[data-part="story"]').count(), 2)
+
+
+if __name__ == '__main__':
+    unittest.main()

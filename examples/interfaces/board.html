@@ -1,0 +1,21 @@
+<style>
+#page{display:flex;gap:16px;padding:20px;overflow-x:auto;align-items:flex-start;scroll-snap-type:x proximity}
+.lane{flex:1 0 280px;max-width:380px;scroll-snap-align:start;scroll-margin-left:20px}
+.lane h2.name{margin:0 0 12px;font:600 15px/1.4 var(--sans);display:flex;justify-content:space-between}
+.lane .name span{color:var(--muted);font-weight:400}
+.lane [data-part=story]{padding:16px;margin-bottom:12px;background:var(--card);border-radius:8px}
+.lane [data-part=title]{font-size:18px}
+.lane [data-part=detail]{font-size:15px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.lane.needs [data-part=story]{background:none;border:2px solid var(--accent)}
+@media (max-width:600px){.lane{flex-basis:84vw}}
+</style>
+<script>
+Attention.interface((feed, page) => {
+  const { el, story, group } = Attention;
+  const lane = (name, items, cls = "") => el("section", { class: `lane ${cls}` },
+    el("h2", { class: "name" }, name, el("span", {}, String(items.length))),
+    items.map(item => story(item, ["title", "detail", "media", "actions"])));
+  if (feed.requests.length) page.append(lane("Needs you", feed.requests, "needs"));
+  group(feed.stories, "section").forEach(g => page.append(lane(g.name, g.items)));
+});
+</script>

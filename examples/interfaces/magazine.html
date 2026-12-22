@@ -1,0 +1,45 @@
+<style>
+body{height:100dvh}
+#page{display:flex;flex-direction:column;min-height:0}
+.spreads{flex:1;min-height:0;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;scrollbar-width:none}
+.spread{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;display:grid;gap:32px 48px;align-content:safe center;overflow-y:auto;padding:32px max(24px,calc(50vw - 560px))}
+.spread.pair{grid-template-columns:3fr 2fr}
+.spread .big [data-part=title]{font-size:clamp(32px,5vw,60px);line-height:1.06;letter-spacing:-.02em}
+.spread .big [data-part=detail]{font:19px/1.55 var(--serif);max-width:60ch;margin-top:18px}
+.spread .side{display:grid;gap:28px;align-content:center;border-left:1px solid var(--line);padding-left:32px}
+.spread.quiet{background:var(--card)}
+.spread.needs{background:var(--accent);color:var(--on-accent)}
+.spread.needs [data-part=source]{color:inherit}
+.spread.needs button{border-color:currentColor}
+.spread.needs button[aria-pressed=true]{background:var(--on-accent);color:var(--accent)}
+.turn{display:flex;justify-content:center;align-items:center;gap:16px;padding:10px;border-top:1px solid var(--line);font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+@media (max-width:760px){.spread.pair{grid-template-columns:1fr}.spread .side{border:0;border-top:1px solid var(--line);padding:24px 0 0}}
+</style>
+<script>
+Attention.interface((feed, page) => {
+  const { el, story, keys, seen } = Attention;
+  const big = item => { const s = story(item, ["source", "title", "detail", "media", "actions"]); s.classList.add("big"); return s; };
+  const spreads = feed.requests.map(item => ({ cls: "needs", items: [item], body: [big(item)] }));
+  // One large story beside two smaller ones, then one alone on a tinted page, and again.
+  for (let i = 0, wide = true; i < feed.stories.length; wide = !wide) {
+    const items = feed.stories.slice(i, i += wide ? 3 : 1), [first, ...rest] = items;
+    const side = rest.length ? el("div", { class: "side" }, rest.map(item => story(item, ["source", "title", "actions"]))) : null;
+    spreads.push({ cls: side ? "pair" : "quiet", items, body: [big(first), side] });
+  }
+  let at = 0;
+  const track = el("div", { class: "spreads" }, spreads.map(s => el("section", { class: `spread ${s.cls}` }, s.body)));
+  const count = el("span"), turn = step => track.scrollTo({ left: (at + step) * track.clientWidth });
+  const back = el("button", { type: "button", onclick: () => turn(-1) }, "Back"), next = el("button", { type: "button", onclick: () => turn(1) }, "Next");
+  const show = () => { count.textContent = `${at + 1} of ${spreads.length}`; back.disabled = !at; next.disabled = at === spreads.length - 1;
+    [...track.children].forEach((spread, i) => { spread.inert = i !== at; }); };
+  track.addEventListener("scroll", () => {
+    const now = Math.round(track.scrollLeft / track.clientWidth);
+    if (now === at) return;
+    if (now > at) spreads.slice(at, now).forEach(s => s.items.forEach(seen));
+    at = now; show();
+  });
+  page.append(track, el("div", { class: "turn" }, back, count, next));
+  keys({ ArrowRight: () => turn(1), ArrowLeft: () => turn(-1) });
+  show();
+});
+</script>

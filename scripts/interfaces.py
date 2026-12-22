@@ -57,10 +57,21 @@ def listing():
 INCLUDE = re.compile(r'^/\*@include (parts/[a-z0-9-]+\.(?:css|js))\*/$', re.M)
 
 
+def on_runtime(own):
+    """A whole template from an interface that holds only its layout: the shared page and runtime around it.
+    Dollar signs are doubled, so the interface can use JavaScript template literals."""
+    folder = PLUGIN / 'interfaces' / 'runtime'
+    page = re.sub(r'/\*@runtime (runtime\.(?:css|js))\*/',
+                  lambda m: (folder / m.group(1)).read_text().replace('$', '$$'), (folder / 'page.html').read_text())
+    return page.replace('<!--@interface-->', own.replace('$', '$$'))
+
+
 def template_text(path):
     """A template as the page is built from it. A large one keeps its style and script in parts beside it,
     each with one job, and names them on lines of their own; they are joined here, so a page is still one file."""
     path = Path(path)
+    if not re.search(r'<html|\$data', path.read_text()):
+        return on_runtime(path.read_text())
     if PLUGIN not in path.resolve().parents:
         return path.read_text()  # a template of your own is used as written
     return INCLUDE.sub(lambda m: (path.parent / m.group(1)).read_text()[:-1], path.read_text())
