@@ -207,10 +207,17 @@ class Drawn:
         page = self.open('usual', 1280)
         for n in range(-1, min(8, page.locator('[data-open]').count())):
             if n >= 0:
+                page.evaluate('() => { localStorage.clear(); sessionStorage.clear(); }')  # a layout may keep the reader's place
                 page.reload()
                 page.locator('[data-open]').nth(n).click()
                 page.wait_for_timeout(100)
             shown = page.locator(hook).locator('visible=true')
+            for _ in range(8):  # one story at a time: on to the next, as a request has no rating and a story no Done
+                on = page.locator('[data-next]').locator('visible=true')
+                if shown.count() or not on.count() or not on.first.is_enabled():
+                    break
+                on.first.click()
+                page.wait_for_timeout(100)
             if shown.count():
                 shown.first.click()
                 try:
@@ -220,4 +227,4 @@ class Drawn:
                 page.close()
                 return
         page.close()
-        self.problem(f'{said}: no control found. Bind an element to "{action}", and mark what opens a story with data-open.')
+        self.problem(f'{said}: no control found. Bind an element to "{action}", and mark what opens a story with data-open and what goes on to the next with data-next.')
