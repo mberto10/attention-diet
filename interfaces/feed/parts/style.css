@@ -349,14 +349,15 @@ body[data-view="feed"] .col.has-new #feed { padding-top: 60px; }
   font-size: 13px;
 }
 [data-avatar="square"] .avatar svg { width: 16px; height: 16px; }
-/* type.everywhere: the small print, the buttons and the menu grow with the headline and share its typeface */
-[data-everywhere] .title { font-size: max(14px, calc(var(--story-size) * 0.86)); line-height: 1.45; }
-[data-everywhere] :is(.head, .figs, .act, .since, .whytext, .end small) { font-size: max(13px, calc(var(--story-size) * 0.76)); line-height: 1.4; }
-[data-everywhere] .rail button { font-size: clamp(14px, calc(var(--story-size) * 0.76), 17px); }
 [data-metadata="mono"] .head { font: 0.8125rem/1.5 var(--mono); gap: 6px; }
 [data-metadata="caps"] .head { font-size: 0.8125rem; gap: 6px; margin-bottom: 5px; }
 [data-metadata="caps"] .src { text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.08em; }
 [data-metadata="caps"] .title { font-size: 0.9375rem; line-height: 1.5; margin-top: 6px; }
+/* type.everywhere: the small print, the buttons and the menu grow with the headline and share its typeface */
+[data-everywhere] .title { font-size: max(14px, calc(var(--story-size) * 0.86)); line-height: 1.45; }
+[data-everywhere] :is(.head, .figs, .act, .since, .whytext, .end small) { font-size: max(13px, calc(var(--story-size) * 0.76)); line-height: 1.4; }
+[data-everywhere] .rail button { font-size: clamp(14px, calc(var(--story-size) * 0.76), 17px); }
+[data-everywhere][data-metadata="caps"] .src { font-size: max(12px, calc(var(--story-size) * 0.66)); }
 [data-actions="grouped"] .acts { margin-left: 0; }
 [data-media="thumbnail"] .body:has(.media) {
   display: grid;

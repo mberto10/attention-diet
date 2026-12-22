@@ -62,7 +62,7 @@
     if (!plain && h < 24) return Math.round(h) + "h";
     if (!plain && h < 24 * 7) return Math.round(h / 24) + "d";
     var d = new Date(at), thisYear = d.getFullYear() === new Date().getFullYear();
-    return d.toLocaleDateString([], thisYear ? { day: "numeric", month: "short" } : { month: "short", year: "numeric" });
+    return d.toLocaleDateString([], thisYear ? { day: "numeric", month: "short" } : plain ? { day: "numeric", month: "short", year: "numeric" } : { month: "short", year: "numeric" });
   }
   function num(n) {
     if (n >= 1000) return (n / 1000).toFixed(n >= 10000 ? 0 : 1).replace(/\.0/, "") + "K";

@@ -212,6 +212,8 @@ class BrowserTests(FeedbackRun):
         for css in ('.act', '.head', '[data-control="theme"]'):
             self.assertIn('Georgia', look(css)[0])
         self.assertGreater(look('.act')[1], plain[1])
+        for css, least in (('.head', 18), ('.title', 20), ('.src', 15)):  # folio's small capitals have sizes of their own
+            self.assertGreaterEqual(look(css)[1], least)
         self.assertRegex(page.inner_text('.age'), r'[A-Z][a-z]{2} \d|\d{4}|no date')
         page.locator('#theme-choices label', has_text='Timeline').click()  # and nothing of it stays behind
         self.assertEqual((look('.act'), page.inner_text('.age')), (plain, plain_age))
