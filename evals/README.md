@@ -10,6 +10,8 @@ python3 evals/run.py > evals/results/offline.json
 
 The runner exits nonzero on a regression or execution error. JSON reports record the Git HEAD when available, the evaluator digest and the relevant fixture and preset digests. Keep reports in the ignored results folder. Record local code changes separately when comparing uncommitted versions.
 
+For the whole path from the README to a feed of one's own, played by AI strangers, see [stranger tests](strangers/README.md).
+
 ## Offline baseline
 
 The saved feed orders come from `70e10b9`. The table shows the current regression requirements.
