@@ -171,6 +171,34 @@ class FirstFeedTests(Homes):
         servers[1].shutdown()
         servers[1].server_close()
 
+    def test_a_check_right_after_a_look_still_brings_new_stories(self):
+        self.start(decider({'': 0.9}))
+        clock = [NOW + 60]
+        feed = feed_server.Feed('mine', 'mine-feed', clock=lambda: clock[0])
+        feed.look({})
+        state = copy.deepcopy(pipeline.history.run_states('mine')[0])
+        entry = state['lists']['mine.feeds.github']
+        entry['records'] = [dict(entry['records'][0], key='https://new.example/', title='Later', url='https://new.example/')]
+        entry['checked_at'] = NOW + 75  # the check began before the look and read this site after it
+        pipeline.save({**state, 'dir': str(pipeline.history.claim('later')), 'started': NOW + 50})
+        clock[0] = NOW + 90
+        for _ in range(2):  # and a reload keeps the mark
+            self.assertEqual([i['title'] for i in feed.data()['feed'] if i.get('fresh')], ['Later'])
+            feed.look({})
+            clock[0] += 5
+
+    def test_the_agents_line_goes_under_the_sources_headline_and_says_whose_it_is(self):
+        self.start(decider({'': 0.9}))
+        state = pipeline.history.run_states('mine')[0]
+        record = next(r for e in state['lists'].values() for r in e['records'] if r['kept'])
+        folder = next(p.parent for p in self.state.rglob('state.json') if record['key'] in p.read_text())
+        saved = common.read_json(folder / 'state.json')
+        common.write_json(folder / 'state.json', {**saved, 'lines': {record['key']: 'What the agent wrote'}})
+        pipeline.history.CACHE.clear() if hasattr(pipeline.history, 'CACHE') else None
+        story = next(i for i in feed_server.Feed('mine', 'mine-feed', clock=lambda: NOW + 60).data()['feed'] if i['key'] == record['key'])
+        self.assertIn('“Repeatable methods”', story['reason'])  # the reader's words, not the interest's id
+        self.assertEqual((story['title'], story['excerpt'], story['written']), (record['title'], 'What the agent wrote', True))
+
     def test_a_design_is_tried_on_the_readers_own_stories_without_touching_their_marks(self):
         self.start(decider({'': 0.9}))
         common.write_private(self.home / '.env', 'OPENROUTER_API_KEY=invented\n')

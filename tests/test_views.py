@@ -142,7 +142,8 @@ class ViewTests(unittest.TestCase):
         now = datetime(2027, 1, 15, 9, tzinfo=timezone.utc)
         block = views.feed_block(view, feed, marks, host, now)
         self.assertEqual([(i['n'], i['title'], i['run'], i['needs_you']) for i in block['feed']],
-                         [(1, 'Item 1', 'r2', True), (2, 'Line 2', 'r1', False), (3, 'Line 1', 'r1', False)])
+                         [(1, 'Item 1', 'r2', True), (2, 'Item 2', 'r1', False), (3, 'Item 1', 'r1', False)])
+        self.assertEqual([(i['excerpt'], i.get('written')) for i in block['feed'][1:]], [('Line 2', True), ('Line 1', True)])
         self.assertEqual(block['host'], host)
         self.assertEqual((block['feed'][2]['label'], block['feed'][2]['comment'], block['feed'][1]['label']), ('dislike', 'hype', None))
         self.assertEqual(block['feed'][1]['found'], '2027-01-15T08:00:00+00:00')

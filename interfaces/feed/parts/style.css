@@ -297,7 +297,7 @@ body[data-view="feed"] .col.has-new #feed { padding-top: 60px; }
   text-wrap: pretty;
 }
 .title { margin: 4px 0 0; color: var(--muted); font-size: 13px; line-height: 17px; overflow-wrap: anywhere; }
-.title.repo { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; }
+.by-agent { font-weight: 600; }
 
 .media {
   display: block;
@@ -352,7 +352,7 @@ body[data-view="feed"] .col.has-new #feed { padding-top: 60px; }
 [data-metadata="mono"] .head { font: 0.8125rem/1.5 var(--mono); gap: 6px; }
 [data-metadata="caps"] .head { font-size: 0.8125rem; gap: 6px; margin-bottom: 5px; }
 [data-metadata="caps"] .src { text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.08em; }
-[data-metadata="caps"] .title:not(.repo) { font-size: 0.9375rem; line-height: 1.5; margin-top: 6px; }
+[data-metadata="caps"] .title { font-size: 0.9375rem; line-height: 1.5; margin-top: 6px; }
 [data-actions="grouped"] .acts { margin-left: 0; }
 [data-media="thumbnail"] .body:has(.media) {
   display: grid;
