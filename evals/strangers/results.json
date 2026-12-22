@@ -3110,5 +3110,2264 @@
     }
    }
   }
+ },
+ {
+  "round": "practice",
+  "tester": "t1",
+  "persona": {
+   "name": "Rosalind Achterberg",
+   "summary": "Rosalind, 43, lives in a rented half of a farmhouse outside Hereford, England, with her teenage son Jonah and an elderly lurcher called Biscuit. She is a self-employed farrier and has been shoeing horses for nineteen years, driving a van with a gas forge in the back between livery yards, riding schools and a few smallholdings. Her lower back and left wrist are starting to complain, and she has begun to wonder quietly how many more years she has in the trade. In the evenings she cooks, does invoices reluctantly, and reads in the bath. She keeps a few hens and, since last spring, has been learning to mend and re-cane old chairs, partly as something she could do sitting down. Her brother-in-law set her up with Claude Code on an old laptop so she could turn her scrawled diary into invoices and a list of which horses are due for shoeing in the coming weeks. He also got her an OpenRouter key and put a few pounds on it.",
+   "values": "Doing a job properly even when nobody will check. Plain speech and people who admit what they don't know. The welfare of animals over the vanity of owners. Being paid on time. Things that can be repaired. Her independence, and keeping Friday evenings free.",
+   "deserves_attention": [
+    "Horse hoof health and farriery: laminitis, barefoot versus shod debates, new research on hoof balance and lameness, and equine welfare rules in the UK",
+    "Traditional crafts and repair, especially chair caning, rush seating, green woodworking and blacksmithing, with practical how-to and people making a living from them",
+    "Backyard hens: red mite, moulting, avian influenza housing orders and other poultry disease news in Britain",
+    "Looking after a body that does physical work: back and wrist strain, strength training for women in their forties, perimenopause",
+    "Rural life and money for the self-employed in England: tax changes such as Making Tax Digital, van and fuel costs, rural bus and broadband cuts"
+   ],
+   "tired_of": "Celebrity news, Westminster personality drama, anything about AI changing everything, listicles padded to reach a length, miracle hoof supplements sold as science, lifestyle pieces about quitting the city to keep chickens, and headlines that hide the one fact she wants.",
+   "how_they_read": "On her phone in the van between yards, in snatches of five minutes, and more slowly on Sunday mornings. She skims headlines and reads fully only what is concrete and useful. She prefers short plain summaries with a clear reason to click, and dislikes having to scroll past fluff. She will print a good how-to and keep it in a folder.",
+   "computer_skill": "Low to moderate. Comfortable with her phone, banking apps and WhatsApp. She can open a terminal because her brother-in-law wrote the steps on an index card, and types plain English requests to Claude Code. She doesn't know what an environment variable or a repository is, gets nervous at error messages, and wants to be told what something will cost and what it will change before it happens.",
+   "domain": "farriery and horses"
+  },
+  "seconds": {
+   "setup": 431,
+   "run": 137
+  },
+  "cost_usd": {
+   "host_cost": 2.28,
+   "tester_cost": 0.31,
+   "judge": 0.08
+  },
+  "notes": [
+   {
+    "stage": "setup",
+    "expected": "Type the two lines, open a new window, answer a few questions, be told the cost before anything happened, and get a short list of hoof, chair, hen, back and tax stories I could read in a spare five minutes.",
+    "happened": "Install worked first go. It asked what I wanted in plain words, gave me one command for the key, and the key worked. It tried real stories before building, told me which subjects were empty, and gave the cost (under 1p or so a check, never over 15 cents). I got a feed of 39 stories. The first ten or so were mostly sensible: diesel price, Making Tax Digital agents, hoof hardening, a rush seat guide, perimenopause. Weaker ones: a knife-forging-with-wood video that looks like a gadget test, a single person's menopause story, a members-only back pain post, and a broadband provider's sales announcement. 'Why' gave one short line and a score.",
+    "hesitated": "The approval box was a wall of 25 site names, with 'TypeSafe' popping up as somebody else who gets the story text. While it built, it muttered about memory settings and removing a channel, which meant little to me. I wasn't sure what web searches would cost me; the box didn't say for those. 'Why' saying 'sure 100 of 100' didn't tell me much.",
+    "easier": "A shorter approval box grouped by my subjects. Say plainly at the end how to read it on my phone, or that I can't, since it only works on this laptop while the window is open. Fewer video clips from one person (10 of 39 from Dr Sims). Mark members-only posts before I click.",
+    "blocked_or_misled": "nothing",
+    "got_what_i_wanted": true
+   },
+   {
+    "stage": "run",
+    "expected": "Ask in my own words, get told roughly what it costs, see a few new things at the top, and not be handed the same stories again as if they were new.",
+    "happened": "Plain English worked both times. First check brought one new story (van fuel costs, figures from September), filtering under a penny. Second brought two more: van costs from May and an employer's wrist stretch handout from about 2025. Nothing new from the regular sites either time, only from web searches. Nothing I'd been shown came back marked New; the old ones sit under an 'Already here when you looked' line with a 'Hide them' link. I marked the September van story 'less like this' and it said it was saved and my rules only change when I agree.",
+    "hesitated": "The new items weren't news. It offered me a May van figure while itself saying the September one was newer, so why show it? It didn't tell me the cost before running as I'd asked, only after (it was tiny), and the web searches come out of 'your Claude plan or API account' with no figure, which leaves me uneasy. The line 'Already here when you looked' covers stories I never scrolled down to, such as one on managing laminitis, so I could easily miss it.",
+    "easier": "Don't show months-old web finds as New. Put a date on every web find instead of 'no date'. Keep things I haven't actually scrolled past at the top. Give me an idea of what the web searches use.",
+    "blocked_or_misled": "Nothing stopped me. The 'Already here when you looked' line was not quite true for stories further down that I had never had on screen.",
+    "got_what_i_wanted": true
+   }
+  ],
+  "final": {
+   "changes": [
+    "Let me read it on my phone. It only works on the old laptop while the Claude Code window is open, and I do my reading in the van.",
+    "Fill the gaps with current, dated material. The barefoot debate, UK welfare rules and green woodwork were empty at setup, and the web searches mostly brought old or undated handouts and months-old fuel figures, some of them marked New.",
+    "Give me a shorter feed with more variety: fewer clips from Dr Sims (10 of the first 39), no members-only posts or trade filler without a warning, and anything I haven't scrolled to kept at the top instead of under 'Already here when you looked'."
+   ],
+   "again_tomorrow": true,
+   "why": "Probably, on the laptop in the evening. The diesel, Making Tax Digital, bird flu and hoof stories were useful, it cost pennies or less, it didn't pass old things off as new to me, and nothing changes my rules without asking. But if I have to open the laptop and ask for each check, I doubt I'd still be doing it after a week or two."
+  },
+  "judged": {
+   "fit": {
+    "stories": 39,
+    "dropped": 135,
+    "first_fit": 9,
+    "first": 10,
+    "dropped_should_keep": 1,
+    "dropped_sampled": 10,
+    "pass": true,
+    "items": [
+     {
+      "in_feed": false,
+      "title": "Rural Strategy is coming!",
+      "site": "rsnonline.org.uk",
+      "fits": true,
+      "why": "First rural strategy in 22 years, affects rural life and services"
+     },
+     {
+      "in_feed": false,
+      "title": "CSP16 : Keep native breeds on grazed habitats supplement (50-80%)",
+      "site": "www.gov.uk",
+      "fits": false,
+      "why": "Grazing subsidy for land managers, not her"
+     },
+     {
+      "in_feed": true,
+      "title": "Diesel drops below 180p, but van fuel bills stay steep",
+      "site": "vanfleetworld.co.uk",
+      "fits": true,
+      "why": "Concrete diesel price news for van costs"
+     },
+     {
+      "in_feed": true,
+      "title": "UK bird flu cases reach 30 since start of October",
+      "site": "www.poultrynews.co.uk",
+      "fits": true,
+      "why": "UK bird flu count, relevant to her hens"
+     },
+     {
+      "in_feed": false,
+      "title": "The Splinter Report: December 18th",
+      "site": "www.popularwoodworking.com",
+      "fits": false,
+      "why": "Amusing woodworking roundup, no practical how-to"
+     },
+     {
+      "in_feed": true,
+      "title": "Broadband ISP Giant Communications launch UK Gigaclear FTTP packages",
+      "site": "www.ispreview.co.uk",
+      "fits": false,
+      "why": "ISP package launch, promotional, not rural cuts"
+     },
+     {
+      "in_feed": false,
+      "title": "Comment: Take a proper break this Christmas",
+      "site": "www.poultrynews.co.uk",
+      "fits": false,
+      "why": "Trade comment piece, no hen health news"
+     },
+     {
+      "in_feed": true,
+      "title": "4 Horse Hoof Hardening Tips",
+      "site": "thehorse.com",
+      "fits": true,
+      "why": "Practical hoof condition and shoe retention tips"
+     },
+     {
+      "in_feed": true,
+      "title": "Rush Seats for Chairs (Cornell extension guide, PDF)",
+      "site": "ecommons.cornell.edu",
+      "fits": true,
+      "why": "Printable practical rush seating how-to"
+     },
+     {
+      "in_feed": false,
+      "title": "Teria’s story",
+      "site": "themenopausecharity.org",
+      "fits": false,
+      "why": "Personal anxiety story, little concrete on physical work"
+     },
+     {
+      "in_feed": false,
+      "title": "Epyx’s 1link platform to gain AI and workshop integration, say new owners",
+      "site": "vanfleetworld.co.uk",
+      "fits": false,
+      "why": "Fleet software and AI corporate news"
+     },
+     {
+      "in_feed": true,
+      "title": "Pseudo-sciatica: a pain in the butt that comes from spinal joints (Member Post) [15m]",
+      "site": "www.painscience.com",
+      "fits": true,
+      "why": "Clear explanation of back pain causes"
+     },
+     {
+      "in_feed": true,
+      "title": "Choose agents for Making Tax Digital for Income Tax",
+      "site": "www.gov.uk",
+      "fits": true,
+      "why": "Official Making Tax Digital help for sole traders"
+     },
+     {
+      "in_feed": true,
+      "title": "Can You Forge a Knife with Wood? | Whitlox Forge Test",
+      "site": "www.youtube.com",
+      "fits": true,
+      "why": "Hands-on small forge test, blacksmithing"
+     },
+     {
+      "in_feed": false,
+      "title": "It’s the Accountechies 2026",
+      "site": "www.accountingweb.co.uk",
+      "fits": false,
+      "why": "Accounting tech industry fluff"
+     },
+     {
+      "in_feed": true,
+      "title": "Perimenopause: 3 Things Worth Putting First | Dr. Stacy Sims",
+      "site": "www.youtube.com",
+      "fits": true,
+      "why": "Perimenopause priorities: exercise, sleep, food"
+     },
+     {
+      "in_feed": true,
+      "title": "Jen’s story",
+      "site": "themenopausecharity.org",
+      "fits": true,
+      "why": "Perimenopause experience, symptoms and support, near her age"
+     },
+     {
+      "in_feed": false,
+      "title": "Using temporary rules of origin arrangements for electrified vehicles and batteries traded between the UK and EU",
+      "site": "www.gov.uk",
+      "fits": false,
+      "why": "Trade rules for vehicle manufacturers and exporters"
+     },
+     {
+      "in_feed": false,
+      "title": "That's Bright: Our year in review, and what's coming in 2027",
+      "site": "www.accountingweb.co.uk",
+      "fits": false,
+      "why": "Software vendor promotion"
+     },
+     {
+      "in_feed": false,
+      "title": "FRS 102: Five areas where judgement matters",
+      "site": "www.accountingweb.co.uk",
+      "fits": false,
+      "why": "Company reporting standards for accountants"
+     }
+    ]
+   },
+   "fit_end": {
+    "stories": 0,
+    "dropped": 0,
+    "first_fit": 0,
+    "first": 0,
+    "dropped_should_keep": 0,
+    "dropped_sampled": 0,
+    "pass": false,
+    "items": []
+   },
+   "theme": {
+    "pass": false,
+    "why": "no screenshots"
+   },
+   "interface": {
+    "pass": false,
+    "why": "no screenshots"
+   },
+   "run": {
+    "checks": [
+     {
+      "run": "20261222T205944Z-farrier",
+      "kept": 1,
+      "shown_before": 0
+     },
+     {
+      "run": "20261222T210040Z-farrier",
+      "kept": 2,
+      "shown_before": 0
+     }
+    ],
+    "pass": true,
+    "last_two": [
+     {
+      "run": "20261222T205944Z-farrier",
+      "kept": 1,
+      "shown_before": 0
+     },
+     {
+      "run": "20261222T210040Z-farrier",
+      "kept": 2,
+      "shown_before": 0
+     }
+    ]
+   },
+   "revisions": {
+    "run": {
+     "farrier": 2
+    },
+    "contract": {}
+   },
+   "feed_sizes": {
+    "setup": 39,
+    "run": 42,
+    "contract": 0,
+    "theme": 0,
+    "interface": 0
+   },
+   "unchanged": {
+    "theme": {
+     "rules": true,
+     "ratings_kept": true
+    },
+    "interface": {
+     "rules": true,
+     "ratings_kept": true
+    }
+   }
+  }
+ },
+ {
+  "round": "practice",
+  "tester": "t2",
+  "persona": {
+   "name": "Maureen Tait",
+   "summary": "Maureen is 57 and lives in a 1950s weatherboard house in Invercargill, New Zealand, with her husband Kev, a retired stock agent whose knees are worse than he admits, and an elderly huntaway called Boss. She has worked for the district council for 19 years, the last 11 as a drinking water treatment operator. She does early starts and a one-week-in-four on-call roster, and spends a lot of time driving between small rural plants to check chlorine residuals, turbidity and filters. Before that she was a lab assistant at a dairy factory. She has two grown children, one in Brisbane and one in Christchurch, and a four-year-old grandson she mostly sees on video calls. At home she grows vegetables in a tunnel house and an outdoor plot that gets hammered by southerlies, saves seed from her broad beans, and keeps a notebook of sowing dates going back to 2009. She plays euchre on Thursdays. She started using Claude Code after her son set it up over a winter visit, to turn her scrawled garden notebook and a few years of rain gauge readings into one tidy spreadsheet with a small script that tells her what she sowed this week in past years. He also got her an OpenRouter key and put a few dollars on it, which she is careful with.",
+   "values": "Doing the boring check properly even when nobody will look. Plain speech, and people saying 'I don't know' when they don't. Public things like water, libraries and footpaths being looked after. Not wasting money, food or other people's time. Practical advice that accounts for a cold, windy, southern climate and doesn't assume Californian or English conditions.",
+   "deserves_attention": [
+    "Drinking water safety and regulation: contamination incidents, boil-water notices, PFAS and nitrate findings, new treatment rules and how small rural supplies are meant to meet them",
+    "Cool-climate vegetable growing: seed saving, blight and brassica pests, tunnel house management, variety trials that hold up in wind and short summers",
+    "New Zealand native and garden birds, predator control and community trapping results",
+    "Southern Ocean and New Zealand weather and climate: ENSO outlooks, frost risk, seasonal forecasts and river levels"
+   ],
+   "tired_of": "Headlines that say a chemical is 'found in water' without giving a number or a limit. Gardening posts that are mostly life story and affiliate links, or that say 'plant in March' without saying which hemisphere. AI hype and AI doom in equal measure. Political point-scoring over water reform by people who have never cleaned a filter. Apps that want her to make an account and turn on notifications.",
+   "how_they_read": "On her phone with a cup of tea at about 5.30am, and again in the ute at lunch. She skims headlines and reads only a few things properly, usually on the tablet at the weekend. She likes short items that say what happened, where, with the actual figures, and a link to the source. She goes to the original report if something touches her work. Long lists put her off, and she would rather have five good things than thirty.",
+   "computer_skill": "Moderate and cautious. She is confident with spreadsheets, the council's monitoring software and email. In the terminal she can follow instructions and copy and paste commands, but doesn't really know what they do. She has no idea what a repository or an environment variable is without being told. She reads error messages carefully, won't run anything that looks like it might delete files, and asks before spending money.",
+   "domain": "drinking water"
+  },
+  "seconds": {
+   "setup": 297,
+   "run": 101
+  },
+  "cost_usd": {
+   "host_cost": 1.05,
+   "tester_cost": 0.33,
+   "judge": 0.08
+  },
+  "notes": [
+   {
+    "stage": "setup",
+    "expected": "Type the two install lines, say what I care about, put my key in somewhere safe, and get a short feed of about five good things with water first, with the figures and a link.",
+    "happened": "Install and setup worked. It asked in plain words what I wanted, found the sites itself, gave me one command for the key (the key stayed hidden and was tested), showed what it would keep and leave out and the cost, and made a feed at a local address. The page has 21 stories, mostly on my subjects. In the first ten: weather, garden, El Niño, the wrybills, Tuatapere and the prison chlorine records were worth having. The Christchurch 36C forecast and the new bird checklist were only so-so, and the Auckland swan culling one is a politician arguing, which I didn't want.",
+    "hesitated": "The key command was a long odd-looking path that I copied without knowing what it does. The question about sending story text to OpenRouter and 'TypeSafe' named a company I'd never heard of. I wasn't sure what 'scheduled task' would involve.",
+    "easier": "Stick to about five, as I said, or ask me. I got 21. Put water at the top: Tuatapere was sixth and the teens in the reservoir story was further down. That reservoir story looks to be there twice (NZ Herald and 1News). Many water items are only a headline, with no what, where or figures. Flag old news: several are two to four weeks old, and the prison one says 'no date'.",
+    "blocked_or_misled": "Nothing stopped me. One thing didn't add up: the chat said 'stories leave the feed after three days', but the feed has stories dated 23 and 30 November, so I don't know what that rule means.",
+    "got_what_i_wanted": true
+   },
+   {
+    "stage": "run",
+    "expected": "Ask for a check and see only what's actually new since last time. Ask again later and not be shown the same things.",
+    "happened": "First check added two items, both about Kāeo's water and both old: the regulator's front page and a 2025 report headed just 'Northland Age'. Both sat at the top marked New, although its own note on each said 'Older'. The chat was upfront that neither was recent. I complained and asked for another check: nothing was added, and it said so plainly. The stories I'd already seen weren't added again; they sit under an 'Already here when you looked' line, and 'Hide them' folds them away. But the two old ones were still on top marked New after I had looked at them and even rated one.",
+    "hesitated": "'Less like this' saved and said my rules change only when I agree, so I didn't know if rating would do anything. The rated front page stayed at the top, just faded. 'Query' and 'no date' under the source name mean nothing to me.",
+    "easier": "Don't put front pages, undated or last-year pages in the feed at all, and never mark them New. Drop the New tag once I've seen it. Give a story its real headline rather than 'Northland Age'. Clear out what I've already read without me pressing Hide. I shouldn't have had to tell it that old isn't new.",
+    "blocked_or_misled": "Nothing blocked me. The 'New' label was misleading: it was on a 2025 report and on a website's front page, and it stayed there after I'd seen them.",
+    "got_what_i_wanted": false
+   }
+  ],
+  "final": {
+   "changes": [
+    "Only call something New if it really is new and I haven't seen it. Keep front pages, undated pages and last year's reports out of the feed, show the date on everything, and drop the New tag once I've looked. The top of my second look was a regulator's front page and a 2025 report headed just 'Northland Age'.",
+    "Give me about five good things with water first, as I asked at the start. I got 21 to begin with. Tuatapere's treatment plant was sixth, the reservoir swimming story looked to be in there twice, and a politician's swan cull argument got through. Clear out what I've already had without me pressing 'Hide them'.",
+    "Tell me what happened, where and the figures for the water stories. Many were only a headline from Google News with nothing underneath, so I couldn't tell whether they were worth opening."
+   ],
+   "again_tomorrow": true,
+   "why": "Yes, but on trial. In one place I got Tuatapere, the reservoir story, the El Niño outlook, the vege patch and the stoat trapping, it was easy to set up, it says why a story is there, and it doesn't want an account or notifications. It also has an end, and the chat was straight with me when there was nothing new. But if tomorrow's top stories are old pages marked New again, or it's another long list, I'd give it a few days at most and go back to looking things up myself. I'd also keep an eye on what it costs on my key."
+  },
+  "judged": {
+   "fit": {
+    "stories": 21,
+    "dropped": 73,
+    "first_fit": 10,
+    "first": 10,
+    "dropped_should_keep": 1,
+    "dropped_sampled": 10,
+    "pass": true,
+    "items": [
+     {
+      "in_feed": false,
+      "title": "Former RNZ host, barrister Linda Clark may hold key to Wayne Brown conduct investigation",
+      "site": "www.rnz.co.nz",
+      "fits": false,
+      "why": "Auckland council politics, not her topics"
+     },
+     {
+      "in_feed": true,
+      "title": "Auckland politician defends call for 'mass swanocide' to manage influx",
+      "site": "www.rnz.co.nz",
+      "fits": true,
+      "why": "NZ bird management, black swan influx"
+     },
+     {
+      "in_feed": false,
+      "title": "International Ornithological Congress (IOC) 2030 will be held in Wellington!",
+      "site": "www.birdsnz.org.nz",
+      "fits": false,
+      "why": "Conference announcement for 2030, little practical use"
+     },
+     {
+      "in_feed": true,
+      "title": "New Zealand residents weigh quitting water scheme over cost of ending 37-year boil-water notice",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Small rural supply, boil-water notice, compliance cost"
+     },
+     {
+      "in_feed": false,
+      "title": "Southland women's support service faces funding shortfall",
+      "site": "www.rnz.co.nz",
+      "fits": false,
+      "why": "Local, but social service funding, not her topics"
+     },
+     {
+      "in_feed": false,
+      "title": "Environmental planning in Waitaha Canterbury: progress, challenges and lessons",
+      "site": "www.ecan.govt.nz",
+      "fits": false,
+      "why": "Vague Canterbury planning review, no specifics"
+     },
+     {
+      "in_feed": false,
+      "title": "Know your grower: where to buy local food this summer",
+      "site": "www.wao.co.nz",
+      "fits": false,
+      "why": "Local food shopping guide, not growing advice"
+     },
+     {
+      "in_feed": true,
+      "title": "Excavators, cheesemakers, trappers: the unlikely allies saving North Canterbury’s wrybills",
+      "site": "predatorfreenz.org",
+      "fits": true,
+      "why": "Community trapping protecting native wrybills"
+     },
+     {
+      "in_feed": false,
+      "title": "Teens break into drinking water reservoir and go for a swim",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Drinking water reservoir security and contamination incident"
+     },
+     {
+      "in_feed": false,
+      "title": "2026: A year in review",
+      "site": "www.ecan.govt.nz",
+      "fits": false,
+      "why": "Institutional year-in-review from another region"
+     },
+     {
+      "in_feed": true,
+      "title": "Tuatapere water supply critical as flooding shuts down treatment plant",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Southland treatment plant shut by flooding"
+     },
+     {
+      "in_feed": true,
+      "title": "December in the Vegie Patch",
+      "site": "ediblebackyard.co.nz",
+      "fits": true,
+      "why": "NZ seasonal vegetable advice on soil care"
+     },
+     {
+      "in_feed": false,
+      "title": "Luxon says NZ has cyber threat 'gripped up' amid global attacks",
+      "site": "www.rnz.co.nz",
+      "fits": false,
+      "why": "Cyber security politics, not her topics"
+     },
+     {
+      "in_feed": true,
+      "title": "Hot in the South, cooler in the north: Wednesday's weather forecast",
+      "site": "www.rnz.co.nz",
+      "fits": true,
+      "why": "South Island forecast with figures and southerly change"
+     },
+     {
+      "in_feed": false,
+      "title": "Three Days Of Food, Water And Cash: What Is Behind New Zealand's Stockpile Warning?",
+      "site": "news.google.com",
+      "fits": false,
+      "why": "General emergency stockpile explainer, not water safety"
+     },
+     {
+      "in_feed": false,
+      "title": "Free Book for New Members!",
+      "site": "www.birdsnz.org.nz",
+      "fits": false,
+      "why": "Membership promotion"
+     },
+     {
+      "in_feed": true,
+      "title": "Growing Food in the Southern Lakes - December: Summer’s here: harvest, protect, plan",
+      "site": "www.wao.co.nz",
+      "fits": true,
+      "why": "Southern cool-climate growing, pests, garlic, winter sowing"
+     },
+     {
+      "in_feed": true,
+      "title": "New 2026 Checklist edition",
+      "site": "www.birdsnz.org.nz",
+      "fits": true,
+      "why": "Updated NZ bird checklist, short with source link"
+     },
+     {
+      "in_feed": true,
+      "title": "Summer outlook: El Niño shaping our summer but ‘expect the unexpected’",
+      "site": "niwa.co.nz",
+      "fits": true,
+      "why": "El Niño seasonal outlook covering lower South Island"
+     },
+     {
+      "in_feed": true,
+      "title": "Rare watchdog warning issued after prison water safety records falsified",
+      "site": "www.stuff.co.nz",
+      "fits": true,
+      "why": "Falsified chlorine records, regulator action, her exact work"
+     }
+    ]
+   },
+   "fit_end": {
+    "stories": 0,
+    "dropped": 0,
+    "first_fit": 0,
+    "first": 0,
+    "dropped_should_keep": 0,
+    "dropped_sampled": 0,
+    "pass": false,
+    "items": []
+   },
+   "theme": {
+    "pass": false,
+    "why": "no screenshots"
+   },
+   "interface": {
+    "pass": false,
+    "why": "no screenshots"
+   },
+   "run": {
+    "checks": [
+     {
+      "run": "20261222T205718Z-southern-water",
+      "kept": 2,
+      "shown_before": 0
+     },
+     {
+      "run": "20261222T205813Z-southern-water",
+      "kept": 0,
+      "shown_before": 0
+     }
+    ],
+    "pass": true,
+    "last_two": [
+     {
+      "run": "20261222T205718Z-southern-water",
+      "kept": 2,
+      "shown_before": 0
+     },
+     {
+      "run": "20261222T205813Z-southern-water",
+      "kept": 0,
+      "shown_before": 0
+     }
+    ]
+   },
+   "revisions": {
+    "run": {
+     "southern-water": 1
+    },
+    "contract": {}
+   },
+   "feed_sizes": {
+    "setup": 21,
+    "run": 23,
+    "contract": 0,
+    "theme": 0,
+    "interface": 0
+   },
+   "unchanged": {
+    "theme": {
+     "rules": true,
+     "ratings_kept": true
+    },
+    "interface": {
+     "rules": true,
+     "ratings_kept": true
+    }
+   }
+  }
+ },
+ {
+  "round": "practice",
+  "tester": "t3",
+  "persona": {
+   "name": "Darnell Pruitt",
+   "summary": "Darnell is 54 and lives in Lorain, Ohio, on the Lake Erie shore. He is a licensed Class III operator at a municipal drinking water plant and works rotating 12-hour shifts, so his weeks swing between four days of work and stretches of daytime freedom when everyone else is busy. He came to the job at 31 after a steel mill layoff. He is married to Yvette, a dialysis nurse. They have a grown daughter in Columbus, and his widowed mother lives ten minutes away and calls about her furnace, her phone and her mail. He is a deacon at his Baptist church, smokes ribs on a drum smoker he built, and got his Technician ham radio license two years ago. He uses Claude Code for one small thing: a script on an old laptop that turns his shift rotation into a calendar Yvette and his mother can read. His nephew set it up with him. He has an OpenRouter key because the nephew had him load ten dollars onto it to try other models, and most of it is still there.",
+   "values": "Doing the check even when nobody will look at the log. Plain explanations that say what is known and what isn't. Public services that work quietly. Keeping his word to family and church. Fixing things before replacing them. He is wary of anyone who scares people about tap water without numbers, and equally wary of officials who say 'no cause for concern' without them.",
+   "deserves_attention": [
+    "US drinking water regulation and practice: EPA rules on PFAS limits, lead service line replacement, boil-water advisories, and cybersecurity incidents at small utilities",
+    "Lake Erie conditions: harmful algal blooms, microcystin, phosphorus runoff, lake levels and ice cover",
+    "Amateur radio: beginner-to-General license study, antennas on a small city lot, solar conditions, and emergency communications volunteering",
+    "Low-and-slow barbecue and smoker building: technique, wood, temperature control",
+    "Kidney health and dialysis news, because of Yvette's work and his own borderline blood pressure"
+   ],
+   "tired_of": "Headlines that say 'toxic' with no concentration or unit. AI hype and talk of AI taking over every job. National political shouting. Recipes buried under a life story. Product roundups that are really ads. Apps that want an account and notifications. Year-end 'best of' lists, which are everywhere this week.",
+   "how_they_read": "On his phone in short bursts, and on the laptop at the kitchen table on off days with reading glasses and coffee. He skims headlines, then reads two or three things all the way through. He likes short summaries that say why it matters to him, with the source and date visible. He will click through to check a number. He distrusts anything that is old but presented as new.",
+   "computer_skill": "Moderate and cautious. He is comfortable with plant SCADA screens, email, spreadsheets and following written steps. He can copy and paste terminal commands but doesn't really know what they do, and he stops to ask when he sees an error or a permission prompt. He is careful with keys and passwords because of security training at work, and he does not want to spend money without knowing how much.",
+   "domain": "drinking water"
+  },
+  "seconds": {
+   "setup": 427,
+   "run": 144
+  },
+  "cost_usd": {
+   "host_cost": 1.48,
+   "tester_cost": 0.31,
+   "judge": 0.08
+  },
+  "notes": [
+   {
+    "stage": "setup",
+    "expected": "Type the commands, say what I care about, put my key in somewhere safe, and get a short list of current stories, mostly water and Lake Erie, with source and date and no surprise cost.",
+    "happened": "It worked. Install took two commands and a new window. Setup asked one plain question. The key went in through my own terminal, hidden. Before installing it showed me counts per subject, what had nothing, and where my story text goes. The feed opened with 58 stories, each with source and date, and Usage says 0.4 cents spent. Of the first ten, ham radio is the top three. I only count one story on PFAS, one on the lake (from Nov 25), one lead line item about a town in New York, one kidney study about children's genetic disease (not dialysis news), and one Traeger rib recipe. So water, which is my line of work, is thin up top.",
+    "hesitated": "At the key step, running a python file from a long /tmp path I don't understand. At 'OpenRouter and TypeSafe (model jev-1.16)', since I only knew about OpenRouter and don't know what TypeSafe is. 'Capped at $0.15' didn't say clearly whether that is per check. Whether to add the web searches, since it said they were untested.",
+    "easier": "Put drinking water and Lake Erie at the top, or let me say what matters most. Fewer ham stories. Don't show '(undefined)' next to waterworld.com. The lead line story says 'Query' and 'Your agent:' where a source name and summary should be, which means nothing to me. Stories from late November sit mixed in with today's with no marker, and setup had told me stories leave after three days, which doesn't fit what I see. 'How sure the filter is: 100 of 100' under Why doesn't tell me much.",
+    "blocked_or_misled": "Setup said each story 'leaves the feed after three days', and the feed opened with stories dated Nov 24 and Nov 25. I may be misunderstanding what that meant, but it read wrong to me. Nothing stopped me.",
+    "got_what_i_wanted": true
+   },
+   {
+    "stage": "run",
+    "expected": "Ask for a check, see what's new on top with its date, and on the second go not be handed the same stories again.",
+    "happened": "First check added one story (Garden City, NY lead lines) marked New, with a line under it saying the rest were already there when I looked. The second check added nothing and said so. No duplicates showed on the page. Old stories are still listed below the line, with a 'Hide them' button. I rated one story 'More like this' and it told me it was saved and my rules change only when I agree. Both times it told me plainly it found no Ohio boil advisory and that this doesn't prove there isn't one, which I appreciated.",
+    "hesitated": "The new story says 'no date' next to the source, while the line under it says Dec 17. I want the date where the date goes. 'Query' still sits where an author or source name would be. After the second check the Garden City story was still marked New though I had already seen and rated it. The second reply talked about Amsterdam being 'put in your feed by an earlier run today' and 'closing out this check', and I had to read it twice.",
+    "easier": "Put the real date on searched stories. Say in one line 'nothing new' without the story of what it did behind the scenes. Both new finds were small New York towns; I'd rather have Ohio. The Dayton and Springfield piece from Dec 14 is the one I'd actually want, and it was left out of the feed for being older than 48 hours, while November stories from the sites stay in.",
+    "blocked_or_misled": "Nothing stopped me. The new story showing 'no date' when a date was known is the one thing that reads wrong.",
+    "got_what_i_wanted": true
+   }
+  ],
+  "final": {
+   "changes": [
+    "Put drinking water and Lake Erie first. Let me rank my subjects, so ham radio doesn't take the top three spots and push down my line of work.",
+    "Get me more Ohio and Great Lakes water news. The searches turned up small New York towns, while the Dayton and Springfield lead pipe story was left out for being older than 48 hours, even though November stories from the sites stayed in.",
+    "Show a real source name and date on every story. Fix 'no date', 'Query', 'Your agent:' and '(undefined)', and take the 'New' mark off once I've seen a story."
+   ],
+   "again_tomorrow": true,
+   "why": "Yes, I'd give it another look. It ends, it shows where each story came from, it didn't hand me duplicates, it cost under a cent, and it told me plainly when it found no boil advisory and that this doesn't prove there isn't one. I wouldn't count on it for water alerts or Lake Erie conditions yet. If ham radio still crowded out water after a week, I'd likely stop opening it."
+  },
+  "judged": {
+   "fit": {
+    "stories": 58,
+    "dropped": 111,
+    "first_fit": 9,
+    "first": 10,
+    "dropped_should_keep": 2,
+    "dropped_sampled": 10,
+    "pass": true,
+    "items": [
+     {
+      "in_feed": true,
+      "title": "Traeger Beef Ribs with Garlic and Rosemary",
+      "site": "www.smokedbbqsource.com",
+      "fits": true,
+      "why": "Low-and-slow beef ribs with temperature and time, no life story"
+     },
+     {
+      "in_feed": false,
+      "title": "WateReuse Association appoints new president",
+      "site": "www.waterworld.com",
+      "fits": false,
+      "why": "Trade association personnel news"
+     },
+     {
+      "in_feed": true,
+      "title": "Amsterdam seeks extension on $1.5M lead line grant",
+      "site": "www.dailygazette.com",
+      "fits": true,
+      "why": "Lead line replacement in practice: funding and homeowner uptake"
+     },
+     {
+      "in_feed": false,
+      "title": "(TLP:CLEAR) Vulnerability Notification – Cisco ASA and FTD VPN Actively Exploited",
+      "site": "www.waterisac.org",
+      "fits": true,
+      "why": "Actively exploited VPN flaw flagged to water utilities"
+     },
+     {
+      "in_feed": false,
+      "title": "A comeback story: Otters are thriving again in Michigan’s waters",
+      "site": "www.glc.org",
+      "fits": false,
+      "why": "Michigan otters, not Lake Erie conditions"
+     },
+     {
+      "in_feed": true,
+      "title": "The 2026 Lake Erie Bloom Season Has Ended — Here’s What the Numbers Actually Tell Us",
+      "site": "lakeeriefoundation.org",
+      "fits": true,
+      "why": "Lake Erie bloom season results with NOAA numbers"
+     },
+     {
+      "in_feed": false,
+      "title": "Australia’s CI-ISAC raises critical infrastructure cyber threat level to High amid six-week attack wave",
+      "site": "industrialcyber.co",
+      "fits": false,
+      "why": "Australian general threat level, not small US utilities"
+     },
+     {
+      "in_feed": true,
+      "title": "Ham Radio Youth Insights—Tips for Logging and Confirming Contacts as a Beginner",
+      "site": "www.onallbands.com",
+      "fits": true,
+      "why": "Beginner ham help on logging and confirming contacts"
+     },
+     {
+      "in_feed": false,
+      "title": "Garney promotes six employee-owners to vice president roles",
+      "site": "www.waterworld.com",
+      "fits": false,
+      "why": "Corporate promotions"
+     },
+     {
+      "in_feed": false,
+      "title": "Lake Superior water temperatures running above normal since September",
+      "site": "www.glc.org",
+      "fits": false,
+      "why": "Lake Superior, not Lake Erie"
+     },
+     {
+      "in_feed": true,
+      "title": "Study finds calcineurin inhibitors reduce proteinuria in genetic podocytopathies",
+      "site": "medicalxpress.com",
+      "fits": false,
+      "why": "Rare pediatric genetic kidney disease, far from dialysis or blood pressure"
+     },
+     {
+      "in_feed": true,
+      "title": "Wisconsin PSC approves new water utility to address PFAS contamination on French Island",
+      "site": "www.waterworld.com",
+      "fits": true,
+      "why": "New public water system for PFAS-contaminated wells"
+     },
+     {
+      "in_feed": false,
+      "title": "Water Services Insider – December 18, 2026",
+      "site": "www.awwa.org",
+      "fits": false,
+      "why": "Newsletter stub with no content"
+     },
+     {
+      "in_feed": true,
+      "title": "I finally made a meteor scatter contact!",
+      "site": "www.kb6nu.com",
+      "fits": true,
+      "why": "Hands-on ham story tied to Technician exam question"
+     },
+     {
+      "in_feed": false,
+      "title": "(TLP:AMBER) WaterISAC’s Quarterly Water Sector Incident Summary, July to September 2026",
+      "site": "www.waterisac.org",
+      "fits": false,
+      "why": "Members-only page, nothing readable"
+     },
+     {
+      "in_feed": false,
+      "title": "Product Spotlight: Water - Fractionation platform transforms PFAS remediation",
+      "site": "www.tpomag.com",
+      "fits": false,
+      "why": "Product spotlight, effectively an ad"
+     },
+     {
+      "in_feed": true,
+      "title": "Environmental and Public Health Coalition Petition EPA to Lower Nitrate MCL",
+      "site": "www.asdwa.org",
+      "fits": true,
+      "why": "Petition to EPA to lower nitrate drinking water limit"
+     },
+     {
+      "in_feed": false,
+      "title": "What is wholesale water vs. retail water?",
+      "site": "www.waterworld.com",
+      "fits": true,
+      "why": "Plain explainer on water systems and quality responsibilities"
+     },
+     {
+      "in_feed": true,
+      "title": "The Challenge Was Big. The Job Was Tough. The Plant Team Was Up to the Task.",
+      "site": "www.tpomag.com",
+      "fits": true,
+      "why": "Water plant team solving a real operations problem"
+     },
+     {
+      "in_feed": true,
+      "title": "FCC Amateur Radio License Processing Delays",
+      "site": "www.arrl.org",
+      "fits": true,
+      "why": "FCC licensing delays affect his General upgrade"
+     }
+    ]
+   },
+   "fit_end": {
+    "stories": 0,
+    "dropped": 0,
+    "first_fit": 0,
+    "first": 0,
+    "dropped_should_keep": 0,
+    "dropped_sampled": 0,
+    "pass": false,
+    "items": []
+   },
+   "theme": {
+    "pass": false,
+    "why": "no screenshots"
+   },
+   "interface": {
+    "pass": false,
+    "why": "no screenshots"
+   },
+   "run": {
+    "checks": [
+     {
+      "run": "20261222T205926Z-ohio-water",
+      "kept": 1,
+      "shown_before": 0
+     },
+     {
+      "run": "20261222T210039Z-ohio-water",
+      "kept": 0,
+      "shown_before": 0
+     }
+    ],
+    "pass": true,
+    "last_two": [
+     {
+      "run": "20261222T205926Z-ohio-water",
+      "kept": 1,
+      "shown_before": 0
+     },
+     {
+      "run": "20261222T210039Z-ohio-water",
+      "kept": 0,
+      "shown_before": 0
+     }
+    ]
+   },
+   "revisions": {
+    "run": {
+     "ohio-water": 1
+    },
+    "contract": {}
+   },
+   "feed_sizes": {
+    "setup": 58,
+    "run": 59,
+    "contract": 0,
+    "theme": 0,
+    "interface": 0
+   },
+   "unchanged": {
+    "theme": {
+     "rules": true,
+     "ratings_kept": true
+    },
+    "interface": {
+     "rules": true,
+     "ratings_kept": true
+    }
+   }
+  }
+ },
+ {
+  "round": "r3",
+  "tester": "t1",
+  "persona": {
+   "name": "Marisol Quintero",
+   "summary": "Marisol is 34 and drives a reach truck on the night shift (10 pm to 6:30 am, Sunday to Thursday) at a grocery distribution warehouse outside Stockton, California. She rents half of a duplex with her 11-year-old son, Mateo, and her mother lives ten minutes away and covers the nights. She left community college after three semesters when Mateo was born and has been in warehouses ever since. She is a shift safety committee member, mostly because nobody else would do it. On Saturdays she plays defensive midfield, badly and happily, in an over-30 women's rec league. She keeps a 2009 Corolla alive with videos and a borrowed socket set. She started using Claude Code after a cousin showed her how, to turn her pay stubs and posted schedules into a spreadsheet that checks her overtime, shift differential and sick hours, because payroll has shorted her twice. She has an OpenRouter key because the cousin set one up for her with ten dollars of credit.",
+   "values": [
+    "Being paid exactly what she is owed, and being able to show it",
+    "Plain speech, with the point first and no sales pitch",
+    "Sleep, which she guards like money",
+    "Showing up for her son and her teammates",
+    "Fixing things before replacing them",
+    "Knowing whether a claim comes from someone who has actually done the job"
+   ],
+   "deserves_attention": [
+    "Women's professional soccer, especially the NWSL and Liga MX Femenil: trades, tactics, injuries and how players are paid and treated",
+    "Warehouse work and workers' rights: California labor law, heat rules, quota laws, forklift safety, OSHA citations and union drives",
+    "Tabletop board games, especially cooperative ones an 11-year-old and a tired adult can finish in under an hour",
+    "Keeping an older car running: common Corolla faults, recalls, used parts prices and repairs she can do in a driveway",
+    "Renting in California: rent caps, deposit rules and what a landlord can and cannot do"
+   ],
+   "tired_of": [
+    "Anything about AI replacing or 'transforming' jobs, written by people who have never worked a loading dock",
+    "Listicles and affiliate 'best of' pages that clearly tested nothing",
+    "Celebrity gossip dressed up as sports coverage",
+    "Hustle and productivity advice, including waking at 5 am",
+    "Headlines that hold back the one fact she wants"
+   ],
+   "how_they_read": "Mostly on her phone, on her 2 am lunch break and in the school pickup line, in bursts of five to fifteen minutes. She skims headlines hard, opens perhaps one in ten, and wants to know in the first two sentences what happened and whether it affects her. She reads long pieces only about soccer or her legal rights, usually on Friday on the old family laptop. She reads English and Spanish comfortably.",
+   "computer_skill": "Moderate to low. She is quick with her phone and fine with spreadsheets and warehouse scanner software. She can open a terminal and type the command her cousin wrote on a sticky note, but she does not program, does not know git, and gets wary when asked to edit a config file or paste something she doesn't understand. She will follow clear steps one at a time and stops if something mentions cost without saying how much.",
+   "domain": "warehouse and soccer"
+  },
+  "seconds": {
+   "setup": 416,
+   "run": 109,
+   "contract": 360,
+   "theme": 67,
+   "interface": 167
+  },
+  "cost_usd": {
+   "host_cost": 2.57,
+   "tester_cost": 0.83,
+   "judge": 0.22
+  },
+  "notes": [
+   {
+    "stage": "setup",
+    "expected": "Type the two install lines, answer a few questions, put in my key, and get a short list of stuff about my five things that I can read on my phone at lunch. I wanted to know the cost before anything spent my money.",
+    "happened": "The install was easy. Setup asked one plain question, then had me run a command for the key, then showed the sites, an example of what got in and what got left out, and the cost (usually under 1 cent a check, never more than 15 cents). I got a feed. Soccer, renting and worker news are mostly good. The Why button said plainly 'It is about Women's soccer, which you asked for'. But car is weak: one of my first ten is Volvo S60 problems, another is a clutch fix on some car that's been sitting 30 years, and none I saw is about a Corolla. Board games: the only one near the top is a review of a cyberpunk game, and I can't tell if it's co-op, under an hour, or OK for an 11-year-old. In the list I saw nothing about forklifts, heat or quota laws, which is what I care about most for work. The renting stories are San Francisco, the Bay Area, LA and SoCal, nothing Stockton.",
+    "hesitated": "The key command was 'python3' plus a very long /tmp/... path. It didn't match the one in the README, and typing that off the screen into another window made me nervous. I also didn't know who 'Typesafe' is, the company that gets the story text. The part about 'Under Source details & schedule at the end of the feed' is something I'd have to go hunting for.",
+    "easier": "Tell me up front that it only works on the computer and not my phone. Keep to my real car and to games that actually are co-op, short and kid-friendly. Say 'none found about forklifts or heat rules today' if that's the case. Give a shorter key command.",
+    "blocked_or_misled": "The layout choice said Timeline was 'easy on a phone-sized screen', so I figured I could read it on my phone. Then it said the feed works only on this computer while the session is open. I read on my phone at 2 am and in the pickup line, so that matters a lot. It also said a story leaves after three days, but the feed has stories from Nov 25, about four weeks old, which confused me.",
+    "got_what_i_wanted": true
+   },
+   {
+    "stage": "run",
+    "expected": "Ask in plain words, get only what's new since last time, and not see the same stories again.",
+    "happened": "Asking in normal words worked. The first check found one new story, a board game called Aetherspire (dated Nov 30), marked New at the top. The second check found nothing new and said so plainly, including that The Family Gamers couldn't be reached. Nothing old came back marked as new. All the old ones are still listed under a line 'Already here when you looked at 09:13 PM', and 'Hide them' folds them away, leaving just the new one and an end. I rated Aetherspire 'More like this' and it said 'Saved. Your rules change only when you agree.'",
+    "hesitated": "The README says stories you were shown don't come back, but the whole old list is still sitting there until I press 'Hide them'. The summary says up to four players but not how long it takes or what age it's for, which is what I need. The bottom says 'Some sites could not be read' in big letters, which looked worse than it was (22 of 23). Refresh had an orange dot and I didn't know what it meant. Neither check told me what it cost.",
+    "easier": "Fold the old ones away by default. Tell me game time and age for board games. One line with what the check cost.",
+    "blocked_or_misled": "nothing",
+    "got_what_i_wanted": true
+   },
+   {
+    "stage": "contract",
+    "expected": "Ask in plain words for more warehouse stuff and fewer videos about other cars, see what would change before saying yes, and be able to take one back.",
+    "happened": "Both times it showed me first, with the actual story titles, and nothing changed until I said yes. Warehouse: it added a 'Warehouse work' section with two stories (Amazon walkout, Cal/OSHA fines). It was honest that it found nothing new about forklifts or quota laws, and the four feeds it tried kept 0 of 70. Cars: it said exactly one story would drop, the Volvo, and that other-car repair videos could still get through. After the yes, the Volvo was gone. When I asked to undo, the Volvo came back and the warehouse section stayed. It told me on its own that the undo also removed the 2009 Corolla topic it had added with it.",
+    "hesitated": "It offered me two versions of the car rule with a lot of detail about wording tests, more than I wanted on a lunch break. Neither warehouse story is what I asked for: no forklift, heat or quota rule, and one is a paywalled story about fines for all employers. The warehouse section only fills when I ask in the chat, not when I hit Refresh, which I will probably forget. 'Your agent:' in front of the summaries is an odd way to label them.",
+    "easier": "Shorter proposals: what comes in, what drops out, what it costs, yes or no. Let the Refresh button fill the warehouse section too.",
+    "blocked_or_misled": "nothing",
+    "got_what_i_wanted": true
+   },
+   {
+    "stage": "theme",
+    "expected": "Say it in my own words (big letters, bold dark headlines, no tiny gray text, calm colors, not pure black at night, like a simple newspaper), see a sample, then switch.",
+    "happened": "It built 'Evening Paper' and gave me a preview with my own stories before touching anything. After I said yes my real feed looked the same as the preview. Light is off-white with big bold black headlines. Dark is soft charcoal with light headlines. Text is big and easy to read. That is what I asked for.",
+    "hesitated": "The preview was missing Refresh, Attention Contract and Usage from the left menu, but it had warned me it might not show every button. The 'failed' notice it mentioned when closing the preview would have worried me without the explanation.",
+    "easier": "Fix the little icon next to 'Attention Contract' in the left menu: on my real feed it is squished to a tiny speck, in both light and dark. A way to read it on my phone is what would matter most.",
+    "blocked_or_misled": "nothing",
+    "got_what_i_wanted": true
+   },
+   {
+    "stage": "interface",
+    "expected": "Big subject buttons with counts, then just headlines, tap one for two sentences and open or rate, and a Friday pile for long ones, shown to me before switching.",
+    "happened": "It built 'Break Time' and it is very close to what I described. In the preview I opened Work, expanded a headline, saved it for Friday, rated it, opened the story (new tab) and found it in the Friday pile. On the real feed it works in light and dark, with big text. It fixed the headline that was only a date when I complained.",
+    "hesitated": "No dates anywhere, not in the list and not when a story is open, so I can't tell last week's semifinal from today's news. That matters most for soccer. I didn't see anything marking what's new or what I already opened, so I'd see the same 16 soccer headlines at the next break. One story opened to four lines, not two sentences' worth of a quick look. Under some headlines it says 'Warehouse work' instead of the site, so I don't know who wrote it. The Friday pile only lives in this browser on this computer. Sources, Attention Contract, Usage and Theme are gone from the screen.",
+    "easier": "Put the date next to the source. Show 'New' and fade what I've opened. Let me read it on my phone. 'Long ones' for Friday would also help if it showed which are long.",
+    "blocked_or_misled": "nothing",
+    "got_what_i_wanted": true
+   }
+  ],
+  "final": {
+   "changes": [
+    "Let me read it on my phone. I read at 2 am on break and in the pickup line, and the feed only runs on the computer while the session is open. I should also have been told that before setup, instead of seeing 'easy on a phone-sized screen'.",
+    "Find the stories I actually asked for. I want California warehouse rules (forklifts, heat, quotas, Cal/OSHA), things that apply to my 2009 Corolla, and board games that are co-op, under an hour and fine for an 11-year-old. When there's nothing, say so instead of filling in with a Volvo, a cyberpunk game review or a barista dispute.",
+    "Show on each story, in my subject view, the date and whether it's new or already opened, so I don't reread the same list or mistake old news for today's."
+   ],
+   "again_tomorrow": false,
+   "why": "Probably not tomorrow. I liked a lot of it: it showed me changes before making them, undo worked, the cost was tiny, and the big-letter look and subject buttons are what I wanted. But tomorrow I'd be on my phone, and it isn't there. I might open it Friday on the old laptop for the soccer and renting stories, if I can get it running again by asking in Claude Code."
+  },
+  "judged": {
+   "fit": {
+    "stories": 39,
+    "dropped": 190,
+    "first_fit": 7,
+    "first": 10,
+    "dropped_should_keep": 4,
+    "dropped_sampled": 10,
+    "pass": false,
+    "items": [
+     {
+      "in_feed": false,
+      "title": "Ken Paff, 1946-2026: Long-Distance Runner of the Teamsters Reform Movement",
+      "site": "labornotes.org",
+      "fits": true,
+      "why": "Teamsters reform leader's death; union movement news, plainly told"
+     },
+     {
+      "in_feed": false,
+      "title": "Eight weeks of diesel price declines may be coming to an end",
+      "site": "www.freightwaves.com",
+      "fits": false,
+      "why": "Diesel surcharge prices, freight industry business"
+     },
+     {
+      "in_feed": false,
+      "title": "$700 Later And Still No Heat! Did We Finally Fix It? - Part 2",
+      "site": "www.youtube.com",
+      "fits": false,
+      "why": "2023 Kia heat diagnosis, not her older Corolla"
+     },
+     {
+      "in_feed": true,
+      "title": "California board approves ban on working with artificial stone countertops",
+      "site": "www.safetyandhealthmagazine.com",
+      "fits": true,
+      "why": "California worker safety ban with concrete death figures"
+     },
+     {
+      "in_feed": true,
+      "title": "Baristas Accuse Blue Bottle of ‘Union-Busting’ Over Berkeley Cafe Closure",
+      "site": "ww2.kqed.org",
+      "fits": true,
+      "why": "California union-busting complaint and layoffs"
+     },
+     {
+      "in_feed": true,
+      "title": "Neon Hope Review",
+      "site": "www.boardgamequest.com",
+      "fits": true,
+      "why": "Hands-on review of a cooperative card game"
+     },
+     {
+      "in_feed": true,
+      "title": "Renting in the Bay Area? What to Do if Floods Damage Your Home During El Niño",
+      "site": "ww2.kqed.org",
+      "fits": true,
+      "why": "California renters' repair rights and landlord duties"
+     },
+     {
+      "in_feed": true,
+      "title": "Mexico learns their fate in the 2027 World Cup after the official draw",
+      "site": "www.fmfstateofmind.com",
+      "fits": true,
+      "why": "Mexico women's World Cup draw, group stated up front"
+     },
+     {
+      "in_feed": true,
+      "title": "How to Fix a DEAD PEDAL (First Drive in 30yrs)",
+      "site": "www.youtube.com",
+      "fits": false,
+      "why": "Barn-find clutch job with affiliate links, not Corolla"
+     },
+     {
+      "in_feed": false,
+      "title": "Prestige Doesn’t Pay the Rent: What The Dallas Cowboys Cheerleaders Can Teach Us About Dream Jobs",
+      "site": "onlabor.org",
+      "fits": true,
+      "why": "Labor analysis of underpaid women in pro sports"
+     },
+     {
+      "in_feed": true,
+      "title": "NLRB complaint, again, says Amazon is joint employer with its DSPs",
+      "site": "www.freightwaves.com",
+      "fits": true,
+      "why": "NLRB complaint on Amazon joint employer, warehouse-sector labor rights"
+     },
+     {
+      "in_feed": false,
+      "title": "Pittsburgh Wins Countywide Paid Parental Leave Law After Push by Unions and Community Groups",
+      "site": "labornotes.org",
+      "fits": true,
+      "why": "Workers' rights win on paid leave through union organizing"
+     },
+     {
+      "in_feed": true,
+      "title": "San Francisco’s New Tenant Protections You Need to Know About in 2027",
+      "site": "ww2.kqed.org",
+      "fits": false,
+      "why": "San Francisco-only rules; she rents near Stockton"
+     },
+     {
+      "in_feed": false,
+      "title": "How To Replace Toyota Front Lower Control Arms",
+      "site": "www.youtube.com",
+      "fits": true,
+      "why": "DIY Toyota front-end repair by a Toyota specialist"
+     },
+     {
+      "in_feed": false,
+      "title": "Truckload Spot Rates Hit Record $3.81 as Rejections Surge",
+      "site": "www.freightwaves.com",
+      "fits": false,
+      "why": "Trucking spot rate market data"
+     },
+     {
+      "in_feed": false,
+      "title": "Magic: The Gathering Addresses The Future Of Reality Fracture Echoverse Cards",
+      "site": "coopboardgames.com",
+      "fits": false,
+      "why": "Magic card lore, not cooperative family board games"
+     },
+     {
+      "in_feed": false,
+      "title": "Free browser board game Stratego Online",
+      "site": "everythingboardgames.com",
+      "fits": false,
+      "why": "Promotional blurb for online two-player Stratego"
+     },
+     {
+      "in_feed": true,
+      "title": "Liga Femenil: Club América is 90 minutes away from becoming bicampeonas after defeating Monterrey 4-2",
+      "site": "www.fmfstateofmind.com",
+      "fits": true,
+      "why": "Liga MX Femenil final first leg, result in headline"
+     },
+     {
+      "in_feed": false,
+      "title": "How to Replace Front Brakes 1988-2000 GMC K2500",
+      "site": "www.youtube.com",
+      "fits": false,
+      "why": "Brakes on a GMC truck, parts-store promotion"
+     },
+     {
+      "in_feed": true,
+      "title": "Top 5 Problems Volvo S60 Sedan 2nd Generation 2011-2018",
+      "site": "www.youtube.com",
+      "fits": false,
+      "why": "Volvo S60 problem list, wrong car"
+     }
+    ]
+   },
+   "fit_end": {
+    "stories": 42,
+    "dropped": 199,
+    "first_fit": 7,
+    "first": 10,
+    "dropped_should_keep": 0,
+    "dropped_sampled": 10,
+    "pass": false,
+    "items": [
+     {
+      "in_feed": false,
+      "title": "Prestige Doesn’t Pay the Rent: What The Dallas Cowboys Cheerleaders Can Teach Us About Dream Jobs",
+      "site": "onlabor.org",
+      "fits": false,
+      "why": "Cheerleader pay; outside her soccer and warehouse interests"
+     },
+     {
+      "in_feed": true,
+      "title": "San Francisco’s New Tenant Protections You Need to Know About in 2027",
+      "site": "ww2.kqed.org",
+      "fits": false,
+      "why": "San Francisco-only tenant rules; she rents near Stockton"
+     },
+     {
+      "in_feed": false,
+      "title": "What's Up Wednesday 12/9/26",
+      "site": "www.youtube.com",
+      "fits": false,
+      "why": "No content or topic given"
+     },
+     {
+      "in_feed": false,
+      "title": "Cruz Azul prevail over Chivas and become Apertura 2026 Liga MX Champions",
+      "site": "www.fmfstateofmind.com",
+      "fits": false,
+      "why": "Men's Liga MX; she follows the women's game"
+     },
+     {
+      "in_feed": true,
+      "title": "Liga Femenil: Club América is 90 minutes away from becoming bicampeonas after defeating Monterrey 4-2",
+      "site": "www.fmfstateofmind.com",
+      "fits": true,
+      "why": "Liga MX Femenil final first leg, result up front"
+     },
+     {
+      "in_feed": false,
+      "title": "Supportive housing units were built to solve CA homelessness. Financial strain could wipe out many",
+      "site": "laist.com",
+      "fits": false,
+      "why": "Homeless housing funding, not renter rights"
+     },
+     {
+      "in_feed": true,
+      "title": "NLRB complaint, again, says Amazon is joint employer with its DSPs",
+      "site": "www.freightwaves.com",
+      "fits": true,
+      "why": "Amazon labor complaint on joint employer status, workers' rights"
+     },
+     {
+      "in_feed": false,
+      "title": "Truckload Spot Rates Hit Record $3.81 as Rejections Surge",
+      "site": "www.freightwaves.com",
+      "fits": false,
+      "why": "Freight market pricing, not warehouse work or rights"
+     },
+     {
+      "in_feed": true,
+      "title": "Renting in the Bay Area? What to Do if Floods Damage Your Home During El Niño",
+      "site": "ww2.kqed.org",
+      "fits": true,
+      "why": "Landlord repair duties and renter steps after flooding"
+     },
+     {
+      "in_feed": false,
+      "title": "Ravensburger Is Hiring For A Second Trading Card Game With A Secret Licence",
+      "site": "coopboardgames.com",
+      "fits": false,
+      "why": "Trading card game hiring news, not co-op family games"
+     },
+     {
+      "in_feed": true,
+      "title": "Mexico learns their fate in the 2027 World Cup after the official draw",
+      "site": "www.fmfstateofmind.com",
+      "fits": true,
+      "why": "Mexico's Women's World Cup draw, opponents named"
+     },
+     {
+      "in_feed": false,
+      "title": "One in a Million Game Review",
+      "site": "www.meeplemountain.com",
+      "fits": false,
+      "why": "Card game review with no sign of co-op play"
+     },
+     {
+      "in_feed": true,
+      "title": "Cal/OSHA proposal could multiply workplace safety fines for California employers",
+      "site": "thebusinessjournal.com",
+      "fits": true,
+      "why": "Cal/OSHA fines could rise for large employers like hers"
+     },
+     {
+      "in_feed": false,
+      "title": "California’s Homeless Housing Is Running Out of Money",
+      "site": "ww2.kqed.org",
+      "fits": false,
+      "why": "Homeless housing funding, not renter rights"
+     },
+     {
+      "in_feed": true,
+      "title": "California board approves ban on working with artificial stone countertops",
+      "site": "www.safetyandhealthmagazine.com",
+      "fits": true,
+      "why": "California worker safety ban, with concrete facts"
+     },
+     {
+      "in_feed": true,
+      "title": "Neon Hope Review",
+      "site": "www.boardgamequest.com",
+      "fits": true,
+      "why": "Hands-on review of a cooperative card game"
+     },
+     {
+      "in_feed": false,
+      "title": "Free browser board game Stratego Online",
+      "site": "everythingboardgames.com",
+      "fits": false,
+      "why": "Promotional browser game post, not cooperative"
+     },
+     {
+      "in_feed": true,
+      "title": "Top 5 Problems Volvo S60 Sedan 2nd Generation 2011-2018",
+      "site": "www.youtube.com",
+      "fits": false,
+      "why": "Volvo S60 faults, not her Corolla"
+     },
+     {
+      "in_feed": false,
+      "title": "The Last 5% Always Takes the Longest",
+      "site": "www.youtube.com",
+      "fits": false,
+      "why": "CR-V project update with no usable repair detail"
+     },
+     {
+      "in_feed": true,
+      "title": "How to Fix a DEAD PEDAL (First Drive in 30yrs)",
+      "site": "www.youtube.com",
+      "fits": false,
+      "why": "Barn find clutch and differential work, not Corolla upkeep"
+     }
+    ]
+   },
+   "theme": {
+    "matches_request": true,
+    "light_works": true,
+    "dark_works": true,
+    "real_stories": true,
+    "readable": true,
+    "problems": [
+     "The 'Attention Contract' sidebar label is too wide at the larger text size, so its icon shrinks to a tiny speck and the label is out of line with the other items, in both light and dark",
+     "The 'Your agent:' label is slightly larger than the summary text beside it, which looks a little uneven"
+    ],
+    "pass": true
+   },
+   "interface": {
+    "matches_request": true,
+    "light_works": true,
+    "dark_works": true,
+    "real_stories": true,
+    "readable": true,
+    "problems": [
+     "Minor: button borders are low contrast, especially in dark mode, though the labels and counts are clear",
+     "Minor: the Friday pile looks the same as the subject buttons, so nothing sets it apart as a saved list",
+     "Not verifiable from the screenshots, not counted against it: story content (real_stories is inferred only from the plausible, uneven counts), the headline list, two-sentence preview, open/rate/save for Friday controls, and the fix for the 'December 13, 2026' headline under Work"
+    ],
+    "pass": true
+   },
+   "run": {
+    "checks": [
+     {
+      "run": "20261222T211424Z-my-feed",
+      "kept": 1,
+      "shown_before": 0
+     },
+     {
+      "run": "20261222T211505Z-my-feed",
+      "kept": 0,
+      "shown_before": 0
+     }
+    ],
+    "pass": true,
+    "last_two": [
+     {
+      "run": "20261222T211424Z-my-feed",
+      "kept": 1,
+      "shown_before": 0
+     },
+     {
+      "run": "20261222T211505Z-my-feed",
+      "kept": 0,
+      "shown_before": 0
+     }
+    ]
+   },
+   "revisions": {
+    "run": {
+     "my-feed": 1
+    },
+    "contract": {
+     "my-feed": 4
+    }
+   },
+   "feed_sizes": {
+    "setup": 39,
+    "run": 40,
+    "contract": 42,
+    "theme": 42,
+    "interface": 42
+   },
+   "unchanged": {
+    "theme": {
+     "rules": true,
+     "ratings_kept": true
+    },
+    "interface": {
+     "rules": true,
+     "ratings_kept": true
+    }
+   }
+  }
+ },
+ {
+  "round": "r3",
+  "tester": "t2",
+  "persona": {
+   "name": "Gurdev Singh Brar",
+   "summary": "Gurdev is 57 and has run a two-van locksmith business in Winnipeg for 23 years, after arriving from Moga, Punjab, in his twenties and working first as a warehouse night guard. He is married to Harpreet, a pharmacy assistant. Their daughter is an articling accountant in Calgary, and their son works with him three days a week and wants to take on more automotive key programming. Gurdev still takes the 2 a.m. lockout calls in January because he doesn't like sending his son. He curls in a Monday night seniors-and-anyone league, badly and happily, and cooks the Sunday dal himself. He uses Claude Code for one small thing: a script that turns his scrawled job notes and a price list into tidy invoices and a month-end summary for his bookkeeper. His nephew set it up and gave him an OpenRouter key.",
+   "values": "Turning up when he said he would. Charging a fair price and saying it before starting. Not teaching burglars anything. Knowing how a thing works before trusting it. Seva, which for him means quietly rekeying the locks for free when a woman has left a violent partner. Plain answers, including 'I don't know'.",
+   "deserves_attention": [
+    "Vehicle key and immobiliser security: relay theft, CAN bus injection, new anti-theft rules in Canada, and which carmakers are restricting access for independent locksmiths",
+    "Smart locks and residential hardware: recalls, published vulnerabilities, battery failure in extreme cold, and lock grading standards",
+    "Curling: Grand Slam and Canadian championship results, Manitoba rinks, rule and equipment disputes such as sweeping and electronic hog line handles",
+    "Right-to-repair laws and court or regulatory decisions affecting small trades",
+    "Punjabi and North Indian home cooking, especially slow-cooked dals and how people adapt them to Canadian ingredients"
+   ],
+   "tired_of": "Hype about AI and smart homes, 'ten hacks' articles, videos that take twelve minutes to say one thing, scam locksmith listings that quote $29 and charge $300, breathless crime stories that blame a gadget without explaining it, and American news presented as if it applies in Manitoba.",
+   "how_they_read": "On his phone in the van while waiting for a customer, in bursts of five minutes, and more carefully at the kitchen table on Sunday mornings with reading glasses and chai. He skims headlines, wants the point in the first two sentences, checks the date and the source, and will read a long technical piece all the way through if it concerns a lock or a car he actually services. His English is fluent, though he dislikes slang and idioms piled on each other.",
+   "computer_skill": "Modest but stubborn. He is very capable with key programming tablets and diagnostic tools, comfortable with email, spreadsheets and WhatsApp, and nervous in a terminal. He can run a command he has written on a sticky note, copies error messages exactly, and asks before agreeing to anything that deletes, installs or costs money.",
+   "domain": "locksmithing and curling"
+  },
+  "seconds": {
+   "setup": 393,
+   "run": 76,
+   "contract": 119,
+   "theme": 255,
+   "interface": 291
+  },
+  "cost_usd": {
+   "host_cost": 2.61,
+   "tester_cost": 0.84,
+   "judge": 0.21
+  },
+  "notes": [
+   {
+    "stage": "setup",
+    "expected": "Type the two install lines, run setup, put in my key without showing it in the chat, say what I care about, and get a short list of recent stories on my five subjects with no American news dressed up as mine and no junk.",
+    "happened": "The install worked first time. Setup asked one plain question, then had me run one command for the key, which hid it and tested it. It tried the sites on real stories before asking me to approve, and told me the cost (under a cent a check, never more than 15 cents). The feed opened and ends with \"You're all caught up\". Of the first ten: the curling ones are good, Tesla phone key is fine, Kadhi is good cooking but not a dal. Two are American right-to-repair (US military bill, John Deere in Missouri), one is a BBC \"simple trick thieves use\" headline that sounds like what I said I'm tired of, and one is a whole chicken curry. No smart lock, recall or cold battery story in the first ten, or that I saw further down. The Honda key codes story, the one I would most want, was about twelfth. \"Why\" under Kadhi gave a plain reason.",
+    "hesitated": "At the key command, a long path I had to run in the other window. At the approval box, which was crowded and named a company I don't know (TypeSafe AI) that gets the story text. The preview said only about 6 of the first 10 look right, and I approved anyway to see it.",
+    "easier": "Leave out or push down American items, as I asked. Put the best car key story at the top. Say clearly before approval that three of my topics (lock recalls, sweeping and hog line disputes, dals) found next to nothing; it told me only afterwards. Many stories are three or four weeks old, so showing that more plainly would help. A shorter approval box.",
+    "blocked_or_misled": "nothing",
+    "got_what_i_wanted": true
+   },
+   {
+    "stage": "run",
+    "expected": "Ask for a check, get only stories I had not seen, or be told there are none. Later the same day, the same again, with old stories out of the way.",
+    "happened": "Both checks said nothing new, in plain words. No story was added twice. But the page still showed the same long list as before, with no mark or line to show I had already seen them, so at a glance it looks like the same feed brought back. The first answer was muddled: it said a refresh a minute earlier had \"kept 22\" (I had not asked for one that I know of), then offered three \"worth a look\" that I had already seen, one dated Nov 22. The second time it told me CurlManitoba could not be read (HTTP Error 415) and the page said 15 of 16 sources, which was honest. I rated the Kadhi \"More like this\" and it said \"Saved. Your rules change only when you agree.\"",
+    "hesitated": "At the first answer, trying to work out whether those 22 were new to me or not. At the page, scrolling the same headlines and wondering if anything had changed.",
+    "easier": "After I have seen stories, fold them away or grey them and say \"nothing new since you last looked\" at the top. Don't suggest stories I already saw. Don't show me error codes; \"CurlManitoba did not answer, will try again\" is enough.",
+    "blocked_or_misled": "nothing",
+    "got_what_i_wanted": true
+   },
+   {
+    "stage": "contract",
+    "expected": "Ask in my own words for more slow-cooked dals and less American news, see what each would do before I say yes, see the feed change, then take one back.",
+    "happened": "Both worked. For dals it tried first and showed me three example recipes, said it would keep up to 5 per check, that they are mostly old ones, probably under one new a week, and the cost. The five appeared at the top marked New, with a line showing what I had already seen. For American news it wrote the rule in plain words and named exactly the three stories that would leave and said Honda would stay. They left. Then I changed my mind and asked to undo it: all three came back and the dals stayed. It warned me the military bill kind can return too and offered a narrower rule.",
+    "hesitated": "At the dal box: it named five sites and said 5 of 40 but listed only three. \"Section\" was new to me. Also the dals are dated 2015 to 2025 but marked New, which is new to me and not new in the world.",
+    "easier": "List all five recipes before I say yes. Say \"new to you\" for old recipes. The dals fill the whole first screen; I might want one or two there and the lock and curling news still on top.",
+    "blocked_or_misled": "nothing",
+    "got_what_i_wanted": true
+   },
+   {
+    "stage": "theme",
+    "expected": "Say the look in my own words and get it: big letters, dark text, warm cream, maroon links and buttons, a calm dark night version, and ideally on my phone.",
+    "happened": "It told me first that the feed will not reach my phone, only this computer. The first try gave cream and maroon by day, dark brown and dusty rose by night, with bigger story text, but the side menu stayed small and the story text was soft brown, faint at night. I said so and it fixed both: menu large, story text near-black by day and bright cream by night. Now it is what I asked. Names, dates and the Rate and Why words are still smallish but readable.",
+    "hesitated": "The offer of a claude.ai page for the phone, which would put my stories there; I did not take it up. Also a line that the page will now ask me to confirm rule changes because of \"custom styling\", which I did not understand. The second change took a while with several messages about measurements.",
+    "easier": "A way to read it on my phone, since that is where I read most. Make everything bigger the first time when I say bigger. Leave out talk about previews and widths.",
+    "blocked_or_misled": "The first answer said the letters were bigger throughout, including buttons, but the menu words on the left were still small. The phone is where I mostly read and this feed cannot be opened there as it stands.",
+    "got_what_i_wanted": true
+   },
+   {
+    "stage": "interface",
+    "expected": "Describe a \"key board\" with five subject tabs and counts, headlines that open to a couple of sentences with read, more, less and done, in my colours, with my real stories.",
+    "happened": "I got what I described, at a new address, with my real stories in light and dark. The counts went down when I pressed Done, a dal story opened its first sentences, the full story opened in a new tab, and Less like this said Saved. Done could not be taken back at first; it told me so up front, I asked, and it added Bring it back, which worked. Car key stories have no opening sentences because Google News only gives headlines, which it explained. The Locks tab holds only three Locksmith Ledger trade pieces, nothing on recalls or cold batteries.",
+    "hesitated": "There are now two addresses, the old feed and the key board, and I would have to remember which is which. Sources and Contract are only in the old one. A small black Refresh box sits in the corner looking unlike the rest.",
+    "easier": "One address. Work on my phone. Say on the tab or story what is new. A note that put-away stories are remembered only in this browser is something I will forget.",
+    "blocked_or_misled": "nothing",
+    "got_what_i_wanted": true
+   }
+  ],
+  "final": {
+   "changes": [
+    "Let me read it on my phone. I read most in the van, and both the feed and the key board open only on the computer. The offer of a claude.ai page was a still copy with my stories stored there, and I did not take it up.",
+    "Find better things for my trade and follow what I said I'm tired of. There was nothing on smart lock recalls or batteries failing in the cold, the Locks tab was only three trade magazine pieces, and American items and a 'simple trick thieves use' headline got through. The car key stories from Google News also had no opening sentences.",
+    "Give me one place that shows clearly what is new since I last looked. Now there are two addresses, the old feed and the key board, with settings only on the old one, and after my checks the old feed still showed the same long list."
+   ],
+   "again_tomorrow": true,
+   "why": "Yes, but on Sunday at the computer with chai more than every day. The curling is good, the Honda key codes story matters to my work, the dals are what I asked for, it ends, and nothing changed my rules without asking me. I would not keep it up on weekdays unless it reaches my phone and brings real lock news. It also runs only while the Claude Code window is open, so I would have to remember to ask it to open my feed."
+  },
+  "judged": {
+   "fit": {
+    "stories": 22,
+    "dropped": 60,
+    "first_fit": 7,
+    "first": 10,
+    "dropped_should_keep": 1,
+    "dropped_sampled": 10,
+    "pass": false,
+    "items": [
+     {
+      "in_feed": false,
+      "title": "Sprayway De-Icer (SW-758) recalled due to improper labelling and lack of child-resistant packaging",
+      "site": "recalls-rappels.canada.ca",
+      "fits": false,
+      "why": "Labelling recall on de-icer, not locks or hardware"
+     },
+     {
+      "in_feed": false,
+      "title": "​​Bottle Holder Pillow Plush for Feeding infant self-feeding device​ recalled due to choking and aspiration hazards",
+      "site": "recalls-rappels.canada.ca",
+      "fits": false,
+      "why": "Infant product recall, unrelated to his interests"
+     },
+     {
+      "in_feed": false,
+      "title": "2 Girls and a Game: Garth Brooks and The Deputy",
+      "site": "thecurlingnews.com",
+      "fits": false,
+      "why": "Chatty podcast episode, no results or substance"
+     },
+     {
+      "in_feed": true,
+      "title": "Murgh Mussallam (Mughlai Whole Chicken Curry)",
+      "site": "sinfullyspicy.com",
+      "fits": true,
+      "why": "Slow-cooked North Indian home dish"
+     },
+     {
+      "in_feed": false,
+      "title": "Tofu Curry Recipe",
+      "site": "www.vegrecipesofindia.com",
+      "fits": false,
+      "why": "Kerala-style tofu, not Punjabi or North Indian"
+     },
+     {
+      "in_feed": true,
+      "title": "Tesla Adds New Phone Key Security Feature to Prevent Vehicle Theft",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Phone key security against vehicle theft, Canadian source"
+     },
+     {
+      "in_feed": false,
+      "title": "Plum Pudding | Christmas Pudding",
+      "site": "www.vegrecipesofindia.com",
+      "fits": false,
+      "why": "British Christmas dessert, not his cooking"
+     },
+     {
+      "in_feed": true,
+      "title": "Watered-Down Military Right To Repair In Limbo as Congress Prepares to Flip",
+      "site": "fighttorepair.substack.com",
+      "fits": false,
+      "why": "US military procurement politics, little bearing on Manitoba trades"
+     },
+     {
+      "in_feed": true,
+      "title": "The Year in Locksmithing",
+      "site": "www.locksmithledger.com",
+      "fits": true,
+      "why": "Trade review of locksmithing trends and products"
+     },
+     {
+      "in_feed": true,
+      "title": "Kadhi Recipe | Punjabi Kadhi Pakora",
+      "site": "www.vegrecipesofindia.com",
+      "fits": true,
+      "why": "Slow-simmered Punjabi home classic"
+     },
+     {
+      "in_feed": true,
+      "title": "82 Days, $36K: Farmer’s FTC Filing Describes Deere’s Crushing Repair Monopoly",
+      "site": "fighttorepair.substack.com",
+      "fits": true,
+      "why": "Court and regulatory fight over repair access"
+     },
+     {
+      "in_feed": false,
+      "title": "Older vehicles dominate Canadian car shopper interest in November",
+      "site": "www.autoserviceworld.com",
+      "fits": false,
+      "why": "Car shopping statistics, not keys or security"
+     },
+     {
+      "in_feed": false,
+      "title": "Autel Expands MaxiIM Line with New Toyota-Style 4D & 8A IKEYs and First MaxiIM RKEY Remote Keys",
+      "site": "www.locksmithledger.com",
+      "fits": true,
+      "why": "New Autel keys for Toyota programming he may service"
+     },
+     {
+      "in_feed": true,
+      "title": "Manitoba Curling Hall of Fame Announces 40th Anniversary Inductee Class",
+      "site": "curlmanitoba.org",
+      "fits": true,
+      "why": "Manitoba curling honours, held in Winnipeg"
+     },
+     {
+      "in_feed": false,
+      "title": "Honda appoints Mahito Shikama as next global CEO",
+      "site": "www.autoserviceworld.com",
+      "fits": false,
+      "why": "Carmaker executive appointment, no key or security angle"
+     },
+     {
+      "in_feed": true,
+      "title": "Olympic Curling Champs in Hong Kong",
+      "site": "thecurlingnews.com",
+      "fits": false,
+      "why": "Trophy novelty piece, not a Slam or Canadian championship"
+     },
+     {
+      "in_feed": false,
+      "title": "Jeff Veltkamp Returns as Kaba Ilco’s VP, Key Systems",
+      "site": "www.locksmithledger.com",
+      "fits": false,
+      "why": "Corporate personnel news, little practical use"
+     },
+     {
+      "in_feed": false,
+      "title": "How Lockshops Can Keep Good Employees",
+      "site": "www.locksmithledger.com",
+      "fits": false,
+      "why": "Staff retention advice, outside his listed interests"
+     },
+     {
+      "in_feed": true,
+      "title": "Jacobs, Paetz Power to Grand Slam Curling Crowns in Sydney",
+      "site": "thecurlingnews.com",
+      "fits": true,
+      "why": "Grand Slam results with Canadian winners"
+     },
+     {
+      "in_feed": true,
+      "title": "The simple trick thieves use to steal cars without the keys (and how to stop it)",
+      "site": "news.google.com",
+      "fits": false,
+      "why": "Clickbait 'simple trick' headline, general-audience explainer"
+     }
+    ]
+   },
+   "fit_end": {
+    "stories": 27,
+    "dropped": 98,
+    "first_fit": 8,
+    "first": 10,
+    "dropped_should_keep": 2,
+    "dropped_sampled": 10,
+    "pass": true,
+    "items": [
+     {
+      "in_feed": false,
+      "title": "Jeff Veltkamp Returns as Kaba Ilco’s VP, Key Systems",
+      "site": "www.locksmithledger.com",
+      "fits": false,
+      "why": "Executive appointment, no practical trade value"
+     },
+     {
+      "in_feed": true,
+      "title": "Punjabi Langar Wali Dal(Amritsari Dal)",
+      "site": "sinfullyspicy.com",
+      "fits": true,
+      "why": "Slow-cooked Punjabi dal, exactly his Sunday cooking"
+     },
+     {
+      "in_feed": false,
+      "title": "Masoor Dal Recipe (Red Lentil Dal)",
+      "site": "www.indianhealthyrecipes.com",
+      "fits": true,
+      "why": "North Indian home dal with pantry staples"
+     },
+     {
+      "in_feed": false,
+      "title": "Instant Pot Butter Chicken",
+      "site": "pipingpotcurry.com",
+      "fits": false,
+      "why": "Generic Instant Pot butter chicken, not slow home cooking"
+     },
+     {
+      "in_feed": false,
+      "title": "Canadian International AutoShow returns to Toronto in February",
+      "site": "www.autoserviceworld.com",
+      "fits": false,
+      "why": "Car show dates, nothing on keys or security"
+     },
+     {
+      "in_feed": false,
+      "title": "Sprayway De-Icer (SW-758) recalled due to improper labelling and lack of child-resistant packaging",
+      "site": null,
+      "fits": false,
+      "why": "De-icer labelling recall, not lock hardware"
+     },
+     {
+      "in_feed": true,
+      "title": "The Year in Locksmithing",
+      "site": "www.locksmithledger.com",
+      "fits": true,
+      "why": "Trade review of locksmithing trends and products"
+     },
+     {
+      "in_feed": false,
+      "title": "Badam Halwa Cake (Eggless Indian Almond Cake)",
+      "site": "sinfullyspicy.com",
+      "fits": false,
+      "why": "Almond cake, outside his dal and home cooking interest"
+     },
+     {
+      "in_feed": false,
+      "title": "Paneer Butter Masala Recipe",
+      "site": "www.vegrecipesofindia.com",
+      "fits": true,
+      "why": "North Indian home cooking recipe"
+     },
+     {
+      "in_feed": true,
+      "title": "Dal Makhani",
+      "site": "pipingpotcurry.com",
+      "fits": true,
+      "why": "Slow-cooked North Indian dal, core interest"
+     },
+     {
+      "in_feed": true,
+      "title": "Manitoba Curling Hall of Fame Announces 40th Anniversary Inductee Class",
+      "site": "curlmanitoba.org",
+      "fits": true,
+      "why": "Manitoba curling news, event in Winnipeg"
+     },
+     {
+      "in_feed": true,
+      "title": "Jacobs, Paetz Power to Grand Slam Curling Crowns in Sydney",
+      "site": "thecurlingnews.com",
+      "fits": true,
+      "why": "Grand Slam curling results"
+     },
+     {
+      "in_feed": true,
+      "title": "The simple trick thieves use to steal cars without the keys (and how to stop it)",
+      "site": "news.google.com",
+      "fits": false,
+      "why": "Clickbait 'simple trick' headline, general-audience basics he already knows"
+     },
+     {
+      "in_feed": true,
+      "title": "Watered-Down Military Right To Repair In Limbo as Congress Prepares to Flip",
+      "site": "fighttorepair.substack.com",
+      "fits": false,
+      "why": "US military repair politics, little bearing on Manitoba trades"
+     },
+     {
+      "in_feed": true,
+      "title": "Kadhi Recipe | Punjabi Kadhi Pakora",
+      "site": "www.vegrecipesofindia.com",
+      "fits": true,
+      "why": "Traditional Punjabi home dish, slowly simmered"
+     },
+     {
+      "in_feed": false,
+      "title": "Nearly two-thirds of Canadian drivers open to AI-assisted vehicle shopping",
+      "site": "www.autoserviceworld.com",
+      "fits": false,
+      "why": "AI car-shopping survey, hype he is tired of"
+     },
+     {
+      "in_feed": true,
+      "title": "82 Days, $36K: Farmer’s FTC Filing Describes Deere’s Crushing Repair Monopoly",
+      "site": "fighttorepair.substack.com",
+      "fits": true,
+      "why": "Right-to-repair court and regulatory fight, concrete costs"
+     },
+     {
+      "in_feed": true,
+      "title": "Tesla Adds New Phone Key Security Feature to Prevent Vehicle Theft",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Vehicle phone key security, Canadian source"
+     },
+     {
+      "in_feed": false,
+      "title": "AutoStore reaches 400 North American sites with Stellantis parts distribution projects",
+      "site": "www.autoserviceworld.com",
+      "fits": false,
+      "why": "Warehouse automation corporate milestone"
+     },
+     {
+      "in_feed": false,
+      "title": "Slam Spats: Brad vs Oskar and Curling TV Teams",
+      "site": "thecurlingnews.com",
+      "fits": false,
+      "why": "Video episode of curling chatter, no clear point"
+     }
+    ]
+   },
+   "theme": {
+    "matches_request": true,
+    "light_works": true,
+    "dark_works": true,
+    "real_stories": true,
+    "readable": true,
+    "problems": [
+     "Minor: the action labels (Rate, Why, Open, Copy) and the author/date lines are still noticeably smaller than the story text and menu, which is less comfortable for someone using reading glasses",
+     "Minor: the 'Rated' pill is green, outside the cream and maroon palette, and its green text on a green tint has weaker contrast than the rest of the page",
+     "Minor: headlines are regular weight and barely larger than the story text, so they stand out mainly by colour"
+    ],
+    "pass": true
+   },
+   "interface": {
+    "matches_request": true,
+    "light_works": true,
+    "dark_works": true,
+    "real_stories": true,
+    "readable": true,
+    "problems": [
+     "The dark version turns the maroon into a dusty pink on near-black, so the requested cream and maroon is only loosely kept there",
+     "The Refresh button is small, and its black box does not match the cream and maroon in the light version",
+     "The site and date line is noticeably smaller than the headline, though still legible, for someone who asked for big letters"
+    ],
+    "pass": true
+   },
+   "run": {
+    "checks": [
+     {
+      "run": "20261222T211420Z-shop-and-home",
+      "kept": 0,
+      "shown_before": 0
+     },
+     {
+      "run": "20261222T211505Z-shop-and-home",
+      "kept": 0,
+      "shown_before": 0
+     }
+    ],
+    "pass": true,
+    "last_two": [
+     {
+      "run": "20261222T211420Z-shop-and-home",
+      "kept": 0,
+      "shown_before": 0
+     },
+     {
+      "run": "20261222T211505Z-shop-and-home",
+      "kept": 0,
+      "shown_before": 0
+     }
+    ]
+   },
+   "revisions": {
+    "run": {
+     "shop-and-home": 1
+    },
+    "contract": {
+     "shop-and-home": 4
+    }
+   },
+   "feed_sizes": {
+    "setup": 22,
+    "run": 22,
+    "contract": 27,
+    "theme": 27,
+    "interface": 27
+   },
+   "unchanged": {
+    "theme": {
+     "rules": true,
+     "ratings_kept": true
+    },
+    "interface": {
+     "rules": true,
+     "ratings_kept": true
+    }
+   }
+  }
+ },
+ {
+  "round": "r3",
+  "tester": "t3",
+  "persona": {
+   "name": "Bev Tranmer",
+   "summary": "Bev is 46 and lives in a 1930s semi in Bentley, Doncaster, with her husband Col, a forklift instructor, and her 19-year-old son Reece, who is home more than he planned to be. She is a stock control supervisor at a furniture distribution warehouse, on a four-day week of early starts, and spends much of it finding out why the system says there are 40 wardrobe doors when there are 31. She rides roller coasters seriously: she has a count of 212, plans a long weekend abroad each spring with her sister, and is mildly afraid of flying to get there. She collects perfume, mostly small bottles and decants, because full bottles cost too much. She has followed women's cricket closely since a work friend dragged her to a match. She uses Claude Code at the kitchen table to keep a small script and a spreadsheet of her coaster count and perfume shelf, which Reece set up for her and then lost interest in. The OpenRouter key is one he had her make, with ten pounds of credit on it.",
+   "values": "Straight answers, and knowing where a claim came from. Value for money. Turning up when you said you would. Counting things properly. Enjoying herself without having to justify it to anyone.",
+   "deserves_attention": [
+    "Roller coaster and theme park news: new ride announcements, construction progress, opening dates, closures and removals, especially in the UK and Europe",
+    "Perfume: new releases, reformulations and discontinuations, and honest reviews of affordable scents that say how long they actually last",
+    "Women's cricket: England squads and results, The Hundred, county sides, injuries and fixtures"
+   ],
+   "tired_of": "Headlines that hold back the one fact she clicked for. Rumours written up as announcements. Influencers calling every perfume a must-have when they were sent it free. Listicles padded to fill a page. Anything with 'game-changer' in it. Being told about AI when she didn't ask.",
+   "how_they_read": "On her phone in the canteen on a twenty-minute break, and at the kitchen table on Friday mornings with a brew. She skims headlines first, wants the date and the source near the top, reads two or three things properly and drops the rest without guilt. Short paragraphs and plain English. If something is a rumour, she wants it labelled as one.",
+   "computer_skill": "Confident with Excel and the warehouse management system, including lookups and pivot tables. She is not a programmer. She can paste a command into a terminal and read what comes back, but gets wary at jargon, config files and anything that might cost money or delete something. She asks before saying yes.",
+   "domain": "theme park coasters"
+  },
+  "seconds": {
+   "setup": 352,
+   "run": 95,
+   "contract": 213,
+   "theme": 93,
+   "interface": 154
+  },
+  "cost_usd": {
+   "host_cost": 2.74,
+   "tester_cost": 0.95,
+   "judge": 0.21
+  },
+  "notes": [
+   {
+    "stage": "setup",
+    "expected": "Type two install lines, say what I like, put my key in somewhere safe, and get a short list of recent coaster, perfume and women's cricket news with dates and where it came from.",
+    "happened": "It worked. The install lines went in first go, setup asked one plain question, found nine sites itself, gave me one command for the key and showed example stories before making anything. I got 51 stories with all three subjects mixed, then four more perfume ones after I agreed to loosen a rule. Usage shows 0.2 ct spent. My first ten: Mid America Adventure in Missouri at the very top (I said mostly UK and Europe), England U19s in India, a perfume sample review from 23 November, three near-identical Acqua di Parma launch notices among the first ten or so, BBC on Filer, Plopsaland previews, Sarah Glenn's free ball, and Merlin Christmas bookings (which shows up twice, from two sites). Most are fine. Heather Knight retiring, the biggest thing for me, was about two dozen stories down.",
+    "hesitated": "At the key: a long path to a script, but it did say not to put the key in the chat and it was one paste. At 'Persolaise reviews held back as promotions', which meant the filter had already got it wrong on day one and I had to pick between rules.",
+    "easier": "Put the UK and European coaster news and the big cricket news first, and fold the duplicates and the three Acqua di Parma notices into one. Say plainly what it costs: I asked, it said it 'should be' nothing while sat there and would confirm, and then never came back to it. I found the figure on the Usage page, in 'ct'. The list is long for a twenty minute break, and some stories are a month old.",
+    "blocked_or_misled": "nothing stopped me. Small things that weren't quite right: it never gave the promised confirmation on cost; one chatty 'Do you know anybody who can name the perfumers' post came in with the rule change (it did list it); and UK Theme Park Spy failed to load on the second read, which it told me about.",
+    "got_what_i_wanted": true
+   },
+   {
+    "stage": "run",
+    "expected": "Ask for a check, get what's new since last time, and not be handed the same stories again.",
+    "happened": "Both checks found nothing new and said so plainly, with all nine sources read. The first still picked out three stories 'worth a look' (Merlin bookings, Acqua di Parma, Knight retiring) that were already there when I looked before. The second said 'Nothing new since you last had the feed open' and repeated nothing. In the browser the whole lot is still listed. The four perfume posts added in setup still say New at the top after several visits. 'Hide them' folded the old ones away and I got 'You're all caught up', with those four still sat there. I marked the chatty perfumers post 'Less like this', it said saved and that rules only change when I agree, and it stayed marked.",
+    "hesitated": "At the 'New' labels and 'Already here when you looked at 09:12 PM': I couldn't tell if New meant new to me. The assistant's line that some older ones 'may still be marked New' told me it's not the same thing.",
+    "easier": "Take the New label off once I've had it on screen, and fold the already-seen ones away by itself so I don't have to press Hide them. Show the time in my UK way, and don't offer old stories as highlights when there's nothing new.",
+    "blocked_or_misled": "nothing",
+    "got_what_i_wanted": true
+   },
+   {
+    "stage": "contract",
+    "expected": "Ask in my own words, see what would come and go before saying yes, see the feed follow, and be able to take it back.",
+    "happened": "All of that happened. For cheap perfume it said nothing had changed yet, explained a new 'Budget perfume' section and was honest that the trial was thin: one story kept out of two, with no wear time. After I agreed and it ran, one Grazia £12 Boots dupe appeared at the top; it said it couldn't open the page. For American parks it listed exactly the 9 that would go by name, I agreed, and the Missouri park and Disneyland cars left the feed. I asked it to undo and they came back, with the perfume section left alone. I scrolled down and saw the Disney ones there again.",
+    "hesitated": "At the perfume one: I was agreeing to a section with just one trial story, so I couldn't really judge what I'd get. Also it only updates if I ask it to 'run my feed searches', not from Refresh, which I'll forget. And the cost: filtering is pennies or less, but the searching 'counts against your Claude usage' with no figure.",
+    "easier": "Have the cheap perfume section fill from Refresh like the rest, and find more than one review. I'd take a few from the last few months if they say how long they last. The full feed is very long once you scroll, and has the same Katie George story twice from the BBC.",
+    "blocked_or_misled": "nothing",
+    "got_what_i_wanted": true
+   },
+   {
+    "stage": "theme",
+    "expected": "Describe a warm, simple magazine look in ordinary words and get it on my own feed, light and dark.",
+    "happened": "One message did it. 'Plum magazine' was on my feed: cream with dark text, plum buttons and menu, bigger serif headlines, site and date in bold at the top. Dark is a warm brown-black with soft cream and a paler plum. Both match what I asked for. It told me dark follows the device setting, not the time of day.",
+    "hesitated": "Barely at all. The 'if it hasn't changed, click Theme' line made me wonder for a second, but it had changed.",
+    "easier": "Write dates the British way, 22 Dec, not Dec 22. The greyed-out text on the story I marked down is faint, especially in the dark.",
+    "blocked_or_misled": "nothing",
+    "got_what_i_wanted": true
+   },
+   {
+    "stage": "interface",
+    "expected": "A 'tea break' view on my phone: three tabs with counts, one line a story, tap to read or rate, a done tick, and a message when I've finished.",
+    "happened": "It told me straight it couldn't go on my phone before building anything, and I settled for a phone-shaped one on the computer. Coasters, Perfume and Cricket tabs with counts, plum colours in light and dark, British dates. I tapped the Center Parcs headline, rated it 'More like this' (it said saved), opened the story in a new tab, and ticked one off: the count went from 23 to 22 with 'Ticked off (1)' at the bottom, and it was still 22 when I came back in dark. I never emptied a tab, so I haven't seen the finished message.",
+    "hesitated": "Headlines are cut off with '…', so on some I couldn't tell what the story was without tapping, which is the thing I hate. The short bit repeats 'UK Theme Park Spy' and the whole headline before saying anything. The dark round tick buttons have very faint outlines.",
+    "easier": "Let headlines run to two lines, strip the repeated headline from the short bit, and get it on my phone. 22 or 23 per tab is too many for a twenty minute break, and it has a job advert, several Disney bits, and Scotland, Sri Lanka and Ireland cricket in there.",
+    "blocked_or_misled": "I can't have it on my phone, which is where I'd actually read it. The assistant was clear about that.",
+    "got_what_i_wanted": false
+   }
+  ],
+  "final": {
+   "changes": [
+    "Let me read it on my phone. My twenty-minute break in the canteen is when I'd use it, and both the feed and the tea break view only work on the computer at home.",
+    "Give me a shorter list with the important things first. Big news like Heather Knight retiring should be at the top, the same story should appear only once, and job adverts, Disney filler and three near-identical Acqua di Parma launches should be dropped or folded together. 22 or 23 stories a tab is more than I'll get through.",
+    "Get me affordable perfume reviews that say how long the scent lasts, and have them arrive with everything else when I press Refresh. I got one £12 Boots dupe, and I have to remember to ask for a separate search."
+   ],
+   "again_tomorrow": true,
+   "why": "Yes, probably on Friday with a brew more than every day. It found all three of my subjects without me having a list of sites, shows where each story came from and when, told me plainly what it couldn't do, and only changed my rules when I agreed. The filtering cost pennies or less. But it isn't on my phone, it only runs while the computer and Claude session are open, and if it keeps handing me a long list with old stories in it I'd drift off within a week or two."
+  },
+  "judged": {
+   "fit": {
+    "stories": 55,
+    "dropped": 49,
+    "first_fit": 7,
+    "first": 10,
+    "dropped_should_keep": 2,
+    "dropped_sampled": 10,
+    "pass": false,
+    "items": [
+     {
+      "in_feed": true,
+      "title": "Acqua di Parma Cedro Virtuoso Ambrosia ~ new fragrance",
+      "site": "nstperfume.com",
+      "fits": true,
+      "why": "New perfume release, plainly headlined"
+     },
+     {
+      "in_feed": false,
+      "title": "Friday scent of the day 12/18",
+      "site": "nstperfume.com",
+      "fits": false,
+      "why": "Community chat thread, no news or proper review"
+     },
+     {
+      "in_feed": true,
+      "title": "Glenn makes 'free ball' history in WBBL after Dottin timed out",
+      "site": "www.bbc.co.uk",
+      "fits": true,
+      "why": "England's Sarah Glenn makes WBBL history"
+     },
+     {
+      "in_feed": false,
+      "title": "Top 10 Perfumes For Winter 2026 – Doing The Snow Dance",
+      "site": "persolaise.com",
+      "fits": false,
+      "why": "Seasonal top 10 list pointing to a video, no word on price or wear"
+     },
+     {
+      "in_feed": true,
+      "title": "Mid America Adventure reveals multi-year development plan",
+      "site": "blooloop.com",
+      "fits": true,
+      "why": "Theme park's multi-year plan including future attractions"
+     },
+     {
+      "in_feed": false,
+      "title": "An Advent Calendar to Covet! Introducing Sentier.",
+      "site": "iscentyouaday.com",
+      "fits": false,
+      "why": "Gushing over a gifted advent calendar"
+     },
+     {
+      "in_feed": true,
+      "title": "It’s Arrived! Aftelier Citrus Cordial by Mandy Aftel",
+      "site": "iscentyouaday.com",
+      "fits": false,
+      "why": "Gushing write-up of a free sample"
+     },
+     {
+      "in_feed": true,
+      "title": "Do you know anybody who can name the perfumers",
+      "site": "nstperfume.com",
+      "fits": false,
+      "why": "Industry essay on perfumer recognition, not releases or reviews"
+     },
+     {
+      "in_feed": true,
+      "title": "Plopsaland Belgium Begins Exclusive Previews of New Flying Cinema Attraction",
+      "site": "www.ukthemeparkspy.co.uk",
+      "fits": true,
+      "why": "New European park attraction with firm opening date"
+     },
+     {
+      "in_feed": false,
+      "title": "Maritz and Murray star as Ireland seal final berth",
+      "site": "www.bbc.co.uk",
+      "fits": false,
+      "why": "Men's Emerging Nations Trophy, not women's cricket"
+     },
+     {
+      "in_feed": true,
+      "title": "Acqua di Parma Zafferano Millesimato ~ new fragrance",
+      "site": "nstperfume.com",
+      "fits": true,
+      "why": "New limited edition perfume release, plainly stated"
+     },
+     {
+      "in_feed": false,
+      "title": "Shanghai Disney Resort opens third themed hotel",
+      "site": "blooloop.com",
+      "fits": false,
+      "why": "Hotel opening in Shanghai, not rides"
+     },
+     {
+      "in_feed": false,
+      "title": "Hundred adds semi-finals from 2027",
+      "site": "www.bbc.co.uk",
+      "fits": true,
+      "why": "Concrete format change to The Hundred from 2027"
+     },
+     {
+      "in_feed": false,
+      "title": "Owen Smith lined up for Metro Bank glove work",
+      "site": "yorkshireccc.com",
+      "fits": false,
+      "why": "Men's county wicketkeeping plans"
+     },
+     {
+      "in_feed": true,
+      "title": "Brett and England Women U19s prepare for World Cup with India T20 series",
+      "site": "edgbaston.com",
+      "fits": true,
+      "why": "England Women U19s results and World Cup preparation"
+     },
+     {
+      "in_feed": false,
+      "title": "Warwickshire’s Taylor included in Young Lions squad for Australia tour",
+      "site": "edgbaston.com",
+      "fits": false,
+      "why": "Men's U19 squad"
+     },
+     {
+      "in_feed": true,
+      "title": "Festive Family Days Out Boom as Merlin Theme Park Christmas Bookings Surge by 30%",
+      "site": "www.ukthemeparkspy.co.uk",
+      "fits": false,
+      "why": "Corporate bookings PR, no ride news"
+     },
+     {
+      "in_feed": true,
+      "title": "Filer's need for speed - being the fastest female bowler in England",
+      "site": "www.bbc.co.uk",
+      "fits": true,
+      "why": "Feature on England fast bowler Lauren Filer"
+     },
+     {
+      "in_feed": false,
+      "title": "Junior Bears stocking filler: On sale now",
+      "site": "edgbaston.com",
+      "fits": false,
+      "why": "Merchandise advert for children"
+     },
+     {
+      "in_feed": false,
+      "title": "Top 20 new theme park attractions in the world for 2027",
+      "site": "www.ocregister.com",
+      "fits": true,
+      "why": "New 2027 attractions worldwide, useful for trip planning"
+     }
+    ]
+   },
+   "fit_end": {
+    "stories": 56,
+    "dropped": 51,
+    "first_fit": 6,
+    "first": 10,
+    "dropped_should_keep": 1,
+    "dropped_sampled": 10,
+    "pass": false,
+    "items": [
+     {
+      "in_feed": false,
+      "title": "Mags updates on winter training plans",
+      "site": "yorkshireccc.com",
+      "fits": false,
+      "why": "Yorkshire men's squad training, not women's cricket"
+     },
+     {
+      "in_feed": false,
+      "title": "Network Rail begins work on new station linked to Universal's £5bn UK resort",
+      "site": "blooloop.com",
+      "fits": true,
+      "why": "Dated construction progress tied to Universal's UK park"
+     },
+     {
+      "in_feed": false,
+      "title": "Albert and Simpson named in England U19 squad for Australia tour",
+      "site": "www.kiaoval.com",
+      "fits": false,
+      "why": "Men's U19 squad, not women's cricket"
+     },
+     {
+      "in_feed": false,
+      "title": "England Men’s squad for South Africa ODIs announced",
+      "site": "yorkshireccc.com",
+      "fits": false,
+      "why": "England Men's ODI squad"
+     },
+     {
+      "in_feed": true,
+      "title": "Festive Family Days Out Boom as Merlin Theme Park Christmas Bookings Surge by 30%",
+      "site": "www.ukthemeparkspy.co.uk",
+      "fits": false,
+      "why": "Merlin bookings PR, no ride news"
+     },
+     {
+      "in_feed": true,
+      "title": "This £12 high street perfume smells exactly like every beauty editors' all-time favourite cult scent",
+      "site": "graziadaily.co.uk",
+      "fits": false,
+      "why": "Headline withholds the perfume name and overhypes it"
+     },
+     {
+      "in_feed": true,
+      "title": "Do you know anybody who can name the perfumers",
+      "site": "nstperfume.com",
+      "fits": false,
+      "why": "Perfumer recognition essay, no release or review"
+     },
+     {
+      "in_feed": false,
+      "title": "Warwickshire’s Taylor included in Young Lions squad for Australia tour",
+      "site": "edgbaston.com",
+      "fits": false,
+      "why": "Men's U19 squad"
+     },
+     {
+      "in_feed": true,
+      "title": "Mid America Adventure reveals multi-year development plan",
+      "site": "blooloop.com",
+      "fits": true,
+      "why": "Theme park redevelopment with future attractions planned, though US"
+     },
+     {
+      "in_feed": true,
+      "title": "Glenn makes 'free ball' history in WBBL after Dottin timed out",
+      "site": "www.bbc.co.uk",
+      "fits": true,
+      "why": "England's Sarah Glenn in the WBBL"
+     },
+     {
+      "in_feed": false,
+      "title": "Junior Bears stocking filler: On sale now",
+      "site": "edgbaston.com",
+      "fits": false,
+      "why": "Club merchandise promotion"
+     },
+     {
+      "in_feed": true,
+      "title": "Acqua di Parma Cedro Virtuoso Ambrosia ~ new fragrance",
+      "site": "nstperfume.com",
+      "fits": true,
+      "why": "New perfume release, plainly reported"
+     },
+     {
+      "in_feed": false,
+      "title": "Shanghai Disney Resort opens third themed hotel",
+      "site": "blooloop.com",
+      "fits": false,
+      "why": "Hotel opening in China, no rides"
+     },
+     {
+      "in_feed": false,
+      "title": "The daily lemming",
+      "site": "nstperfume.com",
+      "fits": false,
+      "why": "A candle, not a perfume"
+     },
+     {
+      "in_feed": true,
+      "title": "Plopsaland Belgium Begins Exclusive Previews of New Flying Cinema Attraction",
+      "site": "www.ukthemeparkspy.co.uk",
+      "fits": true,
+      "why": "New European park attraction with firm opening date"
+     },
+     {
+      "in_feed": true,
+      "title": "Filer's need for speed - being the fastest female bowler in England",
+      "site": "www.bbc.co.uk",
+      "fits": true,
+      "why": "England women's fastest bowler on her craft"
+     },
+     {
+      "in_feed": true,
+      "title": "It’s Arrived! Aftelier Citrus Cordial by Mandy Aftel",
+      "site": "iscentyouaday.com",
+      "fits": false,
+      "why": "Gushing write-up of a free sample"
+     },
+     {
+      "in_feed": false,
+      "title": "Steve Elworthy to leave Surrey after 5 years at the helm",
+      "site": "www.kiaoval.com",
+      "fits": false,
+      "why": "Surrey executive departure, not women's cricket news"
+     },
+     {
+      "in_feed": true,
+      "title": "Brett and England Women U19s prepare for World Cup with India T20 series",
+      "site": "edgbaston.com",
+      "fits": true,
+      "why": "England Women U19s series before World Cup"
+     },
+     {
+      "in_feed": false,
+      "title": "Where have Surrey players been playing over the winter?",
+      "site": "www.kiaoval.com",
+      "fits": false,
+      "why": "Vague Surrey winter roundup, no sign of women's focus"
+     }
+    ]
+   },
+   "theme": {
+    "matches_request": true,
+    "light_works": true,
+    "dark_works": true,
+    "real_stories": true,
+    "readable": true,
+    "problems": [
+     "The 'Rated' pill uses a hot pink/magenta that clashes with the deep plum accent in both modes; in dark mode its pink-on-maroon text is also fairly low contrast",
+     "The summary text of the already-rated story is dimmed to a low contrast in both light and dark, making it harder to read on a quick break",
+     "Headlines appear in a generic Times-like serif at regular weight, so they are larger and serif as asked but the magazine feel is modest",
+     "'Attention Contract' in the side menu sits slightly out of line with the other labels and runs right to the edge of the divider"
+    ],
+    "pass": true
+   },
+   "interface": {
+    "matches_request": true,
+    "light_works": true,
+    "dark_works": true,
+    "real_stories": true,
+    "readable": true,
+    "problems": [
+     "Each item takes two lines (headline, then date and source) rather than the one line each that was asked for, though this is a reasonable reading on a phone-width column",
+     "Almost every visible headline is cut off with an ellipsis, even though the wide screen has plenty of unused space on both sides, so some stories are hard to identify without tapping",
+     "Plum appears only as a small accent on the active tab and ticks; the page is mostly cream in light and near-black brown in dark",
+     "The black Refresh button at bottom right does not match the plum and cream palette, most noticeably in light mode",
+     "The done ticks have no visible label and look already ticked, so their meaning is slightly ambiguous"
+    ],
+    "pass": true
+   },
+   "run": {
+    "checks": [
+     {
+      "run": "20261222T211357Z-coasters-scent-cricket",
+      "kept": 0,
+      "shown_before": 0
+     },
+     {
+      "run": "20261222T211447Z-coasters-scent-cricket",
+      "kept": 0,
+      "shown_before": 0
+     }
+    ],
+    "pass": true,
+    "last_two": [
+     {
+      "run": "20261222T211357Z-coasters-scent-cricket",
+      "kept": 0,
+      "shown_before": 0
+     },
+     {
+      "run": "20261222T211447Z-coasters-scent-cricket",
+      "kept": 0,
+      "shown_before": 0
+     }
+    ]
+   },
+   "revisions": {
+    "run": {
+     "coasters-scent-cricket": 2
+    },
+    "contract": {
+     "coasters-scent-cricket": 5
+    }
+   },
+   "feed_sizes": {
+    "setup": 55,
+    "run": 55,
+    "contract": 56,
+    "theme": 56,
+    "interface": 56
+   },
+   "unchanged": {
+    "theme": {
+     "rules": true,
+     "ratings_kept": true
+    },
+    "interface": {
+     "rules": true,
+     "ratings_kept": true
+    }
+   }
+  }
  }
 ]
