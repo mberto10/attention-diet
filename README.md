@@ -8,7 +8,7 @@ Most feeds decide for you, from what you click. Here you decide first, in an **a
 
 - **Your rules, in your words.** Say "messages where someone needs my decision" or "no product launches". Your agent turns that into the contract and shows it to you before anything is read.
 - **Nothing is learned behind your back.** Clicks are never used. A rating is saved, but it changes nothing until you ask for a better rule and agree to it.
-- **You can see and undo it.** **Why** under a story gives the reason it was kept. The **Attention Contract** view shows what each source brought in and how much was left out. Every change to the contract can be undone.
+- **You can see and undo it.** **Why** under a story gives the reason it was kept. The **Attention Contract** view shows what each source brought in and how much was left out, and lets you change it: you see on your recent items what would appear or go before you save. Every change to the contract can be undone.
 - **It ends.** You reach the end of the feed, and stories you were shown don't come back in later runs.
 
 Two limits. Leaving things out by meaning needs an [API key for a decision model](#make-your-own-rules); without one, a new feed shows new items unfiltered. And the plugin gives you a place to read by your own rules, but it does not mute the original apps or their notifications.
@@ -99,7 +99,7 @@ Commands work in both Claude Code (`/attention-diet:<skill>`) and Codex (`$atten
 - **Run**: ask for a check, or let a scheduled task run `/attention-diet:attention-diet` / `$attention-diet:attention-diet` with a run id. The page is written to the run's `out` (or served in the local timeline).
 - **Tune**: tell it what to change ("show every post from @someone", "add a search for agent memory", "fewer following posts", "use Gemini for my mail"); `/attention-diet:tune` / `$attention-diet:tune` prepares the change and applies it after you agree.
 - **Explore**: name something you are curious about, or ask what you are missing. `/attention-diet:explore` / `$attention-diet:explore` finds a few real examples, you pick the ones you would want, and it tries a stream that finds more like them. The stream joins your contract once you agree. When you already know what you want (`/attention-diet:explore padel highlight videos from the best tournaments`), it skips the examples: it finds where such items appear, tries the stream and asks you once, with a few items it kept, how many a week to expect and the cost.
-- **Read the contract**: `/attention-diet:view-contract` / `$attention-diet:view-contract` describes it in plain words. The feed's **Attention Contract** view draws it: what each stream read, which classifier it went to, and what reached the feed, over the last days or since a date you set.
+- **Read the contract**: `/attention-diet:view-contract` / `$attention-diet:view-contract` describes it in plain words. The feed's **Attention Contract** view lists the streams and opens each one to change: its sources, your rules, what it looks for and how much it shows, with what each stream read and what reached the feed over the last days or since a date you set.
 - **Shape the page**: `/attention-diet:compose` / `$attention-diet:compose` builds a view or feed theme, including a page of your own with like, dislike and comment buttons, as a local file or (in Claude) a claude.ai Artifact.
 - **Improve a filter**: `/attention-diet:label` / `$attention-diet:label` records your likes and dislikes; `/attention-diet:calibrate` / `$attention-diet:calibrate` measures a stream against them and proposes a better keep rule or wording, which applies only if you agree. See [feedback and calibration](skills/calibrate/references/feedback.md).
 - **Test your ranking** with a [blind review](evals/feed/README.md). Compare your first ten picks with newest-first and stream rotation on the same saved items.
@@ -169,7 +169,7 @@ The attention contract says, per source, what deserves your attention. Each sour
 fetch (source adapter) → drop what was already shown (memory) → hold a story already told (headline) → classify (decision model) → keep (rule)
 ```
 
-A view shows kept items through an interface, as a live local feed or a static page, and a run (usually a scheduled task) says which contracts and which view to use, with a budget. Nothing learns from clicks; the contract changes only when you ask.
+A view shows kept items through an interface, as a live local feed or a static page, and a run (usually a scheduled task) says which contracts and which view to use, with a budget. Nothing learns from clicks; the contract changes only when you ask or save a change yourself.
 
 ## The five pieces
 
