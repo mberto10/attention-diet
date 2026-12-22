@@ -10,7 +10,7 @@ import traces
 from test_browser import sync_playwright
 from test_one_at_a_time import Reading
 
-SAMPLES = [interfaces.PLUGIN / 'interfaces' / name / 'template.html' for name in ('posters', 'running')]
+SAMPLES = [interfaces.PLUGIN / 'interfaces' / name / 'template.html' for name in ('posters', 'running', 'museum')]
 
 
 class WrapTests(unittest.TestCase):
@@ -22,7 +22,8 @@ class WrapTests(unittest.TestCase):
                 self.assertNotIn('<!--@interface-->', text)
                 for name in ('$data', '$theme', '$scheme', 'data.feed'):
                     self.assertIn(name, text)
-                self.assertIn('$${', text)  # a template literal survives the page's own placeholders
+                self.assertEqual(text.count('$${'), path.read_text().count('${')  # a template literal survives the page's own placeholders
+                                 + (interfaces.PLUGIN / 'interfaces/runtime/runtime.js').read_text().count('${'))
 
 
 @unittest.skipUnless(sync_playwright, 'Playwright is not installed')

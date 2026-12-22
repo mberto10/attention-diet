@@ -139,12 +139,13 @@ A theme changes how a page looks. An **interface** changes how you read it:
 | One at a time | One live story fills the screen: go on, rate it, or settle what needs you, by key, swipe or button, until a clear end. It remembers where you stopped |
 | Posters | A live wall of posters: the source gives the colours, each story its own drawing, and one opens over the whole window |
 | Running | Your live feed as one large paragraph that ends. The heavier a headline, the higher it ranks |
+| Museum | Your live feed as a museum you walk through sideways: each source is a room, a larger picture ranks higher, and its lamp goes out once you have been there |
 | Newspaper | A full edition with a lead story, sections and columns |
 | Front page | A masthead, one lead story and a grid of headlines |
 | Briefing | One column from top to bottom, what needs you first |
 | List | A plain list by section, with or without ratings |
 
-Every theme works in every interface but Posters and Running, which bring their own look. Try any pair on fictional stories first:
+Every theme works in every interface but Posters, Running and Museum, which bring their own look. Try any pair on fictional stories first:
 
 ```sh
 python3 scripts/start.py preview researcher --interface newspaper --theme folio
@@ -156,7 +157,7 @@ Ask your agent to switch, for example "show my morning run as a newspaper". `pyt
 
 You can also have a new one designed:
 
-> Make my feed feel like walking through a small museum. Try it with sample stories first.
+> Show my feed as a departures board. Try it with sample stories first.
 
 Your agent designs the layout, following the [interface guide](skills/compose/references/interfaces.md). Rating, requests, new stories and refresh come with it, and `python3 scripts/start.py interface use ID --view VIEW` switches your feed to it. Your interfaces live in `~/.config/attention-diet/interfaces`. An interface is code that can read your feed, so use only ones you or your agent wrote.
 

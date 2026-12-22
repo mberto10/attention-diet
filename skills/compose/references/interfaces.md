@@ -4,10 +4,11 @@ An interface decides how a reader meets their stories. You write one file, the l
 
 ## 1. Find the idea first
 
-Before any code, write down in one sentence what the reader sees and what it means. A good idea makes one thing about the feed visible that a list hides: rank, source, age, kind, how much is left. Two shipped examples:
+Before any code, write down in one sentence what the reader sees and what it means. A good idea makes one thing about the feed visible that a list hides: rank, source, age, kind, how much is left. Three shipped examples:
 
 - [Posters](../../../interfaces/posters/template.html): a wall with no gaps, where the source gives the colours, each story its own drawing and rank the size.
 - [Running](../../../interfaces/running/template.html): the whole feed as one paragraph that ends, where the weight of a headline is its rank.
+- [Museum](../../../interfaces/museum/template.html): a building cut open and walked sideways, where a source is a room, rank the size of a picture, and a lit lamp a story not seen yet.
 
 Then hold the idea against these questions. A no means looking further.
 
