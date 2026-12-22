@@ -5369,5 +5369,2167 @@
     }
    }
   }
+ },
+ {
+  "round": "practice before round 4",
+  "tester": "t1",
+  "persona": {
+   "name": "Marisol Quintero",
+   "summary": "Marisol is 34 and drives a reach truck on the night shift (10 pm to 6:30 am, Sunday to Thursday) at a grocery distribution warehouse outside Stockton, California. She rents half of a duplex with her 11-year-old son, Mateo, and her mother lives ten minutes away and covers the nights. She left community college after three semesters when Mateo was born and has been in warehouses ever since. She is a shift safety committee member, mostly because nobody else would do it. On Saturdays she plays defensive midfield, badly and happily, in an over-30 women's rec league. She keeps a 2009 Corolla alive with videos and a borrowed socket set. She started using Claude Code after a cousin showed her how, to turn her pay stubs and posted schedules into a spreadsheet that checks her overtime, shift differential and sick hours, because payroll has shorted her twice. She has an OpenRouter key because the cousin set one up for her with ten dollars of credit.",
+   "values": [
+    "Being paid exactly what she is owed, and being able to show it",
+    "Plain speech, with the point first and no sales pitch",
+    "Sleep, which she guards like money",
+    "Showing up for her son and her teammates",
+    "Fixing things before replacing them",
+    "Knowing whether a claim comes from someone who has actually done the job"
+   ],
+   "deserves_attention": [
+    "Women's professional soccer, especially the NWSL and Liga MX Femenil: trades, tactics, injuries and how players are paid and treated",
+    "Warehouse work and workers' rights: California labor law, heat rules, quota laws, forklift safety, OSHA citations and union drives",
+    "Tabletop board games, especially cooperative ones an 11-year-old and a tired adult can finish in under an hour",
+    "Keeping an older car running: common Corolla faults, recalls, used parts prices and repairs she can do in a driveway",
+    "Renting in California: rent caps, deposit rules and what a landlord can and cannot do"
+   ],
+   "tired_of": [
+    "Anything about AI replacing or 'transforming' jobs, written by people who have never worked a loading dock",
+    "Listicles and affiliate 'best of' pages that clearly tested nothing",
+    "Celebrity gossip dressed up as sports coverage",
+    "Hustle and productivity advice, including waking at 5 am",
+    "Headlines that hold back the one fact she wants"
+   ],
+   "how_they_read": "Mostly on her phone, on her 2 am lunch break and in the school pickup line, in bursts of five to fifteen minutes. She skims headlines hard, opens perhaps one in ten, and wants to know in the first two sentences what happened and whether it affects her. She reads long pieces only about soccer or her legal rights, usually on Friday on the old family laptop. She reads English and Spanish comfortably.",
+   "computer_skill": "Moderate to low. She is quick with her phone and fine with spreadsheets and warehouse scanner software. She can open a terminal and type the command her cousin wrote on a sticky note, but she does not program, does not know git, and gets wary when asked to edit a config file or paste something she doesn't understand. She will follow clear steps one at a time and stops if something mentions cost without saying how much.",
+   "domain": "warehouse and soccer"
+  },
+  "seconds": {
+   "setup": 394
+  },
+  "cost_usd": {
+   "host_cost": 0.92,
+   "tester_cost": 0.09,
+   "judge": 0.06
+  },
+  "notes": [
+   {
+    "stage": "setup",
+    "expected": "Type the two lines, say what I care about, put my key in, hear what it costs, and get a short list with the point first: soccer, warehouse and labor stuff that touches me, a few games, Corolla, renting.",
+    "happened": "It worked on the first try. The two install lines, a new window, then setup asked one plain question. The key went into my own terminal and it said it works. Before making anything it told me a check is usually under 1 cent and never more than $0.15, and listed the sites. Then it gave me a link that opened. Why told me in one line why a story was there. It also owned up that one board game site didn't load.",
+    "hesitated": "The key step was a long path to copy into a terminal, and I don't love that. 'TypeSafe' showed up in the agreement and I don't know who that is. The link only works on this computer while the session is open, and I mostly read on my phone at 2 am, so I don't know how I'd actually use it.",
+    "easier": "Show the same news once. Among the first 27 or so I got the Toyota airbag recall four times and the América–Rayadas first leg at least three times. The recall headlines are weeks old and don't say if a 2009 Corolla is in it, which is the only thing I want to know. Put things that hit me first: I saw LA fast-food scheduling and San Diego sick leave, but nothing about forklifts, heat rules or OSHA in that top stretch. A way to read it on my phone.",
+    "blocked_or_misled": "nothing",
+    "got_what_i_wanted": true
+   }
+  ],
+  "final": {
+   "changes": [
+    "Let me read it on my phone. That's where I read, at 2 am and in the pickup line, and the link only works on the computer while the Claude session is open.",
+    "Show each story once. In the first 27 or so I got the Toyota airbag recall four times and the América–Rayadas first leg at least three times.",
+    "Put what affects me first and say whether it does. For recalls, tell me if a 2009 Corolla is included. For work, put forklift, heat, quota and OSHA news ahead of LA fast-food scheduling or San Diego sick leave, none of which is my warehouse in Stockton."
+   ],
+   "again_tomorrow": false,
+   "why": "Probably not tomorrow. The soccer and labor stories are real, and I liked that it told me the cost and why a story was there. But I'd have to get on the computer and have the session open, and then skim past repeats. If it worked on my phone and stopped repeating itself, I'd check it on my lunch break."
+  },
+  "judged": {
+   "fit": {
+    "stories": 94,
+    "dropped": 120,
+    "first_fit": 9,
+    "first": 10,
+    "dropped_should_keep": 1,
+    "dropped_sampled": 10,
+    "pass": true,
+    "items": [
+     {
+      "in_feed": false,
+      "title": "Raman announces plans for LA’s first city homelessness department",
+      "site": "laist.com",
+      "fits": false,
+      "why": "LA homelessness agency, not renting rights"
+     },
+     {
+      "in_feed": false,
+      "title": "VW MIB3 Infotainment System Problems Cause Lawsuit",
+      "site": "www.carcomplaints.com",
+      "fits": false,
+      "why": "VW infotainment, not her car"
+     },
+     {
+      "in_feed": true,
+      "title": "Toyota recalls 314K vehicles over Takata airbag inflator risk",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Toyota Takata recall, may affect older Corolla"
+     },
+     {
+      "in_feed": false,
+      "title": "California Green Building Code Update: Coming To A Location Near You",
+      "site": "news.google.com",
+      "fits": false,
+      "why": "Building code, not tenant rights"
+     },
+     {
+      "in_feed": false,
+      "title": "28 Best Used Cars Under $20K for 2026",
+      "site": "news.google.com",
+      "fits": false,
+      "why": "Affiliate-style best-of listicle"
+     },
+     {
+      "in_feed": true,
+      "title": "A Wild Venture To Get First Major Expansion And A Big Box On Kickstarter",
+      "site": "coopboardgames.com",
+      "fits": false,
+      "why": "Two-player card game crowdfunding expansion, niche promo"
+     },
+     {
+      "in_feed": true,
+      "title": "Toyota issues recall for thousands of vehicles due to airbag degradation",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Toyota airbag recall, possibly her Corolla"
+     },
+     {
+      "in_feed": true,
+      "title": "Los Angeles Fair Work Week Ordinance Expanded to Cover Fast-Food Employers",
+      "site": "www.californiaworkplacelawblog.com",
+      "fits": true,
+      "why": "California scheduling law, workers' rights"
+     },
+     {
+      "in_feed": false,
+      "title": "Unhoused callers to 211LA shelter hotline waited up to 5 hours for help during winter storm",
+      "site": "laist.com",
+      "fits": false,
+      "why": "LA shelter hotline, outside her interests"
+     },
+     {
+      "in_feed": true,
+      "title": "SF landlords paint city eviction law as overreach, cite “irreparable harm”",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "California eviction law fight, renter protections"
+     },
+     {
+      "in_feed": false,
+      "title": "AI Is Making Tech Workers ‘Anxious and Overworked,’ New Report Says",
+      "site": "ww2.kqed.org",
+      "fits": false,
+      "why": "AI and tech workers, tired of it"
+     },
+     {
+      "in_feed": true,
+      "title": "América remonta y con nueve en la cancha golea 4-2 a Rayadas en la final de ida de la Liga MX Femenil",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Liga MX Femenil final, result in headline"
+     },
+     {
+      "in_feed": false,
+      "title": "Volvo Rear Auto Brake Lawsuit Dismissed, Appealed",
+      "site": "www.carcomplaints.com",
+      "fits": false,
+      "why": "Volvo lawsuit, newer cars"
+     },
+     {
+      "in_feed": true,
+      "title": "A visual look at the 2027 NWSL schedule",
+      "site": "equalizersoccer.com",
+      "fits": true,
+      "why": "NWSL 2027 schedule"
+     },
+     {
+      "in_feed": true,
+      "title": "A Reminder of Changes to California Workplace Law from 2026",
+      "site": "www.californiaworkplacelawblog.com",
+      "fits": true,
+      "why": "California workplace law changes, minimum wage"
+     },
+     {
+      "in_feed": false,
+      "title": "Feed the Yeti and Solve the Puzzle of Yeti Snack",
+      "site": "casualgamerevolution.com",
+      "fits": true,
+      "why": "Light family puzzle board game, 2-4 players"
+     },
+     {
+      "in_feed": false,
+      "title": "USC Says JuJu Watkins Deemed ‘Fine’ After Late Knee Injury Scare",
+      "site": "justwomenssports.com",
+      "fits": false,
+      "why": "College basketball, not soccer"
+     },
+     {
+      "in_feed": true,
+      "title": "Con voltereta y dos jugadoras menos: América vence a Rayadas en la ida de la final de Liga MX Femenil",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Liga MX Femenil final first leg"
+     },
+     {
+      "in_feed": false,
+      "title": "Ford Carbon Monoxide Lawsuit Filed After Recall",
+      "site": "www.carcomplaints.com",
+      "fits": false,
+      "why": "Newer Fords, not her car"
+     },
+     {
+      "in_feed": true,
+      "title": "NWSL & NWSLPA Strike New Licensing Deal",
+      "site": "justwomenssports.com",
+      "fits": true,
+      "why": "NWSL players' union deal, player pay"
+     }
+    ]
+   },
+   "fit_end": {
+    "stories": 0,
+    "dropped": 0,
+    "first_fit": 0,
+    "first": 0,
+    "dropped_should_keep": 0,
+    "dropped_sampled": 0,
+    "pass": false,
+    "items": []
+   },
+   "theme": {
+    "pass": false,
+    "why": "no screenshots"
+   },
+   "interface": {
+    "pass": false,
+    "why": "no screenshots"
+   },
+   "run": {
+    "checks": [],
+    "pass": false,
+    "last_two": []
+   },
+   "revisions": {
+    "run": {},
+    "contract": {}
+   },
+   "feed_sizes": {
+    "setup": 94,
+    "run": 0,
+    "contract": 0,
+    "theme": 0,
+    "interface": 0
+   },
+   "unchanged": {
+    "theme": {
+     "rules": true,
+     "ratings_kept": true
+    },
+    "interface": {
+     "rules": true,
+     "ratings_kept": true
+    }
+   }
+  }
+ },
+ {
+  "round": "practice before round 4",
+  "tester": "t2",
+  "persona": {
+   "name": "Gurdev Singh Brar",
+   "summary": "Gurdev is 57 and has run a two-van locksmith business in Winnipeg for 23 years, after arriving from Moga, Punjab, in his twenties and working first as a warehouse night guard. He is married to Harpreet, a pharmacy assistant. Their daughter is an articling accountant in Calgary, and their son works with him three days a week and wants to take on more automotive key programming. Gurdev still takes the 2 a.m. lockout calls in January because he doesn't like sending his son. He curls in a Monday night seniors-and-anyone league, badly and happily, and cooks the Sunday dal himself. He uses Claude Code for one small thing: a script that turns his scrawled job notes and a price list into tidy invoices and a month-end summary for his bookkeeper. His nephew set it up and gave him an OpenRouter key.",
+   "values": "Turning up when he said he would. Charging a fair price and saying it before starting. Not teaching burglars anything. Knowing how a thing works before trusting it. Seva, which for him means quietly rekeying the locks for free when a woman has left a violent partner. Plain answers, including 'I don't know'.",
+   "deserves_attention": [
+    "Vehicle key and immobiliser security: relay theft, CAN bus injection, new anti-theft rules in Canada, and which carmakers are restricting access for independent locksmiths",
+    "Smart locks and residential hardware: recalls, published vulnerabilities, battery failure in extreme cold, and lock grading standards",
+    "Curling: Grand Slam and Canadian championship results, Manitoba rinks, rule and equipment disputes such as sweeping and electronic hog line handles",
+    "Right-to-repair laws and court or regulatory decisions affecting small trades",
+    "Punjabi and North Indian home cooking, especially slow-cooked dals and how people adapt them to Canadian ingredients"
+   ],
+   "tired_of": "Hype about AI and smart homes, 'ten hacks' articles, videos that take twelve minutes to say one thing, scam locksmith listings that quote $29 and charge $300, breathless crime stories that blame a gadget without explaining it, and American news presented as if it applies in Manitoba.",
+   "how_they_read": "On his phone in the van while waiting for a customer, in bursts of five minutes, and more carefully at the kitchen table on Sunday mornings with reading glasses and chai. He skims headlines, wants the point in the first two sentences, checks the date and the source, and will read a long technical piece all the way through if it concerns a lock or a car he actually services. His English is fluent, though he dislikes slang and idioms piled on each other.",
+   "computer_skill": "Modest but stubborn. He is very capable with key programming tablets and diagnostic tools, comfortable with email, spreadsheets and WhatsApp, and nervous in a terminal. He can run a command he has written on a sticky note, copies error messages exactly, and asks before agreeing to anything that deletes, installs or costs money.",
+   "domain": "locksmithing and curling"
+  },
+  "seconds": {
+   "setup": 483
+  },
+  "cost_usd": {
+   "host_cost": 0.85,
+   "tester_cost": 0.1,
+   "judge": 0.06
+  },
+  "notes": [
+   {
+    "stage": "setup",
+    "expected": "Type a couple of commands, say what I want, put in my key once without showing it to anyone, and get a short list about car keys, locks, curling, repair law and dal, without crime stories.",
+    "happened": "Installing was easy. Setup asked one plain question, then had me run one command for the key, which hid it and said it worked. It showed the sites, the cost and where the text goes before I agreed. I got a feed of 54 stories. In the first ten, about four were what I wanted (curling twice, Alberta farm repair, the AIA right-to-repair item). Two were car theft crime stories, two were curries and not dal (one Kerala tofu, one whole chicken), one was a general Good Housekeeping piece on stiff locks from November, and one was a year-in-review from Locksmith Ledger. The Honda key code story, the one I most wanted and that it showed me as an example, was far down, past twenty. 'Why' only told me 'It is about Curling, which you asked for' and a score out of 100.",
+    "hesitated": "At the key step, because it is money and a terminal. I also did not understand 'About 4 of the first 10 fit today' in the set-up question. It sounded like less than half would be any good, but the choice marked Recommended was still to set it up.",
+    "easier": "Put car key and lock news at the top, not old items. Keep out police and theft-ring stories. Stick to dals. Say in plain words what the 4 of 10 means. Make 'Why' say what in the story matched, not only the subject name.",
+    "blocked_or_misled": "Nothing stopped me. But I was told it held back a police report about car thefts, and so I thought crime stories were kept out. The feed still has several (Toronto Star teenager crime spree, Niagara judge, St. Thomas police, CityNews theft network, insauga police probe).",
+    "got_what_i_wanted": true
+   }
+  ],
+  "final": {
+   "changes": [
+    "Keep out the car theft crime stories. I said I was tired of them, and I was told one police report had been held back, yet several more were in the feed (Toronto Star, Niagara, St. Thomas, CityNews, insauga).",
+    "Put what matters to my trade at the top: key and immobiliser news like the Honda code leak, lock recalls and flaws, and repair law. The Honda story was past twentieth, while a November piece on stiff locks was second.",
+    "Be stricter on cooking. I asked for slow-cooked dals and Punjabi and North Indian food, and near the top I got a Kerala tofu curry and a whole chicken dish."
+   ],
+   "again_tomorrow": true,
+   "why": "Yes, I would look once more with my chai. The curling is good, the Alberta and AIA right-to-repair stories are worth my time, and it cost little and showed me where my text goes. But I would mark the crime stories with minus, and if they were still there after a week or so I would stop opening it. It also only runs while that Claude session is open, so in the van on my phone it is no use to me."
+  },
+  "judged": {
+   "fit": {
+    "stories": 54,
+    "dropped": 151,
+    "first_fit": 7,
+    "first": 10,
+    "dropped_should_keep": 1,
+    "dropped_sampled": 10,
+    "pass": false,
+    "items": [
+     {
+      "in_feed": false,
+      "title": "Wrana misses thin-double takeout, leaves Schwaller with an open draw for two",
+      "site": "www.sportsnet.ca",
+      "fits": true,
+      "why": "Grand Slam women's final, short clip of a key end"
+     },
+     {
+      "in_feed": true,
+      "title": "Progress on vehicle right to repair: Industry committee asks Competition Bureau to examine vehicle repair market",
+      "site": "www.aiacanada.com",
+      "fits": true,
+      "why": "Canadian vehicle right to repair, regulator involvement"
+     },
+     {
+      "in_feed": false,
+      "title": "Amaranth Smoothie Recipe | Rajgira Smoothie",
+      "site": "www.indianveggiedelight.com",
+      "fits": false,
+      "why": "Breakfast smoothie, not Punjabi home cooking or dal"
+     },
+     {
+      "in_feed": true,
+      "title": "This is why your front door lock gets stiff in cold temperatures – and how to fix it quickly",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Residential locks in cold weather, relevant to his customers"
+     },
+     {
+      "in_feed": false,
+      "title": "Honda appoints Mahito Shikama as next global CEO",
+      "site": "www.autoserviceworld.com",
+      "fits": false,
+      "why": "Corporate appointment, nothing on keys or access"
+     },
+     {
+      "in_feed": false,
+      "title": "Rajgira Upma Recipe | Amaranth Upma",
+      "site": "www.indianveggiedelight.com",
+      "fits": false,
+      "why": "Amaranth health breakfast, not slow-cooked North Indian food"
+     },
+     {
+      "in_feed": false,
+      "title": "Lakeview car thief had stolen gun, key fob programmer, CPD says",
+      "site": "news.google.com",
+      "fits": false,
+      "why": "Chicago crime brief, gadget named but not explained"
+     },
+     {
+      "in_feed": true,
+      "title": "Alberta farmers getting equipment repair help through right-to-repair legislation",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Right-to-repair law in effect in a Prairie province"
+     },
+     {
+      "in_feed": false,
+      "title": "Holiday Gift Guide 2026: Best Gifts for Home Cooks (and Travelers!)",
+      "site": "ministryofcurry.com",
+      "fits": false,
+      "why": "Shopping gift list, not cooking"
+     },
+     {
+      "in_feed": false,
+      "title": "Jeff Veltkamp Returns as Kaba Ilco’s VP, Key Systems",
+      "site": "www.locksmithledger.com",
+      "fits": false,
+      "why": "Executive appointment, little practical use to him"
+     },
+     {
+      "in_feed": true,
+      "title": "Men’s field in lockstep at 2026 Canadian Senior Curling Championships",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Canadian senior curling championship standings"
+     },
+     {
+      "in_feed": true,
+      "title": "Canada's car theft crisis: Inside the crime spree of a teenager convicted of 10 home invasion car thefts",
+      "site": "news.google.com",
+      "fits": false,
+      "why": "Crime spree story, not about key security"
+     },
+     {
+      "in_feed": false,
+      "title": "International Brake Recall Monitor: November 2026",
+      "site": "news.google.com",
+      "fits": false,
+      "why": "Brake recalls, outside his trade"
+     },
+     {
+      "in_feed": true,
+      "title": "Saskatchewan’s Amber Holland into semifinals at Canadian Senior Curling Championship",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Canadian senior curling championship result"
+     },
+     {
+      "in_feed": false,
+      "title": "Canadian Auto Care Industry Conference",
+      "site": "www.aiacanada.com",
+      "fits": false,
+      "why": "Bare event listing with no content"
+     },
+     {
+      "in_feed": false,
+      "title": "‘Rajma-Chawal for CM, Highway Shutdown for Public’: Sajad Lone Questions Traffic Halt on Srinagar-Jammu Highway",
+      "site": "news.google.com",
+      "fits": false,
+      "why": "Kashmir political traffic dispute, not cooking"
+     },
+     {
+      "in_feed": true,
+      "title": "‘This is not “Grand Theft Auto,”’ Niagara judge tells Hamilton man involved in sophisticated vehicle-theft ring",
+      "site": "news.google.com",
+      "fits": false,
+      "why": "Court crime story, no sign of technical explanation"
+     },
+     {
+      "in_feed": true,
+      "title": "Murgh Mussallam (Mughlai Whole Chicken Curry)",
+      "site": "sinfullyspicy.com",
+      "fits": true,
+      "why": "Slow-cooked North Indian home dish"
+     },
+     {
+      "in_feed": true,
+      "title": "Tofu Curry Recipe",
+      "site": "www.vegrecipesofindia.com",
+      "fits": false,
+      "why": "Kerala-style tofu curry, not Punjabi or North Indian"
+     },
+     {
+      "in_feed": true,
+      "title": "The Year in Locksmithing",
+      "site": "www.locksmithledger.com",
+      "fits": true,
+      "why": "Trade review of locksmithing technology, products and trends"
+     }
+    ]
+   },
+   "fit_end": {
+    "stories": 0,
+    "dropped": 0,
+    "first_fit": 0,
+    "first": 0,
+    "dropped_should_keep": 0,
+    "dropped_sampled": 0,
+    "pass": false,
+    "items": []
+   },
+   "theme": {
+    "pass": false,
+    "why": "no screenshots"
+   },
+   "interface": {
+    "pass": false,
+    "why": "no screenshots"
+   },
+   "run": {
+    "checks": [],
+    "pass": false,
+    "last_two": []
+   },
+   "revisions": {
+    "run": {},
+    "contract": {}
+   },
+   "feed_sizes": {
+    "setup": 54,
+    "run": 0,
+    "contract": 0,
+    "theme": 0,
+    "interface": 0
+   },
+   "unchanged": {
+    "theme": {
+     "rules": true,
+     "ratings_kept": true
+    },
+    "interface": {
+     "rules": true,
+     "ratings_kept": true
+    }
+   }
+  }
+ },
+ {
+  "round": "practice before round 4",
+  "tester": "t3",
+  "persona": {
+   "name": "Bev Tranmer",
+   "summary": "Bev is 46 and lives in a 1930s semi in Bentley, Doncaster, with her husband Col, a forklift instructor, and her 19-year-old son Reece, who is home more than he planned to be. She is a stock control supervisor at a furniture distribution warehouse, on a four-day week of early starts, and spends much of it finding out why the system says there are 40 wardrobe doors when there are 31. She rides roller coasters seriously: she has a count of 212, plans a long weekend abroad each spring with her sister, and is mildly afraid of flying to get there. She collects perfume, mostly small bottles and decants, because full bottles cost too much. She has followed women's cricket closely since a work friend dragged her to a match. She uses Claude Code at the kitchen table to keep a small script and a spreadsheet of her coaster count and perfume shelf, which Reece set up for her and then lost interest in. The OpenRouter key is one he had her make, with ten pounds of credit on it.",
+   "values": "Straight answers, and knowing where a claim came from. Value for money. Turning up when you said you would. Counting things properly. Enjoying herself without having to justify it to anyone.",
+   "deserves_attention": [
+    "Roller coaster and theme park news: new ride announcements, construction progress, opening dates, closures and removals, especially in the UK and Europe",
+    "Perfume: new releases, reformulations and discontinuations, and honest reviews of affordable scents that say how long they actually last",
+    "Women's cricket: England squads and results, The Hundred, county sides, injuries and fixtures"
+   ],
+   "tired_of": "Headlines that hold back the one fact she clicked for. Rumours written up as announcements. Influencers calling every perfume a must-have when they were sent it free. Listicles padded to fill a page. Anything with 'game-changer' in it. Being told about AI when she didn't ask.",
+   "how_they_read": "On her phone in the canteen on a twenty-minute break, and at the kitchen table on Friday mornings with a brew. She skims headlines first, wants the date and the source near the top, reads two or three things properly and drops the rest without guilt. Short paragraphs and plain English. If something is a rumour, she wants it labelled as one.",
+   "computer_skill": "Confident with Excel and the warehouse management system, including lookups and pivot tables. She is not a programmer. She can paste a command into a terminal and read what comes back, but gets wary at jargon, config files and anything that might cost money or delete something. She asks before saying yes.",
+   "domain": "theme park coasters"
+  },
+  "seconds": {
+   "setup": 433
+  },
+  "cost_usd": {
+   "host_cost": 0.94,
+   "tester_cost": 0.14,
+   "judge": 0.06
+  },
+  "notes": [
+   {
+    "stage": "setup",
+    "expected": "Two install lines, a few questions about what I like, my key put in somewhere safe, then a list of my three things with dates and sources I could trust.",
+    "happened": "It was about that. Install worked, it asked one plain question, and the key went in through a command in my own window where it stayed hidden. It showed me which sites it would use and roughly what it'd cost before I said yes. I asked why the only county site was Kent and it owned up, added Yorkshire and a few others, and said England and Hundred coverage was only partial. I got a link with 27 stories kept out of 148. The first ten or so were mostly right: Hundred semi-finals, Thorpe Park 2027 dates, Serpent's Curse, new Acqua di Parma launches. 'Why' gave a plain reason.",
+    "hesitated": "At the key step, having to run a long path command in another window. 'Attention contract' is a grand name for my list of sites and rules. Some 'new' feed stories are a month old (23 to 28 Nov) sat in among ones from a few hours ago. Two of the BBC ones about Katie George are the same story twice. A Toronto Sun piece about a Canadian coaster turned up, and Toronto Sun wasn't on the list of sites I agreed to. I also asked for mostly UK and Europe. The perfume ones are nearly all launch notices; I didn't see a review that says how long anything lasts in the first ten. The Sources button only says 'RSS 27', so it doesn't tell me which sites.",
+    "easier": "Show the site names under Sources. Don't give me the same story twice. Say clearly if a story comes from a site that isn't one I agreed to, and why. Put the date as a date, not '5h'.",
+    "blocked_or_misled": "Nothing stopped me. The one thing that didn't add up: I was told the sites were 'the 13 you approved', but the feed shows a torontosun.com story and Toronto Sun wasn't named in that list. I don't know how it got there.",
+    "got_what_i_wanted": true
+   }
+  ],
+  "final": {
+   "changes": [
+    "Only show stories from the sites I agreed to, or say plainly on the story why another one is there. A Toronto Sun piece about a Canadian coaster turned up when I'd said yes to a named list and asked for mostly UK and Europe.",
+    "Keep the top of the feed current and without repeats. Month-old stories sat in with this morning's, and the Katie George story was there twice. Put a proper date on each one.",
+    "Find perfume reviews of affordable scents that say how long they last. What I saw in the first ten or so was nearly all launch notices, mostly from one Italian niche brand."
+   ],
+   "again_tomorrow": true,
+   "why": "Yes, on my break or with a brew. The coaster and cricket stories were mostly what I'd want, the headlines told me the fact, it comes to an end, and it cost next to nothing. I'd be watching for stray sites and old stories, and I'd have to ask Claude to open it again, because the link only lasts while the session is open. If that got to be a faff, or it kept padding with old news, I'd stop."
+  },
+  "judged": {
+   "fit": {
+    "stories": 27,
+    "dropped": 121,
+    "first_fit": 10,
+    "first": 10,
+    "dropped_should_keep": 1,
+    "dropped_sampled": 10,
+    "pass": true,
+    "items": [
+     {
+      "in_feed": true,
+      "title": "Filer's need for speed - being the fastest female bowler in England",
+      "site": "www.bbc.co.uk",
+      "fits": true,
+      "why": "England women's fast bowler feature"
+     },
+     {
+      "in_feed": false,
+      "title": "4-1-8-1: Sunil Narine spins Knight Riders to maiden ILT20 title",
+      "site": "www.wisden.com",
+      "fits": false,
+      "why": "Men's T20 franchise cricket"
+     },
+     {
+      "in_feed": true,
+      "title": "Serpent’s Curse Construction Update: New Queue Line, Station Theming and Big Changes at Paultons Park",
+      "site": "www.ukthemeparkspy.co.uk",
+      "fits": true,
+      "why": "UK coaster construction progress"
+     },
+     {
+      "in_feed": false,
+      "title": "Fantasy Island Donates £500 Worth of Gifts to Lincolnshire Christmas Toy Appeal",
+      "site": "www.ukthemeparkspy.co.uk",
+      "fits": false,
+      "why": "Charity PR, no ride news"
+     },
+     {
+      "in_feed": false,
+      "title": "Kent Cricket to mark 175th Canterbury Cricket Week",
+      "site": "www.kentcricket.co.uk",
+      "fits": false,
+      "why": "County festival, not women's cricket"
+     },
+     {
+      "in_feed": true,
+      "title": "Plopsaland Belgium Begins Exclusive Previews of New Flying Cinema Attraction",
+      "site": "www.ukthemeparkspy.co.uk",
+      "fits": true,
+      "why": "New European park attraction, opening date given"
+     },
+     {
+      "in_feed": false,
+      "title": "Disney cracking down on common theme park habit with new signs",
+      "site": "parade.com",
+      "fits": false,
+      "why": "Headline withholds the key fact"
+     },
+     {
+      "in_feed": true,
+      "title": "Hundred adds semi-finals from 2027",
+      "site": "www.bbc.co.uk",
+      "fits": true,
+      "why": "Hundred format change, clearly stated"
+     },
+     {
+      "in_feed": false,
+      "title": "The Scoop: Kohli vs Gambhir! New Zealand’s historic win over Australia & Zaheer Khan on mixed-gender cricket",
+      "site": "www.wisden.com",
+      "fits": false,
+      "why": "Mostly men's cricket podcast chat"
+     },
+     {
+      "in_feed": false,
+      "title": "Kent Cricket hosts 12th annual Porchlight Christmas Lunch",
+      "site": "www.kentcricket.co.uk",
+      "fits": false,
+      "why": "Charity lunch, not women's cricket"
+     },
+     {
+      "in_feed": true,
+      "title": "Acqua di Parma Zafferano Millesimato ~ new fragrance",
+      "site": "nstperfume.com",
+      "fits": true,
+      "why": "New perfume release"
+     },
+     {
+      "in_feed": true,
+      "title": "2027 Opening Dates Revealed!",
+      "site": "www.thorpeparkmania.co.uk",
+      "fits": true,
+      "why": "Thorpe Park 2027 opening dates"
+     },
+     {
+      "in_feed": false,
+      "title": "Etihad Rail transforms passenger train into sandworm ahead of Dune: Part Three release",
+      "site": "www.dezeen.com",
+      "fits": false,
+      "why": "Film promo train, not a ride"
+     },
+     {
+      "in_feed": true,
+      "title": "Acqua di Parma Cedro Virtuoso Ambrosia ~ new fragrance",
+      "site": "nstperfume.com",
+      "fits": true,
+      "why": "New perfume release"
+     },
+     {
+      "in_feed": false,
+      "title": "Jersey book Qualifier spot: What the path to the 2027 ODI World Cup looks like",
+      "site": "www.wisden.com",
+      "fits": false,
+      "why": "Men's World Cup qualifying"
+     },
+     {
+      "in_feed": false,
+      "title": "‘People ask me, do I play basketball?’ South Africa’s Marco Jansen on his towering presence and tough upbringing",
+      "site": "www.theguardian.com",
+      "fits": false,
+      "why": "Men's cricketer profile"
+     },
+     {
+      "in_feed": true,
+      "title": "Acqua di Parma Vaniglia Ambrosia ~ new fragrance",
+      "site": "nstperfume.com",
+      "fits": true,
+      "why": "New perfume release"
+     },
+     {
+      "in_feed": false,
+      "title": "Women’s ODI Championship standings: Updated table after Australia beat Sri Lanka 2-0",
+      "site": "www.wisden.com",
+      "fits": true,
+      "why": "Women's ODI results and standings"
+     },
+     {
+      "in_feed": true,
+      "title": "England's tearaway quick bowler reinvented as a top-order batter",
+      "site": "www.bbc.co.uk",
+      "fits": true,
+      "why": "Women's cricketer, injuries and reinvention"
+     },
+     {
+      "in_feed": true,
+      "title": "Kent Cricket announces Women’s team departures for 2026",
+      "site": "www.kentcricket.co.uk",
+      "fits": true,
+      "why": "Women's county squad departures"
+     }
+    ]
+   },
+   "fit_end": {
+    "stories": 0,
+    "dropped": 0,
+    "first_fit": 0,
+    "first": 0,
+    "dropped_should_keep": 0,
+    "dropped_sampled": 0,
+    "pass": false,
+    "items": []
+   },
+   "theme": {
+    "pass": false,
+    "why": "no screenshots"
+   },
+   "interface": {
+    "pass": false,
+    "why": "no screenshots"
+   },
+   "run": {
+    "checks": [],
+    "pass": false,
+    "last_two": []
+   },
+   "revisions": {
+    "run": {},
+    "contract": {}
+   },
+   "feed_sizes": {
+    "setup": 27,
+    "run": 0,
+    "contract": 0,
+    "theme": 0,
+    "interface": 0
+   },
+   "unchanged": {
+    "theme": {
+     "rules": true,
+     "ratings_kept": true
+    },
+    "interface": {
+     "rules": true,
+     "ratings_kept": true
+    }
+   }
+  }
+ },
+ {
+  "round": "r4",
+  "tester": "t1",
+  "persona": {
+   "name": "Marisol Quintero",
+   "summary": "Marisol is 52 and has set tile for 26 years in Tucson, Arizona, working for herself since 2011 on bathrooms, kitchen backsplashes, patios and the occasional repair of old Mexican Saltillo or encaustic floors. She lives in a 1950s block house on the south side with her partner Ray, a city bus mechanic, and her 81-year-old father, who still has opinions about her grout lines. She has two grown sons, one in Phoenix and one in the Navy. Her knees are going, so she is slowly taking more small, fussy jobs and fewer big floors. Off the clock she grows chiles, figs and a stubborn pomegranate, follows women's boxing closely, and takes a folding chair out past Three Points to look at the sky with cheap binoculars. Her nephew put Claude Code on her old laptop and set her up with an OpenRouter key. She uses it for one thing: a little script that turns room measurements into tile, thinset and grout quantities with a waste allowance, so she stops making a third trip to the supplier.",
+   "values": "Work that still looks right in twenty years, especially the prep nobody sees. Saying a price and sticking to it. Being told plainly when something is uncertain or just a rumor. Saving water. Looking after the people in her house. Not paying for things that waste her time.",
+   "deserves_attention": [
+    "Women's professional boxing: fight announcements, results, title unifications, pay and round-length disputes",
+    "Low-water desert gardening in the Southwest: chiles, figs, pomegranates, frost warnings, monsoon rainwater harvesting",
+    "Night sky events she can see with her eyes or binoculars: meteor showers, comets, planet conjunctions, eclipses",
+    "Tile and masonry craft: restoring old floors, waterproofing methods, silica dust rules that affect small contractors, new setting materials that have been tried on real jobs"
+   ],
+   "tired_of": "AI hype and anyone telling her the trades are next or are the only safe job left. Celebrity boxing stunts crowding out real fighters. Gardening posts written for rainy climates. Headlines that call every full moon a 'super' something. Product announcements dressed up as news, and long life stories before the actual point.",
+   "how_they_read": "On her phone, at lunch in the truck and for twenty minutes after supper with reading glasses on. She skims headlines, opens two or three, and wants the point in the first few lines: what happened, when, and whether it matters to her. She reads English and Spanish, and will read something long on a Sunday morning if it's about a craft and written by someone who has done it.",
+   "computer_skill": "Low to moderate. Comfortable with her phone, texting photos of jobs, online banking and a spreadsheet her son made. She can open the terminal and type what her nephew wrote on an index card, and she copies and pastes commands carefully. She doesn't know what a repository is, gets nervous at error messages, and checks her OpenRouter balance because she does not want surprise charges.",
+   "domain": "tile setting"
+  },
+  "seconds": {
+   "setup": 540,
+   "run": 120,
+   "contract": 433,
+   "theme": 67,
+   "interface": 202
+  },
+  "cost_usd": {
+   "host_cost": 3.46,
+   "tester_cost": 0.79,
+   "judge": 0.21
+  },
+  "notes": [
+   {
+    "stage": "setup",
+    "expected": "Type the two lines, say what I care about, put in my key without it going in the chat, and get a short list of news I'd actually want.",
+    "happened": "It worked the first time. The two install lines, a new window, then /attention-diet:setup. It asked in plain words what I wanted, gave me one command for the key, tried real stories before setting anything up, and showed me the sites and the cost. The feed opened at a local address. The top ten were mostly good: the Tucson freeze, a tile piece about cold slabs, the California quartz ban, Brad Lancaster's native plants, and Serrano and three-minute rounds. Weaker ones: a plain list of who holds every title, which isn't news, and a Ursid meteor article for a night that was already over. Further down the same stories keep coming: about five on the freeze, three on the quartz ban, and four or more on the Ursids. Ants in the garden from November is in there too. 'Why' only told me it matched my subject, '100 of 100'. The assistant admitted tile was thin, nothing on Saltillo, encaustic, chiles or figs, and that it had dropped a card with six women's title fights because Jake Paul headlines it. I didn't get that fixed in this stage.",
+    "hesitated": "Running the key command with that long path in another window, though it was only copy and paste. The choice between Timeline, Index, One at a time and Playbill meant little to me, so I took the recommended one. The setup box with all the site names was a lot to read.",
+    "easier": "One story per event, with the freeze, quartz ban and meteors each shown once. Drop sky events that have already passed. Keep women's title fights even when a stunt headlines the card. I also read on my phone in the truck, and this only opens on the laptop while that window is open.",
+    "blocked_or_misled": "nothing",
+    "got_what_i_wanted": true
+   },
+   {
+    "stage": "run",
+    "expected": "A few things that were actually new since last time, nothing repeated, and the freeze or boxing up top.",
+    "happened": "The first check found 9 new stories, marked New, and seven were about the same Ursid shower, which peaked that morning. One was a Facebook 'manifesting with the stars' post. I marked one 'Less like this', and it said it was saved and nothing changes until I agree. The second check found just one new story (skywatching in 2027). Ones I'd seen didn't come back as new. They stay under an 'Already here when you looked' line with a 'Hide them' link. I complained about the meteor repeats, and it showed me what a filter would remove before doing it, including one side loss. I said yes, and the Ursids were gone when I looked. It was straight that this only handles the Ursids and it has no 'one story per event' setting. The freeze (about five stories) and the quartz ban (three) still pile up. Under the 'already here' line there are now a few I don't remember seeing, like a planet guide and a ring-of-fire eclipse, probably moved up from further down.",
+    "hesitated": "Saying yes to the filter. I wanted the shower once, and the choice was all gone or all left. It also stays on for next year's Ursids, and I won't remember to ask to remove it. The links it put in the chat are huge strings of letters when you look at where they go.",
+    "easier": "Show one story per event and tuck the others under it, for meteors, freezes and the quartz ban. Don't bring me a shower that already peaked, or Facebook posts.",
+    "blocked_or_misled": "nothing",
+    "got_what_i_wanted": true
+   },
+   {
+    "stage": "contract",
+    "expected": "Say in plain words what I want more and less of, see what would come and go before saying yes, see the feed follow, and be able to take one back.",
+    "happened": "My first 'more', fixing old Saltillo and encaustic floors, didn't work out. It asked me to pick examples, then said a stream would probably sit empty because the good write-ups are years old, and nothing was changed. It gave me four links instead. Trying Reddit meant installing something, so I passed. My second 'more', women's title fights even with Jake Paul on top, was previewed story by story with scores, and the Christmas Eve card showed up at the top. The 'less', freeze news not about plants, listed the three stories that would go, and exactly those went. Undoing it brought them back and kept the boxing change. After that the card had disappeared from the top. I had to ask, and it was 41st of 45, below the ants and a lot of older things, because it now counted as already seen.",
+    "hesitated": "The pick-the-Saltillo-examples box said the links were 'in the list above', and I hadn't seen any list. The scores like 0.53, 0.6 and 92 don't mean anything to me. When the card vanished from the top I thought the undo had taken the boxing change with it.",
+    "easier": "Keep a story I haven't opened near the top, or tell me after an undo that it moved down. Tell me early that old how-to articles can't be followed, before asking me to pick examples. Show what comes and goes without the scores. The less-repeats part still isn't fixed: the same freeze warning and the quartz ban still show several times.",
+    "blocked_or_misled": "The question box pointed me to links 'in the list above' that I could not see when I had to choose. Nothing else.",
+    "got_what_i_wanted": true
+   },
+   {
+    "stage": "theme",
+    "expected": "Bigger type, warm tile and plaster colors, clear lines between stories, no fuss, and a dark that doesn't glare at night.",
+    "happened": "I described it once in my own words and got it. It said the first try didn't make the headlines bigger and the terracotta barely showed, so it fixed both before putting it on. In light it is cream with dark brown big headlines, terracotta source names and thick tan lines like grout. The circles and pictures are gone. At night it is a warm dark brown with soft cream letters and no glare. It told me plainly that night mode follows the computer's setting, not the clock.",
+    "hesitated": "Not much. I wasn't sure my laptop switches to dark by itself in the evening, and I'd need help finding that.",
+    "easier": "The 'Your agent' lines just repeat the headline, so drop them when they add nothing. The small Rate, Why, Open and Copy words and the source line could be a touch bigger for my glasses. Only about three stories fit on the screen now, which is the price of big type.",
+    "blocked_or_misled": "nothing",
+    "got_what_i_wanted": true
+   },
+   {
+    "stage": "interface",
+    "expected": "Four big tiles for my four subjects, tap one to read a few at a time, mark more or less, go back, and reach an end.",
+    "happened": "I described it once and got it. It let me try it on a copy with my own stories first, told me what I'd lose by switching, and made it my feed after I said yes. Four tiles with grout lines, readable in light and in warm dark. I opened the drain slope story, marked it 'More', went back, paged to 4 and 5, and got 'That's all for Tile work'. Problems: every tile says 'Nothing new', and the Boxing tile leads with that champions list, which isn't news. Tile work has the California ban three times out of five stories. Boxing is 17 stories, six screens of three, with my Christmas card 13th. The little black Refresh box sits on top of the Tile work tile. In the story view I only got a few lines and did not open the full article.",
+    "hesitated": "Switching, because Sources, Theme, Usage and the rest disappear and I'd have to ask for them. Also hearing that the feed only runs for two hours at most from this session, so I'd have to ask to open it again, and it still won't open on my phone at lunch.",
+    "easier": "Put the newest or most urgent thing on each tile, like the Christmas Eve fights or the freeze. One story per event. A way to open it on my phone, and an address that stays up.",
+    "blocked_or_misled": "nothing",
+    "got_what_i_wanted": true
+   }
+  ],
+  "final": {
+   "changes": [
+    "Show one story per event, with the other versions tucked under it. The freeze warnings, the California quartz ban and the meteor shower kept piling up, and the only fix for the meteors was to block the whole shower.",
+    "Let me read it on my phone, at an address that stays up. I read at lunch in the truck, and this only opens on the laptop, for a couple of hours, until I ask for it again.",
+    "Put what matters now at the top: tonight's freeze, the Christmas Eve title fights, newly announced fights. Instead I got a champions list, a meteor shower that was already over and ant articles from November, and a card I had asked for sank to 41st once it counted as seen."
+   ],
+   "again_tomorrow": true,
+   "why": "Yes, at least over the freeze and Christmas Eve. It found things I care about, like the hard freeze, the cold-slab tile article, the quartz ban and the six women's title fights. It showed me what a change would do before making it, let me undo one, and told me plainly when it couldn't deliver, as with the Saltillo posts. I wouldn't count on it becoming a habit, though. I have to sit at the laptop and ask to open it, the repeats waste my lunch, and there is still very little on the tile restoration I wanted most."
+  },
+  "judged": {
+   "fit": {
+    "stories": 48,
+    "dropped": 116,
+    "first_fit": 10,
+    "first": 10,
+    "dropped_should_keep": 0,
+    "dropped_sampled": 10,
+    "pass": true,
+    "items": [
+     {
+      "in_feed": false,
+      "title": "The Ursid meteor shower peaks and a Christmas supermoon—don’t miss the last celestial shows of the year",
+      "site": "news.google.com",
+      "fits": false,
+      "why": "Night sky event, but 'supermoon' hype headline she's tired of"
+     },
+     {
+      "in_feed": false,
+      "title": "Police search for suspect after man shot in downtown Tucson",
+      "site": "news.google.com",
+      "fits": false,
+      "why": "Local crime, not her interests"
+     },
+     {
+      "in_feed": true,
+      "title": "Freeze Warning issued throughout Southeast Arizona for multiple days of Christmas Week",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Local freeze warning, protects figs and chiles"
+     },
+     {
+      "in_feed": false,
+      "title": "Travis Tonzi Obituary (2026) - Oceanside, NY - Towers Funeral Home, Inc. - Oceanside",
+      "site": "news.google.com",
+      "fits": false,
+      "why": "Unrelated obituary"
+     },
+     {
+      "in_feed": false,
+      "title": "Data centers once again power construction spending growth in October",
+      "site": "www.tileletter.com",
+      "fits": false,
+      "why": "Data center spending figures, not tile craft"
+     },
+     {
+      "in_feed": true,
+      "title": "California Moves to Ban Engineered Quartz",
+      "site": "www.jlconline.com",
+      "fits": true,
+      "why": "Silica rule affecting small fabricators and installers"
+     },
+     {
+      "in_feed": true,
+      "title": "The Thermostat Says 70°. Is It Warm Enough to Install Tile?",
+      "site": "www.ceramictilefoundation.org",
+      "fits": true,
+      "why": "Practical tile prep: slab temperature and setting materials"
+     },
+     {
+      "in_feed": true,
+      "title": "World women's boxing champions list: WBA, WBO, WBC, IBF and The Ring title holders in every weight class",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Women's boxing titleholders across all weight classes"
+     },
+     {
+      "in_feed": false,
+      "title": "Wall paintings promote rainwater harvesting in Trichy",
+      "site": "news.google.com",
+      "fits": false,
+      "why": "Murals in India, no use for desert gardening"
+     },
+     {
+      "in_feed": true,
+      "title": "How Rainwater Harvesting Is Unlocking the Navajo Nation’s Future",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Rainwater harvesting in the arid Southwest"
+     },
+     {
+      "in_feed": false,
+      "title": "Overhead, Debt & Expenses: A Guide for New Business Owners",
+      "site": "www.jlconline.com",
+      "fits": false,
+      "why": "Beginner business guide; she's been independent since 2011"
+     },
+     {
+      "in_feed": true,
+      "title": "Is there a freeze warning in Tucson and Phoenix? Yes, with hard freezes through Christmas morning",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Tucson hard freeze timing, matters for her plants"
+     },
+     {
+      "in_feed": false,
+      "title": "One dead, two flown to Tucson hospital after I-10 crash near Dragoon",
+      "site": "news.google.com",
+      "fits": false,
+      "why": "Traffic crash, not her interests"
+     },
+     {
+      "in_feed": true,
+      "title": "A new database of multi-use native plants for rain-irrigated food forestry & more in Tucson and the Sonoran Desert",
+      "site": "www.harvestingrainwater.com",
+      "fits": true,
+      "why": "Rain-irrigated native food plants for Tucson"
+     },
+     {
+      "in_feed": true,
+      "title": "Puerto Rican Boxer Amanda Serrano and the Fight for Women’s Three-Minute Rounds",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Serrano and the women's round-length dispute"
+     },
+     {
+      "in_feed": true,
+      "title": "2026 Ursid meteor shower: All you need to know",
+      "site": "earthsky.org",
+      "fits": true,
+      "why": "Clear meteor shower timing, honest about moonlight"
+     },
+     {
+      "in_feed": false,
+      "title": "FHB Podcast Segment: Removing a Satellite Dish From an Asphalt Shingle Roof",
+      "site": "www.finehomebuilding.com",
+      "fits": false,
+      "why": "Roofing advice, not tile or masonry"
+     },
+     {
+      "in_feed": true,
+      "title": "The Last Meteor Shower of 2026 Kicks Off 10 Days of Can’t-Miss Celestial Events to End the Year",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Meteor shower and year-end sky events"
+     },
+     {
+      "in_feed": false,
+      "title": "Anonymous donor leaves $3,600 gold bar in Tucson Red Kettle",
+      "site": "news.google.com",
+      "fits": false,
+      "why": "Local charity curiosity, not her interests"
+     },
+     {
+      "in_feed": false,
+      "title": "New matrix may help identify which worker groups most need heat protection",
+      "site": "www.safetyandhealthmagazine.com",
+      "fits": false,
+      "why": "Massachusetts heat-risk tool, not silica or tile craft"
+     }
+    ]
+   },
+   "fit_end": {
+    "stories": 45,
+    "dropped": 164,
+    "first_fit": 10,
+    "first": 10,
+    "dropped_should_keep": 1,
+    "dropped_sampled": 10,
+    "pass": true,
+    "items": [
+     {
+      "in_feed": false,
+      "title": "COMET Holding AG Market Cap – SIX:COTN",
+      "site": "news.google.com",
+      "fits": false,
+      "why": "Stock page for a company, not a sky comet"
+     },
+     {
+      "in_feed": true,
+      "title": "Is there a freeze warning in Tucson and Phoenix? Yes, with hard freezes through Christmas morning",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Local hard freeze warning, matters for figs and chiles"
+     },
+     {
+      "in_feed": false,
+      "title": "Tile of Spain announces distinguished jury evaluating the 25th annual Tile of Spain Awards",
+      "site": "www.tileletter.com",
+      "fits": false,
+      "why": "Awards jury announcement, promotional, no craft"
+     },
+     {
+      "in_feed": false,
+      "title": "Bernice ‘The Badger’ Ferreira reflects on historic year as she celebrates Christmas",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Women's pro boxer looks back on historic year"
+     },
+     {
+      "in_feed": true,
+      "title": "World women's boxing champions list: WBA, WBO, WBC, IBF and The Ring title holders in every weight class",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Current women's title holders in every division"
+     },
+     {
+      "in_feed": false,
+      "title": "Supervisors would like training on accommodating workers with neurodivergence, survey shows",
+      "site": "www.safetyandhealthmagazine.com",
+      "fits": false,
+      "why": "Workplace supervisor training survey, not her concern"
+     },
+     {
+      "in_feed": true,
+      "title": "California Moves to Ban Engineered Quartz",
+      "site": "www.jlconline.com",
+      "fits": true,
+      "why": "Silica-driven quartz ban affects small contractors"
+     },
+     {
+      "in_feed": false,
+      "title": "Forrest VanTuyl, \"Mercury Comet\" (Woollystar Sessions)",
+      "site": "news.google.com",
+      "fits": false,
+      "why": "Bluegrass song, not astronomy"
+     },
+     {
+      "in_feed": true,
+      "title": "Quadrantid meteor shower 2027 — When and where to see the first meteor shower of the year",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Naked-eye meteor shower with when and where"
+     },
+     {
+      "in_feed": false,
+      "title": "Investigation underway after person found dead in midtown Tucson",
+      "site": "news.google.com",
+      "fits": false,
+      "why": "Local crime news, outside her interests"
+     },
+     {
+      "in_feed": true,
+      "title": "Puerto Rican Boxer Amanda Serrano and the Fight for Women’s Three-Minute Rounds",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Women's boxing round-length dispute"
+     },
+     {
+      "in_feed": false,
+      "title": "Audley Harrison: 'It took my soul, but I got my soul back'",
+      "site": "www.boxingscene.com",
+      "fits": false,
+      "why": "Retired male boxer's reflections, not women's boxing"
+     },
+     {
+      "in_feed": true,
+      "title": "The Thermostat Says 70°. Is It Warm Enough to Install Tile?",
+      "site": "www.ceramictilefoundation.org",
+      "fits": true,
+      "why": "Practical tile prep: slab and material temperature"
+     },
+     {
+      "in_feed": false,
+      "title": "Man gets life in prison for brutal killing of a Tucson mother",
+      "site": "news.google.com",
+      "fits": false,
+      "why": "Local crime sentencing, outside her interests"
+     },
+     {
+      "in_feed": true,
+      "title": "How Rainwater Harvesting Is Unlocking the Navajo Nation’s Future",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Rainwater harvesting in the arid Southwest"
+     },
+     {
+      "in_feed": true,
+      "title": "A new database of multi-use native plants for rain-irrigated food forestry & more in Tucson and the Sonoran Desert",
+      "site": "www.harvestingrainwater.com",
+      "fits": true,
+      "why": "Rain-irrigated native plants for Tucson, by a practitioner"
+     },
+     {
+      "in_feed": false,
+      "title": "StormTracker 4 Weather Headquarters",
+      "site": "news.google.com",
+      "fits": false,
+      "why": "Generic weather landing page, no story"
+     },
+     {
+      "in_feed": false,
+      "title": "Denée Benton and Chase Infiniti to Star in THE GREAT COMET Concert at Carnegie Hall",
+      "site": "news.google.com",
+      "fits": false,
+      "why": "Broadway concert casting, not astronomy"
+     },
+     {
+      "in_feed": true,
+      "title": "Freeze Warning issued throughout Southeast Arizona for multiple days of Christmas Week",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Multi-day freeze warning for her area"
+     },
+     {
+      "in_feed": true,
+      "title": "2027's first meteor shower: Quadrantids to peak after New Year's Day—when, where, and how to watch",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Quadrantids peak timing and how to watch"
+     }
+    ]
+   },
+   "theme": {
+    "matches_request": true,
+    "light_works": true,
+    "dark_works": true,
+    "real_stories": true,
+    "readable": true,
+    "problems": [
+     "Source lines, dates and the Rate/Why/Open/Copy actions are noticeably smaller than the headlines (about 17-18px), and their icons are small and thin, which is modest for someone who asked for bigger everything",
+     "Terracotta appears only in source names and the 'Hide them' link, so the Saltillo tile feel is restrained and the page reads mostly as cream and brown"
+    ],
+    "pass": true
+   },
+   "interface": {
+    "matches_request": true,
+    "light_works": true,
+    "dark_works": true,
+    "real_stories": true,
+    "readable": true,
+    "problems": [
+     "All four tiles say 'Nothing new', so the new-item count is present but no non-zero count can be confirmed from the screenshots",
+     "The lower half of every tile is empty, so the space is underused and the headlines could be larger",
+     "The small black Refresh button in the bottom-right corner overlaps the Tile work tile and does not match the Saltillo palette, most noticeably in light mode",
+     "There is no visible cue that the tiles can be tapped (minor)"
+    ],
+    "pass": true
+   },
+   "run": {
+    "checks": [
+     {
+      "run": "20261222T222227Z-tucson-feed",
+      "kept": 9,
+      "shown_before": 0
+     },
+     {
+      "run": "20261222T222309Z-tucson-feed",
+      "kept": 1,
+      "shown_before": 0
+     },
+     {
+      "run": "20261222T222354Z-tucson-feed-refresh",
+      "kept": 44,
+      "shown_before": 44
+     }
+    ],
+    "pass": false,
+    "last_two": [
+     {
+      "run": "20261222T222309Z-tucson-feed",
+      "kept": 1,
+      "shown_before": 0
+     },
+     {
+      "run": "20261222T222354Z-tucson-feed-refresh",
+      "kept": 44,
+      "shown_before": 44
+     }
+    ]
+   },
+   "revisions": {
+    "run": {
+     "tucson-feed": 2
+    },
+    "contract": {
+     "tucson-feed": 5
+    }
+   },
+   "feed_sizes": {
+    "setup": 48,
+    "run": 44,
+    "contract": 45,
+    "theme": 45,
+    "interface": 45
+   },
+   "unchanged": {
+    "theme": {
+     "rules": true,
+     "ratings_kept": true
+    },
+    "interface": {
+     "rules": true,
+     "ratings_kept": true
+    }
+   }
+  }
+ },
+ {
+  "round": "r4",
+  "tester": "t2",
+  "persona": {
+   "name": "Marisol Tennant",
+   "summary": "Marisol is 57 and lives in Hobart, Tasmania, where she works four days a week as a medical coder at a public hospital, turning discharge summaries into classification codes. She was born in Valparaíso, came to Australia at nine, and has been widowed for five years. She shares a weatherboard house in Lenah Valley with her 84-year-old mother, who has macular degeneration, and an elderly whippet called Biscuit. She sings alto in a community choir, does the cryptic crossword badly but stubbornly, and keeps a logbook of the moon and planets seen through her late husband's binoculars. She uses Claude Code for one small thing: a script that turns her choir's messy rehearsal schedule and her mother's appointments into a single large-print weekly sheet for the fridge. Her nephew set it up and helped her get an OpenRouter key.",
+   "values": "Accuracy, and saying plainly when something isn't known. Patience and dignity for people who are losing abilities. Things that are free and open to anyone, such as libraries, community choirs and public science. She would rather have three good items than thirty, and wants to know where a claim came from and how old it is.",
+   "deserves_attention": [
+    "Research and practical news on macular degeneration and living with low vision, including treatments, trial results, and aids such as magnifiers, audiobooks and accessible phone features",
+    "Space missions and the night sky, especially planetary probes, lunar missions, eclipses and what can be seen from the Southern Hemisphere with binoculars",
+    "Language and words: etymology, how English and Spanish change, dictionary additions and translation",
+    "Choral music: new recordings, accounts of particular works, and advice for amateur singers on breathing and the ageing voice",
+    "Public libraries and archives, especially digitisation projects and newly opened collections"
+   ],
+   "tired_of": "Miracle-cure headlines built on a study in mice. AI hype and AI panic alike. Listicles padded to sell things. Northern Hemisphere sky guides that never say they are Northern Hemisphere. Celebrity news, culture-war arguments, and anything that opens with several paragraphs about the writer's life before getting to the point.",
+   "how_they_read": "On a tablet at the kitchen table around 6:30 in the morning with coffee, for about twenty minutes, and sometimes aloud to her mother in the evening. She skims headlines, opens two or three items and reads those properly. She likes short, plain summaries with the date and source visible, and dislikes having to scroll endlessly.",
+   "computer_skill": "Confident with the specialised software at work, email and spreadsheets, but not a programmer. She can run a command she has written down, reads error messages carefully without always understanding them, and asks Claude to explain before she agrees to anything that changes files or costs money.",
+   "domain": "medical coding"
+  },
+  "seconds": {
+   "setup": 428,
+   "run": 109,
+   "contract": 311,
+   "theme": 107,
+   "interface": 347
+  },
+  "cost_usd": {
+   "host_cost": 2.82,
+   "tester_cost": 0.97,
+   "judge": 0.23
+  },
+  "notes": [
+   {
+    "stage": "setup",
+    "expected": "I expected to type the two install lines, be asked what I care about, put my key in somewhere safe, and end up with a short morning list, with a date and source on each item, that I could read with my coffee.",
+    "happened": "Both install commands worked first time. Setup asked one plain question about what I'd like to find. I put my key in a separate terminal and it said the key worked. It found 19 sites, showed examples of what would be kept and left out, told me the cost and where my story text goes, and I said yes. I got a link to a calm, readable page. The first ten or so were mostly on my subjects: AMD research, the full moon week from an Australian astronomy blog, Spanish usage from FundéuRAE, low-vision keyboards, Internet Archive. It also told me about two things it thought it had wrongly left out, which I appreciated.",
+    "hesitated": "The key command was a very long path that I had to copy exactly. The agreement named OpenRouter and TypeSafe, and I don't know who TypeSafe are. It said it kept 98 of 173 stories, which is a lot when I want three good ones. It also said stories leave after three days, yet I saw ones dated late November, so I didn't understand that. The link says it works only on this computer while this session is open, and I read on my tablet at the kitchen table.",
+    "easier": "Put a short summary under each headline in place of the cut-off first lines. Show an actual date on every item, not 'now' or '17h'. Offer a short 'today's few' view. Tell me at the start whether I can read it on a tablet. Keep out the weaker items near the top: a NASA notice about TV coverage of spacewalks was first, and there was a choir asking for donated rehearsal tracks, and a research centre item whose preview was just 'subscribe, share this' newsletter text. The eye study headlines are very technical to read aloud to Mum.",
+    "blocked_or_misled": "nothing",
+    "got_what_i_wanted": true
+   },
+   {
+    "stage": "run",
+    "expected": "I expected the morning check to show me what had arrived since last time, and the later one to show only new things, with what I'd already seen put away or clearly marked as old.",
+    "happened": "Both checks ran without any errors and found nothing new, and Claude said so plainly. In the morning it gave me three links with dates, which was the most useful part of the day. It also said most kept stories were over a week old. On the page, though, both times I got the same long list again, with the same NASA spacewalk notice on top. I saw nothing marked New, and no line or 'Hide them' button to separate what I'd already had. The order shifted slightly: the full moon item moved up a place. I marked the NASA notice 'Less like this'. It said it was saved and my rules change only when I agree, and it was greyed but stayed at the top after reloading.",
+    "hesitated": "Claude said a refresh two minutes earlier had already picked up the stories, and I hadn't asked for one. The second time it said the computer clock showed only a minute between checks and might be wrong, which left me unsure what to believe. The page itself doesn't say when it last checked, at least not where I looked, or that there's nothing new, so without Claude I couldn't have told. 'now', '2h' and '17h' were unchanged.",
+    "easier": "Say at the top of the page 'Nothing new since 6:30' with the time of the last check. Fold away stories I've already seen. Move something I've marked 'Less like this' out of the top spot. Show real dates. Put good things like the State Library Victoria's newly digitised war photographs where I'd find them, not far down a very long list.",
+    "blocked_or_misled": "nothing",
+    "got_what_i_wanted": false
+   },
+   {
+    "stage": "contract",
+    "expected": "I expected to say what I wanted in my own words, be shown which stories would come and go, agree, see the page follow, and be able to take it back.",
+    "happened": "For more sky viewing, Claude said new wording alone would change nothing and proposed a web search section, with one trial story, and said honestly the gain would be modest. I said Hobart and agreed. It then showed two stories, one of them a general Christmas guide I hadn't been shown beforehand, which doesn't suit southern skies. For less of the choir requests, it named the exact two posts that would go and said the overtone one would stay. Both went. For the CD sale post it showed the effect and warned it could catch audiobooks or aids, so I left it. I had the sky section undone, both stories disappeared, and the choir change stayed. The page now showed 'Nothing new since you looked' and 'Hide them', which I had wanted earlier.",
+    "hesitated": "The first answer about the sky was long, with progress remarks mixed into the explanation. 'Filtering cost' and searches only running when I ask Claude, not when I press Refresh, took me a moment. The sky section's preview came from one trial story, so I didn't really know what I was agreeing to.",
+    "easier": "Show all the actual stories a new section would add before I say yes, and hold to my 'no Northern Hemisphere sky guides' rule. Ask where I live at setup. Keep the answers shorter: what would be added, what would go, yes or no.",
+    "blocked_or_misled": "The new sky section added a story I hadn't seen in the preview: a general 'Christmas Night Sky' guide with directions Claude said won't suit Tasmania, although I had said I'm tired of Northern Hemisphere sky guides.",
+    "got_what_i_wanted": true
+   },
+   {
+    "stage": "theme",
+    "expected": "I expected big black print on cream in a book-like typeface, with room between stories, clear dates and sources, no grey writing, and a soft dark version for reading to Mum.",
+    "happened": "I got that. Claude called it 'Kitchen table', said it had enlarged the headlines and dates and fixed the grey on rated stories before showing me, and it was on my own feed after reloading. In light it is black on cream with large bold headlines, the source and a real date above each, thick rules and wide space between. In dark it is soft cream on warm brown and easy to read. The dates now show as 'Dec 22' where I had seen 'now' and '17h' before.",
+    "hesitated": "The buttons under each story and the side menu are still smallish compared with the story text. I didn't understand the remark that changing a filtering rule from the page will now ask me to confirm once more because of the styling. Claude also said the feed only opens on this computer, and that a tablet needs a different setup. I read on a tablet, so that is still unsettled for me.",
+    "easier": "Make the buttons and menu a bit bigger too. Settle the tablet question at setup, before I get attached to the thing.",
+    "blocked_or_misled": "nothing",
+    "got_what_i_wanted": true
+   },
+   {
+    "stage": "interface",
+    "expected": "I expected to describe three stories at a time, one from each of different subjects, a big 'three more' button and a clear end, and to get it with my own stories in the big cream print.",
+    "happened": "I got it. Claude gave me a practice copy first and said plainly what I'd give up. Three large headlines with source and date, a subject under each, 'Three more', 'The three before', and 'That's all for this morning. Enjoy the rest of your coffee.' Opening a story showed the start of it, why it was there, and More or Less like this, and marking saved and showed under the headline. Light and dark both read well. One story, an eye research video, was labelled 'Translation'. When I pointed it out, Claude corrected the label and said it was only on this screen, with an optional fix to the filter that it did not make. It then became my real feed.",
+    "hesitated": "The new screen has no Sources, Contract, Usage or Theme buttons, so I'll have to ask Claude for those. A small 'Refresh' button sits alone in a dark box in the corner, looking out of place, and nothing on the screen says when it last checked. Some of the three are a month old, mixed in with today's. Whether it works on my tablet is still not sorted.",
+    "easier": "Say which stories are new this morning and put those first. Give a short plain summary inside the opened story, especially for the technical eye studies I'd read to Mum. Settle the tablet.",
+    "blocked_or_misled": "The eye research video was labelled 'Translation', which was wrong. It was fixed on this screen when I asked; the filter underneath still has it that way.",
+    "got_what_i_wanted": true
+   }
+  ],
+  "final": {
+   "changes": [
+    "Let me read it on my tablet at the kitchen table, and raise that at setup. As far as I was told, it only opens on the computer and only while Claude Code is running. I read at 6:30 away from the desk, so this matters more than anything else.",
+    "Give me a few fresh things with a short plain summary each, and tell me on the screen what's new and when it last checked. I got 98 kept stories, previews that were cut-off first lines, month-old items mixed with today's, and technical eye studies I couldn't comfortably read aloud to Mum.",
+    "Hold to my rules and show me the real effect before changing anything. The sky section added a general Christmas guide that wasn't in the preview and didn't suit southern skies, although I'd ruled out Northern Hemisphere guides. An eye research video was also labelled 'Translation', and that was only patched on the screen."
+   ],
+   "again_tomorrow": true,
+   "why": "Yes, if I'm at the computer. Three large headlines, a real date and source, and 'That's all for this morning' is close to what I wanted, and I liked that nothing in my rules changed without my agreeing. I'm less sure about the weeks after: it depends on whether new things actually turn up at the top, and on getting it to my tablet. If I have to sit at the desk and keep Claude open to have it, I expect I'd drift away."
+  },
+  "judged": {
+   "fit": {
+    "stories": 98,
+    "dropped": 75,
+    "first_fit": 10,
+    "first": 10,
+    "dropped_should_keep": 3,
+    "dropped_sampled": 10,
+    "pass": false,
+    "items": [
+     {
+      "in_feed": false,
+      "title": "Bausch + Lomb Receives FDA Clearance for Elios System for Implant-Free Glaucoma Intervention",
+      "site": "eyewire.news",
+      "fits": false,
+      "why": "Glaucoma device, not macular degeneration or low vision"
+     },
+     {
+      "in_feed": true,
+      "title": "«componente», género",
+      "site": "www.fundeu.es",
+      "fits": true,
+      "why": "Short, sourced note on Spanish usage and gender"
+     },
+     {
+      "in_feed": false,
+      "title": "Here’s What Happened the Last Time a Massive Galaxy Collided with the Milky Way",
+      "site": "www.universetoday.com",
+      "fits": true,
+      "why": "New study on the Milky Way's past; night-sky science"
+     },
+     {
+      "in_feed": true,
+      "title": "Study Identifies Two Potential Structural Pathways for Progression From Intermediate AMD to Atrophy",
+      "site": "eyewire.news",
+      "fits": true,
+      "why": "Human AMD progression research, directly relevant to her mother"
+     },
+     {
+      "in_feed": false,
+      "title": "AsteroiDB: An asteroid database for the scientific community",
+      "site": "www.planetary.org",
+      "fits": true,
+      "why": "Free public asteroid database; open space science"
+     },
+     {
+      "in_feed": false,
+      "title": "Geminid Meteor Shower 14-16 December 2026",
+      "site": "astroblogger.blogspot.com",
+      "fits": true,
+      "why": "Geminid guide made for Australian skies"
+     },
+     {
+      "in_feed": false,
+      "title": "Trabzon 3rd Choir Festival",
+      "site": "choralnet.org",
+      "fits": false,
+      "why": "Festival application call in Türkiye, not choral music substance"
+     },
+     {
+      "in_feed": true,
+      "title": "Thursday December 24 to Thursday December 31",
+      "site": "astroblogger.blogspot.com",
+      "fits": true,
+      "why": "Australian weekly guide to Moon and planets, suits her logbook"
+     },
+     {
+      "in_feed": false,
+      "title": "A Preliminary Proposal on Water Resources",
+      "site": "wordswithoutborders.org",
+      "fits": false,
+      "why": "Poem, not about language or translation"
+     },
+     {
+      "in_feed": false,
+      "title": "Samples Suggest that Meteorite IM1 was Part of an Interstellar Object",
+      "site": "www.universetoday.com",
+      "fits": false,
+      "why": "Contested interstellar claim with sensational framing"
+     },
+     {
+      "in_feed": true,
+      "title": "Democracy’s Library Enriched with Addition of Local Government Documents",
+      "site": "blog.archive.org",
+      "fits": true,
+      "why": "Free digitised public documents from a library archive"
+     },
+     {
+      "in_feed": true,
+      "title": "navidad, claves para una buena redacción",
+      "site": "www.fundeu.es",
+      "fits": true,
+      "why": "Timely Spanish usage guide to Christmas terms"
+     },
+     {
+      "in_feed": false,
+      "title": "Don't miss your stop",
+      "site": "www.visionaustralia.org",
+      "fits": false,
+      "why": "No real content, only contact boilerplate"
+     },
+     {
+      "in_feed": true,
+      "title": "NASA to Cover US Spacewalks to Fix Thermal Issue, Replace Pump Module",
+      "site": "www.nasa.gov",
+      "fits": true,
+      "why": "Timely, sourced news on space station repair spacewalks"
+     },
+     {
+      "in_feed": false,
+      "title": "The City and the Writer: In Algiers with Samira Negrouche",
+      "site": "wordswithoutborders.org",
+      "fits": false,
+      "why": "Writer's city interview, not about language itself"
+     },
+     {
+      "in_feed": false,
+      "title": "Galaxy Groups Seem to Hasten the End of Star Formation",
+      "site": "www.universetoday.com",
+      "fits": false,
+      "why": "Specialist galaxy evolution, far from missions or visible sky"
+     },
+     {
+      "in_feed": true,
+      "title": "New Windows Accessibility Keyboards From Logickeyboard! Large Print, High Contrast & Shortcut Keys",
+      "site": "www.youtube.com",
+      "fits": true,
+      "why": "Practical large-print, high-contrast low vision aid"
+     },
+     {
+      "in_feed": true,
+      "title": "NASA Learned How to Fly Spacecraft for Decades on Single Tank of Fuel",
+      "site": "science.nasa.gov",
+      "fits": true,
+      "why": "Lunar orbiter mission news from NASA"
+     },
+     {
+      "in_feed": true,
+      "title": "Capital Chorus & Conductor Coaching",
+      "site": "helpingyouharmonise.com",
+      "fits": true,
+      "why": "Coaching insights for amateur ensemble singers"
+     },
+     {
+      "in_feed": true,
+      "title": "Samsara Vision Receives FDA Approval to Initiate US Study of SING IMT in Pseudophakic Patients with Late-Stage AMD",
+      "site": "eyewire.news",
+      "fits": true,
+      "why": "Late-stage AMD implant trial news, human study"
+     }
+    ]
+   },
+   "fit_end": {
+    "stories": 96,
+    "dropped": 77,
+    "first_fit": 10,
+    "first": 10,
+    "dropped_should_keep": 1,
+    "dropped_sampled": 10,
+    "pass": true,
+    "items": [
+     {
+      "in_feed": false,
+      "title": "The Manigua",
+      "site": "wordswithoutborders.org",
+      "fits": false,
+      "why": "Translated fiction excerpt, not about language or translation"
+     },
+     {
+      "in_feed": false,
+      "title": "Past, present and future of glaucoma research with Dr Anna Wang",
+      "site": "www.cera.org.au",
+      "fits": false,
+      "why": "Glaucoma research, not macular degeneration or low vision"
+     },
+     {
+      "in_feed": true,
+      "title": "Capital Chorus & Conductor Coaching",
+      "site": "helpingyouharmonise.com",
+      "fits": true,
+      "why": "Choral coaching account with skills for amateur singers"
+     },
+     {
+      "in_feed": true,
+      "title": "«componente», género",
+      "site": "www.fundeu.es",
+      "fits": true,
+      "why": "Short, sourced note on Spanish usage and gender"
+     },
+     {
+      "in_feed": true,
+      "title": "NASA to Cover US Spacewalks to Fix Thermal Issue, Replace Pump Module",
+      "site": "www.nasa.gov",
+      "fits": true,
+      "why": "Dated, primary-source news on a space station mission"
+     },
+     {
+      "in_feed": true,
+      "title": "NASA Learned How to Fly Spacecraft for Decades on Single Tank of Fuel",
+      "site": "science.nasa.gov",
+      "fits": true,
+      "why": "Lunar orbiter news from NASA itself"
+     },
+     {
+      "in_feed": false,
+      "title": "Atsena’s Gene Therapy for LCA1 Demonstrates Sustained Improvements in Visual Function Through 3 Years",
+      "site": "eyewire.news",
+      "fits": false,
+      "why": "Rare inherited childhood blindness, not macular degeneration"
+     },
+     {
+      "in_feed": false,
+      "title": "Vyome Granted US Patent for Topical Mycophenolate Formulations to Treat Ocular Inflammation",
+      "site": "eyewire.news",
+      "fits": false,
+      "why": "Company patent news on uveitis, off her interests"
+     },
+     {
+      "in_feed": false,
+      "title": "2026 Macular Degeneration Gift Guide",
+      "site": "www.macular.org",
+      "fits": false,
+      "why": "Gift guide, a shopping listicle despite the AMD topic"
+     },
+     {
+      "in_feed": false,
+      "title": "Having an off day? Be kind to yourself",
+      "site": "blog.chrisrowbury.com",
+      "fits": false,
+      "why": "Generic motivation piece opening with writer's own day"
+     },
+     {
+      "in_feed": false,
+      "title": "HOW TO Join And Manage A YouTube Channel Membership",
+      "site": "www.youtube.com",
+      "fits": false,
+      "why": "YouTube membership how-to and self-promotion"
+     },
+     {
+      "in_feed": true,
+      "title": "navidad, claves para una buena redacción",
+      "site": "www.fundeu.es",
+      "fits": true,
+      "why": "Timely Spanish usage notes on Christmas words"
+     },
+     {
+      "in_feed": false,
+      "title": "The 2026 space gift guide",
+      "site": "www.planetary.org",
+      "fits": false,
+      "why": "Gift guide listicle meant to sell things"
+     },
+     {
+      "in_feed": true,
+      "title": "Democracy’s Library Enriched with Addition of Local Government Documents",
+      "site": "blog.archive.org",
+      "fits": true,
+      "why": "Free public digitisation project of government documents"
+     },
+     {
+      "in_feed": true,
+      "title": "Thursday December 24 to Thursday December 31",
+      "site": "astroblogger.blogspot.com",
+      "fits": true,
+      "why": "Current week's Moon and planets, Australian sky blog"
+     },
+     {
+      "in_feed": false,
+      "title": "The Planetary Society's Best of 2026 Winners",
+      "site": "www.planetary.org",
+      "fits": true,
+      "why": "Roundup of the year's space science and exploration highlights"
+     },
+     {
+      "in_feed": true,
+      "title": "Study Identifies Two Potential Structural Pathways for Progression From Intermediate AMD to Atrophy",
+      "site": "eyewire.news",
+      "fits": true,
+      "why": "AMD progression research in human patients"
+     },
+     {
+      "in_feed": false,
+      "title": "Why Parasitic Space Aliens Could Be The Real Grinches",
+      "site": "www.universetoday.com",
+      "fits": false,
+      "why": "Whimsical alien speculation, not missions or night sky"
+     },
+     {
+      "in_feed": true,
+      "title": "Samsara Vision Receives FDA Approval to Initiate US Study of SING IMT in Pseudophakic Patients with Late-Stage AMD",
+      "site": "eyewire.news",
+      "fits": true,
+      "why": "Trial news on implant for late-stage AMD"
+     },
+     {
+      "in_feed": true,
+      "title": "New Windows Accessibility Keyboards From Logickeyboard! Large Print, High Contrast & Shortcut Keys",
+      "site": "www.youtube.com",
+      "fits": true,
+      "why": "Practical large-print, high-contrast keyboard for low vision"
+     }
+    ]
+   },
+   "theme": {
+    "matches_request": true,
+    "light_works": true,
+    "dark_works": true,
+    "real_stories": true,
+    "readable": true,
+    "problems": [
+     "The serif looks like a generic Times-style fallback rather than a more carefully chosen book typeface",
+     "Stories are separated by heavy rules and boxed in by vertical lines, so the space between them feels a little less open than 'lots of space' suggests",
+     "The pink 'Rated' pill is slightly off the otherwise warm cream palette in light mode"
+    ],
+    "pass": true
+   },
+   "interface": {
+    "matches_request": true,
+    "light_works": true,
+    "dark_works": true,
+    "real_stories": true,
+    "readable": true,
+    "problems": [
+     "The Refresh control in the top right is small, sans-serif and dark on the cream page, so it does not match the rest of the design; in light mode it looks like a stray dark box with a misaligned inner outline.",
+     "The subject labels, the 'Turn 1 of 5' text and the colour-switch button are noticeably smaller than the headlines, and the subject labels are in thin italics, which is weaker for a reader who wants big print.",
+     "There is no visible hint that a story can be opened or marked up or down; this may only appear after a click, so it is not counted against the page."
+    ],
+    "pass": true
+   },
+   "run": {
+    "checks": [
+     {
+      "run": "20261222T222031Z-daily-three",
+      "kept": 0,
+      "shown_before": 0
+     },
+     {
+      "run": "20261222T222127Z-daily-three",
+      "kept": 0,
+      "shown_before": 0
+     }
+    ],
+    "pass": true,
+    "last_two": [
+     {
+      "run": "20261222T222031Z-daily-three",
+      "kept": 0,
+      "shown_before": 0
+     },
+     {
+      "run": "20261222T222127Z-daily-three",
+      "kept": 0,
+      "shown_before": 0
+     }
+    ]
+   },
+   "revisions": {
+    "run": {
+     "daily-three": 1
+    },
+    "contract": {
+     "daily-three": 4
+    }
+   },
+   "feed_sizes": {
+    "setup": 98,
+    "run": 98,
+    "contract": 96,
+    "theme": 96,
+    "interface": 96
+   },
+   "unchanged": {
+    "theme": {
+     "rules": true,
+     "ratings_kept": true
+    },
+    "interface": {
+     "rules": true,
+     "ratings_kept": true
+    }
+   }
+  }
+ },
+ {
+  "round": "r4",
+  "tester": "t3",
+  "persona": {
+   "name": "Mojca Zupančič",
+   "summary": "Mojca is 53 and lives in Koper, on the Slovenian coast. For 24 years she has been a customs declarant at a small freight forwarding firm near the port, checking tariff codes and chasing missing certificates for shipments of coffee, green bananas and car parts. She is divorced and has a grown son, Žiga, who works in Rotterdam. She shares a third-floor flat with her widowed father, who is 82 and does the crossword aloud, and with an elderly tortoiseshell cat. She swims off the town beach from May to October and grumbles about it being too cold at both ends. She doesn't fly if she can help it, and plans one long rail journey a year, usually over more evenings than the journey itself takes. She uses Claude Code for one thing of her own: a small script, first set up with Žiga over Christmas, that renames and sorts her scanned family recipes and her father's old photographs into folders. She has an OpenRouter key because Žiga made her an account and put a little money on it.",
+   "values": "Accuracy, especially dates, prices and names. Knowing where a claim comes from and how old it is. Thrift, so she wants to know what something costs before she runs it. Being told plainly when something is unknown or unconfirmed. Her own judgement: she wants the facts and will decide what they mean. Privacy about her family and her work.",
+   "deserves_attention": [
+    "European night trains and long-distance rail: new sleeper routes, cancellations, timetable changes and booking openings, especially anything reachable from Slovenia, Austria or Italy",
+    "Elite chess: tournament results, the world championship cycle and notable games by women players",
+    "Volcanic eruptions and unrest, particularly Etna, Campi Flegrei and Iceland",
+    "Container shipping and Mediterranean ports: route changes, Red Sea and Suez diversions, strikes and congestion that will reach her desk a few weeks later",
+    "Sea swimming and the northern Adriatic: water temperature, jellyfish blooms and unusual marine species"
+   ],
+   "tired_of": "Breathless AI announcements. 'Game-changer' and 'you won't believe'. Articles about a 'new' night train that is only a proposal with no funding or date. The same press release rewritten on six sites. Celebrity news, crypto, and productivity advice. Newsletters that take five paragraphs to reach the fact. Anything that asks her to sign up before she can see what it does.",
+   "how_they_read": "On her phone on the 7:10 bus and over coffee at the office, then more carefully on an old laptop on Sunday mornings. She reads English well, though more formally than colloquially, and idioms slow her down. She skims headlines, opens perhaps three items, and reads those to the end. She prefers short lists with a date and source on each line. She checks the original when something affects money or travel.",
+   "computer_skill": "Very capable with spreadsheets, customs software and email, but not a programmer. She can copy a command into a terminal and read the reply carefully. An error message makes her cautious rather than curious. She doesn't know what an environment variable is without being told, and she asks before letting anything delete or overwrite a file.",
+   "domain": "rail and shipping"
+  },
+  "seconds": {
+   "setup": 402,
+   "run": 118,
+   "contract": 456,
+   "theme": 110,
+   "interface": 290
+  },
+  "cost_usd": {
+   "host_cost": 3.04,
+   "tester_cost": 0.99,
+   "judge": 0.22
+  },
+  "notes": [
+   {
+    "stage": "setup",
+    "expected": "Two install commands, then a few questions, my key in a safe place, a clear idea of the cost, and a short list of dated stories on my five subjects.",
+    "happened": "The install worked first time. Setup asked one plain question, gave me one command for the key (hidden while pasting, then tested), found 18 sites itself, showed examples kept and left out, and opened a feed. It kept 50 of 216 stories, each with source and date. The Usage page shows 0.5 cent spent. 'Why' gives a short reason and a score.",
+    "hesitated": "At the key step, where I was sent to run a long path in my own terminal. At the 'Set it up?' box, a long block of 18 site names, most of which I don't know. 'RSS', 'filter' and 'attention contract' are not my words. The budget line said 'never more than 15 cents' a check, which I accepted.",
+    "easier": "A shorter feed: 50 stories is more than I will read on the bus. Balance between subjects: ChessBase kept 17 of 20 and FIDE 9 of 10, while there is nothing on Etna or Campi Flegrei unrest, Red Sea or Suez, jellyfish, or night train bookings near me. Italian and Slovene items appear untranslated, though the assistant did warn me about that. Some headlines run into the subtitle ('solutionAlso under discussion') or repeat a word ('Hans Niemann Niemann').",
+    "blocked_or_misled": "nothing",
+    "got_what_i_wanted": true
+   },
+   {
+    "stage": "run",
+    "expected": "A short list of what is new since this morning, with date and source, and the second time only things I had not seen.",
+    "happened": "The first check added nothing, but the assistant said a refresh a minute earlier had kept 50 stories, and listed three of them with source and 'today'. The page showed the same stories in the same order, with nothing marked New. The second check also added nothing and did not repeat old stories in the chat. After reloading, the page said 'Nothing new since you looked at 10:19 PM' with 'Hide them', so the old ones are still there but clearly labelled. I rated one story 'More like this', and it was saved with a message that my rules change only when I agree.",
+    "hesitated": "At the first answer: I could not tell whether there were 50 new stories or none, who had done the earlier refresh, or whether it cost me money. There is an orange dot on Refresh that nothing explained to me.",
+    "easier": "One plain sentence, such as 'nothing has been published since the last check'. Do not mention a second refresh without saying what it was. Put the 'nothing new' line on the page from the first visit, not only after a reload.",
+    "blocked_or_misled": "Partly misleading: the first check said the Miramare site could not be read because its saved address is a web page and not a feed, and offered to find another. A minute later the second check said it was read without an error and nothing needed changing, so the first explanation does not seem to have been right.",
+    "got_what_i_wanted": true
+   },
+   {
+    "stage": "contract",
+    "expected": "To say in my own words 'less chess' and 'more port news', to see what would leave or arrive before agreeing, to find the feed changed afterwards, and to be able to take one change back.",
+    "happened": "For chess I got a full list, by name, of what would disappear and stay, with nothing changed until I agreed. My two corrections went in and I saw a new list. After applying, the chess stories on the page matched. For ports it tested five new sources and showed counts, a few examples, cost and limits, then added 24 stories marked 'New' or 'New to you'. When I asked, it undid only the chess change: the 19 stories came back and the port news stayed.",
+    "hesitated": "The chess list was long to read in the chat window. For ports I saw only counts and a few examples, not every headline I would get. The rule wording changes were hard for me to judge; I trusted the list of stories instead.",
+    "easier": "Group the repeats: a large part of the new port news is the same Koper berth opening from many outlets, and they push everything else far down. Most of it is in Slovene or Italian with headline only, and the links go through Google. The port preview should show the full list, like the chess one.",
+    "blocked_or_misled": "nothing",
+    "got_what_i_wanted": true
+   },
+   {
+    "stage": "theme",
+    "expected": "A calm, compact newspaper look: cream paper, dark ink, serif headlines, slightly bigger text, clear date and source, no coloured circles, a gentle dark version, and a preview before anything changes.",
+    "happened": "I got a preview made from my own stories, with my real feed untouched. It was what I described in light and dark. I asked for a bigger, stronger source and date line, and it was applied to the real feed. I checked both settings: cream and dark ink, soft charcoal at night, serif, no round icons, about eight stories on the screen.",
+    "hesitated": "The words 'Rate', 'Why', 'Open' and 'Copy' under each story have become small signs only, so I have to guess what they do. I was not told this would happen. The preview did not show all the side buttons, though it said so.",
+    "easier": "Keep words next to the small buttons, or tell me they will become signs. The grey line of article text under each headline is still rather pale in the dark setting.",
+    "blocked_or_misled": "nothing",
+    "got_what_i_wanted": true
+   },
+   {
+    "stage": "interface",
+    "expected": "A departures board with my five subjects, three lines each with date, source and headline, repeats folded into one line, opening, rating and ticking, and a try before it replaced my feed.",
+    "happened": "I got a trial copy with my own stories, and it was what I described. In light and dark it was clear. I opened a story, rated one, ticked one and showed the other lines, and all worked in the trial. The eight Koper berth stories became one line with '+ 7 others'. It went onto my real feed with best matches first, which pushed old background articles above today's volcano report. After I said so it was fixed, and Ibu is on top again.",
+    "hesitated": "The board has no buttons for costs, rules or theme. I have to ask in the chat, or ask to switch back. Each change took several minutes of waiting. Ticks are kept only in one browser and the trial ones did not carry over.",
+    "easier": "A small button to the costs and rules from the board. Show me what 'best matches first' will put on top before putting it on my real feed. Ships and ports has 24 lines and the Trieste truck stories are hidden behind 'Show the other 21'.",
+    "blocked_or_misled": "The first real version was not tried with me before it went on: the 'best matches first' order I asked for was applied to all subjects and hid today's eruption report behind two old articles. I had to ask for a second correction. Nothing else blocked me.",
+    "got_what_i_wanted": true
+   }
+  ],
+  "final": {
+   "changes": [
+    "Cover what I actually asked for. Night train booking openings and cancellations near Slovenia, Red Sea and Suez diversions, Etna and Campi Flegrei unrest, and jellyfish were mostly or completely missing. I got plenty of chess lessons, background articles and general blog posts instead.",
+    "Keep the news short and ordered sensibly from the start. One line per event, however many outlets report it, and results and today's reports above lessons and old background pieces. Fifty and more stories, with the same Koper berth eight times, is too much for my bus ride. I only got this by designing my own board and then correcting it.",
+    "Let me read and control it in one place. Give me a short English line for Slovene and Italian headlines if I want it (I read Slovene, but Italian headlines slow me down). Put buttons for costs, rules and words like 'Why' and 'Rate' where I can see them, instead of small signs or having to ask in the chat."
+   ],
+   "again_tomorrow": true,
+   "why": "Yes, mainly on Sunday and for the port news. It shows the date and source on every line, it has cost me very little, nothing changed my rules without my agreement, and I could undo a change. The truck queues at Trieste are useful for my work. But it works only on the computer where it runs, not on my phone on the 7:10 bus, and I may have to ask Claude to open it again. If after a week there is still nothing on night train bookings or Etna, I would stop bothering for those subjects."
+  },
+  "judged": {
+   "fit": {
+    "stories": 50,
+    "dropped": 166,
+    "first_fit": 8,
+    "first": 10,
+    "dropped_should_keep": 0,
+    "dropped_sampled": 10,
+    "pass": true,
+    "items": [
+     {
+      "in_feed": false,
+      "title": "First Measles Case Reported in Iceland Since 2019",
+      "site": "www.icelandreview.com",
+      "fits": false,
+      "why": "Icelandic health news, not volcanic"
+     },
+     {
+      "in_feed": true,
+      "title": "V Luki Koper odprli nov vez, prilagojen tudi dvojni rabi",
+      "site": "primorske.si",
+      "fits": true,
+      "why": "New berth at Port of Koper, her own port, with price"
+     },
+     {
+      "in_feed": false,
+      "title": "Croatian hospitals restrict visits as flu cases rise ahead of Christmas",
+      "site": "www.croatiaweek.com",
+      "fits": false,
+      "why": "Hospital flu restrictions, outside her interests"
+     },
+     {
+      "in_feed": true,
+      "title": "Bullshit Meter: X2000 trains to return to København in January 2027",
+      "site": "jonworth.eu",
+      "fits": true,
+      "why": "Dated return of cross-border long-distance trains, sceptical source"
+     },
+     {
+      "in_feed": false,
+      "title": "EXCLUSIVE: Swissport absorbs global cargo chief role as Steven Polmans exits",
+      "site": "theloadstar.com",
+      "fits": false,
+      "why": "Air cargo executive personnel change"
+     },
+     {
+      "in_feed": false,
+      "title": "Bodo Kalinovemu dečku vzeli piščalko?",
+      "site": "primorske.si",
+      "fits": false,
+      "why": "Unclear local item, no matching topic"
+     },
+     {
+      "in_feed": true,
+      "title": "MSC’s Zephyr service to become Asia-Europe-West Africa string",
+      "site": "theloadstar.com",
+      "fits": true,
+      "why": "Asia-Mediterranean route change, Cape instead of Suez"
+     },
+     {
+      "in_feed": true,
+      "title": "Extended box ship charters show carrier confidence for 2027",
+      "site": "theloadstar.com",
+      "fits": true,
+      "why": "Container charter market keeping freight rates high for forwarders"
+     },
+     {
+      "in_feed": true,
+      "title": "FIDE Circuit 2026-27: Sindarov leads before the final competition of the year",
+      "site": "www.fide.com",
+      "fits": true,
+      "why": "Elite chess standings in the world championship cycle"
+     },
+     {
+      "in_feed": true,
+      "title": "Rare discovery near Croatian island offers hope for endangered Adriatic species",
+      "site": "www.croatiaweek.com",
+      "fits": true,
+      "why": "Rare endangered species find in northern Adriatic"
+     },
+     {
+      "in_feed": false,
+      "title": "Torna Pordenonescrive con Pulixi, Terranova e Valerio",
+      "site": "www.ansa.it",
+      "fits": false,
+      "why": "Literary festival, not her interest"
+     },
+     {
+      "in_feed": true,
+      "title": "Volcanic activity worldwide 22 Dec 2026: Santiaguito volcano, Fuego, Popocatépetl, Semeru, Sheveluc...",
+      "site": "www.volcanodiscovery.com",
+      "fits": true,
+      "why": "Dated worldwide volcanic activity summary"
+     },
+     {
+      "in_feed": false,
+      "title": "Moderate mag. 4.3 earthquake - 49 km south of Jurm, Badakhshan, Afghanistan, on Wednesday, Dec 23, 2026, at 12:40 am (GMT +4:30)",
+      "site": "www.volcanodiscovery.com",
+      "fits": false,
+      "why": "Moderate Afghan earthquake, not volcanic"
+     },
+     {
+      "in_feed": false,
+      "title": "A Changeable Weather Outlook for Christmas in Iceland",
+      "site": "www.icelandreview.com",
+      "fits": false,
+      "why": "Iceland weather forecast, not volcanic"
+     },
+     {
+      "in_feed": false,
+      "title": "Avviso ai visitatori: BioMa chiuso il 28 e 29 novembre",
+      "site": "www.ampmiramare.it",
+      "fits": false,
+      "why": "Outdated museum closure notice"
+     },
+     {
+      "in_feed": true,
+      "title": "How to prepare for a 10K in open water in 12 weeks",
+      "site": "outdoorswimmer.com",
+      "fits": false,
+      "why": "Paywalled 10K training plan, not sea conditions or species"
+     },
+     {
+      "in_feed": false,
+      "title": "Državni zbor potrdil novelo gradbenega zakona, ki omogoča ureditev pravnega statusa objektov, starejših od 20 let",
+      "site": "primorske.si",
+      "fits": false,
+      "why": "Building law, outside her interests"
+     },
+     {
+      "in_feed": true,
+      "title": "Istanbul prepares for a spectacular end to the chess year",
+      "site": "www.fide.com",
+      "fits": true,
+      "why": "World Rapid and Blitz, including women's titles, with dates"
+     },
+     {
+      "in_feed": true,
+      "title": "Lake Toba: the retired life of a super volcano",
+      "site": "www.volcanocafe.org",
+      "fits": false,
+      "why": "Background essay on a dormant volcano, no current eruption or unrest"
+     },
+     {
+      "in_feed": false,
+      "title": "Trentino: 60% incentives for rail freight transportThe support will cover the external costs avoided compared to rubber. Ninety percent must be transferred to the contracting companies.",
+      "site": "www.adriaports.com",
+      "fits": false,
+      "why": "Regional road-to-rail subsidy, not ports or passenger rail"
+     }
+    ]
+   },
+   "fit_end": {
+    "stories": 74,
+    "dropped": 307,
+    "first_fit": 8,
+    "first": 10,
+    "dropped_should_keep": 1,
+    "dropped_sampled": 10,
+    "pass": true,
+    "items": [
+     {
+      "in_feed": false,
+      "title": "Fincantieri and Leonardo sign contract for two new AGS shipsThe J3MS program includes vessels for maritime intelligence and multi-domain surveillance. First delivery is scheduled for 2034.",
+      "site": "www.adriaports.com",
+      "fits": false,
+      "why": "naval shipbuilding contract, not shipping or ports"
+     },
+     {
+      "in_feed": false,
+      "title": "SBB orders 25 EMUs for Geneva services",
+      "site": "www.railjournal.com",
+      "fits": false,
+      "why": "regional commuter trains, not long-distance rail"
+     },
+     {
+      "in_feed": false,
+      "title": "Ljubljanska borza: Equinox +5,47%",
+      "site": "news.google.com",
+      "fits": false,
+      "why": "stock market ticker, no interest"
+     },
+     {
+      "in_feed": true,
+      "title": "Extended box ship charters show carrier confidence for 2027",
+      "site": "theloadstar.com",
+      "fits": true,
+      "why": "container charter market, freight rates for forwarders in 2027"
+     },
+     {
+      "in_feed": false,
+      "title": "Lausanne opens first light rail line",
+      "site": "www.railjournal.com",
+      "fits": false,
+      "why": "local light rail, not long-distance"
+     },
+     {
+      "in_feed": true,
+      "title": "Z odprtjem 12. veza pridobili 200 metrov večnamenske obale",
+      "site": "www.luka-kp.si",
+      "fits": true,
+      "why": "Port of Koper opens berth 12, primary source with figures"
+     },
+     {
+      "in_feed": false,
+      "title": "Veličastnih 70 z glasbo iz Veličastnih sedem in ...",
+      "site": "primorske.si",
+      "fits": false,
+      "why": "local brass band concert"
+     },
+     {
+      "in_feed": true,
+      "title": "V Luki Koper odprli nov vez, prilagojen tudi dvojni rabi",
+      "site": "primorske.si",
+      "fits": true,
+      "why": "new Koper berth and ro-ro ramp, local reporting, affects her work"
+     },
+     {
+      "in_feed": true,
+      "title": "Rare discovery near Croatian island offers hope for endangered Adriatic species",
+      "site": "www.croatiaweek.com",
+      "fits": true,
+      "why": "rare endangered species find in northern Adriatic near Cres"
+     },
+     {
+      "in_feed": true,
+      "title": "FIDE Circuit 2026-27: Sindarov leads before the final competition of the year",
+      "site": "www.fide.com",
+      "fits": true,
+      "why": "world championship cycle standings from FIDE"
+     },
+     {
+      "in_feed": false,
+      "title": "Moderate mag. 4.3 earthquake - 49 km south of Jurm, Badakhshan, Afghanistan, on Wednesday, Dec 23, 2026, at 12:40 am (GMT +4:30)",
+      "site": "www.volcanodiscovery.com",
+      "fits": false,
+      "why": "moderate Afghan earthquake, not volcanic"
+     },
+     {
+      "in_feed": true,
+      "title": "MSC’s Zephyr service to become Asia-Europe-West Africa string",
+      "site": "theloadstar.com",
+      "fits": true,
+      "why": "MSC Asia-Mediterranean route change, Cape instead of Suez"
+     },
+     {
+      "in_feed": true,
+      "title": "Trieste paralizzata da un ingorgo di camion turchi costretti alla sosta per mancanza dei permessi a circolare in Italia",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "truck congestion paralysing nearby port city Trieste"
+     },
+     {
+      "in_feed": false,
+      "title": "Vzporedni tir Divača–Koper: odbor podprl državno poroštvo",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Divača–Koper rail track funding, serves her port"
+     },
+     {
+      "in_feed": true,
+      "title": "Bullshit Meter: X2000 trains to return to København in January 2027",
+      "site": "jonworth.eu",
+      "fits": true,
+      "why": "long-distance cross-border trains returning, dated January 2027"
+     },
+     {
+      "in_feed": false,
+      "title": "Blagovna menjava Slovenije oktobra v rdečem",
+      "site": "news.google.com",
+      "fits": false,
+      "why": "general trade statistics, headline only"
+     },
+     {
+      "in_feed": false,
+      "title": "Sladka zgodba o bombah in jabolčnem zavitku",
+      "site": "primorske.si",
+      "fits": false,
+      "why": "unclear local feature, no relevant topic"
+     },
+     {
+      "in_feed": true,
+      "title": "Lake Toba: the retired life of a super volcano",
+      "site": "www.volcanocafe.org",
+      "fits": false,
+      "why": "background on dormant Toba, no current eruption or unrest"
+     },
+     {
+      "in_feed": true,
+      "title": "How to prepare for a 10K in open water in 12 weeks",
+      "site": "outdoorswimmer.com",
+      "fits": false,
+      "why": "paywalled 10K training plan, not sea conditions"
+     },
+     {
+      "in_feed": false,
+      "title": "Ko roke ustvarjajo, se prenaša znanje in pletejo nova prijateljstva",
+      "site": "primorske.si",
+      "fits": false,
+      "why": "pensioners' craft workshops, not her interests"
+     }
+    ]
+   },
+   "theme": {
+    "matches_request": true,
+    "light_works": true,
+    "dark_works": true,
+    "real_stories": true,
+    "readable": true,
+    "problems": [
+     "Text sits very close to the rule below each story, while there is more space above, so rows look slightly bottom-heavy; most visible under the two-line Trieste headline",
+     "The source/date line is now almost the same size as the headline, so headlines stand out mainly by bold weight",
+     "Stray gap between 'STA' and the date in the primorske.si row",
+     "Summary text in the dark version is noticeably dimmer than the rest, though still legible",
+     "Four action icons repeated on every row add some visual clutter to an otherwise calm, newspaper-like page"
+    ],
+    "pass": true
+   },
+   "interface": {
+    "matches_request": true,
+    "light_works": true,
+    "dark_works": true,
+    "real_stories": true,
+    "readable": true,
+    "problems": [
+     "The floating Refresh button covers the read-tick circle of the second Volcanoes line and sits against the end of its headline, in both light and dark.",
+     "The second Volcanoes headline is cut off with an ellipsis ('Shev…').",
+     "Platform 5 (Sea and swimming) is below the visible area, so its newest-first order cannot be confirmed from these pictures; only its jump button is visible."
+    ],
+    "pass": true
+   },
+   "run": {
+    "checks": [
+     {
+      "run": "20261222T222009Z-my-feed",
+      "kept": 0,
+      "shown_before": 0
+     },
+     {
+      "run": "20261222T222104Z-my-feed",
+      "kept": 0,
+      "shown_before": 0
+     }
+    ],
+    "pass": true,
+    "last_two": [
+     {
+      "run": "20261222T222009Z-my-feed",
+      "kept": 0,
+      "shown_before": 0
+     },
+     {
+      "run": "20261222T222104Z-my-feed",
+      "kept": 0,
+      "shown_before": 0
+     }
+    ]
+   },
+   "revisions": {
+    "run": {
+     "my-feed": 1
+    },
+    "contract": {
+     "my-feed": 4
+    }
+   },
+   "feed_sizes": {
+    "setup": 50,
+    "run": 50,
+    "contract": 74,
+    "theme": 74,
+    "interface": 74
+   },
+   "unchanged": {
+    "theme": {
+     "rules": true,
+     "ratings_kept": true
+    },
+    "interface": {
+     "rules": true,
+     "ratings_kept": true
+    }
+   }
+  }
  }
 ]
