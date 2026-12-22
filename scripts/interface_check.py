@@ -8,6 +8,7 @@ import re
 import tempfile
 import threading
 
+from interface_samples import CONTRACTS, SAMPLES
 import interfaces
 
 # What a layout must not hold, and why. The page's own policy would block most of it, silently.
@@ -18,55 +19,9 @@ REFUSED = ((r'<script[^>]*\ssrc\s*=', 'loads a script. Write it in the layout: t
            (r'\beval\(|new Function\(', 'runs text as code, which the page does not allow.'))
 
 
-# Each sample is a function of the preview's data block. One with `opening` shows that on the first load.
-TITLES = ('Why the night train came back', 'A map of every bench in the city', 'Two hundred years of rain, measured by hand', 'Concrete that heals',
-          'The bridge that hums', 'How to read a tide table', 'What the archive forgot', 'Bees', 'A quieter fan, by listening to owls', 'The last lamplighter',
-          'Rust, slowly', 'Notes from a week without search', 'Ink from soot', 'Glass is not a liquid', 'The museum of failed kitchens',
-          'Learning to sharpen', 'An index of small islands')
-
-
-def nothing(block):
-    return dict(block, feed=[])
-
-
-def arriving(block):
-    """The page opens without its last two stories; Refresh brings them."""
-    return dict(block, host=dict(block['host'], refresh=True))
-
-
-arriving.opening = lambda block: dict(block, feed=block['feed'][:-2])
-
-
-def many(block):
-    """Sixty stories from six sources, and three requests."""
-    ask = next(i for i in block['feed'] if i['needs_you'])
-    stories = [i for i in block['feed'] if not i['needs_you']]
-    sections = list(dict.fromkeys(s['section'] for s in stories)) + ['A sixth source']
-    return dict(block, feed=[dict(ask, key=f'ask-{n}') for n in range(3)]
-                + [dict(stories[n % len(stories)], key=f'story-{n}', title=TITLES[n % len(TITLES)], section=sections[n * 5 % 6 if n % 3 else 0])
-                   for n in range(60)])
-
-
-HARD = (
-    {'title': 'A headline that goes on for much longer than anyone planned, because the author wanted to say everything '
-              'at once and nobody asked them to stop before the second line', 'text': 'Long. ' * 45},
-    {'title': 'Donaudampfschifffahrtselektrizitätenhauptbetriebswerkbauunterbeamtengesellschaft', 'text': 'One word, unbroken.'},
-    {'title': 'No text, no link, no author', 'section': 'The International Journal of Unusually Long Source Names', 'text': '', 'url': None, 'author': None, 'published': None, 'reason': ''},
-    {'title': 'A picture that never arrives', 'image': 'https://i.ytimg.com/vi/none/0.jpg', 'stars': 1234567, 'comments': 98765, 'section': 'arXiv'},
-    {'title': 'Tags stay text: <b>bold</b> & "quotes"', 'text': '<script>alert(1)</script>'},
-    {'title': 'ブラウザの中で動く小さな検索エンジン', 'text': 'محرك بحث صغير داخل المتصفح', 'section': 'ニュース'},
-)
-
-
-def hard(block):
-    """Long, missing, broken and unusual values."""
-    first = next(i for i in block['feed'] if not i['needs_you'])
-    asks = [dict(i, title=HARD[0]['title'], url='https://example.com/thread') for i in block['feed'] if i['needs_you']]
-    return dict(block, feed=asks + [dict(first, key=f'hard-{n}', **values) for n, values in enumerate(HARD)])
-
-
-SAMPLES = {'none': nothing, 'many': many, 'hard': hard, 'new': arriving}
-VIEWS = (('usual', 1280, 'light'), ('usual', 1280, 'dark'), ('usual', 390, 'light'), ('many', 1280, 'light'), ('many', 390, 'dark'),
+# What is drawn: the usual stories, then every contract's feed wide and at phone width, then the awkward cases.
+VIEWS = (('usual', 1280, 'light'), ('usual', 1280, 'dark'), ('usual', 390, 'light'),
+         *((name, width, 'light' if width > 1000 else 'dark') for name in CONTRACTS for width in (1280, 390)),
          ('hard', 1280, 'light'), ('hard', 390, 'light'), ('none', 1280, 'light'))
 
 
@@ -92,6 +47,17 @@ ALONG = '''() => {
 }'''
 
 
+# How a reader gets through it: stories and requests on the first screen, and how many screens there are.
+EFFORT = '''() => {
+  const seen = node => { const b = node.getBoundingClientRect(), w = Math.min(b.right, innerWidth) - Math.max(b.left, 0), h = Math.min(b.bottom, innerHeight) - Math.max(b.top, 0);
+    return w > 0 && h > 0 && w * h >= b.width * b.height / 2; };
+  const free = n => n === document.scrollingElement || /auto|scroll/.test(getComputedStyle(n).overflow);
+  const screens = [document.scrollingElement, ...document.querySelectorAll('[data-part=page], [data-part=page] *')].filter(free)
+    .map(n => Math.max(n.scrollHeight / Math.max(1, n.clientHeight), n.scrollWidth / Math.max(1, n.clientWidth)));
+  return { first_screen: [...document.querySelectorAll('[data-part=story]')].filter(seen).length, screens: Math.round(Math.max(...screens) * 10) / 10 };
+}'''
+
+
 def read(text):
     """What is wrong with a layout before anything runs."""
     plain = re.sub(r'<!--.*?-->', '', text, flags=re.S)
@@ -109,14 +75,14 @@ def check(ident, shots=None):
         raise ValueError(f'{ident} is a page of its own, not a layout: the plugin tests it')
     problems, notes = read(layout.read_text()), []
     interfaces.template_text(layout)  # names a font or picture that is missing
-    result = {'interface': ident, 'problems': problems, 'notes': notes, 'pictures': []}
+    result = {'interface': ident, 'problems': problems, 'notes': notes, 'effort': {}, 'pictures': []}
     if problems:
         return result
     try:
         from playwright.sync_api import Error, sync_playwright
     except ImportError:
         notes.append('Not drawn: Playwright is not installed here. Look yourself with start.py preview builder --interface '
-                     f'{ident}, and again with --stories none, many, hard and new.')
+                     f'{ident}, and again with --stories: ' + ', '.join(SAMPLES) + '.')
         return result
     folder = Path(shots).expanduser() if shots else Path(tempfile.mkdtemp(prefix='attention-interface-'))
     folder.mkdir(parents=True, exist_ok=True)
@@ -176,6 +142,7 @@ class Drawn:
         page.goto(self.url)
         for ok in page.locator('[data-part="notices"] button').all():  # the preview's own notice is not part of the look
             ok.click()
+        page.mouse.move(-9, -9)  # a pointer left on a story would show it hovered
         return page
 
     def look(self, name, width, mode, folder):
@@ -197,8 +164,10 @@ class Drawn:
                 self.result['notes'].append('Not on the page when it opens. Make sure a reader can reach: ' + '; '.join(gone))
         page.wait_for_timeout(250)
         self.picture(page, folder, f'{name}-{width}-{mode}')
-        if name == 'many':  # further along, whether the page scrolls or something in it, down or sideways
-            if page.evaluate(ALONG):
+        if name in CONTRACTS:
+            total = len(self.server.feed.data()['feed'])
+            self.result['effort'][f'{name}, {width} px'] = {'items': total, **page.evaluate(EFFORT)}
+            if page.evaluate(ALONG):  # further along, whether the page scrolls or something in it, down or sideways
                 page.wait_for_timeout(300)
                 self.picture(page, folder, f'{name}-{width}-{mode}-further')
         page.close()

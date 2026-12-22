@@ -1,5 +1,6 @@
 <!-- Museum: a building cut open, walked from left to right. A source is a room with its own wall and its own kind of picture,
-     rank is the size of the picture, and the lamp above it is lit until the reader has stopped there. Yellow is only ever what needs them. -->
+     rank is the size of the picture, and the lamp above it is lit until the reader has stopped there. Yellow is only ever what needs them.
+     Many sources: six keep a room, the rest share the cabinet. Many stories: the lower half hangs small, three high. -->
 <style>
 @font-face{font-family:News;font-weight:200 800;src:url(plugin:newspaper/fonts/newsreader-roman.woff2)}
 @font-face{font-family:News;font-style:italic;font-weight:200 800;src:url(plugin:newspaper/fonts/newsreader-italic.woff2)}
@@ -40,7 +41,18 @@ background:linear-gradient(#0005,#0000 22px),linear-gradient(var(--board2),#0000
 .label{flex:none;width:var(--card);padding:14px 16px 15px;background:var(--paper);color:var(--print);box-shadow:0 1px 1px #0004,0 5px 9px -3px #0006}
 .label h3{margin:0;font:italic 500 var(--type)/1.12 News,serif;letter-spacing:-.01em;overflow-wrap:anywhere;text-wrap:balance}
 .label p{margin:9px 0 0;font-size:15px;line-height:1.42;display:-webkit-box;-webkit-line-clamp:var(--lines);-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
-.label .by{margin:0 0 7px;font-size:14px;line-height:1.3;color:var(--faint);display:block}
+.trio{flex:none;display:grid;grid-template-rows:repeat(3,auto);grid-auto-flow:column;gap:clamp(18px,3.4vh,34px) clamp(30px,3vw,48px)}
+.d{--tall:min(12.5vh,120px);--edge:6px;--card:200px;--type:17px;--lines:0;align-items:center;gap:14px}
+.d .label{padding:10px 12px 11px}.d .label p{display:none}.d .label .by{font-size:13px;margin-bottom:4px;-webkit-line-clamp:1}.d .open{-webkit-line-clamp:3}
+.d .frame::after{top:-12px;height:5px}
+@media (max-height:699px){.trio{grid-template-rows:repeat(2,auto)}}
+.first{margin:26px 0 0;padding:0;list-style:none;width:min(100%,330px)}
+.first li{border-top:1.5px solid currentColor}
+.first button{all:unset;box-sizing:border-box;cursor:pointer;width:100%;min-height:44px;padding:10px 0 11px;font:italic 500 21px/1.15 News,serif}
+.first span{overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;line-height:1.25}
+.first button:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.14em}
+.first button:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+.label .by{margin:0 0 7px;font-size:14px;line-height:1.3;color:var(--faint);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .open{all:unset;cursor:pointer;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
 .open::after{content:"";position:absolute;inset:0}
 .work:hover .open{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.14em}
@@ -59,11 +71,16 @@ background:linear-gradient(#0005,#0000 22px),linear-gradient(var(--board2),#0000
 .desk{position:relative;align-self:flex-end;display:flex;align-items:flex-end;gap:18px;padding:0 26px 108px;margin-bottom:-34px;flex:none}
 .desk::before{content:"";position:absolute;inset:auto 0 0;height:108px;background:linear-gradient(#0000 0 12px,#0004 12px,#0000 26px),color-mix(in oklab,#3E4C50,#08080c var(--night));border-top:0;box-shadow:0 18px 20px -10px #0008}
 .desk::after{content:"";position:absolute;inset:auto -10px 96px;height:12px;background:color-mix(in oklab,#6C7C80,#08080c var(--night))}
+.slips{display:flex;align-items:flex-end;gap:18px}
 .slip{position:relative;width:310px;padding:18px 18px 20px;background:var(--slip);color:#1B1A1D;box-shadow:0 -1px 0 #fff6 inset,0 6px 12px -4px #0007}
 .slip:nth-child(even){rotate:-.8deg}.slip:nth-child(odd){rotate:.6deg}
 .slip span{font-size:14px;font-weight:600}
 .slip h3{margin:5px 0 0;font:500 27px/1.08 News,serif;letter-spacing:-.015em;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
 .slip p{margin:9px 0 0;font-size:15px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.pile{display:grid;grid-template-rows:repeat(2,auto);grid-auto-flow:column;align-items:end;gap:12px 16px}
+.pile .slip{width:352px;padding:12px 14px 13px}.pile .slip h3{font-size:20px;-webkit-line-clamp:2}.pile .slip p{margin-top:5px;-webkit-line-clamp:1}
+.pile .keys{margin-top:9px;gap:6px;flex-wrap:nowrap}.pile .keys :is(button,a){padding:10px;font-size:14px}
+@media (max-height:739px){.pile{grid-template-rows:auto}}
 .slip.settled h3{text-decoration:line-through;text-decoration-thickness:1px}
 .slip.settled{background:color-mix(in oklab,var(--slip),#cfcac0 72%)}
 .keys{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
@@ -94,7 +111,7 @@ background:linear-gradient(#0005,#0000 22px),linear-gradient(var(--board2),#0000
 .plan button+button::before{content:"";position:absolute;left:-2px;bottom:9px;width:2px;height:13px;background:var(--paper)}
 .plan button:hover{background:#0001}
 .plan button:focus-visible{outline:3px solid #B9741A;outline-offset:-5px}
-.plan button[aria-current]{background:color-mix(in oklab,var(--wall),#08080c var(--night));color:var(--vinyl)}
+.plan button[aria-current=true]{background:color-mix(in oklab,var(--wall),#08080c var(--night));color:var(--vinyl)}
 .dots{display:grid;grid-template-rows:repeat(2,7px);grid-auto-flow:column;grid-auto-columns:7px;gap:4px;align-content:end;min-height:18px}
 .dots i{border-radius:50%;border:1.5px solid currentColor;background:none}
 .dots i.lit{background:currentColor}
@@ -152,7 +169,7 @@ body[data-bare] [data-part=bar]{inset:calc(var(--roof) + 12px) 16px auto auto;bo
 </style>
 <script>
 Attention.interface((feed, page) => {
-  const { el, bind, ago, seen, keys, group, on, tools } = Attention;
+  const { el, bind, ago, seen, keys, group, on, tools, who, detail } = Attention;
   // wall, lettering on it, frame, and the colours its painter works with
   const ROOMS = [
     { wall: "#24503F", vinyl: "#F3EBD3", frame: "linear-gradient(135deg,#E7C678,#A47A2E 45%,#D9B25F 60%,#8A6322)", tones: ["#F0D9A8", "#E08A4C", "#7E9C86", "#3E6B62", "#1E3A3C", "#C8452F"] },
@@ -253,9 +270,16 @@ Attention.interface((feed, page) => {
     [ROOMS[5].tones, ["#1D1E22", "#F0B429", "#F3EEE2", "#D7372A", "#5E8FC9", "#8FA9A6"], ["#E8D9B8", "#1F5A4E", "#26201C", "#E2703A", "#C9A227", "#8FA9A6"]]];
   const RATIO = [[1.42, 1.25, 1.6], [1.18, 1.36, 1], [1.5, 1.3, 1.12], [.72, .8, .76], [.9, 1.12, 1], [.8, 1, 1.2]];
 
-  const rooms = group(feed.stories, "section"), stories = rooms.flatMap(r => r.items), info = new Map(), rank = new Map(feed.stories.map((s, i) => [s, i]));
+  const info = new Map(), rank = new Map(feed.stories.map((s, i) => [s, i]));
+  let rooms = group(feed.stories, "section");
+  if (rooms.length > 8) {  // a room of its own for what ranks first and what brings most; one room holds the rest
+    const own = new Set([...rooms].sort((a, b) => (rank.get(b.items[0]) < 3) - (rank.get(a.items[0]) < 3) || b.items.length - a.items.length).slice(0, 6));
+    const rest = rooms.filter(r => !own.has(r));
+    rooms = [...rooms.filter(r => own.has(r)), { name: "The cabinet", sources: rest.length, items: rest.flatMap(r => r.items).sort((a, b) => rank.get(a) - rank.get(b)) }];
+  }
+  const stories = rooms.flatMap(r => r.items);
   rooms.forEach((room, r) => room.items.forEach((item, i) => {
-    const kind = rooms.length === 1 ? i % 6 : r % 6;  // one source alone would fill the museum with one painter
+    const kind = rooms.length === 1 || room.sources ? i % 6 : r % 6;  // one source alone would fill the museum with one painter
     info.set(item, { look: ROOMS[r % 6], tones: MOODS[kind][i % MOODS[kind].length], paint: PAINT[kind], ratio: RATIO[kind][Math.floor(dice(item.key + "shape")() * 3)], room: r });
   }));
   let ids = 0;
@@ -273,7 +297,7 @@ Attention.interface((feed, page) => {
   const act = (item, text, action) => bind(el("button", { type: "button" }, text), item, action);
   const count = (k, one, many) => k + " " + (k === 1 ? one : many);
   const paint = look => "--wall:" + look.wall + ";--vinyl:" + "light-dark(" + look.vinyl + ",#EFE7D6)";
-  const byline = item => [item.author !== item.section && item.author, item.published && ago(item.published)].filter(Boolean).join(", ");
+  const byline = item => [who(item) !== item.section && who(item), item.published && ago(item.published)].filter(Boolean).join(", ");
   const link = (item, text, cls) => /^https:/.test(item.url || "") && el("a", { class: cls, href: item.url, target: "_blank", rel: "noopener noreferrer" }, text);
 
   // ---- the building
@@ -289,15 +313,17 @@ Attention.interface((feed, page) => {
   const lit = () => stories.filter(s => !s.seen).length, left = el("p", {});
   const hall = el("section", { class: "room hall", style: paint(HALL) }, el("div", { class: "roof" }),
     el("div", { class: "name" }, el("h1", {}, feed.title),
-      stories.length ? el("p", {}, count(stories.length, "picture", "pictures") + " in " + (rooms.length > 1 ? rooms.length + " rooms, one for each source" : "one room") + ". The larger the picture, the more it matters today. Its lamp goes out once you have been there.")
+      stories.length ? el("p", {}, count(stories.length, "picture", "pictures") + " in " + (rooms.length > 1 ? rooms.length + (rooms.at(-1).sources ? " rooms" : " rooms, one for each source") : "one room") + ". The larger the picture, the more it matters today. Its lamp goes out once you have been there.")
         : el("p", { "data-part": "caught" }, "You’re all caught up. New pictures are hung after the next check.")));
-  if (feed.requests.length) hall.append(el("div", { class: "desk" }, feed.requests.map(item => {
-    const mark = el("i", { class: "ask" }), node = el("article", { class: "slip", "data-part": "story" }, el("span", {}, "Left at the desk for you"), el("h3", {}, item.title), item.text && el("p", {}, item.text),
+  if (stories.length && !feed.requests.length) hall.querySelector(".name").append(el("ol", { class: "first", "aria-label": "Start with these" },  // an empty desk: the hall points at what ranks first
+    feed.stories.slice(0, 3).map(item => el("li", {}, el("button", { type: "button", onclick: () => step(item, works.get(item)) }, el("span", {}, item.title))))));
+  if (feed.requests.length) hall.append(el("div", { class: "desk" }, el("div", { class: feed.requests.length > 4 ? "pile" : "slips" }, feed.requests.map(item => {
+    const mark = el("i", { class: "ask" }), node = el("article", { class: "slip", "data-part": "story" }, el("span", {}, who(item) ? "For you, from " + who(item) : "Left at the desk for you"), el("h3", {}, item.title), item.text && el("p", {}, item.text),
       el("div", { class: "keys" }, link(item, "Open"), act(item, "Done", "done"), act(item, "Tomorrow", "snoozed"), act(item, "Dismiss", "dismissed")));
     const show = () => { const off = !!item.state && item.state !== "new"; node.classList.toggle("settled", off); mark.classList.toggle("off", off); };
     on(which => { if (which === item) show(); }); dots.set(item, mark); show(); stops.push(node);
     return node;
-  })));
+  }))));
   door(hall, HALL, "Hall", "Hall", feed.requests.map(item => dots.get(item)));
 
   function dim(item) {
@@ -307,14 +333,15 @@ Attention.interface((feed, page) => {
   const visited = item => { seen(item); dim(item); };
   rooms.forEach((room, r) => {
     const look = info.get(room.items[0]).look, node = el("section", { class: "room", style: paint(look), "aria-label": room.name }, el("div", { class: "roof" }), el("div", { class: "jamb" }),
-      el("div", { class: "name" }, el("h2", {}, room.name), el("p", {}, "Room " + (r + 1))));
-    let pair = null;
+      el("div", { class: "name" }, el("h2", {}, room.name), el("p", {}, room.sources ? "One or two pictures each from " + room.sources + " sources" : "Room " + (r + 1))));
+    let pair = null, trio = null;
     room.items.forEach(item => {
-      const at = rank.get(item), size = at === 0 ? "a" : at < 7 ? "b" : "c", by = byline(item);
+      const at = rank.get(item), size = at === 0 ? "a" : at < 7 ? "b" : at < 13 || stories.length <= 24 ? "c" : "d", by = [room.sources && item.section, byline(item)].filter(Boolean).join(", "), text = detail(item);
       const work = el("article", { class: "work " + size, "data-part": "story", style: "--ratio:" + info.get(item).ratio }, framed(item), el("div", { class: "label" }, by && el("span", { class: "by" }, by),
-        el("h3", {}, el("button", { type: "button", class: "open", "data-open": true, onclick: () => step(item, work) }, item.title)), item.text && el("p", {}, item.text)));
+        el("h3", {}, el("button", { type: "button", class: "open", "data-open": true, onclick: () => step(item, work) }, item.title)), text && el("p", {}, text)));
       works.set(item, work); dots.set(item, el("i", {})); stops.push(work);
-      if (size !== "c") node.append(work);
+      if (size === "d") { if (!trio) node.append(trio = el("div", { class: "trio" })); trio.append(work); }
+      else if (size !== "c") node.append(work);
       else { if (!pair || pair.children.length === 2) node.append(pair = el("div", { class: "pair" })); pair.append(work); }
     });
     if (room.items.length > 2) node.append(el("div", { class: "bench" }));
@@ -339,7 +366,7 @@ Attention.interface((feed, page) => {
     const light = framed(item); light.firstChild.style.viewTransitionName = "picture";
     closer.replaceChildren(el("div", { class: "hang" }, light), el("div", { class: "full" },
       el("p", { class: "meta" }, el("b", {}, item.section), byline(item) && ", " + byline(item)),
-      el("h2", { class: item.title.length > 90 && "long" }, item.title), item.text && el("p", {}, item.text),
+      el("h2", { class: item.title.length > 90 && "long" }, item.title), detail(item) && el("p", {}, detail(item)),
       item.reason && el("p", { class: "why" }, "Why it hangs here: " + item.reason),
       el("div", { class: "keys" }, link(item, "Read it", "go"), act(item, "More like this", "like"), act(item, "Less like this", "dislike")),
       bind(el("input", { placeholder: "Why? (optional)" }), item, "comment"),
@@ -366,7 +393,7 @@ Attention.interface((feed, page) => {
     const middle = walk.scrollLeft + walk.clientWidth * (walk.scrollLeft < 40 ? .1 : .5);
     let here = doors[0]; const end = walk.scrollLeft > 40 && walk.scrollLeft + walk.clientWidth > walk.scrollWidth - 4;
     doors.forEach(d => { if (end || d[0].offsetLeft <= middle) here = d; });
-    doors.forEach(([, button]) => button.toggleAttribute("aria-current", button === here[1]));
+    doors.forEach(([, button]) => button.setAttribute("aria-current", String(button === here[1])));
     const b = here[1]; if (plan.scrollWidth > plan.clientWidth) plan.scrollLeft = b.offsetLeft - plan.clientWidth / 2;
   }
   walk.addEventListener("scroll", where, { passive: true });

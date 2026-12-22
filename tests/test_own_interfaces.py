@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 from helpers import common, contract_api, views
 import interface_check
+import interface_samples
 import interfaces
 import presets
 import start
@@ -75,13 +76,13 @@ class OwnInterfaceTests(Reading):
         server = self.server()
         self.addCleanup(server.server_close)
         feed = server.feed
-        feed.preview, feed.sample = 'x', interface_check.nothing
+        feed.preview, feed.sample = 'x', interface_samples.nothing
         self.assertEqual(feed.saves(feed.set_seen)({'key': 'made-up'}), {'sample': True})  # a sample's marks are answered, not kept
         feed.sample = None
         with self.assertRaisesRegex(ValueError, 'Not a story'):
             feed.saves(feed.set_seen)({'key': 'made-up'})
         self.assertEqual(view['template_path'], made['layout'])
-        self.assertIs(options['sample'], interface_check.many)
+        self.assertIs(options['sample'], interface_samples.many)
 
     def test_the_check_draws_the_starter_and_finds_what_is_wrong(self):
         interfaces.new('mine')
@@ -93,6 +94,7 @@ class OwnInterfaceTests(Reading):
             return
         names = {p.stem for p in shots.glob('*.png')}
         self.assertLessEqual({'usual-1280-light', 'many-390-dark-further', 'none-1280-light', 'opened-1280', 'opened-390', 'new-1280'}, names)
+        self.assertEqual(result['effort']['wide, 390 px']['items'], 71)
         layout = interfaces.layout_of('mine')
         good = layout.read_text()
         layout.write_text(good.replace('</style>', 'article{width:2000px}</style>').replace('"done"', '"snoozed"'))

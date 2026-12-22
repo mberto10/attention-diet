@@ -16,6 +16,7 @@ Then hold the idea against these questions. A no means looking further.
 - Does the look come from this feed or the reader's words? Take material from what they described, a place, an object, a printed thing, and translate its structure, not only its colours.
 - Is there one bold move, with everything else quiet around it?
 - Does size, weight, colour or position carry meaning, and is it the same meaning everywhere?
+- Does it work as somebody's daily feed, whatever their contract brings? It has to answer quickly what matters, what needs the reader and when they are done, with one source or 25, 3 stories or 70, an inbox, papers or short posts. Decide what happens to the second half of a long feed (smaller, closer together, grouped) and to the seventh source when there are six colours.
 
 When the reader has not settled on a direction, describe two or three ideas that differ in structure, in a sentence each, and let them choose. When asked for versions, build each as its own interface so all can be opened.
 
@@ -55,6 +56,8 @@ A story has `title`, `text`, `url`, `reason`, `section`, `source`, `service`, `a
 | `el(tag, attributes, ...children)` | An element; `onclick` and other handlers are functions, and strings become text, never markup |
 | `group(items, "section")` | `[{name, items}]` in the feed's order, by a field or a function |
 | `ago(time)` | "3 h ago" |
+| `who(item)` | The author as a reader names them: no mail address, and a long list of names cut to the first |
+| `detail(item)` | The text without what the title already said, or "". Use it beside a title: the title of a post is the start of its text |
 | `seen(item)` | Call it when the reader opened a story, or left one behind they had time to read: not for what merely scrolled by. `item.seen` says so, also next time |
 | `picture(item)` | The story's own picture as an `<img>` that removes itself when it fails, or null. Few stories have one, so a design cannot depend on it |
 | `keys({ArrowRight: run})` | Shortcuts that stay quiet while the reader types |
@@ -77,9 +80,20 @@ What every interface keeps:
 python3 SCRIPTS/start.py interface check sunday --shots FOLDER
 ```
 
-It draws the layout with the usual stories, with sixty (also further along), with awkward ones and with none, wide and at phone width, opens a story, tries a rating, Done, Refresh and the new stories, and prints `problems`, `notes` and the `pictures` it took. Drawing needs Playwright, for example `uv run --no-project --with playwright python SCRIPTS/start.py interface check sunday --shots FOLDER`. Without it, open the preview in your browser tool and repeat it with `--stories none`, `many`, `hard` and `new`.
+It draws the layout with the feeds of six different contracts, also further along, with awkward stories and with none, wide and at phone width, opens a story, tries a rating, Done, Refresh and the new stories, and prints `problems`, `notes`, the `effort` each feed asks and the `pictures` it took. Drawing needs Playwright, for example `uv run --no-project --with playwright python SCRIPTS/start.py interface check sunday --shots FOLDER`. Without it, open the preview in your browser tool and repeat it with `--stories` and each name below, `none`, `hard` and `new`.
 
-Fix the problems, then open every picture. The check finds what is broken, not what is dull or ugly. Ask of each one: is the idea still there, does anything collide, clip, break inside a word or run empty, is it still good with sixty stories and at 390 px? Open the preview as well and use it for a minute: move, open, rate, go back. The pictures show neither motion nor every place. Go round at least twice; the first version is rarely the good one.
+| Contract | Feed |
+|---|---|
+| `one-source` | 12 stories from one place, no requests |
+| `many` | 60 stories from six sources, 3 requests |
+| `wide` | 70 stories from 25 sources, most with one or two |
+| `mail` | 14 requests and 6 newsletters |
+| `papers` | 30 long titles, long author lists, abstracts |
+| `posts` | 40 short posts whose title is the start of the text |
+
+`effort` says for each how many stories and requests the first screen shows and how many screens there are. Compare it with the idea: a page to scan shows most of a feed within three screens, a slow walk may take longer but needs a map, a way to jump and the most important stories first.
+
+Fix the problems, then open every picture. The check finds what is broken, not what is dull or ugly. Ask of each one: is the idea still there, does anything collide, clip, break inside a word or run empty, is it still good with 70 stories from 25 sources, with a full inbox and at 390 px? Open the preview as well and use it for a minute: move, open, rate, go back. The pictures show neither motion nor every place. Go round at least twice; the first version is rarely the good one.
 
 ## 4. Hand it over
 

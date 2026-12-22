@@ -5,6 +5,7 @@ import threading
 import unittest
 
 from helpers import contract_api
+import interface_samples
 import interfaces
 import traces
 from test_browser import sync_playwright
@@ -118,6 +119,30 @@ class RuntimeBrowserTests(Reading):
                     self.assertEqual(page.locator('[data-part="story"]').count(), 100)
                     self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width)
                     self.assertEqual(self.errors, [])
+
+    def test_every_contract_shows_all_its_stories(self):
+        for path in SAMPLES:
+            for name, sample in interface_samples.CONTRACTS.items():
+                with self.subTest(f'{path.parent.name}, {name}'):
+                    page = self.open(path, sample, width=390)
+                    count = page.evaluate('JSON.parse(document.getElementById("attention-data").textContent).feed.length')
+                    self.assertEqual(page.locator('[data-part="story"]').count(), count)
+                    self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), 390)
+                    self.assertEqual(self.errors, [])
+                    page.close()
+
+    def test_names_texts_and_ages_read_well(self):
+        page = self.open(self.written('<script>Attention.interface(() => {});</script>'))
+        said = lambda call: page.evaluate(f'Attention.{call}')  # noqa: E731
+        self.assertEqual(said("who({author: 'Mara Lind <mara@example.com>'})"), 'Mara Lind')
+        self.assertEqual(said("who({author: 'A. One, B. Two, C. Three and 4 others'})"), 'A. One, B. Two, C. Three and 4 others')
+        self.assertEqual(said("who({author: 'A. One, B. Two, C. Three, D. Four'})"), 'A. One and others')
+        self.assertEqual(said('who({author: null})'), '')
+        self.assertEqual(said("detail({title: 'All of it', text: 'All of it.'})"), '')
+        self.assertEqual(said("detail({title: 'Three questions we ask be…', text: 'Three questions we ask before lunch'})"), '…before lunch')
+        self.assertEqual(said("detail({title: 'Three questions…', text: 'Three questions we ask'})"), '…we ask')
+        self.assertEqual(said("detail({title: 'Bees', text: 'Bees are back.'})"), 'Bees are back.')
+        self.assertEqual(said('ago(new Date(Date.now() - 2 * 864e5).toISOString())'), '2 days ago')
 
     def test_new_stories_wait_until_the_reader_asks(self):
         hold = {'on': True}

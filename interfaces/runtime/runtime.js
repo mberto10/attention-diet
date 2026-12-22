@@ -23,10 +23,20 @@ var Attention = (function () {
     if (text && bar.popover) { if (bar.matches(":popover-open")) bar.hidePopover(); bar.showPopover(); }  // above a dialog the interface has open
     if (text && document.body.dataset.bare === "") hush = setTimeout(function () { statusLine.textContent = ""; }, 4000);
   }
-  function plural(n, word) { return n + " " + (n === 1 ? word : word.replace(/y$/, "ie") + "s"); }
+  function plural(n, word) { return n + " " + (n === 1 ? word : word.replace(/([^aeiou])y$/, "$1ie") + "s"); }
   function ago(time) {
     var m = Math.max(0, Math.round((Date.now() - Date.parse(time)) / 60000));
     return isNaN(m) ? "" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : plural(Math.round(m / 1440), "day") + " ago";
+  }
+  function who(item) {  // the author as a reader names them: no mail address, and a long list of names cut to the first
+    var name = String(item.author || "").replace(/\s*<[^<>]*>\s*$/, "").replace(/^"(.*)"$/, "$1"), names = name.split(/,\s+/);
+    return names.length > 3 ? names[0] + " and others" : name;
+  }
+  function detail(item) {  // the text without what the title already said: a post's title is the start of its text
+    var text = item.text || "", cut = /…$/.test(item.title), head = item.title.replace(/\s*…$/, "");
+    if (!text || text.indexOf(head) !== 0) return text;
+    if (cut) return text.length > head.length + 1 ? "…" + text.slice(/\s/.test(text[head.length]) ? head.length + 1 : head.lastIndexOf(" ") + 1) : "";
+    return /[\p{L}\p{N}]/u.test(text.slice(head.length)) ? text : "";
   }
   function safe(url) { return /^https:\/\//.test(url || "") ? url : null; }
 
@@ -116,7 +126,7 @@ var Attention = (function () {
   }
   var PIECES = {
     source: function (item) {
-      return el("p", { "data-part": "source" }, [item.needs_you ? "Needs you" : item.section, item.author, item.published && ago(item.published),
+      return el("p", { "data-part": "source" }, [item.needs_you ? "Needs you" : item.section, who(item), item.published && ago(item.published),
         item.stars && plural(item.stars, "star"), item.likes && plural(item.likes, "like"), item.comments && plural(item.comments, "comment")].filter(Boolean).join(" · "));
     },
     title: function (item) {
@@ -124,8 +134,8 @@ var Attention = (function () {
       return el("h2", { "data-part": "title" }, url ? el("a", { href: url, target: "_blank", rel: "noopener noreferrer" }, item.title) : item.title);
     },
     detail: function (item) {
-      var text = item.text || "";
-      return text && text.indexOf(item.title.replace(/…$/, "")) !== 0 ? el("p", { "data-part": "detail" }, text) : null;
+      var text = detail(item);
+      return text ? el("p", { "data-part": "detail" }, text) : null;
     },
     media: function (item) {
       return safe(item.image) ? el("img", { "data-part": "media", src: item.image, alt: "", loading: "lazy", referrerpolicy: "no-referrer", onerror: function (e) { e.target.remove(); } }) : null;
@@ -240,6 +250,6 @@ var Attention = (function () {
 
   return { interface: function (run, wants) {  // bare: the whole window is yours; empty: draw is also called without stories
       drawn = run; options = wants || {}; if (options.bare) bare(); draw(); },
-    tools: tools, bind: bind, el: el, story: story, picture: PIECES.media, group: group, keys: keys, ago: ago,
+    tools: tools, bind: bind, el: el, story: story, picture: PIECES.media, group: group, keys: keys, ago: ago, who: who, detail: detail,
     rate: rate, settle: settle, seen: seen, refresh: refresh, on: function (listen) { bound.push(listen); } };
 })();
