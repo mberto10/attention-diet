@@ -27,14 +27,22 @@ A **tester** is a fresh Claude session that writes a persona, then plays that pe
 | 2 | 2.70.0 | Delphine, registrar, Hereford | 6:10, pass | 8 / 3, **fail** | pass, but no New mark to see | pass | pass | pass |
 | 2 | 2.70.0 | Odalys, court reporter, Duluth | 5:10, pass | 10 / 0, pass | pass, but no New mark to see | pass | pass | pass |
 | 2 | 2.70.0 | Farida, dry cleaner, Halifax | 6:06, pass | 8 / 4, **fail** | pass, but no New mark to see | pass | pass | pass |
+| Practice | 2.72.0 | Rosalind, farrier, Hereford | 7:11, pass | 9 / 1, pass | pass, but old web finds marked New | – | – | – |
+| Practice | 2.72.0 | Maureen, water treatment, Invercargill | 4:57, pass | 10 / 1, pass | pass, but **misled**: a front page and a 2025 report marked New | – | – | – |
+| Practice | 2.72.0 | Darnell, water plant operator, Ohio | 7:07, pass | 9 / 2, pass | pass | – | – | – |
+| 3 | 2.73.0 | Marisol, warehouse night shift, Stockton | 6:56, pass | 7 / 4, **fail** | pass | pass | pass | pass |
+| 3 | 2.73.0 | Gurdev, locksmith, Winnipeg | 6:33, pass | 7 / 1, **fail** | pass | pass | pass | pass |
+| 3 | 2.73.0 | Bev, theme park fan, Doncaster | 5:52, pass | 7 / 2, **fail** | pass | pass | pass | pass; one line per story became two |
 
 Every note, final answer and judgment, persona by persona, is in [results.json](results.json). Its stories are real headlines of the day.
 
-<!-- rounds -->
+**The bar was not met in three rounds.** In round 3 everything passed except fit, for all three. Round 1 missed it too, and so did round 2: two feeds dropped too many stories their readers wanted, and all three testers were told that new stories were marked New and could not see it. The pilot ran on a local copy to try the method and does not count as a round. Neither does the practice before round 3: three testers, only the first two stages, to see whether the fixes to fit held on merged code.
 
-Round 1 missed the bar. So did round 2: two feeds dropped too many stories their readers wanted, and all three testers were told that new stories were marked New and could not see it. The pilot ran on a local copy to try the method and does not count as a round.
+Fit is judged on the feed right after setup, and again at the end. Of the 12 first feeds since the pilot, 6 passed: at that rate, three in one round pass about one time in eight. The best-of-ten figure lies between 7 and 10 throughout.
 
-Times are the whole stage, the tester's own reading included. One host session set up, checked and designed for about $2.60 to $4.30 of Claude usage by the API's list prices, a tester for about $1, a judge for $0.21. OpenRouter charged about a cent per tester.
+**Why stories that do not fit get in.** In round 3 the filter was sure of every one of them (0.95 or more), so another cut would not help. They were on the subject and missed a condition the reader had set: San Francisco's rules for somebody in Stockton, a Volvo for the owner of a Corolla, a US military bill for a locksmith in Manitoba, a gushing review for somebody tired of those. Setup asks for short subjects, because long ones find almost nothing, and so the condition got lost. In stage 3 the same testers named such a condition, and an exclusion took out exactly the stories the preview had listed (9, 3 and 1), and nothing else. Setup does not do that yet by itself.
+
+Times are the whole stage, the tester's own reading included. One host session set up, checked and designed for about $2.60 to $4.30 of Claude usage by the API's list prices, a tester for about $1, a judge for $0.21. All sessions that finished came to about $45. OpenRouter charged $0.61 in all, own trials included, of which a few cents per tester.
 
 ## What testers said, and what was done
 
@@ -65,7 +73,6 @@ Times are the whole stage, the tester's own reading included. One host session s
 | Law that applies to England, not Scotland | Rosalind | **Left.** One persona; an exclusion does it |
 | The same story from two sources under different headlines | Pilot | **Left.** The headline match is deliberately strict; loosening it merged different events before |
 | The contract page is hard to read | Pilot | **Left.** Testers changed rules in the chat and did well there |
-
 | New stories said to be marked New, no mark on the page | All of round 2 | Fixed in 2.71.0: a second look within two minutes swallowed it |
 | Old stories arrive as new (17 from one site, 3 to 5 days old) | Odalys, Farida; Rosalind before | Fixed in 2.71.0: a feed read before goes on from its newest seen story |
 | The agent's sentence stands where the headline belongs | Odalys, Delphine | Fixed in 2.71.0: the source's headline, the agent's line under it and marked |
@@ -82,6 +89,24 @@ Times are the whole stage, the tester's own reading included. One host session s
 | Stories leave after three days, learned late | Farida | Said at setup (2.72.0). Keeping one for longer: **left**, an own interface can cross off, not keep |
 | The same match reported by three papers | Farida | **Left**, as above: the headline match is deliberately strict |
 | Undo leaves stories that arrived meanwhile | Farida | **Left.** The rules and the stories they took came back exactly; stories found since are new, not part of the change |
+| A front page and reports from 2025 on top, marked New | Maureen, Rosalind the farrier | Fixed in 2.73.0: a find of the agent's own search needs a date, or it is refused. The guide alone had not been enough |
+| A narrow search finds nothing in two days, so older pages creep in | Darnell, Rosalind the farrier | Fixed in 2.73.0: a new web search looks back a week |
+| "Ham radio takes the top three, my line of work is further down" | Darnell; Maureen in other words | Fixed in 2.73.0: subjects take turns. Ranking subjects by importance: **left**, they can ask for more or less of one |
+| "Query" and "(undefined)" where the source belongs | Darnell, Maureen | Fixed in 2.73.0 |
+| "Leaves after three days", yet stories from November | Darnell, Maureen | Fixed in 2.73.0: it says three days after it was found |
+| The approval box is a wall of 25 sites; who is TypeSafe? | Rosalind the farrier, Darnell, Maureen | Changed in 2.73.0: grouped by subject, the company named once, no model id |
+| New stays on a story just seen and rated | Maureen, Darnell | **Left.** Looks within two minutes count as one, so that a reload does not swallow the mark; the testers came back within that |
+| About five, not 21 | Maureen | **Left**, but setup now names today's number. A cap in a first feed dropped good stories unseen (Farida) |
+| "Easy on a phone-sized screen", then only on this computer | Marisol, **misled** | Fixed in 2.74.0: setup says so before the choice and calls no look good for a phone |
+| Seen stories stay in the way until "Hide them", every time | All of round 3; Maureen | Fixed in 2.74.0: the choice is remembered |
+| New on recipes from 2015 and reviews from November; New still there after several visits | All of round 3, in part | Fixed in 2.74.0: "New to you" on older stories, and reloads no longer prolong a look |
+| "HTTP 415" again, now and then | Gurdev, Bev | Fixed in 2.74.0: the first fix was half of it. Such sites refuse a list of feed types at random |
+| Perfume reviews held back as promotions, by a rule nobody had asked for | Bev; Darnell, Rosalind the farrier | Fixed in 2.74.0: a new feed excludes only what the reader names |
+| Menu names stay small in a look with bigger letters; one icon squeezed to a speck | Marisol, Gurdev | Fixed in 2.74.0 |
+| No dates, no New in an own interface | Marisol, Gurdev | Open. The check notes a missing New (2.73.0), and the host left it at that. Dates are not checked |
+| Two addresses after an own interface was made | Gurdev, Bev, Farida | Open. The host chose a second page to leave the feed alone |
+| Conditions such as a place or a model are lost at setup | All of round 3, by the judge | **Open**, see above |
+| Read it on a phone | All of round 3, first on every list; most before | **Left**, as above. It is what the testers ask for most |
 | Preview named two stories, but others seemed to come and go | Delphine | Not the plugin: the records show only those two moved. The harness cut long pages short, and the text it passed ended elsewhere each time. Fixed in the harness |
 | A headline opens an error page | Delphine, Odalys | Not the plugin: the testers' browser had no way out to other sites |
 
