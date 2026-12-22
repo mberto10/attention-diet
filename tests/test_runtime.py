@@ -11,7 +11,7 @@ import traces
 from test_browser import sync_playwright
 from test_one_at_a_time import Reading
 
-SAMPLES = [interfaces.PLUGIN / 'interfaces' / name / 'template.html' for name in ('posters', 'running', 'museum')]
+SAMPLES = [interfaces.PLUGIN / 'interfaces' / name / 'template.html' for name in ('posters', 'running', 'museum', 'playbill')]
 
 
 class WrapTests(unittest.TestCase):
@@ -130,6 +130,16 @@ class RuntimeBrowserTests(Reading):
                     self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), 390)
                     self.assertEqual(self.errors, [])
                     page.close()
+
+    def test_the_playbill_sets_every_line_to_the_measure(self):
+        page = self.open(SAMPLES[-1], interface_samples.many)
+        page.locator('.line').first.wait_for()
+        lines = page.evaluate('''() => [...document.querySelectorAll('.line:not(.short)')].map(line => {
+          const text = document.createRange(); text.selectNodeContents(line); return text.getBoundingClientRect().width / line.clientWidth; })''')
+        self.assertGreater(len(lines), 9)
+        self.assertTrue(all(.96 < share < 1.01 for share in lines), lines)
+        sizes = page.evaluate('''() => ['one', 'two', 'three'].map(name => parseFloat(getComputedStyle(document.querySelector('.' + name + ' .line')).fontSize))''')
+        self.assertEqual(sizes, sorted(sizes, reverse=True))
 
     def test_names_texts_and_ages_read_well(self):
         page = self.open(self.written('<script>Attention.interface(() => {});</script>'))

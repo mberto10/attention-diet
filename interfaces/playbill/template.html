@@ -1,0 +1,232 @@
+<!-- Playbill: the whole feed on one printed sheet. Size is billing: the first story fills the sheet, the next two share a line, then three, then the small print.
+     Every line is set to the full measure by the width of its letters, not by its size. Each weekday has its own paper. -->
+<style>
+@font-face{font-family:Bill;font-weight:100 900;font-stretch:62% 125%;src:url(./archivo.woff2)}
+@font-face{font-family:Bill;font-weight:100 900;font-stretch:62% 125%;src:url(./archivo-ext.woff2);unicode-range:U+0100-02FF,U+1E00-1EFF,U+20A0-20AB,U+20AD-20CF}
+:root{color-scheme:light dark;--h:225;--c:.07;--h2:30;
+--paper:light-dark(oklch(.87 var(--c) var(--h)),oklch(.21 calc(var(--c)*.5) var(--h)));
+--ink:light-dark(oklch(.2 .04 var(--h)),oklch(.92 calc(var(--c)*.6) var(--h)));
+--red:light-dark(oklch(.42 .17 var(--h2)),oklch(.76 .14 var(--h2)));
+--read:color-mix(in oklab,var(--ink) 60%,var(--paper))}
+body{display:block;background:var(--paper);color:var(--ink);font-family:Bill,sans-serif;font-size:16px;line-height:1.4}
+.sheet{padding:18px clamp(16px,2.6vw,44px) 90px;max-width:1720px;margin:0 auto}
+.sheet :is(h1,h2,h3,p){margin:0}
+.head{display:flex;align-items:center;gap:6px 28px;flex-wrap:wrap;padding-bottom:12px;border-bottom:6px solid var(--ink);font-size:15px;font-weight:600}
+.head h1{font-size:19px;font-weight:800;font-stretch:112%;line-height:1.2}
+.head .day{flex:1;white-space:nowrap}
+.head [data-part=tools]{display:flex;gap:8px}
+.head [data-part=tools]:not(:has(button:not([hidden]))){display:none}
+
+/* billing */
+.tier{display:grid;gap:0 clamp(20px,2.4vw,40px)}
+.two{grid-template-columns:1fr 1fr}.three{grid-template-columns:repeat(3,1fr)}
+.act{position:relative;min-width:0;padding:16px 0 18px;border-bottom:2px solid var(--ink)}
+.one .act{padding:16px 0 20px;border-bottom-width:6px}
+.two .act{border-bottom-width:4px}
+.act .by{display:flex;justify-content:space-between;gap:12px;font-size:14px;font-weight:600;line-height:1.3;margin-bottom:8px}
+.act .by span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.act .by span+span{flex:none;font-weight:450}
+.act h2{font-weight:var(--weight);text-transform:uppercase;line-height:.9;font-size:36px;overflow-wrap:anywhere}
+.one{--weight:850;color:var(--red)}.two{--weight:750}.three{--weight:700}
+.line{display:flex;align-items:center;gap:.22em;white-space:nowrap;line-height:.9}
+.line.free{white-space:normal;overflow-wrap:anywhere;display:block;line-height:1}
+.line.short::before,.line.short::after{content:"";flex:1;height:.09em;background:currentColor}
+.act .more{margin-top:12px;font-size:17px;line-height:1.4;max-width:62em;color:var(--ink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.two .more{font-size:16px}
+.open{all:unset;cursor:pointer;display:block;width:100%}
+.act .open::after{content:"";position:absolute;inset:0}
+.act:has(.open:focus-visible){outline:3px solid currentColor;outline-offset:5px}
+.act:hover .open{opacity:.72}
+.seen{color:var(--read)}.seen .more{color:var(--read)}
+.on.act{box-shadow:inset 0 0 0 999px color-mix(in oklab,var(--red) 16%,transparent),0 0 0 8px color-mix(in oklab,var(--red) 16%,transparent)}
+
+/* the small print */
+.also{margin-top:18px}
+.also h3{font-size:15px;font-weight:600;padding-bottom:12px}
+.small{columns:236px;column-gap:clamp(20px,2.4vw,40px);column-rule:1px solid color-mix(in oklab,var(--ink) 40%,transparent);margin:0;padding:0;list-style:none}
+.small li{break-inside:avoid;padding:0 0 13px}
+.small .open{font-size:17px;font-weight:700;font-stretch:84%;line-height:1.14;overflow-wrap:anywhere;padding:2px 0}
+.small .open span{display:block;font-size:13px;font-weight:500;font-stretch:100%;line-height:1.35;margin-top:3px;color:var(--red)}
+.small .seen .open span{color:inherit}
+.small .open:hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.16em}
+.small .open:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.small .on .open{background:color-mix(in oklab,var(--red) 16%,transparent);box-shadow:0 0 0 6px color-mix(in oklab,var(--red) 16%,transparent)}
+.end{display:flex;align-items:center;gap:18px;margin-top:26px!important;font-weight:800;font-stretch:112%;font-size:18px}
+.end::before,.end::after{content:"";flex:1;height:6px;background:var(--ink)}
+
+/* what needs the reader: pasted over the top, printed in reverse */
+.asks{display:flex;flex-wrap:wrap;gap:2px;margin-top:12px}
+.ask{flex:1 1 min(100%,350px);box-sizing:border-box;background:var(--ink);color:var(--paper);padding:14px 18px 16px;display:flex;flex-direction:column;justify-content:space-between;gap:12px;min-width:0}
+.ask p{font-size:15px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.ask .who{font-size:14px;font-weight:600;-webkit-line-clamp:1}
+.ask h2{font-size:26px;font-weight:750;font-stretch:80%;line-height:1.08;margin:3px 0 5px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.alone .ask{flex-direction:row;align-items:center;gap:14px 40px;flex-wrap:wrap}.alone .ask>div:first-child{flex:1 1 320px}.alone .ask h2{font-size:clamp(26px,3vw,40px)}
+.many .ask{padding:11px 14px 13px;gap:9px}.many .ask h2{font-size:20px;-webkit-line-clamp:2}.many .ask p{-webkit-line-clamp:1}
+.ask.settled h2{text-decoration:line-through;text-decoration-thickness:2px}
+.ask.settled>div:first-child{opacity:.65}
+.keys{display:flex;flex-wrap:wrap;gap:6px}
+.keys :is(button,a){all:unset;box-sizing:border-box;cursor:pointer;min-height:44px;padding:10px 13px;border:2px solid currentColor;font-size:15px;line-height:20px;font-weight:650}
+.keys [hidden]{display:none}
+.keys :is(button,a):hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.2em}
+.keys :is(button,a):focus-visible{outline:3px solid currentColor;outline-offset:3px}
+.ask .keys button[aria-pressed=true]{background:var(--paper);color:var(--ink);border-color:var(--paper)}
+
+/* the handbill: one story, beside the sheet */
+.bill{position:fixed;z-index:3;inset:0 0 0 auto;width:min(470px,100vw);box-sizing:border-box;overflow-y:auto;background:var(--red);color:var(--paper);padding:20px 26px 26px;display:flex;flex-direction:column;gap:18px;outline:0}
+.bill[hidden]{display:none}
+.bill .top{display:flex;justify-content:space-between;align-items:center;gap:14px;font-size:15px;font-weight:600}
+.bill h2{margin:0;font-weight:800;font-stretch:76%;font-size:42px;line-height:1;overflow-wrap:anywhere;text-wrap:balance}
+.bill h2.long{font-size:30px;line-height:1.06}
+.bill p{margin:0;font-size:18px;line-height:1.45;overflow-wrap:anywhere}
+.bill .why{font-size:15px}
+.bill img{width:100%;max-height:240px;object-fit:cover}
+.bill input{width:100%;box-sizing:border-box;min-height:44px;padding:8px 0;border:0;border-bottom:2px solid currentColor;border-radius:0;background:none;color:inherit;font:500 17px Bill,sans-serif}
+.bill input::placeholder{color:inherit;opacity:.85}
+.bill input:focus-visible{outline:0;border-bottom-width:4px}
+.bill button[aria-pressed=true],.bill .go{background:var(--paper);color:var(--red);border-color:var(--paper)}
+.bill .steps{margin-top:auto;justify-content:space-between}
+.bill button:disabled{opacity:.4;cursor:default;text-decoration:none}
+.ruler{position:absolute;visibility:hidden;white-space:pre;font-size:100px;text-transform:uppercase;pointer-events:none;height:0;overflow:hidden;width:0}
+.ruler span{position:absolute}
+@media (max-width:760px){
+.sheet{padding-top:14px}.two,.three{grid-template-columns:1fr}
+.head{gap:2px 16px}.head h1{flex:1 0 100%}
+.act{padding:12px 0 14px}.act .more{font-size:16px}.two .more{display:none}
+.ask .keys :is(button,a){padding:10px 11px;font-size:14px}
+.bill{inset:auto 0 0;width:100vw;max-height:82dvh;padding:16px 18px 20px;gap:14px;box-shadow:0 0 0 100vmax #0007}
+.bill h2{font-size:32px}.bill h2.long{font-size:24px}.bill p{font-size:17px}
+}
+</style>
+<script>
+Attention.interface((feed, page) => {
+  const { el, bind, ago, seen, keys, on, tools, who, detail, picture } = Attention;
+  // the day's paper: hue and strength of the stock, hue of the second ink. Sunday first.
+  const PAPER = [[5, .075, 262], [98, .13, 28], [225, .07, 30], [152, .09, 355], [62, .1, 265], [302, .07, 150], [100, .012, 28]];
+  const today = new Date(), stock = PAPER[today.getDay()], small = matchMedia("(max-width:760px)");
+  ["--h", "--c", "--h2"].forEach((name, i) => document.documentElement.style.setProperty(name, stock[i]));
+
+  const { requests, stories } = feed, sheet = el("div", { class: "sheet" }), ruler = el("div", { class: "ruler", "aria-hidden": "true" });
+  const places = new Map(), blocks = [], act = (item, text, action) => bind(el("button", { type: "button" }, text), item, action);
+  const link = (item, text, cls) => /^https:/.test(item.url || "") && el("a", { class: cls, href: item.url, target: "_blank", rel: "noopener noreferrer" }, text);
+  const count = (n, one, many) => n + " " + (n === 1 ? one : many);
+
+  sheet.append(el("header", { class: "head" }, el("h1", {}, feed.title),
+    el("span", { class: "day" }, today.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })),
+    el("span", {}, [requests.length && count(requests.length, "needs you", "need you"), stories.length && count(stories.length, "story", "stories")].filter(Boolean).join(", ")), tools));
+
+  if (requests.length) sheet.append(el("section", { class: "asks" + (requests.length === 1 ? " alone" : requests.length > 4 ? " many" : ""), "aria-label": "Needs you" }, requests.map(item => {
+    const node = el("article", { class: "ask", "data-part": "story" },
+      el("div", {}, el("p", { class: "who" }, "Needs you" + (who(item) ? ", from " + who(item) : "")), el("h2", {}, item.title), item.text && el("p", {}, item.text)),
+      el("div", { class: "keys" }, link(item, "Open"), act(item, "Done", "done"), act(item, "Tomorrow", "snoozed"), act(item, "Dismiss", "dismissed")));
+    const show = () => node.classList.toggle("settled", !!item.state && item.state !== "new");
+    on(which => { if (which === item) show(); }); show();
+    return node;
+  })));
+
+  // ---- billing: how large a headline wants to be, as a share of its measure, and how many lines it may take
+  const TIERS = [{ name: "one", take: 1, size: .118, phone: .2, lines: 3 }, { name: "two", take: 2, size: .125, phone: .15, lines: 3 }, { name: "three", take: 6, size: .115, phone: .108, lines: 4 }];
+  let at = 0;
+  TIERS.forEach(tier => {
+    const part = stories.slice(at, at + tier.take); at += part.length;
+    if (!part.length) return;
+    sheet.append(el("section", { class: "tier " + tier.name, style: part.length < 3 && tier.name === "three" ? "grid-template-columns:repeat(auto-fit,minmax(300px,1fr))" : null }, part.map(item => {
+      const button = el("button", { type: "button", class: "open", "data-open": true, onclick: () => toggle(item) }, item.title), text = tier.name !== "three" && detail(item);
+      const node = el("article", { class: "act", "data-part": "story" }, el("div", { class: "by" }, el("span", {}, item.section), item.published && el("span", {}, ago(item.published))),
+        el("h2", {}, button), text && el("p", { class: "more" }, text));
+      places.set(item, node); blocks.push({ item, node, button, tier });
+      return node;
+    })));
+  });
+  if (at < stories.length) sheet.append(el("section", { class: "also" }, el("h3", {}, "Also on the bill"), el("ul", { class: "small" }, stories.slice(at).map(item => {
+    const node = el("li", { "data-part": "story" }, el("button", { type: "button", class: "open", "data-open": true, onclick: () => toggle(item) }, item.title, " ", el("span", {}, item.section)));
+    places.set(item, node);
+    return node;
+  }))));
+  if (!stories.length) {
+    const button = el("span", {}, requests.length ? "Nothing else today" : "Nothing on today");
+    sheet.append(el("section", { class: "tier one" }, el("div", { class: "act" }, el("h2", {}, button), !requests.length && el("p", { class: "more" }, "You’re all caught up. The next bill is printed after the next check."))));
+    blocks.push({ item: { title: button.textContent }, node: button.closest(".act"), button, tier: { name: "one", size: .2, phone: .24, lines: 3 } });
+  }
+  const end = el("p", { class: "end" });
+  if (stories.length) sheet.append(end);
+  const ending = () => { const left = stories.filter(s => !s.seen).length; end.textContent = left ? "End of the bill" : "End of the bill. You have read it all."; };
+
+  // ---- setting the type: each line fills the measure by the width of its letters
+  const WIDTHS = [62, 100, 125], known = new Map();
+  function measure(words, weight) {
+    const missing = [...new Set(words)].filter(w => !known.has(weight + w)), spans = missing.map(w => WIDTHS.map(s => el("span", { style: "font-weight:" + weight + ";font-stretch:" + s + "%" }, w)));
+    ruler.append(...spans.flat());
+    spans.forEach((row, i) => known.set(weight + missing[i], row.map(s => s.getBoundingClientRect().width / 100)));
+    ruler.textContent = "";
+    return words.map(w => known.get(weight + w));
+  }
+  function setLines(widths, gap, room, want, most) {  // the largest size up to want that breaks into at most so many full lines
+    const n = widths.length;
+    for (let size = want; size > 13; size *= .95) {
+      const line = (i, j) => [0, 1, 2].map(k => { let sum = (j - i - 1) * gap[k]; for (let x = i; x < j; x++) sum += widths[x][k]; return sum * size; });
+      const best = [{ cost: 0, lines: [] }];
+      for (let j = 1; j <= n; j++) for (let i = j - 1; i >= 0; i--) {
+        const [low, mid, high] = line(i, j);
+        if (low > room) break;
+        if (!best[i] || best[i].lines.length >= most) continue;
+        const loose = Math.max(0, room - high) / room, cost = best[i].cost + .12 + loose * loose * 9 + Math.abs(mid - room) / room * .25;
+        if (!best[j] || cost < best[j].cost) best[j] = { cost, lines: [...best[i].lines, { i, j, low, mid, high }] };
+      }
+      if (best[n]) return { size, lines: best[n].lines };
+    }
+    return null;
+  }
+  function billed(widths, gap, room, want, most) {  // a long headline takes another line or two before it looks less important than the next one
+    let best = null;
+    for (let more = 0; more < 3; more++) {
+      const found = setLines(widths, gap, room, want, most + more);
+      if (found && (!best || found.size > best.size * 1.05)) best = found;
+      if (best && best.size >= want * .5) break;
+    }
+    return best;
+  }
+  function set({ item, node, button, tier }) {
+    const words = item.title.trim().split(/\s+/), weight = { one: 850, two: 750, three: 700 }[tier.name], room = node.clientWidth - 1;
+    const widths = measure([...words, "n n", "nn"], weight), pair = widths.splice(-2), gap = pair[0].map((v, k) => v - pair[1][k]);
+    const found = billed(widths, gap, room, Math.min(room * (small.matches ? tier.phone : tier.size), innerHeight * (stories.length ? .18 : .3)), tier.lines);
+    if (!found) return button.replaceChildren(el("span", { class: "line free", style: "font-size:" + (small.matches ? 24 : 30) + "px;font-stretch:62%" }, item.title));
+    button.replaceChildren(...found.lines.flatMap(({ i, j, low, mid, high }) => {
+      let size = found.size, wide = 125, short = false;
+      if (high < room) { const grow = Math.min(1.45, room / high); size *= grow; short = high * grow < room * .985; }
+      else wide = room < mid ? 62 + 38 * (room - low) / (mid - low) : 100 + 25 * (room - mid) / (high - mid);
+      return [el("span", { class: short ? "line short" : "line", style: "font-size:" + size.toFixed(2) + "px;font-stretch:" + wide.toFixed(2) + "%" }, words.slice(i, j).join(" ")), " "];
+    }));
+  }
+  let width = 0;
+  const fit = () => { if (sheet.isConnected && sheet.clientWidth !== width) { width = sheet.clientWidth; blocks.forEach(set); } };
+
+  // ---- the handbill
+  const bill = el("aside", { class: "bill", tabindex: -1, hidden: true, "aria-label": "Story" });
+  let now = null;
+  function mark(item) { places.get(item).classList.toggle("seen", !!item.seen && item !== now); places.get(item).classList.toggle("on", item === now); ending(); }
+  function open(item) {
+    const before = now, i = stories.indexOf(item), text = detail(item), step = (d, name) => el("button", { type: "button", disabled: !stories[i + d], onclick: () => open(stories[i + d]) }, name);
+    now = item; seen(item); if (before) mark(before); mark(item);
+    bill.replaceChildren(el("div", { class: "top" }, el("span", {}, [item.section, who(item) !== item.section && who(item), item.published && ago(item.published)].filter(Boolean).join(", ")),
+      el("span", { class: "keys" }, el("button", { type: "button", onclick: close }, "Close"))));
+    [picture(item), el("h2", { class: item.title.length > 80 && "long" }, item.title), text && el("p", {}, text), item.reason && el("p", { class: "why" }, "Why it is on the bill: " + item.reason),
+      el("div", { class: "keys" }, link(item, "Read it", "go"), act(item, "More like this", "like"), act(item, "Less like this", "dislike")),
+      bind(el("input", { placeholder: "Why? (optional)" }), item, "comment"),
+      el("div", { class: "keys steps" }, step(-1, "Previous"), step(1, "Next"))].forEach(node => { if (node) bill.append(node); });
+    bill.hidden = false; bill.scrollTop = 0; bill.focus({ preventScroll: true });
+    places.get(item).scrollIntoView({ block: small.matches ? "start" : "nearest", behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" });
+  }
+  function close() {
+    if (!now) return;
+    const item = now; now = null; bill.hidden = true; mark(item); places.get(item).querySelector(".open").focus({ preventScroll: true });
+  }
+  const toggle = item => item === now ? close() : open(item);
+  on(item => { if (places.has(item)) mark(item); });
+  const go = d => { const i = now ? stories.indexOf(now) + d : 0; if (stories[i]) open(stories[i]); };
+  keys({ ArrowRight: () => go(1), ArrowLeft: () => go(-1), Escape: close });
+
+  page.append(sheet, ruler, bill);
+  stories.forEach(mark);
+  document.fonts.load("800 100px Bill").then(() => { fit(); new ResizeObserver(fit).observe(sheet); });
+}, { bare: true, empty: true });
+</script>

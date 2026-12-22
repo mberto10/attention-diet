@@ -62,7 +62,7 @@ class OwnInterfaceTests(Reading):
                               ('<script>fetch("/labels")</script>', 'requests of its own')):
             with self.subTest(message):
                 self.assertIn(message, ' '.join(interface_check.read(text)))
-        for name in ('posters', 'running', 'museum'):
+        for name in ('posters', 'running', 'museum', 'playbill'):
             self.assertEqual(interface_check.read(interfaces.layout_of(name).read_text()), [])
 
     def test_a_preview_shows_yours_from_its_own_home(self):
