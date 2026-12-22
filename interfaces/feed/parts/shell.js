@@ -78,9 +78,8 @@
     if (!t.length) return false;
     return t.filter(function (w) { return l.indexOf(" " + w) !== -1; }).length / t.length < 0.65;
   }
-  function why(it) {
-    var said = String(it.reason || "").replace(/\s*\(\d(?:\.\d+)?\)/g, "").replace(/([a-z])_([a-z])/g, "$1 $2");
-    return said.replace(/^Matches ([a-z0-9-]+)(?=$|[,\s])/, function (_, name) { return "It is about “" + name.replace(/-/g, " ") + "”, which you asked for"; });
+  function why(it) {  // a sentence already (views.plainly)
+    return String(it.reason || "");
   }
 
   function inWords(factor) {

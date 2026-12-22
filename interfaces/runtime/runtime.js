@@ -237,6 +237,13 @@ var Attention = (function () {
   }
   if (host.labels === "server") setInterval(function () { if (!document.hidden && !checking) look().catch(function () {}); }, 60000);
 
+  // What is new next time starts from here, once the page was really on screen.
+  function looked() {
+    if (document.visibilityState !== "visible") return;
+    document.removeEventListener("visibilitychange", looked);
+    post("/look", {}).catch(function () {});
+  }
+  if (host.labels === "server" && !host.preview) { document.addEventListener("visibilitychange", looked); looked(); }
   if (host.refreshing) refresh(true);
   else if (host.schedule === "open") post("/opened", {}).then(function (result) { if (result.started) refresh(true); }).catch(function () {});
 

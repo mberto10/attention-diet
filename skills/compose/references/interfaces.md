@@ -49,7 +49,7 @@ Attention.interface((feed, page) => {
 | `bare: true` | The whole window is yours. Messages, "3 new" and Refresh float in the bottom right corner; move them with `body[data-bare] [data-part=bar] { inset: … }` when your design needs that place. Without it a bar on top holds the title and these |
 | `empty: true` | `draw` also runs without stories. Otherwise the runtime writes "You're all caught up." in `[data-part=empty]`, which you can style. With it, write that line yourself |
 
-A story has `title`, `text`, `url`, `reason`, `section`, `source`, `service`, `author`, `published`, `found`, `image`, `likes`, `stars`, `comments`, `key`, `needs_you`, `seen`, and its saved `label`, `comment` and `state`. Everything but `title`, `section` and `key` can be missing.
+A story has `title`, `text`, `url`, `reason`, `section`, `source`, `service`, `author`, `published`, `found`, `image`, `likes`, `stars`, `comments`, `key`, `needs_you`, `seen`, and its saved `label`, `comment` and `state`. `fresh` is true for what was found since the reader last looked; those come first, so mark them and say where the rest begins. `section` names the site: show it on every story (`author` is only who wrote it), because readers judge a story by where it is from. Everything but `title`, `section` and `key` can be missing.
 
 | `Attention.` | Does |
 |---|---|

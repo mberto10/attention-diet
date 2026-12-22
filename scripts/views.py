@@ -371,6 +371,16 @@ def page_block(view, data, notices, now, run):
     return block
 
 
+def plainly(reason):
+    """A keep rule's reason as a sentence for the reader: the subject as they named it, without the score."""
+    said = re.sub(r'\s*\(\d(?:\.\d+)?\)', '', reason or '')
+    fits = re.match(r'(?:Matches|In the (?:best \d+|top \d+%)( by upvotes)? of this stream:) ([a-z0-9_-]+)(?=$|[,\s])(.*)', said, re.S)
+    if not fits:
+        return said
+    best = ', and among the best its source had' + (' by upvotes' if fits[1] else '') if said.startswith('In the') else ''
+    return f'It is about “{re.sub("[-_]", " ", fits[2])}”, which you asked for{best}{fits[3]}'
+
+
 def feed_block(view, feed, marks, host, now, looked=None):
     """The data block of a feed view: `feed` is ranking.order's result, `marks` the latest label per
     (list, key), `host` what the page's host can do. `feed` holds the pinned items, then the ranked
@@ -391,6 +401,7 @@ def feed_block(view, feed, marks, host, now, looked=None):
         entry.update(excerpt=excerpt, section=record['section'], needs_you=record['needs_you'], state='new', found=found,
                      labels=not record.get('watch'), label=mark.get('label'), comment=mark.get('comment'))
         out_item = {k: entry[k] for k in FEED_KEYS}
+        out_item['reason'] = plainly(entry['reason'])
         if new(record) and not record['needs_you']:
             out_item['fresh'] = True
         if record.get('why_factors'):

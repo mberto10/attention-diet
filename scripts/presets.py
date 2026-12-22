@@ -124,6 +124,7 @@ def parse_public_urls(entries):
         lower = item.lower()
         if '=' in item and not lower.startswith('https://') and not lower.startswith('http://'):
             explicit_slug, item = item.split('=', 1)
+            require(bool(re.fullmatch(r"[^\W_][\w .,:'’&()+-]*", explicit_slug.strip())), f'Invalid name of a site {explicit_slug!r}')
             explicit_slug = re.sub(r'[^a-z0-9_-]+', '-', explicit_slug.strip().lower()).strip('-_')[:48]
             item = item.strip()
             require(bool(re.fullmatch(config.ID_PATTERN, explicit_slug)),
