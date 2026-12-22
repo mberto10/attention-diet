@@ -276,9 +276,10 @@ class BuiltinSearchTests(MorningRun):
     def test_a_page_without_a_date_is_refused(self):
         state = self.start()
         results = self.results()
-        results['items'][1].pop('published')
-        with self.assertRaisesRegex(ValueError, 'No date for https://news1.example/ecb'):
-            pipeline.ingest(state, self.LIST, results, http=self.http, now=NOW)
+        for unread in (None, '2025-01-01T12:00:00', 'last week'):  # a date nobody can read is none
+            results['items'][1]['published'] = unread
+            with self.assertRaisesRegex(ValueError, 'No date that can be read for https://news1.example/ecb'):
+                pipeline.ingest(state, self.LIST, results, http=self.http, now=NOW)
         results['items'].pop()
         pipeline.ingest(state, self.LIST, results, http=self.http, now=NOW)
         self.assertEqual(len(state['lists'][self.LIST]['records']), 1)
