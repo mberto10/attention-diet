@@ -376,6 +376,8 @@ def feed_block(view, feed, marks, host, now):
     (list, key), `host` what the page's host can do. `feed` holds the pinned items, then the ranked
     ones; `sections` holds the same items grouped by section, for templates that read sections."""
     items = []
+    finds = {r['first_found'] for r in feed['ranked']}
+    newest = max(finds) if len(finds) > 1 else None  # what the latest find added; in a first feed nothing stands out
     for n, record in enumerate(feed['pinned'] + feed['ranked'], 1):
         entry = item(record, 'agent', record['run'], n)
         if not (entry['url'] or '').startswith('https://'):
@@ -388,6 +390,8 @@ def feed_block(view, feed, marks, host, now):
         entry.update(excerpt=excerpt, section=record['section'], needs_you=record['needs_you'], state='new', found=found,
                      labels=not record.get('watch'), label=mark.get('label'), comment=mark.get('comment'))
         out_item = {k: entry[k] for k in FEED_KEYS}
+        if newest and record['first_found'] == newest and not record['needs_you']:
+            out_item['fresh'] = True
         if record.get('why_factors'):
             out_item['why_factors'] = list(record['why_factors'])
         if record.get('alternatives'):

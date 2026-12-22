@@ -20,7 +20,7 @@ Two limits. Your rules are applied by a decision model, so setting up a feed nee
 /plugin install attention-diet@attention-diet
 ```
 
-You need Python 3.9 or later and an OpenRouter key, which setup helps you add. Start a new session and run `/attention-diet:setup`. It asks **what deserves your attention**, looks at which of your connected services could answer that, and proposes sources, ready-made filters and a look. You settle what is open, approve, and it explains your first attention contract. No account and no story is read before you approve.
+You need Python 3.9 or later and an OpenRouter key, which setup helps you add. Start a new session and run `/attention-diet:setup`. It asks **what deserves your attention**, finds sites about it, and tries them: you see today's stories as your feed would show them, and what it would leave out, before you approve. Then it opens the feed and explains your first attention contract. No account is read before you approve.
 
 Setup can also bring what you already follow. This step is optional: paste a few homepages, or give it the OPML export of your RSS reader or podcast app. It finds and checks the feeds and lets you pick by folder.
 
@@ -64,9 +64,12 @@ Review a selection before fetching anything. From a checkout, try
 ```sh
 python3 scripts/start.py list
 python3 scripts/start.py draft builder --sources github cloudflare go
+python3 scripts/start.py draft custom --sources savvygardening food-safety-news --focus "Vegetable gardening" --focus "Food recalls" --try
 ```
 
-Public starters read up to ten unseen items per source per refresh and store article text and feedback locally. Only what fits is kept: each preset brings a [ready-made classifier](presets/classifiers.json), and `--focus` and `--exclude` add your own words. Filtering sends item content to OpenRouter and the model provider and costs about $0.00002 per item. Review [data handling](skills/setup/references/data-handling.md) first.
+`--try` reads those sites once and shows what the filter would keep, without installing anything. Give each subject a `--focus` of its own, short and plain.
+
+Public starters read up to twenty unseen items per source per refresh, none older than a month, and store article text and feedback locally. Only what fits is kept: each preset brings a [ready-made classifier](presets/classifiers.json), and `--focus` and `--exclude` add your own words. Filtering sends item content to OpenRouter and the model provider and costs about $0.00002 per item. Review [data handling](skills/setup/references/data-handling.md) first.
 
 To bring sites you already follow, import them first. This adds nothing by itself; it prints the groups it found and an ID for `draft` and `adopt`:
 
@@ -106,8 +109,8 @@ It asks for the key without showing it, saves it in `~/.config/attention-diet/.e
 Commands work in both Claude Code (`/attention-diet:<skill>`) and Codex (`$attention-diet:<skill>`):
 
 - **Set up**: ask for a first contract, or use `/attention-diet:setup` (Claude Code) / `$attention-diet:setup` (Codex). Setup writes the contract through a proposal you look at, plus a view and a run.
-- **Run**: ask for a check, or let a scheduled task run `/attention-diet:attention-diet` / `$attention-diet:attention-diet` with a run id. The page is written to the run's `out` (or served in the local timeline).
-- **Tune**: tell it what to change ("show every post from @someone", "add a search for agent memory", "fewer following posts", "use Gemini for my mail"); `/attention-diet:tune` / `$attention-diet:tune` prepares the change and applies it after you agree.
+- **Run**: ask for a check, or let a scheduled task run `/attention-diet:attention-diet` / `$attention-diet:attention-diet` with a run id. New stories join your feed, marked **New**; a run that shows a page of its own writes it to the run's `out`.
+- **Tune**: tell it what to change ("show every post from @someone", "add a search for agent memory", "fewer following posts", "use Gemini for my mail"); `/attention-diet:tune` / `$attention-diet:tune` shows which stories would leave or appear, and applies the change after you agree. The feed follows at once, except that a story you rated up stays.
 - **Explore**: name something you are curious about, or ask what you are missing. `/attention-diet:explore` / `$attention-diet:explore` finds a few real examples, you pick the ones you would want, and it tries a stream that finds more like them. The stream joins your contract once you agree. When you already know what you want (`/attention-diet:explore padel highlight videos from the best tournaments`), it skips the examples: it finds where such items appear, tries the stream and asks you once, with a few items it kept, how many a week to expect and the cost.
 - **Read the contract**: `/attention-diet:view-contract` / `$attention-diet:view-contract` describes it in plain words. The feed's **Attention Contract** view lists the streams and opens each one to change: its sources, your rules, what it looks for and how much it shows, with what each stream read and what reached the feed over the last days or since a date you set.
 - **Shape the page**: `/attention-diet:compose` / `$attention-diet:compose` builds a view or feed theme, including a page of your own with like, dislike and comment buttons, as a local file or (in Claude) a claude.ai Artifact.

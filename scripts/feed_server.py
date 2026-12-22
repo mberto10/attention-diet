@@ -28,9 +28,10 @@ import threading
 import sys
 import time
 from urllib.parse import urlsplit
+import urllib.request
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # sibling helpers, also when loaded by path
-from common import read_json, require, state_home, write_json  # noqa: E402
+from common import digest, read_json, require, state_home, write_json  # noqa: E402
 import adapters  # noqa: E402
 import contract as contract_api  # noqa: E402
 import contract_view  # noqa: E402
@@ -426,6 +427,7 @@ def make_server(run_id, view_id, port=0, clock=time.time, refresher=None):
     reads['/contract'] = feed.contract
     writes = {'/labels': feed.saves(feed.label), '/state': feed.saves(feed.set_state), '/prefs': feed.set_prefs,
               '/seen': feed.saves(feed.set_seen)}
+    reads['/whoami'] = lambda: whoami(run_id, feed.view['id'])
     writes['/schedule'] = feed.set_schedule
     editor = feed.editor
     writes.update({'/stream': editor.open, '/stream/preview': editor.preview, '/stream/score': editor.score,
@@ -442,8 +444,51 @@ def make_server(run_id, view_id, port=0, clock=time.time, refresher=None):
     return server
 
 
+def ports_path():
+    return state_home() / 'feed' / 'ports.json'
+
+
+def known_ports():
+    try:
+        return read_json(ports_path())
+    except (OSError, ValueError):
+        return {}
+
+
+def open_already(run_id, view_id, port):
+    """Whether this very feed answers at that port: the same run, view and state home."""
+    try:
+        with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(f'http://127.0.0.1:{port}/whoami', timeout=2) as answer:
+            return json.loads(answer.read(2000)) == whoami(run_id, view_id)
+    except (OSError, ValueError):
+        return False
+
+
+def whoami(run_id, view_id):
+    return {'run': run_id, 'view': view_id, 'state': digest(str(state_home().resolve()))}
+
+
 def serve(run_id, view_id, port=0, preview=None, launch=False, sample=None):
-    server = make_server(run_id, view_id, port)
+    """Serve a feed at its own address: the port it had last time, while nothing else uses it."""
+    view_id = view_id or contract_api.load('run', run_id)['view']
+    name, server = f'{run_id}/{view_id}', None
+    last = None if preview or port else known_ports().get(name)
+    if last:
+        if open_already(run_id, view_id, last):
+            url = f'http://127.0.0.1:{last}/'
+            print(url, flush=True)
+            print('This feed is already open at this address.', file=sys.stderr)
+            if launch:
+                import webbrowser
+                webbrowser.open(url)
+            return
+        try:
+            server = make_server(run_id, view_id, last)
+        except OSError:  # another program has the port now
+            pass
+    server = server or make_server(run_id, view_id, port)
+    if not preview:
+        write_json(ports_path(), {**known_ports(), name: server.server_address[1]})
     server.feed.preview, server.feed.sample = preview, sample
     run_server(server, launch)
 
@@ -478,7 +523,7 @@ def main():
     parser.add_argument('command', choices=['serve'])
     parser.add_argument('--run', required=True, help='an installed run id')
     parser.add_argument('--view', help='an installed view id with target "server" (default: the run\'s view)')
-    parser.add_argument('--port', type=int, default=0, help='the port on 127.0.0.1 (default: a free one)')
+    parser.add_argument('--port', type=int, default=0, help='the port on 127.0.0.1 (default: the one this feed had last, else a free one)')
     args = parser.parse_args()
     try:
         serve(args.run, args.view, args.port)

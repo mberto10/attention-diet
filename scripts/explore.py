@@ -2,6 +2,9 @@
 """What the explore skill needs to widen a contract with the reader: what is there, and a stream tried first.
 
   context   The run's lists, the classifiers' interests, their usage and the reader's marks.   --run ID
+  effect    What a patch would do to the feed as it is: the stories that would leave, and the held ones that
+            would appear. Asks the decision model about the recent items again; installs nothing.
+            --run ID --input - with {"contract", "patch"}
   trial     Read one list of a contract as a patch would leave it, as a test run: no memory, nothing
             shown, nothing installed. Prints the run folder and what was kept.
             --run ID --input - with {"contract", "patch", "list"}
@@ -19,6 +22,7 @@ from common import digest, require  # noqa: E402
 import adapters  # noqa: E402
 import contract as contract_api  # noqa: E402
 import pipeline  # noqa: E402
+import rules_changed  # noqa: E402
 import traces  # noqa: E402
 import usage  # noqa: E402
 
@@ -56,6 +60,13 @@ def trial(run_id, row, runner=None, opener=None, http=None, now=None):
     return {**pipeline.summary(state), 'kept': kept}
 
 
+def effect(run_id, row, http=None, now=None):
+    run = contract_api.load('run', run_id)
+    require(isinstance(row, dict) and set(row) == {'contract', 'patch'}, 'Supply contract and patch')
+    require(row['contract'] in run['contracts'], 'contract names a contract of this run')
+    return rules_changed.effect(run, row['contract'], patched(row['contract'], row['patch']), http, now)
+
+
 def context(run_id, now=None):
     run = contract_api.load('run', run_id)
     contracts = {c: contract_api.load('contract', c) for c in run['contracts']}
@@ -83,16 +94,17 @@ def context(run_id, now=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('command', choices=['context', 'trial'])
+    parser.add_argument('command', choices=['context', 'effect', 'trial'])
     parser.add_argument('--run', required=True, help='an installed run id')
-    parser.add_argument('--input', help='trial: a JSON file, or - for stdin')
+    parser.add_argument('--input', help='effect, trial: a JSON file, or - for stdin')
     args = parser.parse_args()
     try:
         if args.command == 'context':
             result = context(args.run)
         else:
             require(args.input, '--input is required')
-            result = trial(args.run, pipeline.read_input(args.input))
+            row = pipeline.read_input(args.input)
+            result = effect(args.run, row) if args.command == 'effect' else trial(args.run, row)
         print(json.dumps(result, ensure_ascii=False, indent=2))
     except (ValueError, OSError, KeyError, TypeError) as error:
         print(json.dumps({'error': str(error)}), file=sys.stderr)

@@ -77,7 +77,8 @@
     return t.filter(function (w) { return l.indexOf(" " + w) !== -1; }).length / t.length < 0.65;
   }
   function why(it) {
-    return String(it.reason || "").replace(/\s*\(\d(?:\.\d+)?\)/g, "").replace(/([a-z])_([a-z])/g, "$1 $2");
+    var said = String(it.reason || "").replace(/\s*\(\d(?:\.\d+)?\)/g, "").replace(/([a-z])_([a-z])/g, "$1 $2");
+    return said.replace(/^Matches ([a-z0-9-]+)(?=$|[,\s])/, function (_, name) { return "It is about “" + name.replace(/-/g, " ") + "”, which you asked for"; });
   }
 
   function el(tag, cls, text) {
@@ -414,6 +415,7 @@
       time.title = String(it.published || it.found || "").slice(0, 16).replace("T", " ");
       add(head, el("span", "sep", "·"), time);
     }
+    if (it.fresh) add(head, el("span", "fresh", "New"));
     var body = add(el("div", "body"), head, el("p", "text", it.title));
     if (titleAdds(it)) body.appendChild(el("p", "title" + (it.service === "github" ? " repo" : ""), it.original));
     else if (it.excerpt) body.appendChild(el("p", "title", it.excerpt));
@@ -449,8 +451,7 @@
         if (it.why_factors && it.why_factors.length) {
           because.appendChild(el("small", "", "Ranking factors: " + it.why_factors.join(" · ")));
         }
-        if (it.score != null) because.appendChild(el("small", "", "Decision model: " +
-          (it.tag ? String(it.tag).replace(/_/g, " ") + " · " : "") + "score " + it.score));
+        if (it.score != null) because.appendChild(el("small", "", "How sure the filter is: " + Math.round(it.score * 100) + " of 100"));
         if (it.updates && it.updates.length) {
           it.updates.forEach(function (u) {
             var row = el("small", "", "Update: ");

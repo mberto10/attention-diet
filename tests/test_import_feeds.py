@@ -154,7 +154,7 @@ class ImportTests(Homes):
             start.main()
         doc = json.loads(out.getvalue())['contract']
         self.assertEqual(doc['coverage_threads'], {'feeds': {'source': 'feed', 'lists': {'buro-design': {
-            'fetch': {'url': ['https://one.example/feed', 'https://two.example/new'], 'max': 10, 'window_days': 7},
+            'fetch': {'url': ['https://one.example/feed', 'https://two.example/new'], 'max': 20, 'window_days': 7},
             'classify': 'interesting', 'keep': {'threshold': 0.6}}}}})
         self.assertFalse(self.home.exists())  # a draft installs nothing
         with self.assertRaisesRegex(ValueError, 'No group nope'):
@@ -169,7 +169,7 @@ class ImportTests(Homes):
         run = presets.install(spec, imported=picked, judge={'classifier': 'engineering'})
         doc = presets.config.load('contract', 'both')
         lists = doc['coverage_threads']['feeds']['lists']
-        self.assertEqual((lists['buro-design']['classify'], lists['buro-design']['fetch']['max']), ('engineering', 10))
+        self.assertEqual((lists['buro-design']['classify'], lists['buro-design']['fetch']['max']), ('engineering', 20))
         labels = [s['label'] for s in presets.config.load('view', run['id'] + '-feed')['sections']]
         self.assertEqual(labels, ['GitHub Blog', 'Büro & Design', 'Sites you follow'])
 
