@@ -1,0 +1,1693 @@
+[
+ {
+  "round": "pilot",
+  "tester": "t1",
+  "persona": {
+   "name": "Denise Okafor-Whitlow",
+   "summary": "Denise is 54 and lives in a brick ranch house on the edge of Macon, Georgia, with her husband Terrence, who drives for a regional freight company, and her 81-year-old mother, who moved in after a fall two winters ago. Denise has been a school nutrition manager at an elementary school for nineteen years. She plans menus within federal rules, orders food, supervises five cafeteria workers and keeps the kitchen ready for health inspections. Her two grown children live in Atlanta and Charlotte. She sings alto in her church choir, keeps raised beds of collards, okra and tomatoes, and is slowly working out her mother's family history. Her son set her up with Claude Code and an OpenRouter key over Thanksgiving, so she could turn her mother's handwritten recipe cards into a clean family cookbook. She has used it a handful of times since.",
+   "values": "Feeding people well on a tight budget. Being straight with people and doing what you said you would. Looking after elders without talking down to them. Practical advice that someone has actually tried. Knowing where a claim comes from before passing it on to her staff or her church group.",
+   "deserves_attention": [
+    "School meal policy and food service news: USDA nutrition standard changes, universal free meals bills, food recalls that affect institutional kitchens, and how other districts handle staffing and procurement",
+    "Caring for an aging parent at home: fall prevention, Medicare changes, medication safety, respite care and caregiver support",
+    "Vegetable gardening in the Southeast: planting times, soil, pests, seed catalogs and heat-tolerant varieties",
+    "African American genealogy and Southern family history: newly digitized records, Freedmen's Bureau material, and research methods for tracing people before 1870",
+    "Southern home cooking and food history, especially older recipes and how to scale or lighten them"
+   ],
+   "tired_of": "Celebrity gossip and political shouting matches. Miracle diets and supplement pitches. Recipe pages with a life story before the ingredients. Hype about AI. Headlines that say a food is deadly one month and healthy the next. Anything that makes her sign up before she can read two paragraphs.",
+   "how_they_read": "Mostly on her phone, in ten-minute pieces: before the breakfast shift, or in the recliner after her mother is in bed. She wants a short plain summary that says why it matters to her, then a link if she wants more. On Sunday afternoons she will sit at the laptop with sweet tea and read one or two long pieces all the way through. She prints things worth keeping and puts them in a binder.",
+   "computer_skill": "Comfortable with email, spreadsheets, her district's menu planning and ordering software, and Facebook. She can follow written steps carefully and copy and paste a command, but the terminal makes her nervous. She does not know what JSON, a repository or an API really are. Her OpenRouter key is saved in a note her son made, and she is cautious about anything that might cost money without telling her.",
+   "domain": "school food service"
+  },
+  "seconds": {
+   "setup": 305,
+   "run": 93,
+   "contract": 469,
+   "theme": 104
+  },
+  "cost_usd": {
+   "judge": 0.16
+  },
+  "notes": [
+   {
+    "stage": "setup",
+    "expected": "Type the commands, say what I care about, put in my key without it costing me anything I didn't know about, and get a short list of current things with something on all five interests, school food most of all.",
+    "happened": "The install commands worked the first time. Setup asked plain enough questions, took my own words, and told me the cost and what gets sent out before it did anything. I added my key in the other window and it said it worked. I got a page with 9 stories: 4 Medicare, 4 gardening, 1 genealogy. Nothing on school food and nothing on Southern cooking. The assistant told me that straight and offered to fix it. Several stories are old (one is 639 days, a couple are 57 and 70 days), and one is an enrollment reminder for a deadline that passed December 7.",
+    "hesitated": "The key step: a long command with folder paths to copy into a terminal, which makes me nervous. The first choices offered (\"Building things\", \"Research\") had nothing to do with me, so I typed my own. \"OPML\", \"typesafe/jev-1.16\", \"contract\", \"streams\", \"cutoff\" and \"feed server\" mean little to me. \"Why\" answered \"Matches garden, Decision model: garden, score 0.93\", which doesn't tell me why it matters to me.",
+    "easier": "Get school food into the first feed, since that's my job. Show the date in plain terms and leave out stale or expired things. Make \"Why\" a sentence in my words. On the page, the big line is a rewritten summary and the real headline is small grey under it, and there's no word on why it matters to me. I also read mostly on my phone, and this address only works on this computer while something is running.",
+    "blocked_or_misled": "Nothing stopped me. The setup choices said the four groups \"cover your five interests\", but the first feed had nothing at all on school food or Southern cooking. It was upfront about that afterward.",
+    "got_what_i_wanted": false
+   },
+   {
+    "stage": "run",
+    "expected": "Ask in my own words, get the same kind of page as yesterday with what's new on it, mark a couple, and later not be handed the same stories again.",
+    "happened": "The first check gave me a different page called \"Home Table\" with one story, a Medicare Advantage piece from October 29. It had no rate buttons, no source or date showing, and when I clicked the headline I got a blank white page. Yesterday's address wouldn't open until I asked. Then it came back with the same nine plus the new one. I marked the Clemson one \"More like this\" and it said plainly it was saved and rules change only if I agree. The second check said nothing new, so it didn't present old ones as new. The feed page still lists all ten I'd already seen, with nothing to show which I've read, apart from my one mark.",
+    "hesitated": "The link was a long file address. \"Home Table\" didn't look like my feed, and I didn't know what it was. \"Held back: Weak match 96, Excluded 7\" told me over a hundred things were left out but not which ones, and I wondered if school food or recalls were in there. I wasn't sure whether the ten stories on the feed were repeats or meant to stay.",
+    "easier": "One place to read, at one address that opens when I want it, with the new stories marked at the top and the ones I've seen set apart or gone. Still nothing on school food or Southern cooking. The expired enrollment reminder is still sitting there.",
+    "blocked_or_misled": "Yesterday's feed address did not open until I asked the assistant to start it again, and the check itself sent me to a separate one-story page instead. Clicking the headline on that page gave a blank screen.",
+    "got_what_i_wanted": false
+   },
+   {
+    "stage": "contract",
+    "expected": "Say what I want more and less of in plain words, see what would be added or dropped before I agree, see the feed change, and be able to take one back.",
+    "happened": "This was the best part. For school food it showed a before and after table with real stories, told me why I'd been getting none, and waited for my yes. After that the feed had recalls, the USDA proposed meal rule and the February 2 comment deadline. For less Medicare paperwork it listed the five stories that would be dropped and warned me they'd stay in the feed until they aged out. It showed me the caregiving finds before adding them. When I asked to undo the Medicare change, it said it put it back exactly, and the Attention Contract page shows my original sentence.",
+    "hesitated": "The feed looked the same for Medicare after the change and after the undo, so I had to take its word and dig into the contract page. That page is confusing: under Medicare Rights it lists school food, gardening and recalls too, and says items 'were scored with other wording'. 'Stream', 'RSS', 'Weak match from 0.60' mean nothing to me. The replies were long for a phone. The Raley's fruit cocktail shows twice. New stories are mixed in with old ones and not clearly grouped by topic.",
+    "easier": "Take dropped stories off the page when I agree to drop them. Show one short line per change with an Undo button. The school meal and caregiving searches only run when I ask, so I'd like them to run on their own like the rest.",
+    "blocked_or_misled": "Nothing blocked me. The 'less' change could not be seen in the feed itself, though it had told me that ahead of time.",
+    "got_what_i_wanted": true
+   },
+   {
+    "stage": "theme",
+    "expected": "Cream paper, deep green headings, big letters, space between stories, and a gentle dark version for evenings, on my own feed.",
+    "happened": "I got it in one request. Cream paper, deep green headlines, each story on its own card with room around it, and large letters. The dark version is dark olive with sage green and cream, easy on the eyes. I looked at both on the computer. It told me it had first made the letters too small and enlarged them.",
+    "hesitated": "Dark comes on with the computer's dark setting and not by the clock, so I'd have to set that up. It mentioned the feed 'may ask you to confirm' because of 'custom styling', which I did not understand. The grey second line and the side menu are still smaller and fainter than the headlines.",
+    "easier": "Nothing much. A simple light/dark button on the page, and slightly darker grey text.",
+    "blocked_or_misled": "nothing",
+    "got_what_i_wanted": true
+   }
+  ],
+  "final": null,
+  "judged": {
+   "fit": {
+    "stories": 9,
+    "dropped": 100,
+    "first_fit": 9,
+    "first": 9,
+    "dropped_should_keep": 2,
+    "dropped_sampled": 10,
+    "pass": false,
+    "items": [
+     {
+      "in_feed": false,
+      "title": "Listeria rise prompts Australian warning",
+      "site": "www.foodsafetynews.com",
+      "fits": false,
+      "why": "Australian regional outbreak, no tie to her kitchen"
+     },
+     {
+      "in_feed": false,
+      "title": "Imported berries sicken hundreds in Norway",
+      "site": "www.foodsafetynews.com",
+      "fits": false,
+      "why": "Norwegian outbreak, no US recall or action"
+     },
+     {
+      "in_feed": false,
+      "title": "Malinda Found with FamilySearch Full-Text Search",
+      "site": "reclaimingkin.com",
+      "fits": true,
+      "why": "Tested method for tracing enslaved ancestors"
+     },
+     {
+      "in_feed": true,
+      "title": "5 Tips for Overwintering Crops in Low Tunnels",
+      "site": "blog.southernexposure.com",
+      "fits": true,
+      "why": "Practical winter tips for her raised beds"
+     },
+     {
+      "in_feed": false,
+      "title": "Week in Review: K-12 Dive announces its 2026 Dive Awards",
+      "site": "www.k12dive.com",
+      "fits": false,
+      "why": "General K-12 roundup, no school meals content"
+     },
+     {
+      "in_feed": true,
+      "title": "10 Common Fall Garden Mistakes",
+      "site": "blog.southernexposure.com",
+      "fits": true,
+      "why": "Practical fall vegetable advice from Southeast seed company"
+     },
+     {
+      "in_feed": true,
+      "title": "6+ Ways to Preserve Peppers Before Frost",
+      "site": "blog.southernexposure.com",
+      "fits": true,
+      "why": "Practical garden harvest preserving and home cooking"
+     },
+     {
+      "in_feed": false,
+      "title": "Listen: California Sues Trump Administration Over Billions of Withheld Medicaid Dollars",
+      "site": "kffhealthnews.org",
+      "fits": false,
+      "why": "California Medicaid lawsuit, not usable for Georgia caregiver"
+     },
+     {
+      "in_feed": true,
+      "title": "History in the Freedmens Bureau Records",
+      "site": "reclaimingkin.com",
+      "fits": true,
+      "why": "How to use Freedmen's Bureau records"
+     },
+     {
+      "in_feed": false,
+      "title": "Jesse Hill, Jr. (1926–2012)",
+      "site": "blackpast.org",
+      "fits": false,
+      "why": "Biography, not genealogy records or methods"
+     },
+     {
+      "in_feed": true,
+      "title": "Thousands More Medicare Beneficiaries at Risk of Losing Coverage",
+      "site": "www.medicarerights.org",
+      "fits": true,
+      "why": "Finalized Medicare coverage change, clearly sourced"
+     },
+     {
+      "in_feed": false,
+      "title": "Raley's recalls fruit cocktail because of high levels of lead",
+      "site": "www.foodsafetynews.com",
+      "fits": true,
+      "why": "Lead recall of fruit cocktail, a cafeteria and pantry staple"
+     },
+     {
+      "in_feed": true,
+      "title": "Concerns Grow Over Medicare Eligibility Changes",
+      "site": "www.medicarerights.org",
+      "fits": true,
+      "why": "Medicare eligibility change explained with KFF source"
+     },
+     {
+      "in_feed": false,
+      "title": "3 takeaways from a critical year in teacher staffing",
+      "site": "www.k12dive.com",
+      "fits": false,
+      "why": "Teacher staffing, not food service"
+     },
+     {
+      "in_feed": true,
+      "title": "Proposed Rule Would Implement Important New Provider Directory Requirements",
+      "site": "www.medicarerights.org",
+      "fits": true,
+      "why": "Medicare Advantage directory accuracy affects finding mother's doctors"
+     },
+     {
+      "in_feed": false,
+      "title": "Vanzetta Penn McPherson (1947- )",
+      "site": "blackpast.org",
+      "fits": false,
+      "why": "Judge's biography, not family history research"
+     },
+     {
+      "in_feed": true,
+      "title": "South Carolina Field Update (December 7, 2026): Final Update of 2026",
+      "site": "hgic.clemson.edu",
+      "fits": true,
+      "why": "Southeast crop disease and pest update, including brassicas"
+     },
+     {
+      "in_feed": false,
+      "title": "A Ripple in the Pond",
+      "site": "www.southernfoodways.org",
+      "fits": false,
+      "why": "Gulf aquaculture industry, not home cooking or recipes"
+     },
+     {
+      "in_feed": true,
+      "title": "Fall Open Enrollment Ends Monday",
+      "site": "www.medicarerights.org",
+      "fits": true,
+      "why": "Medicare enrollment deadline matters for her mother"
+     }
+    ]
+   },
+   "fit_end": {
+    "stories": 0,
+    "dropped": 0,
+    "first_fit": 0,
+    "first": 0,
+    "dropped_should_keep": 0,
+    "dropped_sampled": 0,
+    "pass": false,
+    "items": []
+   },
+   "theme": {
+    "matches_request": true,
+    "light_works": true,
+    "dark_works": true,
+    "real_stories": true,
+    "readable": true,
+    "problems": [
+     "Sidebar labels stay small (about 14px) while the story text was enlarged, which falls short of 'big easy-to-read letters' for a tired reader",
+     "Cards have the same cream fill as the page and only a thin outline, so the paper or recipe-card feel is modest",
+     "Gaps between cards are only about 24px; most of the roominess comes from padding inside the cards",
+     "Headings use a generic Times-like bold serif while body text and controls stay in a plain app sans-serif, so the bulletin character is only partly carried through",
+     "Minor: uneven gap before the dot in the fda.gov source line ('FDA   · 4d')"
+    ],
+    "pass": true
+   },
+   "interface": {
+    "pass": false,
+    "why": "no screenshots"
+   },
+   "run": {
+    "checks": [
+     {
+      "run": "20261222T192819Z-home-table",
+      "kept": 1,
+      "shown_before": 0
+     }
+    ],
+    "pass": false,
+    "last_two": [
+     {
+      "run": "20261222T192819Z-home-table",
+      "kept": 1,
+      "shown_before": 0
+     }
+    ]
+   },
+   "revisions": {
+    "run": {
+     "home-table": 1
+    },
+    "contract": {
+     "home-table": 5
+    }
+   },
+   "feed_sizes": {
+    "setup": 9,
+    "run": 10,
+    "contract": 25,
+    "theme": 25,
+    "interface": 0
+   },
+   "unchanged": {
+    "theme": {
+     "rules": true,
+     "ratings_kept": true
+    },
+    "interface": {
+     "rules": false,
+     "ratings_kept": true
+    }
+   }
+  }
+ },
+ {
+  "round": "r1",
+  "tester": "t1",
+  "persona": {
+   "name": "Rosalind Achterberg",
+   "summary": "Rosalind is 57 and lives in a stone cottage outside Hawick in the Scottish Borders. She works four days a week as a funeral celebrant and arranger for a small independent funeral director, writing and leading non-religious services, and before that she spent nineteen years as a district postwoman until her knees gave out. She is widowed, has a grown son in Halifax, Nova Scotia, and keeps six hens, a quarter-acre vegetable plot and an elderly lurcher called Moss. On Sundays she sings alto in a community choir. Her son set up Claude Code and an OpenRouter key on her old laptop over a Christmas visit, and she uses it to keep a searchable index of the poems and readings she has used in services, so she doesn't repeat one for the same family.",
+   "values": "Plain speaking, getting names and details right, unhurried attention to people, thrift and mending before buying, and being told honestly when something isn't known. She distrusts anything that flatters her or tries to hurry her.",
+   "deserves_attention": "Natural burial, funeral costs and changes to death-care law and practice in Britain; vegetable growing in cold, wet upland gardens, including seed varieties, blight and frost; poetry, especially new collections, translations and essays on poems that bear reading aloud; backyard hen health and avian influenza restrictions; visible mending and darning of woollens.",
+   "tired_of": "AI hype and product launches, celebrity deaths turned into content, listicles of 'ten comforting quotes', gardening advice that assumes a warm southern English plot, Westminster personality squabbles, wellness language about 'grief journeys', and newsletters that open with three paragraphs about the author's week.",
+   "how_they_read": "With a mug of tea at about seven in the morning, on the laptop, for perhaps fifteen minutes, then again on Sunday afternoon at length. She likes a short list with a plain sentence on why each item matters, reads the full piece only if that sentence earns it, and prints the good long ones. She would rather have three solid things than twenty, and is content with nothing on a thin day.",
+   "computer_skill": "Modest and careful. She is comfortable with email, documents and spreadsheets and can follow typed instructions exactly, copying commands one at a time, but doesn't know what a repository or environment variable is without being told, and stops to ask when an error appears. She keeps the OpenRouter key on a slip in her desk drawer and worries about being charged.",
+   "domain": "funeral celebrancy"
+  },
+  "seconds": {
+   "setup": 453,
+   "run": 92,
+   "contract": 300,
+   "theme": 93,
+   "interface": 255
+  },
+  "cost_usd": {
+   "host_cost": 3.41,
+   "tester_cost": 0.83,
+   "judge": 0.21
+  },
+  "notes": [
+   {
+    "stage": "setup",
+    "expected": "Type the two commands, answer a few plain questions, put my key somewhere safe, see what would be kept and left out, then get a short list about my own subjects, with a plain line on why each matters.",
+    "happened": "The install commands worked. Setup asked what I wanted in plain words. The key command was a very long line of folder names, but I copied it, the key stayed hidden and it said it worked. It asked me to approve 19 sites \"listed above\" that I couldn't see. When I asked, it showed a clear table with examples of what was kept and left out. I got a calm, readable feed of 13 stories, and a report on the bird flu rules that said plainly what it couldn't confirm. One mending site (Collingwood-Norris) wasn't read, and it told me so.",
+    "hesitated": "At the key step, because of the long command and my worry about charges. At the approval box, because there was no list to approve. Over \"Some sources need a check\" at the foot of the feed: the details behind it are full of \"streams\", \"feed\" and \"HTTP Error 429\".",
+    "easier": "Show the sites and the sample stories before asking me to approve. Mark or drop things that apply only to England and Wales (the medical examiner guide, and the GOV.UK burial rules as far as I can tell), since I work in Scotland. Keep it shorter: I said three solid things and got 13, several up to three weeks old. Leave out the landfill, environment agency merger and Christmas roast potato pieces. There was nothing on mending and hardly anything on growing vegetables in a cold garden. \"Why\" says only which subject it matched and a score out of 100, not why it matters to me.",
+    "blocked_or_misled": "The approval question referred to a list of sites \"listed above\" that was not on my screen. The bird flu report said \"I told you earlier that free-ranging birds must be fenced\", but I never saw it tell me that, so for a moment I didn't know what I was meant to believe about my own hens. It did say the point was unconfirmed.",
+    "got_what_i_wanted": true
+   },
+   {
+    "stage": "run",
+    "expected": "Ask in ordinary words, get a few new things clearly set apart from what I'd read, and on the second go probably nothing, or only what had really turned up since the morning.",
+    "happened": "Asking plainly worked both times, and it gave me a short summary with links. The first check added 3 poetry items, the second 4 (three poetry, one egg story). Nothing appeared twice, and the earlier ones lost their \"New\" label. But the old stories all stayed on the page, so it grew from 13 to 16 to 20, with the new ones scattered through the middle and bottom. Rating one story was easy, and it said plainly that my rules only change if I agree.",
+    "hesitated": "Finding the new ones: I had to scroll the whole page looking for the little \"New\" labels. At first sight of the old stories I wasn't sure whether they had come back or had never gone. \"You're all caught up\" sits under things I saw this morning.",
+    "easier": "Put the new ones together at the top and fold away what I've already had. Less poetry: three a check adds up, and it was six of the seven additions. The egg output story is farming trade news, not keeping six hens, and at setup it said that one would be left out. Still nothing on mending, and nothing on growing vegetables.",
+    "blocked_or_misled": "The second reply said four new stories \"have come in since this morning\". The page dates two of them 6 and 11 days old, and the egg story and the Top 10 poetry books were already in the trial list at setup. They had not just come in.",
+    "got_what_i_wanted": true
+   },
+   {
+    "stage": "contract",
+    "expected": "Say what I want more and less of in my own words, be shown what would come and go before anything changes, see the feed follow, and be able to take one change back without losing the other.",
+    "happened": "All of that happened. For more vegetables it tried sources first, said plainly that rewording would not help and that December is thin, and offered a web search and an Edinburgh allotment blog with examples. For less farming it listed the four stories that would go and what would stay, after telling me its first wording would also have taken out a bird flu story and a cemetery page. The four went, and when I asked for them back they all returned, with the vegetable sources left alone.",
+    "hesitated": "The first answer about vegetables was long, with \"streams\", \"403\" and \"malformed feed\" in it. I wasn't sure what I was agreeing to with the web search, as it only runs when I ask in the chat and it couldn't say how many a week. The foot of the page says \"17 of 17 streams checked · 1 not part of it\", which means nothing to me.",
+    "easier": "Don't give me old blog posts marked \"New\": one is about microgreens at a garden centre from about three and a half years ago, which isn't cold, wet upland growing. Show a real date rather than \"832d\" or \"1333d\". Keep the answers shorter. The page keeps getting longer and I want it to end sooner.",
+    "blocked_or_misled": "The potato variety guide is dated \"now\" on the page, although it is a standing guide found by search and not something just written. The chat had warned that such guides can be old, but the page doesn't.",
+    "got_what_i_wanted": true
+   },
+   {
+    "stage": "theme",
+    "expected": "Describe the look in ordinary words, have it put on my own feed, and see it in both light and dark.",
+    "happened": "It did it from one description: cream paper, dark brown serif, larger type, more room, and a soft brown with cream lettering in the dark. The summaries and source lines were paler than I could comfortably read, so I asked, and it made them darker (lighter in the dark version) at once. Both versions now look as I described. It said plainly that the typeface on my laptop may differ a little from what it checked.",
+    "hesitated": "Only over whether the pale summaries were worth mentioning. I didn't try narrow or phone screens, as I read on the laptop.",
+    "easier": "Very little. The headlines could stand out a touch more now that the summaries are as dark and only a bit smaller. The page is also very long at this size, which makes showing just the new things matter more.",
+    "blocked_or_misled": "nothing",
+    "got_what_i_wanted": true
+   },
+   {
+    "stage": "interface",
+    "expected": "Describe how I actually read, three new things in the morning and a printable Sunday pile, and get that with my own stories in the look I'd chosen.",
+    "happened": "It built \"Morning and Sunday\": three to a page, a plain reason under each, Put by for Sunday, rating buttons, and a Sunday page with a Print button, in light and dark. I put one by, rated it, turned a page and found it waiting on Sunday. The first version showed writers' names or an email address instead of the site, and didn't show which pieces were new. When I said so it fixed both. It was frank that Sunday holds only opening lines, and that my put-by list lives only in this browser.",
+    "hesitated": "When I clicked \"Read the whole piece\" nothing changed on the page in front of me, so I can't say what opened. I didn't try Print or Close the book. \"Page 1 of 8\" is rather a lot when I want to stop at three.",
+    "easier": "The reasons repeat the same words, \"among the best from its source\", which doesn't tell me why it matters to me. \"New\" means published within a week, so 12 pieces count as new, including some I'd already seen in the old view. Sunday would be worth more with the whole piece to print. I've lost the sources and schedule controls in this view.",
+    "blocked_or_misled": "The first version ignored \"new ones first\" as I meant it, after saying unread ones came first: a November funeral piece sat on page one with nothing marked. It was put right when I asked.",
+    "got_what_i_wanted": true
+   }
+  ],
+  "final": {
+   "changes": [
+    "Show me only a few things that are truly new since I last looked, and then stop. The feed grew from 13 stories to more than 20, old posts from 2023 turned up marked 'New', and I was told stories had just come in when some were days old or already in the setup trial. I'd be content with three, or with none on a thin day.",
+    "Judge better what is useful to someone in my position. Flag or leave out things that apply only to England and Wales, keep farm trade news and weak matches away, and be plain early on that a subject has no good source. I saw nothing on mending, and the vegetable growing was thin and partly old.",
+    "Tell me in one real sentence why each piece matters to me. 'It is about natural burial' or 'among the best from its source' doesn't help me decide whether to read it. A line like 'this is a Scottish consultation that could affect burial grounds' would."
+   ],
+   "again_tomorrow": true,
+   "why": "Yes, with my tea, mainly for the three-at-a-time page and the Sunday pile. It looks the way I wanted, it's calm, I can see and undo changes to the rules, and it mostly said plainly what it didn't know. I'd give it a week or two. If it keeps serving me old posts, English rules and poetry reviews in place of the things I asked for, I'd drift away. I also still need to ask in the chat for the vegetable search to run."
+  },
+  "judged": {
+   "fit": {
+    "stories": 13,
+    "dropped": 124,
+    "first_fit": 8,
+    "first": 10,
+    "dropped_should_keep": 2,
+    "dropped_sampled": 10,
+    "pass": true,
+    "items": [
+     {
+      "in_feed": false,
+      "title": "And the Water Laughs, Deep from Its Invisible Guts: Two Poems",
+      "site": "wordswithoutborders.org",
+      "fits": true,
+      "why": "Poems in translation, a core interest"
+     },
+     {
+      "in_feed": true,
+      "title": "Down to Earth’s evidence helps spur call for government to review Funeral Expenses Payment",
+      "site": "quakersocialaction.org.uk",
+      "fits": true,
+      "why": "Funeral costs and state help with them in Britain"
+     },
+     {
+      "in_feed": true,
+      "title": "UK bird flu cases reach 30 since start of October",
+      "site": "www.poultrynews.co.uk",
+      "fits": true,
+      "why": "UK avian flu count matters to a hen keeper"
+     },
+     {
+      "in_feed": false,
+      "title": "Frosty November",
+      "site": "lindabruce254421.substack.com",
+      "fits": false,
+      "why": "Personal newsletter update with no clear substance"
+     },
+     {
+      "in_feed": false,
+      "title": "Low-intensity grazing can coexist with natural woodland regeneration",
+      "site": "www.thescottishfarmer.co.uk",
+      "fits": false,
+      "why": "Livestock grazing and woodland research, not her interests"
+     },
+     {
+      "in_feed": false,
+      "title": "Fresh calls to cut UK livestock numbers to meet net zero targets",
+      "site": "www.thescottishfarmer.co.uk",
+      "fits": false,
+      "why": "Farm livestock policy, not her interests"
+     },
+     {
+      "in_feed": true,
+      "title": "Have your say on Scotland's proposed environmental agency shake-up",
+      "site": "www.thescottishfarmer.co.uk",
+      "fits": false,
+      "why": "Environmental agency merger, outside her interests"
+     },
+     {
+      "in_feed": true,
+      "title": "Announcing the PBS Spring 2027 Selections",
+      "site": "www.poetrybooks.co.uk",
+      "fits": true,
+      "why": "Short, solid list of notable new poetry collections"
+     },
+     {
+      "in_feed": false,
+      "title": "MHRA sets out regulatory approach to next generation innovation",
+      "site": "www.gov.uk",
+      "fits": false,
+      "why": "Medicines regulation and innovation announcements, irrelevant"
+     },
+     {
+      "in_feed": true,
+      "title": "How death certification works now: a guide to the medical examiner system",
+      "site": "www.funeralservicetimes.co.uk",
+      "fits": true,
+      "why": "Clear guide to death certification law and cremation paperwork"
+     },
+     {
+      "in_feed": true,
+      "title": "UK smallholders invited to share views on sustainable farming practices",
+      "site": "www.thescottishfarmer.co.uk",
+      "fits": false,
+      "why": "Survey call on sustainable cropping, not upland vegetable growing advice"
+     },
+     {
+      "in_feed": false,
+      "title": "Thailand travel advice",
+      "site": "www.gov.uk",
+      "fits": false,
+      "why": "Thailand travel advice, irrelevant"
+     },
+     {
+      "in_feed": false,
+      "title": "Pleats, Crochet and Carrickmacross: Dior's Love Letter to Irish Cloth",
+      "site": "www.selvedge.org",
+      "fits": false,
+      "why": "Luxury fashion show, not mending or darning"
+     },
+     {
+      "in_feed": true,
+      "title": "Sixth bird flu case confirmed near Driffield",
+      "site": "www.poultrynews.co.uk",
+      "fits": true,
+      "why": "Confirmed bird flu case, relevant to hen health and restrictions"
+     },
+     {
+      "in_feed": false,
+      "title": "12 Days of Christmas: Win a Cashmere Shawl from Injiri",
+      "site": "www.selvedge.org",
+      "fits": false,
+      "why": "Promotional giveaway for a luxury shawl, not mending"
+     },
+     {
+      "in_feed": false,
+      "title": "Bho charaid gu caraid’",
+      "site": "www.scottishpoetrylibrary.org.uk",
+      "fits": true,
+      "why": "Gaelic poem from the Scottish Poetry Library, suits reading aloud"
+     },
+     {
+      "in_feed": true,
+      "title": "To be frank",
+      "site": "www.thefridaypoem.com",
+      "fits": true,
+      "why": "Review of a new poetry collection"
+     },
+     {
+      "in_feed": false,
+      "title": "Discharges to surface water and groundwater: environmental permits",
+      "site": "www.gov.uk",
+      "fits": false,
+      "why": "General waste water permits, not about burial"
+     },
+     {
+      "in_feed": true,
+      "title": "Standard rules SR2025 No 3: the burial of human remains at natural burial grounds",
+      "site": "www.gov.uk",
+      "fits": true,
+      "why": "Official rules for natural burial grounds, directly her field"
+     },
+     {
+      "in_feed": true,
+      "title": "London Grip Poetry Review – Juanita Kirton",
+      "site": "londongrip.co.uk",
+      "fits": true,
+      "why": "Review of a new poetry collection"
+     }
+    ]
+   },
+   "fit_end": {
+    "stories": 24,
+    "dropped": 184,
+    "first_fit": 9,
+    "first": 10,
+    "dropped_should_keep": 2,
+    "dropped_sampled": 10,
+    "pass": true,
+    "items": [
+     {
+      "in_feed": false,
+      "title": "Scottish farmers need more than protected budgets, NFUS warns",
+      "site": "www.thescottishfarmer.co.uk",
+      "fits": false,
+      "why": "Farm budget politics, not her interests"
+     },
+     {
+      "in_feed": true,
+      "title": "London Grip Poetry Review – Adrian Buckner",
+      "site": "londongrip.co.uk",
+      "fits": true,
+      "why": "Review of a new poetry chapbook on memory and childhood"
+     },
+     {
+      "in_feed": false,
+      "title": "The Shark has Jumped...",
+      "site": "malsedallotment.blogspot.com",
+      "fits": false,
+      "why": "Mostly a personal catch-up and garden visit, little growing substance"
+     },
+     {
+      "in_feed": false,
+      "title": "The City and the Writer: In Algiers with Samira Negrouche",
+      "site": "wordswithoutborders.org",
+      "fits": false,
+      "why": "City interview with a writer, not poems or an essay on them"
+     },
+     {
+      "in_feed": true,
+      "title": "A Bit Of A Squash",
+      "site": "malsedallotment.blogspot.com",
+      "fits": true,
+      "why": "Growing winter squash on a Scottish allotment in a poor season"
+     },
+     {
+      "in_feed": false,
+      "title": "Lost for words",
+      "site": "www.thefridaypoem.com",
+      "fits": false,
+      "why": "Asemic writing is wordless, nothing to read aloud"
+     },
+     {
+      "in_feed": true,
+      "title": "Announcing the PBS Spring 2027 Selections",
+      "site": "www.poetrybooks.co.uk",
+      "fits": true,
+      "why": "Solid short list of new poetry collections"
+     },
+     {
+      "in_feed": false,
+      "title": "London Grip Poetry Review – a new anthology edited by Jennifer Wong",
+      "site": "londongrip.co.uk",
+      "fits": true,
+      "why": "Review of a new poetry anthology with varied voices"
+     },
+     {
+      "in_feed": true,
+      "title": "How death certification works now: a guide to the medical examiner system",
+      "site": "www.funeralservicetimes.co.uk",
+      "fits": true,
+      "why": "Clear guide to changed death certification and cremation paperwork"
+     },
+     {
+      "in_feed": false,
+      "title": "Forestry sector urged to do more to attract women into careers",
+      "site": "www.thescottishfarmer.co.uk",
+      "fits": false,
+      "why": "Forestry careers, not her interests"
+     },
+     {
+      "in_feed": true,
+      "title": "UK bird flu cases reach 30 since start of October",
+      "site": "www.poultrynews.co.uk",
+      "fits": true,
+      "why": "Rising UK bird flu cases matter for her hens"
+     },
+     {
+      "in_feed": false,
+      "title": "Self Love",
+      "site": "www.scottishpoetrylibrary.org.uk",
+      "fits": true,
+      "why": "A poem from the Scottish Poetry Library"
+     },
+     {
+      "in_feed": true,
+      "title": "Best Potato Varieties for Scotland",
+      "site": "growscotland.co.uk",
+      "fits": true,
+      "why": "Blight-resistant potato varieties for wet Scottish plots"
+     },
+     {
+      "in_feed": false,
+      "title": "23,000 hectares of Highland land handed to wildlife charity",
+      "site": "www.thescottishfarmer.co.uk",
+      "fits": false,
+      "why": "Land donation and conservation, outside her interests"
+     },
+     {
+      "in_feed": true,
+      "title": "Have your say on Scotland's proposed environmental agency shake-up",
+      "site": "www.thescottishfarmer.co.uk",
+      "fits": false,
+      "why": "Environmental agency merger, not death care or gardening"
+     },
+     {
+      "in_feed": true,
+      "title": "Down to Earth’s evidence helps spur call for government to review Funeral Expenses Payment",
+      "site": "quakersocialaction.org.uk",
+      "fits": true,
+      "why": "Funeral costs and call to review state funeral support"
+     },
+     {
+      "in_feed": false,
+      "title": "Why Yellow Wellies wants young farmers to prioritise their wellbeing",
+      "site": "www.thescottishfarmer.co.uk",
+      "fits": false,
+      "why": "Young farmers' wellbeing, not her interests"
+     },
+     {
+      "in_feed": false,
+      "title": "Hammerwich Crematorium hosts Christmas memorial service",
+      "site": "www.funeralservicetimes.co.uk",
+      "fits": false,
+      "why": "Local crematorium event notice, no change in practice or law"
+     },
+     {
+      "in_feed": true,
+      "title": "Macro Greens",
+      "site": "malsedallotment.blogspot.com",
+      "fits": true,
+      "why": "Overwintering greens tested in Scottish conditions"
+     },
+     {
+      "in_feed": true,
+      "title": "Standard rules SR2025 No 3: the burial of human remains at natural burial grounds",
+      "site": "www.gov.uk",
+      "fits": true,
+      "why": "Official rules on natural burial grounds"
+     }
+    ]
+   },
+   "theme": {
+    "matches_request": true,
+    "light_works": true,
+    "dark_works": true,
+    "real_stories": true,
+    "readable": true,
+    "problems": [
+     "The 'Rated' label is muted green on a tan/olive pill, with noticeably lower contrast than the rest of the text in both light and dark",
+     "Small uneven gap between the author 'Mal' and the '· 832d' date in the first item's source line",
+     "Spacing between pieces is comfortable but relies on thin rules and a boxed column, so it feels slightly more like an app than a book page"
+    ],
+    "pass": true
+   },
+   "interface": {
+    "matches_request": true,
+    "light_works": true,
+    "dark_works": true,
+    "real_stories": true,
+    "readable": true,
+    "problems": [
+     "The reason sentence 'was among the best from its source' is vague and slightly mechanical rather than a truly plain explanation",
+     "Button outlines are faint, especially in dark mode, though the labels are clear",
+     "The name 'Morning and Sunday' does not appear as such; only separate 'Morning' and 'Sunday (0)' tabs are visible",
+     "Only one full story and the top of a second fit on the first screen, so the set of three needs scrolling"
+    ],
+    "pass": true
+   },
+   "run": {
+    "checks": [
+     {
+      "run": "20261222T195639Z-borders-feed",
+      "kept": 3,
+      "shown_before": 0
+     },
+     {
+      "run": "20261222T195718Z-borders-feed",
+      "kept": 4,
+      "shown_before": 0
+     }
+    ],
+    "pass": true,
+    "last_two": [
+     {
+      "run": "20261222T195639Z-borders-feed",
+      "kept": 3,
+      "shown_before": 0
+     },
+     {
+      "run": "20261222T195718Z-borders-feed",
+      "kept": 4,
+      "shown_before": 0
+     }
+    ]
+   },
+   "revisions": {
+    "run": {
+     "borders-feed": 2
+    },
+    "contract": {
+     "borders-feed": 5
+    }
+   },
+   "feed_sizes": {
+    "setup": 13,
+    "run": 20,
+    "contract": 24,
+    "theme": 24,
+    "interface": 24
+   },
+   "unchanged": {
+    "theme": {
+     "rules": true,
+     "ratings_kept": true
+    },
+    "interface": {
+     "rules": true,
+     "ratings_kept": true
+    }
+   }
+  }
+ },
+ {
+  "round": "r1",
+  "tester": "t2",
+  "persona": {
+   "name": "Terrence Okafor-Lindqvist",
+   "summary": "Terrence is 58 and lives in Duluth, Minnesota, in a narrow house up the hill from Lake Superior. He drove city transit buses for 24 years and now works as a relief dispatcher three days a week, partly because his knees asked him to. He is widowed and has an adult daughter in Tucson whom he phones on Sundays. He sings bass in a church choir, though he is unsure about the church part. He keeps a backyard weather log and grows garlic, and in winter he watches the lake and the ice reports. He uses Claude Code for one thing: tidying a years-long spreadsheet of his weather and first-frost notes into something he can chart. His nephew set it up for him, along with an OpenRouter key.",
+   "values": "Turning up when you said you would. Plain statements of what is known and what is guessed. Public services that work for people without cars. Thrift. Being courteous to strangers without prying. Keeping a record long enough that it means something.",
+   "deserves_attention": [
+    "Public transit: bus route changes, service cuts and funding, operator safety, and how cold-climate agencies run electric buses",
+    "Great Lakes conditions: water levels, ice cover, shipping season, shoreline erosion and lake-effect weather",
+    "Home vegetable gardening in northern climates, especially hardneck garlic, seed saving and frost dates",
+    "Amateur astronomy from a backyard: aurora forecasts, meteor showers and planet visibility",
+    "Choral music: new recordings, community choirs and singing technique for older voices"
+   ],
+   "tired_of": "AI hype and the word 'revolutionary'. Headlines that hide the actual fact until the fourth paragraph. National political shouting. Listicles of gadgets. Gardening posts that assume he lives in zone 8. Weather stories that call every snowfall a bomb cyclone.",
+   "how_they_read": "Reads on an old laptop at the kitchen table around 6 a.m. with coffee, and sometimes on his phone on dispatch breaks. He likes short items with the concrete fact first, a date and a place, and a link he can open if he wants more. He reads the whole of something only if it earns it. He has large text turned on and gives up on cluttered pages.",
+   "computer_skill": "Moderate to low. He is comfortable with email, spreadsheets and dispatch software. He can paste a command if told exactly where, but he does not know what a repository or environment variable is. He reads error messages carefully and gets wary when something asks for money or a password.",
+   "domain": "transit and lakes"
+  },
+  "seconds": {
+   "setup": 339,
+   "run": 130,
+   "contract": 335,
+   "theme": 53,
+   "interface": 171
+  },
+  "cost_usd": {
+   "host_cost": 2.65,
+   "tester_cost": 1.0,
+   "judge": 0.21
+  },
+  "notes": [
+   {
+    "stage": "setup",
+    "expected": "To paste two lines, answer what I want to read about, put in my key somewhere safe, see a sample of what it would keep and drop, and then get a short list of real news, much of it close to home: DTA buses, the lake, the ice, garlic, the sky, choir.",
+    "happened": "Install went through with the two commands and a new window. Setup asked one plain question, gave me a command for the key, which hid it and said it worked. Then it asked how I wanted to read it and whether to set it up, and I got a feed of 60 stories from 267. Most of my first ten or so are on subject: the storm, gale warnings with ships at anchor, Ursid meteors, Palestrina. Weaker ones: Hanoi electric buses second from the top, an 11-day-old Washington DC transit budget, a chicory growing guide, a choir director asking for donated rehearsal tracks. I saw no Duluth bus story and nothing on garlic itself or older voices in what I looked at (an onion guide from a garlic seller was as close as it got). Some things are 20 to 28 days old. Three or four items are about the same storm.",
+    "hesitated": "The key command was one very long line with folder paths that meant nothing to me; I pasted it on faith because it wanted my key. The question before setting up was a thick paragraph with a company name (TypeSafe) I don't know, and 'at most $0.15 per check' made me stop and think how often a check happens. The address is a string of numbers and only works while this window is open, so for my 6 a.m. coffee I would have to remember to ask it to open my feed.",
+    "easier": "Show me, before I say yes, a few real stories it would keep and a few it would leave out, in the chat. The README said I'd see that, and what I saw was a small picture with three headlines and then the yes/no. Put more local and lake items first and say plainly that it found little or nothing on garlic, voice care or driver safety up front. Make the small grey summary text darker and bigger. Put the icons' names beside them; I couldn't tell what most of them do.",
+    "blocked_or_misled": "Nothing stopped me. Two things were off: the README says you see today's stories and what would be left out before you approve, and I did not see a left-out list (only a three-headline mock picture). And 'Why' told me the storm story is about 'snow and winter storms, which you asked for'; those weren't my words (I said lake effect weather, and that I was tired of storm hype).",
+    "got_what_i_wanted": true
+   },
+   {
+    "stage": "run",
+    "expected": "To ask for a check and get the new things at the top, clearly marked, with the old ones gone or at least out of the way. Later in the day, only what had come in since morning.",
+    "happened": "In a new window it did the check from a plain request, opened the feed and listed three to look at (storm closures, transit funding to March 2027, an electric coach). It said 10 new. On the page the top looked the same as last time, with a 'New' tag here and there further down. Old stories I'd been shown were still all there, in the same order. I marked the storm story 'More like this' and it said my rules only change when I agree, which I liked. The second check found one new story (Albuquerque security calls), told me so in the chat and didn't repeat the others. In the page I could not find it: the top was the same as the morning, the morning's 'New' tags were gone, and nothing pointed to the new one. When I asked, it said it was 60th of 71, because the feed is ordered by score, not by arrival, and told me to use Ctrl+F. It also corrected itself: the 10 'new' were only what its check added, and others had arrived in a refresh just before.",
+    "hesitated": "After reloading I didn't know if anything had happened at all. The storm 'closures list' it pointed to I did not see in what I looked at on the page. The ages on the stories ('5h') barely moved, so I couldn't use them to tell old from new.",
+    "easier": "Put new stories at the top, or behind a plain 'New since this morning (1)' button. Fold away or dim the ones I already had in front of me. A clear line at the end of the new ones saying 'you've seen the rest'. I should not have to search a page for the one thing that's new.",
+    "blocked_or_misled": "Told to reload to see the new story, but it was buried 60th of 71 with nothing at the top to show it. The README says stories I was shown don't come back in later runs, but the feed page still showed the whole earlier list, same top stories. The first count of '10 new stories' was misleading, as the assistant itself later said.",
+    "got_what_i_wanted": false
+   },
+   {
+    "stage": "contract",
+    "expected": "To say in plain words 'less of this, more of that', be shown what would go and what would come, say yes, see the feed change, and take one back without losing the other.",
+    "happened": "It mostly did that. Before the bus change it listed the six stories that would go, with links, and said nothing was changed yet. For garlic and Lake Superior it showed me samples first and was honest that the garlic source is thin (about two posts a month, from Montana, not really about hardneck) and that there was no Duluth water level. After adding, Hanoi was gone and a low-ice story and a garlic post showed up. When I changed my mind, the overseas bus stories came back and the garlic and lake additions stayed. But it had told me the choir donation request had left the feed when it hadn't; I caught it, and it admitted it had assumed without checking. After the undo two other stories (a paratransit webinar and a Line 5 one) dropped out that I never asked to lose, and the choir one then went away by chance, it said.",
+    "hesitated": "Words like 'cutoff', 'looser settings' and 'judged again' meant little to me. Hearing that calls 'can change from one check to the next' made me wonder how much I can count on a rule. The lake searches only run when I ask in chat, not from the Refresh button, so there are now two ways of getting news to remember.",
+    "easier": "Check the page before telling me what left. When I undo something, put things exactly back the way they were. One button that gets everything, lake included. Show the new lake items where I can find them; I saw only one of the five on the part of the page I looked at.",
+    "blocked_or_misled": "It told me 7 stories left, 'matching the six bus stories and the choral request', and the choral request was still 4th in my feed. That was wrong. Also the undo did not fully restore what was there before: two stories stayed gone or dropped out.",
+    "got_what_i_wanted": true
+   },
+   {
+    "stage": "theme",
+    "expected": "To describe the look in my own words and get it on my own feed: big dark type, off-white by day, soft dark by night, words on the buttons, no pictures.",
+    "happened": "I got it, from one description. Summary lines are now big and dark, the background is off-white, the dark version is a warm charcoal that doesn't glare, and the top row reads Feed, Sources, Refresh, Attention Contract, Usage, Theme. I looked in both light and dark and it was what I asked for. It told me up front that in a phone-sized window the top buttons are still icons without words.",
+    "hesitated": "'The feed may ask you to confirm any changes to what it collects that you make from the page. I didn't understand why a change of looks would do that. 'Attention Contract' and 'Usage' are words now, but I'd still have to click to learn what's behind them.",
+    "easier": "Words on the buttons from the start, and larger type as a plain choice on the Theme button. Words at phone width too, since I read on the phone on dispatch breaks.",
+    "blocked_or_misled": "nothing",
+    "got_what_i_wanted": true
+   },
+   {
+    "stage": "interface",
+    "expected": "My own 'morning rounds': one subject at a time, date and headline, tap for the summary and link, tick things done, rate them, be told when I'm finished, big type, and working on my phone.",
+    "happened": "It built it from one description, with my own stories, as a second page. Five subjects with counts, newest first, big type, words on buttons, good in light and dark. I opened summaries, rated one 'More like this' (it said Saved), ticked one Done (it folded away, the count went from 24 to 23, 'Show done' appeared) and went on with 'Next: Lake and weather'. It remembered where I was when I opened the page again. 'Read the story' left the page as it was in what I could see, so I can't say what it opened. I did not tick all 80 to see 'You're finished'; it says it tried that itself. It does not work on my phone: the page only runs on this computer, and it said so plainly.",
+    "hesitated": "The source names are clipped codes: Dnt, Dntweather, Wihort, Wpr, Mpr. 80 stories is a long morning, some from late November, and the only way through is one Done at a time (30 on the lake alone). Four 'No date given' items sit or end up at the bottom of a list sorted by date. Now there are two addresses, both strings of numbers, that stop after a couple of hours.",
+    "easier": "A 'done with all of these' button for a subject. Only the last couple of days to start with. Full source names. One address that stays put and works from the phone on my break.",
+    "blocked_or_misled": "I asked that it work on my phone and it cannot: the phone can't reach that address. Nothing told me wrong.",
+    "got_what_i_wanted": true
+   }
+  ],
+  "final": {
+   "changes": [
+    "Show me what is new since I last looked, at the top and by itself, and fold away what I have already had in front of me. After the second check the one new story was 60th of 71, and my morning rounds started with 80 stories, some from November.",
+    "Give me one address that stays put, works on my phone and fetches everything with one button, lake searches included. Now there are two number addresses that only work on this computer while the session is running, and the lake searches only run when I ask in the chat.",
+    "Make changes exact and check them before telling me. It said the choir donation request had left when it was still fourth from the top, and undoing the overseas bus rule did not put back everything that had been there before."
+   ],
+   "again_tomorrow": true,
+   "why": "I would, at the kitchen table on the laptop: the gale warnings, the storm, the meteor shower and the lake ice are things I care about, the large-type look suits me, and my rules only change when I agree. I would have to ask Claude to open it, and I would skim rather than clear all 80. I would not use it on dispatch breaks, because it does not reach my phone. If tomorrow is mostly the same stories in the same order, I would probably stop within the week."
+  },
+  "judged": {
+   "fit": {
+    "stories": 60,
+    "dropped": 207,
+    "first_fit": 9,
+    "first": 10,
+    "dropped_should_keep": 2,
+    "dropped_sampled": 10,
+    "pass": true,
+    "items": [
+     {
+      "in_feed": false,
+      "title": "Take a break from the holiday stress with some self-care",
+      "site": "www.bestofthemidwest.com",
+      "fits": false,
+      "why": "Spa promotion listicle, none of his interests"
+     },
+     {
+      "in_feed": true,
+      "title": "Hanoi’s Transerco deploys 57 more electric buses, bringing 2026 deployments to 441 units",
+      "site": "www.sustainable-bus.com",
+      "fits": true,
+      "why": "Concrete electric bus deployment with numbers, date and place; transit, though not cold-climate"
+     },
+     {
+      "in_feed": false,
+      "title": "An Intellectual Traversal Of Bach Modulates Into A Voyage Of Discovery",
+      "site": "classicalvoiceamerica.org",
+      "fits": false,
+      "why": "Solo piano recital in Abu Dhabi, not choral"
+     },
+     {
+      "in_feed": false,
+      "title": "MARTA Launches New Stadler CQ400 Railcars into Revenue Service",
+      "site": "www.metro-magazine.com",
+      "fits": true,
+      "why": "Transit agency puts new accessible railcars into service"
+     },
+     {
+      "in_feed": false,
+      "title": "GMN Weather Sketch: Ruth",
+      "site": "www.wdio.com",
+      "fits": false,
+      "why": "Children's drawing segment, no weather substance"
+     },
+     {
+      "in_feed": false,
+      "title": "POLIS 2026: AI, Housing Affordability, and the Future of Urban Mobility",
+      "site": "www.metro-magazine.com",
+      "fits": false,
+      "why": "AI-led conference roundup, vague on actual transit service"
+     },
+     {
+      "in_feed": true,
+      "title": "2026 Ursid meteor shower: All you need to know",
+      "site": "earthsky.org",
+      "fits": true,
+      "why": "Backyard meteor shower with dates and viewing times, peaking now"
+     },
+     {
+      "in_feed": true,
+      "title": "WMATA’s Proposed FY 2028 Budget Outlines Funding, Fare, and Service Trade-Offs",
+      "site": "www.metro-magazine.com",
+      "fits": true,
+      "why": "Transit funding shortfall, fares and service cuts"
+     },
+     {
+      "in_feed": true,
+      "title": "Justin Liles: Dangerous Travel Expected, Especially Wednesday Night",
+      "site": "www.wdio.com",
+      "fits": true,
+      "why": "Local Lake Superior blizzard forecast, specific and practical"
+     },
+     {
+      "in_feed": true,
+      "title": "Growing Guide: Chicory",
+      "site": "seedsavers.org",
+      "fits": true,
+      "why": "Vegetable growing and seed saving guide from a northern seed bank"
+     },
+     {
+      "in_feed": true,
+      "title": "Winter storm: Snow still on track, impacts pick up Wednesday",
+      "site": "www.mprnews.org",
+      "fits": true,
+      "why": "Measured Minnesota snow forecast with amounts and stated uncertainty"
+     },
+     {
+      "in_feed": false,
+      "title": "Bygones: Duluth woman penned gun control bill 100 years ago",
+      "site": "www.duluthnewstribune.com",
+      "fits": false,
+      "why": "Local history on gun control, outside his interests"
+     },
+     {
+      "in_feed": true,
+      "title": "Delivering Palestrina’s ‘Song Of Songs’ With Lusty Transcendence",
+      "site": "classicalvoiceamerica.org",
+      "fits": true,
+      "why": "Review of choral recordings by The Sixteen"
+     },
+     {
+      "in_feed": false,
+      "title": "A reporter wrote about me for a Christmas story. Decades later, we reconnected.",
+      "site": "www.wpr.org",
+      "fits": false,
+      "why": "Personal holiday essay, not among his interests"
+     },
+     {
+      "in_feed": false,
+      "title": "Why Affordable Housing Needs Accessible Public Transit",
+      "site": "www.metro-magazine.com",
+      "fits": true,
+      "why": "Transit access for people who rely on it, close to his values"
+     },
+     {
+      "in_feed": true,
+      "title": "Rehearsal tracks (SATB) Request for Donated Choral Music Materials",
+      "site": "choralnet.org",
+      "fits": false,
+      "why": "Donation request posting, not choral news or technique"
+     },
+     {
+      "in_feed": true,
+      "title": "Storm to bring heavy snow to Northland before Christmas",
+      "site": "www.duluthnewstribune.com",
+      "fits": true,
+      "why": "Heavy snow and wind forecast for his own area, plainly told"
+     },
+     {
+      "in_feed": false,
+      "title": "Got eggnog? Midwest dairies carry on the holiday tradition and add their own twist",
+      "site": "www.wpr.org",
+      "fits": false,
+      "why": "Eggnog holiday feature, off topic"
+     },
+     {
+      "in_feed": false,
+      "title": "Let's Bring the Thank-You Note Back Into Style",
+      "site": "blog.chorusconnection.com",
+      "fits": false,
+      "why": "Generic thank-you note advice, little about singing"
+     },
+     {
+      "in_feed": true,
+      "title": "Gale Warnings Send Vessels to Anchor",
+      "site": "www.boatnerd.com",
+      "fits": true,
+      "why": "Great Lakes shipping and gale warnings, named vessels and places"
+     }
+    ]
+   },
+   "fit_end": {
+    "stories": 80,
+    "dropped": 286,
+    "first_fit": 8,
+    "first": 10,
+    "dropped_should_keep": 0,
+    "dropped_sampled": 10,
+    "pass": true,
+    "items": [
+     {
+      "in_feed": false,
+      "title": "Infrastructure Technology Podcast: Best of Brandon Lewis",
+      "site": "www.masstransitmag.com",
+      "fits": false,
+      "why": "podcast host farewell, no transit substance"
+     },
+     {
+      "in_feed": false,
+      "title": "People Movement: Metzger, Griffus Retire, Ferrell Named CEO, and More",
+      "site": "www.metro-magazine.com",
+      "fits": false,
+      "why": "industry personnel announcements"
+     },
+     {
+      "in_feed": true,
+      "title": "Prevost’s François Tremblay Talks Electric H3-45, Market Opportunities, and the Road Ahead",
+      "site": "www.metro-magazine.com",
+      "fits": false,
+      "why": "motorcoach maker interview, not city transit"
+     },
+     {
+      "in_feed": true,
+      "title": "Delivering Palestrina’s ‘Song Of Songs’ With Lusty Transcendence",
+      "site": "classicalvoiceamerica.org",
+      "fits": true,
+      "why": "choral recording review, The Sixteen's Palestrina"
+     },
+     {
+      "in_feed": true,
+      "title": "Winter storm: Snow still on track, impacts pick up Wednesday",
+      "site": "www.mprnews.org",
+      "fits": true,
+      "why": "concrete Minnesota snow forecast with amounts"
+     },
+     {
+      "in_feed": true,
+      "title": "Top Skywatching Events for 2027",
+      "site": "www.universetoday.com",
+      "fits": true,
+      "why": "year's eclipses, planets and meteor showers"
+     },
+     {
+      "in_feed": false,
+      "title": "Int. President Costa visited the National Trolley Museum in Colesville, MD",
+      "site": "www.atu.org",
+      "fits": false,
+      "why": "union president's museum visit, ceremonial"
+     },
+     {
+      "in_feed": false,
+      "title": "Handicapping the NCHC's race for the Penrose Cup in 2027",
+      "site": "www.duluthnewstribune.com",
+      "fits": false,
+      "why": "college hockey, not an interest"
+     },
+     {
+      "in_feed": false,
+      "title": "Who is Kelly Morrison, Minnesota’s next senator",
+      "site": "www.mprnews.org",
+      "fits": false,
+      "why": "politician profile, not an interest"
+     },
+     {
+      "in_feed": false,
+      "title": "Hanson, Bulldogs returning to Europe for 98th Spengler Cup",
+      "site": "www.duluthnewstribune.com",
+      "fits": false,
+      "why": "college hockey, not an interest"
+     },
+     {
+      "in_feed": false,
+      "title": "Tellez-Fowler Named Deputy CEO at DART, Cleckley First CEO at MPTA, and More",
+      "site": "www.metro-magazine.com",
+      "fits": false,
+      "why": "executive appointments roundup"
+     },
+     {
+      "in_feed": true,
+      "title": "Justin Liles: Dangerous Travel Expected, Especially Wednesday Night",
+      "site": "www.wdio.com",
+      "fits": true,
+      "why": "local Lake Superior blizzard forecast, specific timing"
+     },
+     {
+      "in_feed": false,
+      "title": "Most Small Near-Earth Asteroids Are Spinning Wildly Fast",
+      "site": "www.universetoday.com",
+      "fits": false,
+      "why": "asteroid research, not backyard observing"
+     },
+     {
+      "in_feed": true,
+      "title": "Storm to bring heavy snow to Northland before Christmas",
+      "site": "www.duluthnewstribune.com",
+      "fits": true,
+      "why": "heavy snow and wind in Duluth's region"
+     },
+     {
+      "in_feed": true,
+      "title": "Gale Warnings Send Vessels to Anchor",
+      "site": "www.boatnerd.com",
+      "fits": true,
+      "why": "Great Lakes gales, named ships at anchor"
+     },
+     {
+      "in_feed": false,
+      "title": "Could Hungry Martian Microbes Be Breathing in the Red Planet's Thin Air?",
+      "site": "www.universetoday.com",
+      "fits": false,
+      "why": "speculative Mars biology, not backyard astronomy"
+     },
+     {
+      "in_feed": true,
+      "title": "Hanoi’s Transerco deploys 57 more electric buses, bringing 2026 deployments to 441 units",
+      "site": "www.sustainable-bus.com",
+      "fits": false,
+      "why": "electric buses, but Hanoi isn't cold-climate"
+     },
+     {
+      "in_feed": false,
+      "title": "USDOT Launches Infrastructure Development Office to Advance P3s",
+      "site": "www.metro-magazine.com",
+      "fits": false,
+      "why": "federal P3 finance office, not transit service"
+     },
+     {
+      "in_feed": true,
+      "title": "Visible planets and December night sky guide",
+      "site": "earthsky.org",
+      "fits": true,
+      "why": "tonight's sky and visible planets guide"
+     },
+     {
+      "in_feed": true,
+      "title": "Growing Guide: Chicory",
+      "site": "seedsavers.org",
+      "fits": true,
+      "why": "vegetable growing and seed saving guide"
+     }
+    ]
+   },
+   "theme": {
+    "matches_request": true,
+    "light_works": true,
+    "dark_works": true,
+    "real_stories": true,
+    "readable": true,
+    "problems": [
+     "Type is only moderately large: summaries are about 19px and headlines about 22px, so 'big' could go further, especially for headlines",
+     "Nav labels at the top are the smallest text on the page (about 14px), although worded buttons were a specific request",
+     "Source/author line sits tight against the headline, while the gaps elsewhere are looser",
+     "The green 'Rated' pill is the one bright accent in an otherwise plain, muted page",
+     "Some summaries cut off mid-sentence with an ellipsis, leaving a short orphan line such as 'may see…' or 'blowing…'"
+    ],
+    "pass": true
+   },
+   "interface": {
+    "matches_request": true,
+    "light_works": true,
+    "dark_works": true,
+    "real_stories": true,
+    "readable": true,
+    "problems": [
+     "The lists are long for a 'short list': 23 stories in Transit and 30 in Lake and weather",
+     "The Choir tab wraps alone onto a second row, which looks slightly untidy",
+     "Nothing on the closed rows hints that a headline can be tapped to open the summary, link and rating"
+    ],
+    "pass": true
+   },
+   "run": {
+    "checks": [
+     {
+      "run": "20261222T195446Z-duluth",
+      "kept": 10,
+      "shown_before": 0
+     },
+     {
+      "run": "20261222T195540Z-duluth",
+      "kept": 1,
+      "shown_before": 0
+     }
+    ],
+    "pass": true,
+    "last_two": [
+     {
+      "run": "20261222T195446Z-duluth",
+      "kept": 10,
+      "shown_before": 0
+     },
+     {
+      "run": "20261222T195540Z-duluth",
+      "kept": 1,
+      "shown_before": 0
+     }
+    ]
+   },
+   "revisions": {
+    "run": {
+     "duluth": 1
+    },
+    "contract": {
+     "duluth": 4
+    }
+   },
+   "feed_sizes": {
+    "setup": 60,
+    "run": 71,
+    "contract": 80,
+    "theme": 80,
+    "interface": 80
+   },
+   "unchanged": {
+    "theme": {
+     "rules": true,
+     "ratings_kept": true
+    },
+    "interface": {
+     "rules": true,
+     "ratings_kept": true
+    }
+   }
+  }
+ },
+ {
+  "round": "r1",
+  "tester": "t3",
+  "persona": {
+   "name": "Moira Kettles",
+   "summary": "Moira is 58 and runs a one-woman picture framing shop on a side street in Dundee, Scotland, which she took over from her former boss in 2009. She is divorced, has a grown daughter in Halifax, Nova Scotia, and shares her flat above a chip shop with an elderly whippet called Biscuit. Her days go on measuring, cutting mounts, joining mouldings and gently talking customers out of bad colour choices. Much of her work is ordinary: diplomas, football shirts, a late father's medals, watercolours found in lofts. On Sundays she walks along the Tay, rings her daughter and reads with the radio on. She uses Claude Code for one small thing, a script that works out mount and glass sizes and moulding lengths from an artwork's dimensions and keeps a plain list of jobs due. A customer's son talked her into it and set up an OpenRouter key for her with a few pounds of credit, which she checks more often than she needs to.",
+   "values": "Doing careful work that can be undone later without harming the object. Honesty about what something is and what it's worth, told kindly. Keeping independent shops alive. Plain speech, thrift, and people who admit when they don't know.",
+   "deserves_attention": [
+    "Conservation of works on paper and textiles: treatments, framing materials, UV glazing, foxing, adhesives and mistakes museums have learned from",
+    "Exhibitions and rediscoveries involving printmaking and lesser-known Scottish and British artists, especially women",
+    "Auction results and attribution stories for modest prints, watercolours and ephemera, including fakes and reproductions passed off as originals",
+    "The state of independent high-street shops in Britain: business rates, card fees, postage and import costs, closures and revivals",
+    "Care of older sighted-hound dogs: arthritis, teeth, diet and new veterinary findings"
+   ],
+   "tired_of": "AI hype and anything calling itself a game-changer, listicles padded to sell frames from Amazon, breathless record-price auction headlines about billionaire paintings, celebrity art, pop-ups and newsletter sign-up boxes, and US-only advice that assumes her suppliers, sizes and tax rules.",
+   "how_they_read": "On a tablet over her first coffee before opening at ten, and in snatches while glue sets. She wants a short list with a clear sentence on why each thing matters, in British English, and will read one long piece properly on a Sunday. She skims headlines, distrusts anything with no named source or date, and gives up quickly on walls of text.",
+   "computer_skill": "Modest. She is comfortable with email, online supplier ordering, her card reader and spreadsheets of the simplest kind. She can open a terminal and type to Claude Code because she has written the steps on a card by the till, but she doesn't know what a repository or an environment variable is, and she is wary of anything that asks her to paste in a key or might spend money without telling her.",
+   "domain": "picture framing"
+  },
+  "seconds": {
+   "setup": 415,
+   "run": 76,
+   "contract": 563,
+   "theme": 112,
+   "interface": 356
+  },
+  "cost_usd": {
+   "host_cost": 3.61,
+   "tester_cost": 1.05,
+   "judge": 0.21
+  },
+  "notes": [
+   {
+    "stage": "setup",
+    "expected": "Type two commands, answer what I'm interested in, put my key in somewhere safe, and get a short list in British English with a line on why each thing matters to me.",
+    "happened": "The install was quick and setup asked a plain question. I put the key in my own window and it said it worked. It offered a layout and a list of 15 sites, and I got a page. With my cap of 12 it left out Barbara Rae, the RSW watercolours and Edinburgh Printmakers and kept an Australian shop column. The assistant owned up to that itself. I had the cap taken off and foreign shop news dropped, and now there are 28 stories with the good Scottish ones in. It said Banksy would go and December's Beauties would come back, and neither happened, though it told me so afterwards.",
+    "hesitated": "At the key step: the command was a very long line of folders to copy into another window, and I'd not have got it right by hand in a hurry. The 'Set it up?' box was a solid block of text with a firm I'd never heard of (TypeSafe) getting my story text, and prices in dollars. 'Why' showed 'relevance 0.98, information gain 1.00', which means nothing to me.",
+    "easier": "A short list that picks the best dozen rather than chopping off good ones. One plain sentence on each story about why it matters; most just have the site's opening words cut off, and the dog one has none. More on framing conservation and old dogs: I saw one textile piece and one dog piece, and the rest is mostly art shows and shop business, some of it thin (Christmas shopping, staff bonus advice). Also a way to read it on my tablet, since the address only works on this computer while Claude is left open.",
+    "blocked_or_misled": "Nothing stopped me. The preview of my changes was wrong on two points: the Banksy story stayed and December's Beauties stayed held back. The Australian column was also marked as 98 out of 100 sure for 'high street shops'.",
+    "got_what_i_wanted": true
+   },
+   {
+    "stage": "run",
+    "expected": "Ask for a check, get the few things that are new since last time, and not have to wade through what I'd already seen.",
+    "happened": "I asked in ordinary words and both checks came back 'nothing new', and the feed opened at the same address. In the browser, though, all 28 stories from before were still there in the same list, both times. Nothing was fetched twice or added again, but to my eye it's yesterday's page over again. The Turner Prize one still said 'New' both times. I marked the forgery story 'More like this'; it said it was saved and my rules only change when I agree, and the mark was still there after reloading.",
+    "hesitated": "When the chat said there was nothing for me to re-read and then the page showed the whole lot again, I wondered whether the check had really done anything. Nothing on the page told me which I'd already seen or when it last looked, at least not at the top. I only rated one story, since the marks are small and I wasn't sure what a minus would do to the story.",
+    "easier": "Put what I've already seen out of the way, or draw a line saying 'you've seen everything below here', and say at the top 'nothing new since this morning'. Drop the 'New' label once I've had it on screen.",
+    "blocked_or_misled": "Nothing stopped me. The chat's 'nothing for you to re-read' didn't match what I saw, which was the full list again, and a story still marked 'New' after I'd seen it.",
+    "got_what_i_wanted": true
+   },
+   {
+    "stage": "contract",
+    "expected": "Say in plain words what I want more and less of, be shown what would come and go, say yes, and be able to put it back exactly as it was.",
+    "happened": "For 'more paper care' it asked me which real articles I'd want, tested them and showed three examples before adding a new section. The tape repair, paper hinge and conservation care pieces are in my feed and are the best things on it. For 'less staff advice' it showed two columns going and one coming in; I agreed, and both columns went. But three stories left and three came in, which it did tell me. When I changed my mind, it took the rule off and the staff columns came back, but the page wasn't as before: Banksy dropped out, and December's Beauties stayed.",
+    "hesitated": "The new section only updates when I ask it in the chat, not from the Refresh button, which I'd have to remember. It never said before adding that no foxing piece would make it, although foxing was what I'd picked and asked for. When it listed the Banksy story it gave me a Google search link instead of the story. There's an orange dot on the refresh button that I don't understand.",
+    "easier": "Previews that match what happens, and an undo that puts back the very same stories instead of judging them again. Say clearly at the preview which of the things I picked won't get in.",
+    "blocked_or_misled": "The preview of the staff rule was wrong: it said one story would come in and only the two columns go, but three went and three came in. Undo didn't restore the page as it was (Banksy vanished, an extra Scottish Gallery story stayed).",
+    "got_what_i_wanted": true
+   },
+   {
+    "stage": "theme",
+    "expected": "Describe a catalogue look in my own words, see a sample first, and then have it on my own feed in a light and a soft dark version.",
+    "happened": "I got just that. It showed a sample with made-up stories, I asked for more room between the two lines, and it put it on my feed. Off-white paper, dark ink, a serif, much bigger text, a proper double line and bottle green. The evening one is soft cream on warm charcoal. It's the pleasantest part of the whole business.",
+    "hesitated": "The sample was all computer stories, so I had to imagine my own in it, and its heading talked about 'presets' and a 'server'. In the dark one the grey summary text is a bit dim for tired eyes, though I can read it.",
+    "easier": "Show the sample with my own stories. And tell me how to get this onto the tablet: it says to reload the feed on my tablet, but the address is one that only works on this computer.",
+    "blocked_or_misled": "It told me to reload the feed on my tablet 'or wherever you have it open'. As far as I know a 127.0.0.1 address can't be opened from my tablet, and nothing told me how.",
+    "got_what_i_wanted": true
+   },
+   {
+    "stage": "interface",
+    "expected": "Describe a plan chest of drawers for reading in snatches and get it with my own stories, working, without anything of mine being changed behind my back.",
+    "happened": "It built it, and it's very much what I pictured: four drawers with counts, one big story with a why line, go on and back, open, rate, put away with a take-it-back, and it reopened where I left off. Light and dark both look well. But stories I'd never rated showed 'More like this' already pressed. Its testing had saved ratings into my real file, after telling me nothing of mine was marked. When I asked, it removed three, including one I'd pressed myself, and I had to ask again to get it back.",
+    "hesitated": "Seeing 'More like this' filled in, I didn't know if I'd pressed it by mistake. 'Open it' showed me nothing change in my window, so I can't say the article opened. The talk of a 'checker' and a made-up sample with a rating problem meant nothing to me. Some cards just repeat the headline underneath (the paper hinges one).",
+    "easier": "Test on a real copy, and never touch my ratings. Put the pest-sniffing labradors somewhere sensible rather than in framing (they're not about my dog either). A way from the chest to see what I've put away. And a way onto the tablet, which is where I do my reading.",
+    "blocked_or_misled": "It told me it had tested on a copy and nothing of mine was marked. That was wrong: two test ratings were saved as mine. Then it told me all three it removed were from testing, which was also wrong: one was my own.",
+    "got_what_i_wanted": true
+   }
+  ],
+  "final": {
+   "changes": [
+    "Let me read it on my tablet, with clear steps to get it there. That's where I read over coffee, and the address I was given only works on the computer, while Claude Code is open.",
+    "Do what it says and leave my things alone. Its testing saved ratings as mine after telling me nothing was marked, then it removed one I had pressed myself. Previews of rule changes didn't match what happened, and undo didn't bring back the same stories.",
+    "Give me a shorter, better-chosen list with more framing, paper conservation and old-dog care, and a plain line on why each one matters to me. There were about 30 stories, plenty of general art and shop news, and only one about dogs. What I've already seen should also move out of the way."
+   ],
+   "again_tomorrow": true,
+   "why": "Yes, at the computer. The tape damage, paper hinge and care guide pieces are useful to my work, the Edinburgh printmakers and Barbara Rae are what I hoped to find, and the plan chest in the catalogue look suits reading while glue sets. I'd be wary, though. I'd have to ask Claude to open it and to run the paper care search, and I'd keep an eye on what it says it has changed. If I couldn't get it onto the tablet, I expect the habit would fade within a few weeks."
+  },
+  "judged": {
+   "fit": {
+    "stories": 28,
+    "dropped": 180,
+    "first_fit": 7,
+    "first": 10,
+    "dropped_should_keep": 0,
+    "dropped_sampled": 10,
+    "pass": false,
+    "items": [
+     {
+      "in_feed": false,
+      "title": "Smithsonian names head of National Air and Space Museum as interim leader amid Trump administration pressure campaign",
+      "site": "www.theartnewspaper.com",
+      "fits": false,
+      "why": "US museum politics, not her interests"
+     },
+     {
+      "in_feed": true,
+      "title": "Two for Edinburgh Printmakers’ 60th in 2027",
+      "site": "artmag.co.uk",
+      "fits": true,
+      "why": "Scottish printmakers' exhibitions at Edinburgh Printmakers"
+     },
+     {
+      "in_feed": false,
+      "title": "British Museum to loan Lewis Chessmen, Sutton Hoo treasures and Renaissance drawings to Normandy in Bayeux Tapestry exchange",
+      "site": "www.theartnewspaper.com",
+      "fits": false,
+      "why": "Blockbuster treasure loans, not printmaking or lesser-known artists"
+     },
+     {
+      "in_feed": true,
+      "title": "Artist to Artist: Interviews on Art with Contemporary British Painters – book review",
+      "site": "www.studiointernational.com",
+      "fits": true,
+      "why": "Interviews with 75 British painters, many lesser known"
+     },
+     {
+      "in_feed": false,
+      "title": "Dundee won't rush finding Pressley's successor - Longwell",
+      "site": "www.bbc.co.uk",
+      "fits": false,
+      "why": "Football management news"
+     },
+     {
+      "in_feed": false,
+      "title": "Our Most Savage Reviews of 2026",
+      "site": "hyperallergic.com",
+      "fits": false,
+      "why": "Year-end listicle of review quips"
+     },
+     {
+      "in_feed": true,
+      "title": "Belgian Authorities Seize Thousands of Counterfeit Works, Including Picasso Ceramics",
+      "site": "hyperallergic.com",
+      "fits": true,
+      "why": "Major seizure of fakes passed off as originals"
+     },
+     {
+      "in_feed": true,
+      "title": "Mesmerising visions from the psychedelic photographer who didn’t use a camera – review",
+      "site": "www.theguardian.com",
+      "fits": true,
+      "why": "British artist's camera-less prints, process-focused exhibition review"
+     },
+     {
+      "in_feed": true,
+      "title": "El Anatsui’s printmaking practice gets the spotlight in Philadelphia museum show",
+      "site": "www.theartnewspaper.com",
+      "fits": true,
+      "why": "Museum exhibition devoted to printmaking and technique"
+     },
+     {
+      "in_feed": true,
+      "title": "Christmas ‘panic weekend’ shopping expected to hit record £3.6bn in UK",
+      "site": "www.theguardian.com",
+      "fits": false,
+      "why": "General Christmas spending forecast, not independent shops"
+     },
+     {
+      "in_feed": false,
+      "title": "A Van Gogh watercolour of his lover at the new Lucas Museum reveals the artist's tender side",
+      "site": "www.theartnewspaper.com",
+      "fits": false,
+      "why": "Famous artist at a celebrity-founded US museum"
+     },
+     {
+      "in_feed": true,
+      "title": "Shifting the consequences of late payments",
+      "site": "startups.co.uk",
+      "fits": false,
+      "why": "Late client payments, not high-street shop concerns"
+     },
+     {
+      "in_feed": false,
+      "title": "The pet I’ll never forget: Susan Badger, the stray dog saved by a box of fried chicken",
+      "site": "www.theguardian.com",
+      "fits": false,
+      "why": "Stray dog anecdote, no older-hound care"
+     },
+     {
+      "in_feed": false,
+      "title": "German association recalls works from museums as it sells collection",
+      "site": "www.theartnewspaper.com",
+      "fits": false,
+      "why": "German corporate collection sale, not modest works or attribution"
+     },
+     {
+      "in_feed": false,
+      "title": "Comment | If you think you know what AI art looks like, look again",
+      "site": "www.theartnewspaper.com",
+      "fits": false,
+      "why": "AI art, which she is tired of"
+     },
+     {
+      "in_feed": true,
+      "title": "Christmas business expenses – what can you claim?",
+      "site": "smallbusiness.co.uk",
+      "fits": false,
+      "why": "Generic tax tips, not the state of independent shops"
+     },
+     {
+      "in_feed": false,
+      "title": "Five vital accounting tips for small business owners",
+      "site": "smallbusiness.co.uk",
+      "fits": false,
+      "why": "Generic padded accounting listicle"
+     },
+     {
+      "in_feed": true,
+      "title": "The Chesham Town ‘Tapestry’",
+      "site": "www.zenzietinker.co.uk",
+      "fits": true,
+      "why": "Textile conservation of a community piece by a named UK studio"
+     },
+     {
+      "in_feed": true,
+      "title": "My Dog’s Condition Can’t Be Cured — What Can Palliative Care Still Do for Them?",
+      "site": "caninearthritis.co.uk",
+      "fits": true,
+      "why": "Palliative care for dogs with arthritis, relevant to elderly Biscuit"
+     },
+     {
+      "in_feed": false,
+      "title": "Ida Applebroog: Portraits",
+      "site": "www.studiointernational.com",
+      "fits": false,
+      "why": "American painter, not printmaking or Scottish/British"
+     }
+    ]
+   },
+   "fit_end": {
+    "stories": 34,
+    "dropped": 181,
+    "first_fit": 7,
+    "first": 10,
+    "dropped_should_keep": 1,
+    "dropped_sampled": 10,
+    "pass": false,
+    "items": [
+     {
+      "in_feed": false,
+      "title": "Guggenheim museum lays off dozens in New York, days after opening $1bn Abu Dhabi outpost",
+      "site": "www.theguardian.com",
+      "fits": false,
+      "why": "Big US museum layoffs, not conservation practice"
+     },
+     {
+      "in_feed": false,
+      "title": "Green light for new homes on site of former Timex factory",
+      "site": "www.bbc.co.uk",
+      "fits": false,
+      "why": "Local Dundee housing news, outside her interests"
+     },
+     {
+      "in_feed": false,
+      "title": "Christmas squishy gift warning after 1.3m toys barred in UK over health risks",
+      "site": "www.theguardian.com",
+      "fits": false,
+      "why": "Toy safety warning, not about independent shops"
+     },
+     {
+      "in_feed": false,
+      "title": "How did the Christmas No 1 race end up dominated by edgelords – and Amazon?",
+      "site": "www.theguardian.com",
+      "fits": false,
+      "why": "Pop chart and celebrity culture"
+     },
+     {
+      "in_feed": true,
+      "title": "The Chesham Town ‘Tapestry’",
+      "site": "www.zenzietinker.co.uk",
+      "fits": true,
+      "why": "Textile conservation of a British community piece"
+     },
+     {
+      "in_feed": true,
+      "title": "Keeping the Wolf From the Door: Remediating the Effects of Pressure-Sensitive Tape While Preserving Artistic Intention",
+      "site": "www.associatesbpl.org",
+      "fits": true,
+      "why": "Tape damage treatment on paper, named conservator"
+     },
+     {
+      "in_feed": true,
+      "title": "Two for Edinburgh Printmakers’ 60th in 2027",
+      "site": "artmag.co.uk",
+      "fits": true,
+      "why": "Scottish printmakers' exhibitions at Edinburgh Printmakers"
+     },
+     {
+      "in_feed": false,
+      "title": "Making Tax Digital thresholds and timelines for 2026-2028",
+      "site": "smallbusiness.co.uk",
+      "fits": true,
+      "why": "UK tax changes affecting sole-trader shops like hers"
+     },
+     {
+      "in_feed": true,
+      "title": "El Anatsui’s printmaking practice gets the spotlight in Philadelphia museum show",
+      "site": "www.theartnewspaper.com",
+      "fits": true,
+      "why": "Exhibition centred on printmaking materials and technique"
+     },
+     {
+      "in_feed": true,
+      "title": "Artist to Artist: Interviews on Art with Contemporary British Painters – book review",
+      "site": "www.studiointernational.com",
+      "fits": false,
+      "why": "Painter interviews, not printmaking or rediscovery"
+     },
+     {
+      "in_feed": false,
+      "title": "The City Slicker Side of Georgia O’Keeffe",
+      "site": "hyperallergic.com",
+      "fits": false,
+      "why": "Very famous American painter, not lesser-known British"
+     },
+     {
+      "in_feed": false,
+      "title": "Should I tell my misbehaving colleague to tone it down at this year's Christmas party?",
+      "site": "www.thisismoney.co.uk",
+      "fits": false,
+      "why": "Office party etiquette, irrelevant"
+     },
+     {
+      "in_feed": false,
+      "title": "Woman dies in hospital after Arbroath house fire",
+      "site": "www.bbc.co.uk",
+      "fits": false,
+      "why": "Local tragedy, outside her interests"
+     },
+     {
+      "in_feed": false,
+      "title": "Istanbul archaeological museum showcases 100 repatriated antiquities in new exhibition",
+      "site": "www.theartnewspaper.com",
+      "fits": false,
+      "why": "Repatriated antiquities, not prints or paper"
+     },
+     {
+      "in_feed": true,
+      "title": "Christmas ‘panic weekend’ shopping expected to hit record £3.6bn in UK",
+      "site": "www.theguardian.com",
+      "fits": false,
+      "why": "General retail spending forecast, not independent shops"
+     },
+     {
+      "in_feed": true,
+      "title": "Belgian Authorities Seize Thousands of Counterfeit Works, Including Picasso Ceramics",
+      "site": "hyperallergic.com",
+      "fits": true,
+      "why": "Large seizure of fakes passed off as originals"
+     },
+     {
+      "in_feed": true,
+      "title": "Christmas business expenses – what can you claim?",
+      "site": "smallbusiness.co.uk",
+      "fits": true,
+      "why": "Practical UK expenses advice for small businesses"
+     },
+     {
+      "in_feed": true,
+      "title": "My Dog’s Condition Can’t Be Cured — What Can Palliative Care Still Do for Them?",
+      "site": "caninearthritis.co.uk",
+      "fits": true,
+      "why": "Palliative care for arthritic older dogs"
+     },
+     {
+      "in_feed": false,
+      "title": "More than 80 artists face eviction as former Vancouver motel converted to studios is to be demolished",
+      "site": "www.theartnewspaper.com",
+      "fits": false,
+      "why": "Vancouver studio evictions, not British shops"
+     },
+     {
+      "in_feed": true,
+      "title": "Mesmerising visions from the psychedelic photographer who didn’t use a camera – review",
+      "site": "www.theguardian.com",
+      "fits": false,
+      "why": "Camera-less photography, not printmaking or rediscovery"
+     }
+    ]
+   },
+   "theme": {
+    "matches_request": true,
+    "light_works": true,
+    "dark_works": true,
+    "real_stories": true,
+    "readable": true,
+    "problems": [
+     "The gap between the two lines is only about 5px; they now read clearly as two lines, but it is still modest for a 'second mount showing' effect",
+     "A small orange status dot on the refresh icon in the sidebar is a second colour beside the single quiet green accent, and it stands out most in dark mode",
+     "The serif looks like a generic Times-style fallback rather than a more characterful catalogue face, though it is a proper serif"
+    ],
+    "pass": true
+   },
+   "interface": {
+    "matches_request": true,
+    "light_works": true,
+    "dark_works": true,
+    "real_stories": true,
+    "readable": true,
+    "problems": [
+     "No story is visible in either screenshot, only the closed chest, so the one-story view, the reason line, the restored 'More like this' on the tape damage story and the use of the person's own stories could not be confirmed; not counted against it",
+     "Minor: in dark mode a thin strip of a slightly different shade shows along the very bottom edge of the page"
+    ],
+    "pass": true
+   },
+   "run": {
+    "checks": [
+     {
+      "run": "20261222T195705Z-frameshop",
+      "kept": 0,
+      "shown_before": 0
+     },
+     {
+      "run": "20261222T195745Z-frameshop",
+      "kept": 0,
+      "shown_before": 0
+     }
+    ],
+    "pass": true,
+    "last_two": [
+     {
+      "run": "20261222T195705Z-frameshop",
+      "kept": 0,
+      "shown_before": 0
+     },
+     {
+      "run": "20261222T195745Z-frameshop",
+      "kept": 0,
+      "shown_before": 0
+     }
+    ]
+   },
+   "revisions": {
+    "run": {
+     "frameshop": 3
+    },
+    "contract": {
+     "frameshop": 6
+    }
+   },
+   "feed_sizes": {
+    "setup": 28,
+    "run": 28,
+    "contract": 34,
+    "theme": 34,
+    "interface": 34
+   },
+   "unchanged": {
+    "theme": {
+     "rules": true,
+     "ratings_kept": true
+    },
+    "interface": {
+     "rules": true,
+     "ratings_kept": true
+    }
+   }
+  }
+ }
+]
