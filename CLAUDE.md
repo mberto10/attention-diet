@@ -161,6 +161,7 @@ python3 SCRIPTS/start.py interface list
 python3 SCRIPTS/start.py interface new sunday --from posters   # one of your own; without --from, working controls and no look
 python3 SCRIPTS/start.py interface check sunday --shots FOLDER # problems, notes and pictures
 python3 SCRIPTS/start.py preview builder --interface sunday --stories many   # one-source, many, wide, mail, papers, posts, none, hard or new
+python3 SCRIPTS/start.py preview RUN --interface sunday --theme folio   # the reader's own stories in a throwaway copy of their profile: nothing pressed there is kept
 python3 SCRIPTS/start.py interface use one-at-a-time --view VIEW   # an installed view; streams, sections and theme stay
 python3 SCRIPTS/start.py preview researcher --interface newspaper --theme folio --mode dark   # fictional stories; without --interface, the live feed
 ```

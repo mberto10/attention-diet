@@ -247,7 +247,8 @@ var Attention = (function () {
   if (host.refreshing) refresh(true);
   else if (host.schedule === "open") post("/opened", {}).then(function (result) { if (result.started) refresh(true); }).catch(function () {});
 
-  (data.notices || []).concat(host.preview ? ["Preview with fictional stories. Your marks disappear when it stops."] : [])
+  (data.notices || []).concat(host.copy ? ["A copy of your feed to try things in. Nothing you press here reaches your real feed."] :
+      host.preview ? ["Preview with fictional stories. Your marks disappear when it stops."] : [])
     .forEach(function (text) { notices.append(el("p", {}, text)); });
   function bare() {
     document.body.dataset.bare = "";

@@ -68,6 +68,7 @@
   if (host.preview) {
     byId("preset").textContent = host.preview + " · Preview";
     byId("preview").hidden = false;
+    if (host.copy) byId("preview").querySelector("p").textContent = "This is a copy of your feed to try things in. Nothing you press here reaches your real feed.";
     byId("closing").textContent = "End of preview";
   }
   function tail() {

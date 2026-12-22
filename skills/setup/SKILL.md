@@ -77,7 +77,7 @@ python3 SCRIPTS/start.py draft custom --id ID --sources ID ... --url "Site name=
 - Give each site its full name as people know it (`--url "Duluth News Tribune=https://…"`): the feed shows it beside every story.
 - The user's own words come first. Add a ready-made filter with `--classifier`, or start from a preset instead of `custom`, only when it says what they said.
 
-Read `trial` as this person would. The bar for a first feed: **at least 15 stories, every subject with some, and nine of the first ten ones they would be glad to see.** Then repair what is off and try again, up to three times:
+Read `trial` as this person would. The bar for a first feed: **at least 15 stories, every subject with some, and nine of the first ten ones they would be glad to see.** Go through the first ten one by one and name the words of theirs each one answers. Belonging to the same field is not enough: record Christmas sales are not "how independent shops are doing", a museum's new director is not "lesser-known printmakers". A word that narrows their subject (independent, backyard, older dogs, Scottish) stays in the wording. Then repair what is off and try again, up to three times:
 
 | In `trial` | Do |
 |---|---|

@@ -127,6 +127,7 @@ class Feed:
     def __init__(self, run_id, view_id, clock=time.time, refresher=None):
         self.preview = None
         self.sample = None  # a preview may show another feed than its own: none, many or awkward stories
+        self.copy = False   # a preview of the reader's own stories, served from a copy of their profile
         self.preview_prefs = {}  # what a preview's reader chose: kept while it runs, never written
         self.run = contract_api.load('run', run_id)
         view_id = view_id or self.run['view']
@@ -168,7 +169,7 @@ class Feed:
         host = {'labels': 'server', 'states': True, 'rail': self.prefs()['rail'], 'refresh': True, 'refreshing': self.refresh_status()['running'], 'last_checked': iso(feed['last_checked']),
                 'token': self.token}
         if self.preview:
-            host.update(preview=self.preview, refresh=False, last_checked=None)
+            host.update(preview=self.preview, copy=self.copy, refresh=False, last_checked=None)
         else:
             host['coverage'] = coverage(contracts, view, past)
             host['schedule'] = self.schedule.read()['mode']
@@ -495,7 +496,7 @@ def whoami(run_id, view_id):
     return {'run': run_id, 'view': view_id, 'state': digest(str(state_home().resolve()))}
 
 
-def serve(run_id, view_id, port=0, preview=None, launch=False, sample=None):
+def serve(run_id, view_id, port=0, preview=None, launch=False, sample=None, copy=False):
     """Serve a feed at its own address: the port it had last time, while nothing else uses it."""
     view_id = view_id or contract_api.load('run', run_id)['view']
     name, server = f'{run_id}/{view_id}', None
@@ -516,7 +517,7 @@ def serve(run_id, view_id, port=0, preview=None, launch=False, sample=None):
     server = server or make_server(run_id, view_id, port)
     if not preview:
         write_json(ports_path(), {**known_ports(), name: server.server_address[1]})
-    server.feed.preview, server.feed.sample = preview, sample
+    server.feed.preview, server.feed.sample, server.feed.copy = preview, sample, copy
     run_server(server, launch)
 
 

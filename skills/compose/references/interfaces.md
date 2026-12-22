@@ -29,7 +29,10 @@ Choose the type and colours for the idea. Set headlines at the size the idea nee
 python3 SCRIPTS/start.py interface new sunday --name "Sunday"          # working controls and no look
 python3 SCRIPTS/start.py interface new sunday --from posters           # a variation of one that exists
 python3 SCRIPTS/start.py preview builder --interface sunday --no-browser   # a link to it with fictional stories; reload to see an edit
+python3 SCRIPTS/start.py preview RUN --interface sunday --no-browser       # the same with the reader's own stories, in a throwaway copy
 ```
+
+`preview RUN` (the reader's own feed, by its run ID) is the only safe place to press buttons on their stories: ratings, Done and seen marks there are thrown away. **Never test on the feed they use, and never build a copy of your own**: their ratings are theirs, and one you pressed counts as their opinion.
 
 `new` prints two files in `~/.config/attention-diet/interfaces/sunday/`. In `interface.json`, set the name and a one-sentence description, and `"themes": false` when the layout has its own colours and type. `layout.html` holds a `<style>` and a `<script>`, without `<html>`:
 
@@ -81,7 +84,7 @@ What every interface keeps:
 python3 SCRIPTS/start.py interface check sunday --shots FOLDER
 ```
 
-It draws the layout with the feeds of six different contracts, also further along, with awkward stories and with none, wide and at phone width, opens a story, tries a rating, Done, Refresh and the new stories, and prints `problems`, `notes`, the `effort` each feed asks and the `pictures` it took. Drawing needs Playwright, for example `uv run --no-project --with playwright python SCRIPTS/start.py interface check sunday --shots FOLDER`. Without it, open the preview in your browser tool and repeat it with `--stories` and each name below, `none`, `hard` and `new`.
+It draws the layout with the feeds of six different contracts, also further along, with awkward stories and with none, wide and at phone width, opens a story (what carries `data-open`; a layout that shows one story at a time marks its button for the next with `data-next`), tries a rating, Done, Refresh and the new stories, and prints `problems`, `notes`, the `effort` each feed asks and the `pictures` it took. Drawing needs Playwright, for example `uv run --no-project --with playwright python SCRIPTS/start.py interface check sunday --shots FOLDER`. Without it, open the preview in your browser tool and repeat it with `--stories` and each name below, `none`, `hard` and `new`.
 
 | Contract | Feed |
 |---|---|
@@ -94,11 +97,11 @@ It draws the layout with the feeds of six different contracts, also further alon
 
 `effort` says for each how many stories and requests the first screen shows and how many screens there are. Compare it with the idea: a page to scan shows most of a feed within three screens, a slow walk may take longer but needs a map, a way to jump and the most important stories first.
 
-Fix the problems, then open every picture. The check finds what is broken, not what is dull or ugly. Ask of each one: is the idea still there, does anything collide, clip, break inside a word or run empty, is it still good with 70 stories from 25 sources, with a full inbox and at 390 px? Open the preview as well and use it for a minute: move, open, rate, go back. The pictures show neither motion nor every place. Go round at least twice; the first version is rarely the good one.
+Fix the problems, then open every picture. The check finds what is broken, not what is dull or ugly. Ask of each one: is the idea still there, does anything collide, clip, break inside a word or run empty, is it still good with 70 stories from 25 sources, with a full inbox and at 390 px? Open `preview RUN --interface ID` as well and use it for a minute with their stories: move, open, rate, go back. The pictures show neither motion nor every place. Go round at least twice; the first version is rarely the good one.
 
 ## 4. Hand it over
 
-Give the reader the preview link and say what size, colour or position means. When they want it:
+Give the reader the link of `preview RUN --interface ID`, with their own stories, and say what size, colour or position means. When they want it:
 
 ```sh
 python3 SCRIPTS/start.py interface use sunday --view VIEW     # their feed view; streams and sections stay

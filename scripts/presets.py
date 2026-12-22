@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import sys
 import tempfile
 from urllib.parse import urlsplit
@@ -16,7 +17,7 @@ import proposals  # noqa: E402
 import view_sync  # noqa: E402
 import classify
 import ranking
-from common import PLUGIN, digest, nonempty, read_json, require, state_home, validate_public_https
+from common import PLUGIN, digest, home, nonempty, read_json, require, state_home, validate_public_https, write_json
 import feed_server
 import import_feeds
 import interface_check
@@ -555,6 +556,45 @@ def sandbox(extra=None):
                     os.environ[key] = value
 
 
+@contextmanager
+def throwaway_copy():
+    """The reader's own profile, copied: their feed as it is, in which nothing they or an agent tries is kept.
+    The key stays out, and so does a mirror of the memory. Interfaces and themes are the real folders, so an edit shows after a reload."""
+    from_home, from_state = home(), state_home()
+    with sandbox():
+        if from_state.is_dir():
+            shutil.copytree(from_state, state_home(), ignore=shutil.ignore_patterns('runs-archive'))
+        shutil.copytree(from_home, home(), ignore=shutil.ignore_patterns('.env', 'interfaces', 'themes'))
+        for name in ('interfaces', 'themes'):
+            if (from_home / name).is_dir():
+                (home() / name).symlink_to((from_home / name).absolute(), target_is_directory=True)
+        # A contract names the folder of its memory and marks by its full path: without this the copy writes to the real one.
+        for number, path in enumerate(sorted((home() / 'contracts').glob('*.json'))):
+            doc = read_json(path)
+            real, own = Path(doc['memory']['directory']).expanduser(), state_home() / 'copied' / str(number)
+            if real.is_dir():
+                shutil.copytree(real, own)
+            write_json(path, {**doc, 'memory': {**{k: v for k, v in doc['memory'].items() if k != 'mirror'}, 'directory': str(own)}})
+        yield
+
+
+def serve_copy(run_id, view_id, interface=None, theme=None, mode=None, launch=False):
+    """Serve the reader's own stories from a throwaway copy, in another interface or theme if one is named."""
+    view_id = view_id or live_view(run_id)
+    design = themes.resolve(theme)[0] if theme else None
+    with throwaway_copy():
+        if interface:
+            interfaces.use(interface, view_id)
+        if design:
+            themes.preview(design, mode or 'system', (view_id,))
+        return feed_server.serve(run_id, view_id, preview='Your own stories', launch=launch, copy=True)
+
+
+def live_view(run_id):
+    view = config.load('run', run_id)['view']
+    return view if config.load('view', view).get('target') == 'server' else run_id + '-feed'
+
+
 def preview(spec, page=None, reader='feed'):
     """Create a finished local run from synthetic items without calling any source. Returns its state."""
     run = install(spec, preview=True, page=page, reader=reader)
@@ -675,15 +715,13 @@ def main():
         print(json.dumps(finish(documents(doc, args.name.replace('-', ' ').title(), page=page, reader=reader))))
         return
     if args.action == 'open':
-        view_id = args.view
-        if not view_id:
-            run = config.load('run', args.name)
-            run_view = config.load('view', run['view'])
-            view_id = run['view'] if run_view.get('target') == 'server' else args.name + '-feed'
-        return feed_server.serve(args.name, view_id, launch=not args.no_browser)
+        return feed_server.serve(args.name, args.view or live_view(args.name), launch=not args.no_browser)
     choices = bundled()
     if args.action == 'preview':
-        require(args.name in choices, 'Choose a bundled preset')
+        if args.name not in choices and config.path_for('run', args.name).is_file():
+            require(args.interface not in pages() and not args.stories, 'With your own feed, preview shows a live interface and your own stories')
+            return serve_copy(args.name, args.view, args.interface, args.theme, args.mode, not args.no_browser)
+        require(args.name in choices, 'Choose a bundled preset, or a feed of your own')
         design = themes.resolve(args.theme)[0] if args.theme else None
         # The preview has a config home of its own, so an interface of yours goes in by its file.
         mine = interfaces.layout_of(reader) if interfaces.entry_of(reader)['pages'][0]['template'].startswith('own:') else None
