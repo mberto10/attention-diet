@@ -104,8 +104,18 @@ def connectors(available):
     return rows
 
 
+def url_names(entries):
+    """{list id: name} of the sites that were given a name, as the feed writes it: Duluth News Tribune=https://..."""
+    names = {}
+    for raw in entries or ():
+        name, sep, url = str(raw).strip().partition('=')
+        if sep and url.strip().lower().startswith('https://') and '://' not in name and name != name.lower():
+            names[re.sub(r'[^a-z0-9_-]+', '-', name.lower()).strip('-_')[:48]] = name.strip()[:60]
+    return names
+
+
 def parse_public_urls(entries):
-    """Validate custom public HTTPS feed URLs (URL or slug=URL) and return {slug: url}."""
+    """Validate custom public HTTPS feed URLs (URL or NAME=URL) and return {list id: url}."""
     parsed = {}
     for raw in entries or ():
         require(isinstance(raw, str) and raw.strip(), 'Public feed URL must be a non-empty string')
@@ -114,7 +124,8 @@ def parse_public_urls(entries):
         lower = item.lower()
         if '=' in item and not lower.startswith('https://') and not lower.startswith('http://'):
             explicit_slug, item = item.split('=', 1)
-            explicit_slug = explicit_slug.strip().lower()
+            require(bool(re.fullmatch(r"[^\W_][\w .,:'’&()+-]*", explicit_slug.strip())), f'Invalid name of a site {explicit_slug!r}')
+            explicit_slug = re.sub(r'[^a-z0-9_-]+', '-', explicit_slug.strip().lower()).strip('-_')[:48]
             item = item.strip()
             require(bool(re.fullmatch(config.ID_PATTERN, explicit_slug)),
                     f'Invalid feed list id {explicit_slug!r}')
@@ -131,7 +142,7 @@ def parse_public_urls(entries):
             slug = re.sub(r'[^a-z0-9_-]+', '-', base.lower()).strip('-_')[:48] or 'feed'
             if not re.match(r'[a-z0-9]', slug):
                 slug = 'feed-' + slug
-        require(slug not in parsed, f'Duplicate public feed list id {slug}; use slug=URL to disambiguate')
+        require(slug not in parsed, f'Duplicate public feed list id {slug}; use NAME=URL to tell them apart')
         parsed[slug] = item
     return parsed
 
@@ -461,7 +472,7 @@ def install(spec, preview=False, custom_urls=None, gmail=None, parallel=None, ju
     doc = draft(spec, preview, custom_urls=custom_urls, gmail=gmail, parallel=parallel, judge=judge, connectors=connectors,
                 imported=imported)
     docs = documents(doc, spec['title'], preview=preview, page=page, reader=reader,
-                     labels={one['id']: one['name'] for one in imported or ()})
+                     labels={**{one['id']: one['name'] for one in imported or ()}, **url_names(custom_urls)})
     for kind, body in docs:
         require(not config.path_for(kind, body['id']).exists(), 'Name already in use. Choose another --id.')
     patch = [{'op': 'add', 'path': '/' + k, 'value': doc[k]}
@@ -594,7 +605,7 @@ def main():
     parser.add_argument('action', choices=['list', 'connectors', 'preview', 'draft', 'adopt', 'refresh', 'finish', 'open'])
     parser.add_argument('name', nargs='?', help='preset, custom, or installed run ID for open/refresh/finish')
     parser.add_argument('--sources', action='extend', nargs='+', help='replace public sources with these catalog IDs')
-    parser.add_argument('--url', action='extend', nargs='+', help='add public HTTPS feed URLs (URL or slug=URL)')
+    parser.add_argument('--url', action='extend', nargs='+', help='add public HTTPS feed URLs (URL or "Site name=URL")')
     parser.add_argument('--import', dest='imported', metavar='ID', help='add the feeds of an import (see start.py import)')
     parser.add_argument('--group', action='extend', nargs='+', help='with --import: only these groups, by id (default: all)')
     parser.add_argument('--gmail', help='add read-only Gmail inbox coverage for this account email')

@@ -55,6 +55,7 @@ POLICY = ("default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inl
 PAGE_POLICY = POLICY.replace("connect-src 'self'; ", '')
 
 
+SAME_LOOK = 120  # seconds: a reload this soon is the same look
 STATES = ('new', 'snoozed', 'done', 'dismissed')
 
 
@@ -68,6 +69,10 @@ def prefs_path():
 
 def seen_path(run_id):
     return state_home() / 'feed' / 'seen' / f'{run_id}.json'
+
+
+def looks_path(run_id):
+    return state_home() / 'feed' / 'looks' / f'{run_id}.json'
 
 
 def iso(seconds):
@@ -181,7 +186,10 @@ class Feed:
         if not views.shows_feed(view):  # the Feed shows every story; other live pages go on where the reader stopped
             seen = self.seen()
             host['seen'] = [r['key'] for r in feed['ranked'] if r['key'] in seen]
-        block = views.feed_block(view, feed, marks, host, datetime.fromtimestamp(now, timezone.utc))
+        looked = self.looked(now)
+        if looked:
+            host['looked'] = iso(looked)
+        block = views.feed_block(view, feed, marks, host, datetime.fromtimestamp(now, timezone.utc), looked)
         return self.sample(block) if self.preview and self.sample else block
 
     def page(self):
@@ -242,6 +250,25 @@ class Feed:
             kept = {k: v for k, v in self.seen().items() if k in held}
             write_json(seen_path(self.run['id']), {**kept, row['key']: iso(now)})
         return {'key': row['key']}
+
+    def looks(self):
+        path = looks_path(self.run['id'])
+        return read_json(path) if path.is_file() and not self.preview else {}
+
+    def looked(self, now):
+        """When the reader looked at this feed before now: what was found since is new. A reload within SAME_LOOK
+        belongs to the look before it, so it does not take the new stories away. None: a first look."""
+        looks = self.looks()
+        last = looks.get('last')
+        return last if last and now - last > SAME_LOOK else looks.get('before')
+
+    def look(self, row):
+        """The page was on screen. Only what is new depends on it: nothing ranks or learns from it."""
+        now = self.clock()
+        if not self.preview:
+            with self.lock:
+                write_json(looks_path(self.run['id']), {'last': now, 'before': self.looked(now)})
+        return {'looked': iso(now)}
 
     def usage(self):
         """What the run's lists read, kept and cost in the last days (usage.py)."""
@@ -426,7 +453,7 @@ def make_server(run_id, view_id, port=0, clock=time.time, refresher=None):
     reads = {'/feed': feed.data, '/refresh': feed.refresh_status, '/usage': feed.usage}
     reads['/contract'] = feed.contract
     writes = {'/labels': feed.saves(feed.label), '/state': feed.saves(feed.set_state), '/prefs': feed.set_prefs,
-              '/seen': feed.saves(feed.set_seen)}
+              '/seen': feed.saves(feed.set_seen), '/look': feed.look}
     reads['/whoami'] = lambda: whoami(run_id, feed.view['id'])
     writes['/schedule'] = feed.set_schedule
     editor = feed.editor

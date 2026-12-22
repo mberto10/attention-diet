@@ -26,7 +26,9 @@ var Attention = (function () {
   function plural(n, word) { return n + " " + (n === 1 ? word : word.replace(/([^aeiou])y$/, "$1ie") + "s"); }
   function ago(time) {
     var m = Math.max(0, Math.round((Date.now() - Date.parse(time)) / 60000));
-    return isNaN(m) ? "" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : plural(Math.round(m / 1440), "day") + " ago";
+    return isNaN(m) ? "" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" :
+      m < 7 * 1440 ? plural(Math.round(m / 1440), "day") + " ago" :
+      new Date(time).toLocaleDateString([], { day: "numeric", month: "short", year: m < 300 * 1440 ? undefined : "numeric" });
   }
   function who(item) {  // the author as a reader names them: no mail address, and a long list of names cut to the first
     var name = String(item.author || "").replace(/\s*<[^<>]*>\s*$/, "").replace(/^"(.*)"$/, "$1"), names = name.split(/,\s+/);
@@ -235,6 +237,13 @@ var Attention = (function () {
   }
   if (host.labels === "server") setInterval(function () { if (!document.hidden && !checking) look().catch(function () {}); }, 60000);
 
+  // What is new next time starts from here, once the page was really on screen.
+  function looked() {
+    if (document.visibilityState !== "visible") return;
+    document.removeEventListener("visibilitychange", looked);
+    post("/look", {}).catch(function () {});
+  }
+  if (host.labels === "server" && !host.preview) { document.addEventListener("visibilitychange", looked); looked(); }
   if (host.refreshing) refresh(true);
   else if (host.schedule === "open") post("/opened", {}).then(function (result) { if (result.started) refresh(true); }).catch(function () {});
 

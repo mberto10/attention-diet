@@ -55,6 +55,13 @@
     window.scrollTo({ top: 0, behavior: reduce() ? "auto" : "smooth" });
   });
   if (host.labels === "server") setInterval(poll, 60000);
+  // The next look starts from this one, once the page was really on screen.
+  function look() {
+    if (document.visibilityState !== "visible") return;
+    document.removeEventListener("visibilitychange", look);
+    fetch("/look", { method: "POST", headers: { "Content-Type": "application/json", "X-Attention-Token": host.token || "" }, body: "{}" }).catch(function () {});
+  }
+  if (host.labels === "server" && !host.preview) { document.addEventListener("visibilitychange", look); look(); }
 
   // ---- the feed ends: when the sources were last checked, and Refresh where the host has it
   var refresh = byId("refresh");
@@ -69,11 +76,11 @@
       var rows = host.coverage, now = rows.filter(function (row) { return row.current; });
       var ok = now.filter(function (row) { return row.status === "checked"; }).length;
       var incomplete = host.refresh_failed || rows.some(function (row) { return row.status !== "checked"; });
-      byId("closing").textContent = incomplete ? "Some sources need a check" :
+      byId("closing").textContent = incomplete ? "Some sites could not be read" :
         (items.length || held.length ? "You're all caught up" : "No new items");
       var runLabel = host.last_run_kind === "refresh" ? "in the last refresh" : "in the last run";
       byId("checked").textContent = host.refresh_failed ? "Refresh failed. Showing previous results." :
-        ok + " of " + now.length + " streams checked " + runLabel +
+        ok + " of " + now.length + " sources read " + runLabel +
         (now.length < rows.length ? " · " + (rows.length - now.length) + " not part of it" : "");
       byId("coverage").hidden = !rows.length;
       var sources = byId("sources");
@@ -104,7 +111,7 @@
     var checked = Date.parse(host.last_checked || ""), rows = host.coverage || [];
     var missed = rows.filter(function (row) { return row.status !== "checked"; }).length;
     var said = isNaN(checked) ? "" : "Checked " + moment(checked);
-    var trouble = host.refresh_failed ? "Refresh failed" : missed ? missed + (missed === 1 ? " stream" : " streams") + " not read" : "";
+    var trouble = host.refresh_failed ? "Refresh failed" : missed ? missed + (missed === 1 ? " source" : " sources") + " not read" : "";
     byId("status-checked").textContent = said + (said && trouble ? " · " : "");
     byId("status-warn").textContent = trouble;
     byId("status-said").hidden = !said && !trouble;
@@ -127,7 +134,7 @@
     refreshMenu.querySelector('[data-do="copy"]').hidden = checking || !host.chat_refresh || !agents.length;
     if (!checking) {
       byId("check-result").textContent = host.refresh_failed ? "Refresh failed" :
-        (held.length ? held.length + " new" : "No new stories") + " · " + current.filter(function (row) { return row.status === "checked"; }).length + " of " + current.length + " streams checked";
+        (held.length ? held.length + " new" : "No new stories") + " · " + current.filter(function (row) { return row.status === "checked"; }).length + " of " + current.length + " sources read";
       byId("check-detail").textContent = (agents.length ? "Read in your chat: " + agents.join(", ") + "." : "") +
         (missed || host.refresh_failed ? (agents.length ? " " : "") + "See source details for the last successful checks." :
           agents.length ? "" : "Your feed is up to date.");

@@ -50,7 +50,7 @@ JSON
 
 After `start --agent`, `render` finishes a Refresh: no page, nothing remembered as shown, and an open feed shows the stories behind “N new” within a minute.
 
-If `render` returns `feed` (the run's view is the feed): no page was written. The kept items appear in the local feed, marked New. Run `python3 SCRIPTS/start.py open RUN` as a session-bound background command and give the address it prints. When the feed is open already it says so and ends: a reload shows the new stories.
+If `render` returns `feed` (the run's view is the feed): no page was written. The kept items appear at the top of the local feed, marked New. Run `python3 SCRIPTS/start.py open RUN` as a session-bound background command and give the address it prints. When the feed is open already it says so and ends: a reload shows the new stories.
 
 If `render` returns `mirror` files, save them as [Supermemory](references/supermemory.md) describes.
 
@@ -58,7 +58,7 @@ If `render` returns `publish` (an Artifact view, Claude only): publish `publish.
 
 ## 4. Reply
 
-First the address of the feed as a link (or the page, `out`), then how many new stories it holds with the two or three most worth a look as links, or that nothing new fits today, and any stream that was not checked (from `notices`). When `start` returned `labels`, add one line: how many labels were saved and that `/attention-diet:calibrate` (Claude Code) or `$attention-diet:calibrate` (Codex) tunes the streams from them, or which export could not be imported. After `start --agent`, instead: per stream, what you searched for, how many stories were kept, and what could not be read. Three or four lines in plain words. No other counts, costs or scores unless asked.
+First the address of the feed as a link (or the page, `out`), then how many new stories it holds with the two or three most worth a look as links, or that nothing new fits today, and any stream that was not checked (from `notices`). When `start` returned `labels`, add one line: how many labels were saved and that `/attention-diet:calibrate` (Claude Code) or `$attention-diet:calibrate` (Codex) tunes the streams from them, or which export could not be imported. After `start --agent`, instead: per stream, what you searched for, how many stories were kept, and what could not be read. They are new in the feed, not always newly written: name the date of one older than a week, and do not say it "came in" since the last check. New stories stand at the top of the feed, above a line that says where the ones they already had begin. Three or four lines in plain words. No other counts, costs or scores unless asked.
 
 ## Rules
 

@@ -2,6 +2,9 @@
 import io
 import json
 import os
+import shlex
+import subprocess
+import sys
 import urllib.error
 from unittest.mock import patch
 
@@ -41,8 +44,8 @@ class KeyTests(Homes):
         state = keys.check(http=self.fail)  # no key: no call
         self.assertEqual((state['status'], state['works']), ('missing', False))
         self.assertIn(keys.KEYS_PAGE, state['next'])
-        self.assertIn('key add', state['add'])
-        self.assertIn(str(self.home), state['add'])  # another terminal knows nothing of this profile
+        self.assertEqual(state['add'], f'python3 {self.home}/add-key.py')
+        self.assertIn(str(self.home), (self.home / 'add-key.py').read_text())  # another terminal knows nothing of this profile
         with self.assertRaisesRegex(ValueError, 'Nothing was set up'):
             self.adopt()
         self.assert_nothing_installed()
@@ -50,9 +53,13 @@ class KeyTests(Homes):
     def test_the_add_command_saves_where_the_check_looks(self):
         with patch.dict(os.environ, {'XDG_CONFIG_HOME': str(self.state)}):
             del os.environ['ATTENTION_DIET_HOME']
-            self.assertIn('ATTENTION_DIET_HOME=' + str(classify.key_file().parent), keys.command('add'))
-            del os.environ['XDG_CONFIG_HOME']
-            self.assertTrue(keys.command('add').startswith('python3 '))
+            self.assertIn(str(classify.key_file().parent), keys.command('add'))
+            done = subprocess.run([sys.executable, *shlex.split(keys.command('add'))[1:]], input='', capture_output=True, text=True)
+            self.assertIn('Run this in a terminal window of your own', done.stdout + done.stderr)
+        with patch.dict(os.environ, {'HOME': str(self.state / 'me')}):
+            del os.environ['ATTENTION_DIET_HOME']
+            os.environ.pop('XDG_CONFIG_HOME', None)
+            self.assertEqual(keys.command('add'), 'python3 ~/.config/attention-diet/add-key.py')
 
     def test_a_refused_key_stops_setup_and_is_never_printed(self):
         keys.save(SECRET)

@@ -38,7 +38,7 @@ It adds nothing to a feed. It prints an `import` ID, `groups` (one per folder, u
 
 - Tell them what was found and what was left out, in a line or two. An address with a private key (a paid newsletter or podcast) is never imported.
 - Let them pick **groups**, not single feeds: `multiSelect`, at most four options per question, each with its number of sites and posts a week. With one group, there is nothing to pick. With more than eight, list them in chat and ask for the names.
-- For one or a few sites, use each feed's `url` from the output with `--url NAME=URL`: every site is then read and judged on its own.
+- For one or a few sites, use each feed's `url` from the output with `--url "Site name=URL"`: every site is then read and judged on its own.
 - For whole folders, pass the choice to `draft` and to `adopt` as `--import ID --group GROUP ...`. Each group becomes one stream of its last seven days, with at most 20 items a check, its sites taking turns.
 - When `import` is null, nothing was readable: say why and go on without it.
 
@@ -69,11 +69,12 @@ Every item is judged by a decision model, so the feed can leave things out. That
 Build the draft and let it read the public sites once. This installs and remembers nothing, reads no account, and costs well under a cent:
 
 ```sh
-python3 SCRIPTS/start.py draft custom --id ID --sources ID ... --url NAME=URL ... --focus "subject" --focus "another subject" --exclude "what they are tired of" ... --try --review
+python3 SCRIPTS/start.py draft custom --id ID --sources ID ... --url "Site name=URL" ... --focus "subject" --focus "another subject" --exclude "what they are tired of" ... --try --review
 ```
 
 - **One `--focus` per subject, plain and short** ("Vegetable gardening", "Medicine shortages"). A sentence, a list with "or", or a condition such as "that would help me at work" finds almost nothing. The review shows what the model is asked (`classifiers[].asks`) and how to word it (`wording`).
 - An `--exclude` names a kind of story ("Celebrity news"), and it beats every subject. Leave out one that would also catch what they want.
+- Give each site its full name as people know it (`--url "Duluth News Tribune=https://…"`): the feed shows it beside every story.
 - The user's own words come first. Add a ready-made filter with `--classifier`, or start from a preset instead of `custom`, only when it says what they said.
 
 Read `trial` as this person would. The bar for a first feed: **at least 15 stories, every subject with some, and nine of the first ten ones they would be glad to see.** Then repair what is off and try again, up to three times:
@@ -93,18 +94,18 @@ To show a preset in an interface and theme first, run `python3 SCRIPTS/start.py 
 
 ## 4. Agree
 
-Show in chat, briefly: the subjects with how many stories each found today, five or six real titles from `would_show` as they would appear, and what is left out. Then one `AskUserQuestion` call, with only the questions still open, at most four, "Set it up?" always last:
+Show in chat, briefly: the subjects with how many stories each found today, the sites, five or six real titles from `would_show` as they would appear, and two that are left out. Then one `AskUserQuestion` call, with only the questions still open, at most four, "Set it up?" always last:
 
 - **Account**, when a private service was chosen and the address is not known. Offer the address you know from the session.
 - **"How do you want to read it?"** Two to four looks that suit them, from `interfaces` and `themes`, each with a small `preview` sketch: the feed in one of its themes (`timeline` is the default, `folio` suits longer reading, `index` scanning), or as `one-at-a-time` (one story per screen, with a clear end), `posters` (a wall of colour), `running` (one large paragraph), `museum` (a walk through rooms) or `playbill` (everything on one sheet), which bring their own look. A page each check writes besides the feed (`newspaper`, `briefing`) only if they ask for one. Pass the choice as `--interface`. They can have a look or a way of reading of their own made later: say so.
-- **"Set it up?"** Its text holds the agreement from `review`, in plain words: the sites, the exact account and that it is only read, what is kept and dropped, that filtered text (mail included) goes to OpenRouter and the maker of the model (`classifiers[].model`; they can switch later by asking), about $0.00002 per story and the most one check may cost (`costs.budget`), that searches go to the services they chose, that the assistant they are using processes the mail it reads, and that the feed, their marks and the history are stored on this computer. The options are to set it up or change something.
+- **"Set it up?"** They must be able to answer from the question alone, so never refer to a list "above". Its text holds, one short line each: every site by name, three titles it would show and one it leaves out, and the agreement from `review` in plain words: the exact account and that it is only read, that the text of each story (mail included) is sent to OpenRouter and the company whose model does the filtering (`classifiers[].model`; they can switch later by asking), that a check usually costs less than a cent and can never cost more than `costs.budget`, that searches go to the services they chose, that the assistant they are using processes the mail it reads, and that the feed, their marks and the history are stored on this computer. The options are to set it up or change something.
 
 An answer that changes the draft means: draft and try again, and ask for approval of the new version. Details are in [data handling](references/data-handling.md). Before approval, read public sites only; never an account.
 
 All flags of the draft:
 
 ```sh
-python3 SCRIPTS/start.py draft PRESET|custom --id ID [--sources ID ...] [--url NAME=URL ...] [--import ID --group GROUP ...] [--gmail EMAIL] [--parallel QUERY ...] \
+python3 SCRIPTS/start.py draft PRESET|custom --id ID [--sources ID ...] [--url "Site name=URL" ...] [--import ID --group GROUP ...] [--gmail EMAIL] [--parallel QUERY ...] \
   [--connector SOURCE VALUE ... [--account SOURCE=ACCOUNT]] \
   [--classifier ID] [--focus "subject" ...] [--exclude "what they are tired of" ...] [--interface INTERFACE] [--try] --review
 ```

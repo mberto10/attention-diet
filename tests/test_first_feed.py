@@ -9,15 +9,31 @@ import urllib.request
 
 from helpers import Homes, NOW, common, contract_api, decider, pipeline
 from test_presets import FixtureFeeds
+import classify
 import explore
 import feed_server
 import presets
 import proposals
+import rules_changed
 import ranking
 import traces
 
 SPEC = {'schema': 'attention-preset/1', 'id': 'mine', 'title': 'My feed', 'focus': 'methods; gardening', 'sources': ['github'], 'suggestions': []}
 JUDGE = {'focus': ['Repeatable methods', 'Vegetable gardening']}
+
+
+
+def second(scores):
+    """Only the second interest, the one these tests reword, finds anything."""
+    asked = decider(scores)
+
+    def http(url, key, body):
+        reply = asked(url, key, body)
+        if 'i1' in reply['answers']:
+            reply['answers']['i1'] = {'type': 'noul', 'noul': 0.05}
+        return reply
+    http.sent = asked.sent
+    return http
 
 
 class FirstFeedTests(Homes):
@@ -57,18 +73,20 @@ class FirstFeedTests(Homes):
         proposals.apply_proposal(proposal['proposal'])
 
     def test_a_changed_rule_counts_for_the_stories_in_the_feed_and_undo_brings_them_back(self):
-        everything = decider({'': 0.9})
+        everything = second({'': 0.9})
         run = self.start(everything)
         before = self.feed()
         self.assertGreater(len(before), 1)
-        only_method = decider({'repeatable': 0.9})
+        only_method = second({'repeatable': 0.9})
         patch_ = [{'op': 'replace', 'path': '/classifiers/interesting/interests/1/focus', 'value': 'Tomatoes'}]
         seen = explore.effect('mine', {'contract': 'mine', 'patch': patch_}, http=only_method, now=NOW + 60)
         self.assertEqual(self.feed(), before)  # looking changes nothing
         self.assertEqual(len(seen['would_leave']), len(before) - 1)
+        self.assertTrue(all(set(body['questions']) == {'i2'} for body in only_method.sent))  # only what was reworded
         self.change(patch_)
-        result = pipeline.refresh(run, now=NOW + 120, opener=FixtureFeeds(), http=only_method)
+        result = pipeline.refresh(run, now=NOW + 120, opener=FixtureFeeds(), http=self.unasked)  # as previewed
         self.assertTrue(any('left the feed' in n for n in result['notices']))
+        self.assertEqual({r['title'] for r in result['left_feed']}, {r['title'] for r in seen['would_leave']})
         after = self.feed(NOW + 200)
         self.assertEqual(len(after), 1)
         self.assertNotIn(after[0], [r['title'] for r in seen['would_leave']])
@@ -77,35 +95,49 @@ class FirstFeedTests(Homes):
         contract = contract_api.load('contract', 'mine')
         self.change([{'op': 'replace', 'path': '/classifiers/interesting/interests/1/focus', 'value': 'Vegetable gardening'}])
         self.assertNotEqual(contract, contract_api.load('contract', 'mine'))
-        pipeline.refresh(run, now=NOW + 300, opener=FixtureFeeds(), http=everything)
+        pipeline.refresh(run, now=NOW + 300, opener=FixtureFeeds(), http=self.unasked)  # an undo needs no new answers
         self.assertEqual(sorted(self.feed(NOW + 400)), sorted(before))
 
     def unasked(self, *_args, **_kwargs):
         raise AssertionError('No model call expected')
 
+    def test_only_an_answer_of_the_model_that_was_asked_is_remembered(self):
+        entry, asked = {'title': 'Tomatoes'}, classify.questions({'interests': [{'id': 'a', 'focus': 'Tomatoes'}]}, 'articles')
+        for model, served, kept in (('~google/gemini-decision-latest', 'google/gemini-decision-2', True), ('typesafe/jev-1.16', 'other/model', False)):
+            fresh = {}
+            call = rules_changed.remembering({}, fresh, decider({'': 0.9}, model=served), [model])
+            if kept:
+                first = classify.ask(model, entry, asked, call)
+                again = rules_changed.remembering(fresh, {}, self.unasked, [model])
+                self.assertEqual(classify.ask(model, entry, asked, again)[0], first[0])
+            else:
+                with self.assertRaises(classify.WrongModel):
+                    classify.ask(model, entry, asked, call)
+                self.assertEqual(fresh, {})
+
     def test_a_story_rated_up_stays(self):
-        run = self.start(decider({'': 0.9}))
+        run = self.start(second({'': 0.9}))
         contract = contract_api.load('contract', 'mine')
         row = next(r for r in traces.load(contract) if r['kept'])
         traces.add_labels(contract, [{'key': row['key'], 'list': row['list'], 'label': 'like'}])
         self.change([{'op': 'replace', 'path': '/classifiers/interesting/interests/1/focus', 'value': 'Tomatoes'}])
-        pipeline.refresh(run, now=NOW + 120, opener=FixtureFeeds(), http=decider({'nothing at all': 0.9}))
+        pipeline.refresh(run, now=NOW + 120, opener=FixtureFeeds(), http=second({'nothing at all': 0.9}))
         self.assertEqual(self.feed(NOW + 200), [row['title']])
         again = pipeline.refresh(run, now=NOW + 300, opener=FixtureFeeds(), http=self.unasked)
         self.assertEqual((again['kept'], self.feed(NOW + 400)), (0, [row['title']]))
 
     def test_what_the_preview_promises_appears_even_when_the_source_no_longer_lists_it(self):
-        run = self.start(decider({'repeatable': 0.9}))
+        run = self.start(second({'repeatable': 0.9}))
         few = self.feed()
         patch_ = [{'op': 'replace', 'path': '/classifiers/interesting/interests/1/focus', 'value': 'Anything'}]
-        promised = explore.effect('mine', {'contract': 'mine', 'patch': patch_}, http=decider({'': 0.9}), now=NOW + 60)['would_appear']
+        promised = explore.effect('mine', {'contract': 'mine', 'patch': patch_}, http=second({'': 0.9}), now=NOW + 60)['would_appear']
         self.assertTrue(promised)
         self.change(patch_)
 
         class Gone:
             def open(self, request, timeout):
                 raise OSError('offline')
-        pipeline.refresh(run, now=NOW + 120, opener=Gone(), http=decider({'': 0.9}))
+        pipeline.refresh(run, now=NOW + 120, opener=Gone(), http=second({'': 0.9}))
         self.assertEqual(sorted(self.feed(NOW + 200)), sorted(few + [r['title'] for r in promised]))
 
     def test_a_check_after_setup_brings_only_what_is_new(self):
@@ -138,17 +170,30 @@ class FirstFeedTests(Homes):
         servers[1].shutdown()
         servers[1].server_close()
 
-    def test_new_stories_are_marked_once_there_is_something_to_tell_them_from(self):
+    def test_what_came_since_the_last_look_is_new_and_comes_first(self):
         self.start(decider({'': 0.9}))
-        data = feed_server.Feed('mine', 'mine-feed', clock=lambda: NOW + 10).data()
-        self.assertFalse(any(i.get('fresh') for i in data['feed']))
+        clock = [NOW + 10]
+        feed = feed_server.Feed('mine', 'mine-feed', clock=lambda: clock[0])
+
+        def new():
+            return [i['title'] for i in feed.data()['feed'] if i.get('fresh')]
+        self.assertEqual(new(), [])  # a first look: nothing to tell anything from
+        feed.look({})
         state = copy.deepcopy(pipeline.history.run_states('mine')[0])
-        record = dict(state['lists']['mine.feeds.github']['records'][0], key='https://new.example/', title='Later', url='https://new.example/')
+        record = dict(state['lists']['mine.feeds.github']['records'][0], key='https://new.example/', title='Later',
+                      url='https://new.example/', rank=0.61)
         state['lists']['mine.feeds.github']['records'] = [record]
-        folder = pipeline.history.claim('later')
-        pipeline.save({**state, 'dir': str(folder), 'started': NOW + 3600})
-        data = feed_server.Feed('mine', 'mine-feed', clock=lambda: NOW + 3700).data()
-        self.assertEqual([i['title'] for i in data['feed'] if i.get('fresh')], ['Later'])
+        pipeline.save({**state, 'dir': str(pipeline.history.claim('later')), 'started': NOW + 3600})
+        clock[0] = NOW + 3700
+        self.assertEqual(new(), ['Later'])
+        self.assertEqual(feed.data()['feed'][0]['title'], 'Later')
+        feed.look({})
+        clock[0] += 60
+        self.assertEqual(new(), ['Later'])  # a reload right away does not take it away
+        feed.look({})
+        clock[0] += 3600
+        self.assertEqual(new(), [])
+        self.assertEqual(feed.data()['host']['looked'], feed_server.iso(NOW + 3760))
 
 
 if __name__ == '__main__':

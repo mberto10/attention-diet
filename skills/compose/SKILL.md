@@ -17,6 +17,8 @@ For styling or switching a theme, in any interface, use this path and finish her
 
 ## Design a new interface
 
+A live feed opens only on the computer it runs on. When the reader names a phone or a tablet, say so before you build, and never tell them to reload it there. An Artifact view opens on every device, but as a page each check writes.
+
 For "show my feed as a wall of posters", a way of reading none of the interfaces gives, or a design that goes beyond the Feed's column, follow the [interface guide](references/interfaces.md) and finish there: the idea first, then `interface new`, `preview`, `interface check` and, when the reader wants it, `interface use`. You write only the layout. It is for the live feed; a page a run writes or an Artifact still needs a custom template (section 2).
 
 ## 1. Decide, in one round

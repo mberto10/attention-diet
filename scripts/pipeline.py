@@ -641,7 +641,8 @@ def finish_refresh(state, now, http=None):
     run_id = Path(state['dir']).name
     kept = kept_records(state)
     result = {'dir': state['dir'], 'kept': len(kept), 'lists': summary(state)['lists'],
-              'charged_usd': round(state['charged_micro'] / 1_000_000, 6), 'notices': state['notices']}
+              'charged_usd': round(state['charged_micro'] / 1_000_000, 6), 'notices': state['notices'],
+              'left_feed': state.get('left_feed', []), 'came': [rules_changed.named(r) for r in kept][:60]}
     for contract_id, contract in state['contracts'].items():
         if traces.enabled(contract):
             judged = [r for e in state['lists'].values() if e['contract'] == contract_id for r in e['records']]

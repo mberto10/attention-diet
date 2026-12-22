@@ -54,12 +54,14 @@
     }
   }
   function age(it) {
-    var at = Date.parse(it.published || it.found || "");
-    if (isNaN(at)) return "";
+    var at = Date.parse(it.published || "");
+    if (isNaN(at)) return "no date";  // when it was found says nothing about how old it is
     var h = (Date.now() - at) / 3600000;
     if (h < 1) return "now";
     if (h < 24) return Math.round(h) + "h";
-    return Math.round(h / 24) + "d";
+    if (h < 24 * 7) return Math.round(h / 24) + "d";
+    var d = new Date(at), thisYear = d.getFullYear() === new Date().getFullYear();
+    return d.toLocaleDateString([], thisYear ? { day: "numeric", month: "short" } : { month: "short", year: "numeric" });
   }
   function num(n) {
     if (n >= 1000) return (n / 1000).toFixed(n >= 10000 ? 0 : 1).replace(/\.0/, "") + "K";
@@ -76,9 +78,15 @@
     if (!t.length) return false;
     return t.filter(function (w) { return l.indexOf(" " + w) !== -1; }).length / t.length < 0.65;
   }
-  function why(it) {
-    var said = String(it.reason || "").replace(/\s*\(\d(?:\.\d+)?\)/g, "").replace(/([a-z])_([a-z])/g, "$1 $2");
-    return said.replace(/^Matches ([a-z0-9-]+)(?=$|[,\s])/, function (_, name) { return "It is about “" + name.replace(/-/g, " ") + "”, which you asked for"; });
+  function why(it) {  // a sentence already (views.plainly)
+    return String(it.reason || "");
+  }
+
+  function inWords(factor) {
+    var names = { relevance: "how well it fits", originality: "first-hand", "information gain": "adds something new", "stream engagement": "read by many" };
+    return String(factor).replace(/^(relevance|originality|information gain|stream engagement) (\d(?:\.\d+)?)/, function (_, name, n) {
+      return names[name] + ", " + Math.round(n * 100) + " of 100";
+    });
   }
 
   function el(tag, cls, text) {
@@ -114,6 +122,7 @@
   var CONTROLS = ["hide", "feed", "divider", "sources", "refresh", "divider", "contract", "usage", "divider", "theme"];
   var ACTIONS = ["rate", "why", "open", "copy"];
   var actionOrder;
+  var roomy = window.matchMedia("(min-width: 1080px)");  // room for the name of every control beside its icon
   function arrangePost(post) {
     var acts = post.querySelector(".acts");
     if (!acts) return;
@@ -128,7 +137,7 @@
   function arrange(design) {
     var root = document.documentElement, rail = document.querySelector(".rail"), want = design.arrange || {};
     root.dataset.sidebar = want.sidebar || "left";
-    root.dataset.labels = want.labels || "hover";
+    root.dataset.labels = want.labels || (roomy.matches ? "always" : "hover");
     root.dataset.actionLabels = want.action_labels || "both";
     root.dataset.figures = want.figures || "row";
     rail.querySelectorAll(".rule").forEach(function (rule) { rule.remove(); });
@@ -222,6 +231,7 @@
 
     paint(saved);
     system.addEventListener("change", function () { if (draft.mode === "system") paint(draft); });
+    roomy.addEventListener("change", function () { paint(draft); });
     if (!picker.showPopover) return;
     picker.hidden = trigger.hidden = false;
     picker.addEventListener("beforetoggle", function (event) {
@@ -449,7 +459,7 @@
         acts.appendChild(act("why", "Why this is here", ICON.why, null, "Why"));
         var because = el("div", "whytext", it.reason ? why(it) : "Ranked by personal value.");
         if (it.why_factors && it.why_factors.length) {
-          because.appendChild(el("small", "", "Ranking factors: " + it.why_factors.join(" · ")));
+          because.appendChild(el("small", "", "What put it at this place: " + it.why_factors.map(inWords).join(" · ")));
         }
         if (it.score != null) because.appendChild(el("small", "", "How sure the filter is: " + Math.round(it.score * 100) + " of 100"));
         if (it.updates && it.updates.length) {
@@ -511,9 +521,29 @@
     if (!count) requests.open = false;
   }
 
+  // ---- what is new comes first; a line says where the stories of the last look begin, and can fold them away
+  var firstOld = host.looked && queue.length ? queue.findIndex(function (it) { return !it.fresh; }) : -1;
+  function divider() {
+    var d = new Date(host.looked), today = d.toDateString() === new Date().toDateString();
+    var when = (today ? "" : d.toLocaleDateString([], { day: "numeric", month: "short" }) + ", ") + d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    var line = el("div", "since"), fold = el("button", "", "Hide them");
+    line.dataset.part = "since";
+    fold.type = "button";
+    fold.setAttribute("aria-expanded", "true");
+    fold.addEventListener("click", function () {
+      var off = ranked.classList.toggle("only-new");
+      fold.textContent = off ? "Show them" : "Hide them";
+      fold.setAttribute("aria-expanded", String(!off));
+    });
+    return add(line, el("span", "", (firstOld ? "Already here when you looked at " : "Nothing new since you looked at ") + when), fold);
+  }
+
   function append(n) {
     var frag = document.createDocumentFragment();
-    queue.slice(shown, shown + n).forEach(function (it) { frag.appendChild(render(it)); });
+    queue.slice(shown, shown + n).forEach(function (it, i) {
+      if (shown + i === firstOld) frag.appendChild(divider());
+      frag.appendChild(render(it));
+    });
     shown = Math.min(queue.length, shown + n);
     ranked.appendChild(frag);
     if (shown >= queue.length) { more.hidden = true; end.hidden = false; io.disconnect(); }
