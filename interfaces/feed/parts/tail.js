@@ -37,12 +37,8 @@
     if (!held.length) return;
     pill.classList.add("gone");
     col.classList.remove("has-new");
-    var top = pins.firstChild, below = ranked.firstChild, previous = newest;
+    var top = pins.firstChild, below = ranked.firstChild;
     items = items.concat(held);
-    newest = latest();
-    if (newest !== previous) {
-      feed.querySelectorAll(".newest").forEach(function (post) { post.classList.remove("newest"); });
-    }
     var delay = 0, stagger = reduce() ? 0 : 60;
     held.forEach(function (it) {
       var post = render(it);
