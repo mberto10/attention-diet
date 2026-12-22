@@ -8,7 +8,13 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).parents[1]
-os.environ.pop('TYPESAFE_API_KEY', None)  # a developer's own key must not give the tests a second route
+# A developer's own profile must not reach the tests: not their keys, and not their connectors.json,
+# which would replace the tool names the tests expect. Tests that write use a home of their own (Homes).
+for _key in ('OPENROUTER_API_KEY', 'TYPESAFE_API_KEY'):
+    os.environ.pop(_key, None)
+_profile = tempfile.TemporaryDirectory(prefix='attention-diet-tests-')
+for _name, _folder in (('ATTENTION_DIET_HOME', 'config'), ('ATTENTION_DIET_STATE', 'state')):
+    os.environ[_name] = str(Path(_profile.name) / _folder)
 sys.path.insert(0, str(ROOT / 'scripts'))
 
 import adapters  # noqa: E402,F401
