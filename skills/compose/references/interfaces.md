@@ -67,7 +67,7 @@ A story has `title`, `text`, `url`, `reason`, `section`, `source`, `service`, `a
 | `keys({ArrowRight: run})` | Shortcuts that stay quiet while the reader types |
 | `on(item => …)` | After a mark, a state or `seen` changed: repaint that story here |
 | `rate(item, label, comment)`, `settle(item, state)`, `refresh()` | The same actions without an element |
-| `tools` | The "3 new" and Refresh buttons: append it where you want them. Refresh is absent in a preview, except with `--stories new` |
+| `tools` | The "3 new" and Refresh buttons: append it where you want them. Refresh is absent in a preview, except with `--stories new`: with `bare`, give it a place of its own, or it covers a story in the corner and nobody sees that before it is their feed |
 | `story(item, ["title", "actions"])` | A ready-made story, from `source`, `title`, `detail`, `media`, `why`, `actions`. Plain on purpose: for a quick tool, not for a design |
 
 What every interface keeps:

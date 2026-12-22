@@ -189,7 +189,19 @@ var Attention = (function () {
     notices.append(el("p", { role: "alert", "data-part": "broken" }, "This interface has an error, so your stories are shown as a plain list. " + (error && error.message || error)));
     plain();
   }
+  // Without a bar the runtime's own words float over the layout: in its colours, whatever they are.
+  function blend() {
+    if (!("bare" in document.body.dataset)) return;
+    var ground = [document.body, document.documentElement].map(function (node) { return getComputedStyle(node).backgroundColor; })
+      .filter(function (colour) { return !/^transparent$|, 0\)$/.test(colour); })[0];
+    if (!ground) return;
+    part("bar").style.setProperty("--ground", ground); part("bar").style.setProperty("--text", getComputedStyle(document.body).color);
+  }
+  matchMedia("(prefers-color-scheme:dark)").addEventListener("change", function () { setTimeout(blend); });
   function draw() {
+    arrange(); blend();
+  }
+  function arrange() {
     root.textContent = ""; keys.map = null; bound = [];
     if (!tools.isConnected) part("bar").append(tools);  // a layout may have placed them on the page it drew before
     if (!items.length && !(options.empty && !fallback)) { root.append(el("p", { "data-part": "empty" }, "You’re all caught up.")); return; }

@@ -35,10 +35,10 @@ button:disabled{opacity:.5;cursor:default}
 @media (pointer:coarse){button{min-height:44px;padding:8px 14px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 /* bare: no bar. What the runtime must say floats in a corner, and only while there is something to say. */
-body[data-bare] [data-part=bar]{position:fixed;z-index:2147483000;inset:auto 16px 16px auto;margin:0;width:auto;height:auto;max-width:min(360px,calc(100vw - 32px));min-height:0;padding:8px 12px;flex-wrap:wrap;gap:8px;border:0;border-radius:8px;background:#17181A;color:#F4F4F2;font:14px/1.4 system-ui,sans-serif;box-shadow:0 2px 12px #0004}
+body[data-bare] [data-part=bar]{position:fixed;z-index:2147483000;inset:auto 16px 16px auto;margin:0;width:auto;height:auto;max-width:min(360px,calc(100vw - 32px));min-height:0;padding:8px 12px;flex-wrap:wrap;gap:8px;border:0;border-radius:8px;background:var(--ground,#17181A);color:var(--text,#F4F4F2);font:14px/1.4 system-ui,sans-serif;box-shadow:0 0 0 1px color-mix(in srgb,currentColor 25%,transparent),0 2px 12px #0003}
 body[data-bare] [data-part=bar] h1,body[data-bare] [data-part=status]:empty,body[data-bare] [data-part=notices]:empty,body[data-bare] [data-part=tools]:not(:has(button:not([hidden]))){display:none}
 body[data-bare] [data-part=bar]:not(:has([data-part=status]:not(:empty),[data-part=notices]:not(:empty),[data-part=tools] button:not([hidden]))){display:none}
 body[data-bare] [data-part=status]{color:inherit}
 body[data-bare] [data-part=notices] p{display:flex;gap:12px;align-items:center;padding:0;border:0;background:none}
-body[data-bare] [data-part=bar] button{border-color:#fff5}
+body[data-bare] [data-part=bar] button{border-color:color-mix(in srgb,currentColor 35%,transparent)}
 }
