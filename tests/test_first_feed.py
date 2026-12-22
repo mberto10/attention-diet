@@ -57,7 +57,7 @@ class FirstFeedTests(Homes):
         proposals.apply_proposal(proposal['proposal'])
 
     def test_a_changed_rule_counts_for_the_stories_in_the_feed_and_undo_brings_them_back(self):
-        everything = decider({}, default=0.9) if 'default' in decider.__code__.co_varnames else decider({'': 0.9})
+        everything = decider({'': 0.9})
         run = self.start(everything)
         before = self.feed()
         self.assertGreater(len(before), 1)
@@ -91,6 +91,22 @@ class FirstFeedTests(Homes):
         self.change([{'op': 'replace', 'path': '/classifiers/interesting/interests/1/focus', 'value': 'Tomatoes'}])
         pipeline.refresh(run, now=NOW + 120, opener=FixtureFeeds(), http=decider({'nothing at all': 0.9}))
         self.assertEqual(self.feed(NOW + 200), [row['title']])
+        again = pipeline.refresh(run, now=NOW + 300, opener=FixtureFeeds(), http=self.unasked)
+        self.assertEqual((again['kept'], self.feed(NOW + 400)), (0, [row['title']]))
+
+    def test_what_the_preview_promises_appears_even_when_the_source_no_longer_lists_it(self):
+        run = self.start(decider({'repeatable': 0.9}))
+        few = self.feed()
+        patch_ = [{'op': 'replace', 'path': '/classifiers/interesting/interests/1/focus', 'value': 'Anything'}]
+        promised = explore.effect('mine', {'contract': 'mine', 'patch': patch_}, http=decider({'': 0.9}), now=NOW + 60)['would_appear']
+        self.assertTrue(promised)
+        self.change(patch_)
+
+        class Gone:
+            def open(self, request, timeout):
+                raise OSError('offline')
+        pipeline.refresh(run, now=NOW + 120, opener=Gone(), http=decider({'': 0.9}))
+        self.assertEqual(sorted(self.feed(NOW + 200)), sorted(few + [r['title'] for r in promised]))
 
     def test_a_check_after_setup_brings_only_what_is_new(self):
         run = self.start(decider({'': 0.9}))

@@ -479,7 +479,7 @@ def kept_records(state):
     out, keys = [], set()
     for entry in state['lists'].values():
         for r in entry['records']:
-            if r['kept'] and r['key'] not in keys:
+            if r['kept'] and not r.get('stays') and r['key'] not in keys:
                 keys.add(r['key'])
                 out.append(dict(r, line=state['lines'].get(r['key'])))
     return out
@@ -624,8 +624,8 @@ def start_agent(run, now=None):
 
 
 def skip_refreshed(state):
-    """What an earlier Refresh judged is not judged again, unless the rules changed since: then what they
-    held back is asked again, and what the feed already shows stays as it is."""
+    """What an earlier Refresh judged is not judged again, unless a rule that compares the
+    items of one check has changed since. Other changed rules are asked from history (rules_changed.apply)."""
     before = refreshed_keys(state['run']['id'], state['started'] - REFRESH_MEMORY_DAYS * 86400)
     import rules_changed  # noqa: E402  (a sibling module that reads this one)
     again = rules_changed.held_before(state, history.run_states(state['run']['id'])) if before else set()

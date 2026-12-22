@@ -144,7 +144,7 @@ def kept(states, view, since, pinned_since, cross_contracts=(), contracts=None):
                 if prev and prev.get('kept') and not is_kept:
                     continue
                 row = dict(
-                    record, run=state['name'], line=(state.get('lines') or {}).get(record['key']),
+                    record, run=state['name'], line=(state.get('lines') or {}).get(record['key']) or (prev or {}).get('line'),
                     section=section.get('label'), needs_you=box,
                     first_found=found[record['key']],
                     must_show=_is_must_show(record),

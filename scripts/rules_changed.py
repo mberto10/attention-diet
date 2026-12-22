@@ -37,7 +37,7 @@ def judged(run_id, view, contracts, now, states=None):
                 continue
             by = rule(past['contracts'][entry['contract']], key)
             for record in entry['records']:
-                if by and not record.get('watch') and record.get('held') != 'No answer':
+                if by and not record.get('watch') and record.get('held') not in ('No answer', 'Shown before'):
                     out.setdefault(key, {})[record['key']] = (record, by)
     return out
 
@@ -57,17 +57,24 @@ def ask(state, key, records, http=None, now=None):
     return [r for r in entry['records'] if r.get('held') != 'No answer']
 
 
+def compares(by):
+    """A `top` rule compares the items of one check, so what it held back cannot be judged on its own."""
+    return isinstance(by['keep'], dict) and 'top' in by['keep']
+
+
 def held_before(state, states):
-    """Items a rule held back that has changed since: worth asking again when a source still has them."""
+    """Items such a rule held back before it changed: worth asking again when a source still has them."""
     out = set()
     for key, items in judged(state['run']['id'], state['view'], state['contracts'], state['started'], states).items():
         now_by = rule(state['contracts'][key.split('.')[0]], key)
-        out |= {k for k, (r, by) in items.items() if not r['kept'] and not r.get('withdrawn') and by != now_by}
+        if now_by and compares(now_by):
+            out |= {k for k, (r, by) in items.items() if not r['kept'] and not r.get('withdrawn') and by != now_by}
     return out
 
 
 def apply(state, view=None, http=None, now=None):
-    """Ask the changed rules about what the feed shows, and note on the state what leaves and what comes back."""
+    """Ask the changed rules about what this feed judged lately, and note on the state what leaves, comes or stays.
+    Every item asked gets a record, so the same rules never ask twice."""
     contracts, moment = state['contracts'], state['started']
     left = 0
     for key, items in judged(state['run']['id'], view or state['view'], contracts, moment).items():
@@ -75,20 +82,28 @@ def apply(state, view=None, http=None, now=None):
         if not entry or not now_by:
             continue
         have = {r['key'] for r in entry['records']}
-        rows = [r for k, (r, by) in items.items() if (r['kept'] or r.get('withdrawn')) and by != now_by and k not in have]
+        rows = [r for k, (r, by) in items.items() if by != now_by and k not in have
+                and (r['kept'] or r.get('withdrawn') or not compares(now_by))]
         if not rows or pipeline.over_budget(state, now):
             continue
-        liked = {k for (_, k), row in traces.labels(contracts[key.split('.')[0]], key).items() if row['label'] == 'like'}
+        liked = rated_up(contracts[key.split('.')[0]], key)
         before = {r['key']: r for r in rows}
         for record in ask(state, key, rows, http, now):
-            if record['key'] in liked and not record['kept']:
-                continue
-            if not record['kept']:
+            was = before[record['key']]
+            if was['kept'] and record['key'] in liked and not record['kept']:
+                record.update(kept=True, held=None, reason='You rated it up, so it stays')
+            if was['kept'] and record['kept']:
+                record['stays'] = True  # in the feed already: nothing new
+            elif was['kept'] or was.get('withdrawn') and not record['kept']:
                 record['withdrawn'] = True
-                left += bool(before[record['key']]['kept'])
+                left += bool(was['kept'])
             entry['records'].append({**record, 'asked_again': True})
     if left:
         state['notices'].append(f'{left} {"story" if left == 1 else "stories"} left the feed: your changed rules no longer keep them')
+
+
+def rated_up(contract, key):
+    return {k for (_, k), row in traces.labels(contract, key).items() if row['label'] == 'like'}
 
 
 def effect(run, contract_id, document, http=None, now=None):
@@ -112,13 +127,13 @@ def effect(run, contract_id, document, http=None, now=None):
             continue
         if new_by == rule(old, key):
             continue
-        if isinstance(new_by['keep'], dict) and 'top' in new_by['keep']:
+        if compares(new_by):
             rows = [r for r in rows if r['kept']]
             notes.append(f'{key} keeps only the best of each check: try it with `trial` to see what it would add')
         rows = rows[:ASKED]
         looked += len(rows)
         was = {r['key']: r['kept'] for r in rows}
-        liked = {k for (_, k), mark in traces.labels(old, key).items() if mark['label'] == 'like'}
+        liked = rated_up(old, key)
         for record in ask(state, key, rows, http, now) if rows else ():
             if was[record['key']] and not record['kept'] and record['key'] not in liked:
                 leave.append(row(record, key))
