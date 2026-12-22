@@ -254,6 +254,8 @@ def connector_stream(one, focus=''):
     fetch = {kind: values if whole or len(values) > 1 else values[0], 'max': limit}
     if any('{objective}' in a for a in args):
         fetch['objective'] = focus
+    if source['access']['type'] == 'agent':
+        fetch['window_days'] = 7  # a narrow subject seldom has news of the last two days; memory keeps repeats out
     stream = {'source': source['id'], 'lists': {kind: {'fetch': fetch, 'keep': 'every_post'}}}
     if source['access'].get('account_check'):
         require(nonempty(one.get('account')), f'{source["id"]} checks an account: --account {source["id"]}=ACCOUNT')

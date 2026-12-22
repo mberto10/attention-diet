@@ -135,7 +135,7 @@ class FilteredSetupTests(Homes):
         drafted = run_cli('draft', 'custom', '--id', 'mine', '--focus', 'SQLite internals', '--filter',
                           '--connector', 'gmail', 'in:inbox label:work', '--account', 'gmail=reader@example.com',
                           '--connector', 'github', 'sqlite', 'duckdb', '--connector-max', '7',
-                          '--connector', 'parallel-web', 'sqlite essays')
+                          '--connector', 'parallel-web', 'sqlite essays', '--connector', 'agent-web', 'sqlite news')
         threads = drafted['coverage_threads']
         self.assertEqual(threads['gmail']['account'], 'reader@example.com')
         self.assertEqual(threads['gmail']['lists']['query']['fetch'], {'query': 'in:inbox label:work', 'max': 7})
@@ -143,6 +143,7 @@ class FilteredSetupTests(Homes):
         # a tool that takes the queries as one list gets a list of one, and the objective, as --parallel gives it
         self.assertEqual(threads['parallel-web']['lists']['query']['fetch'],
                          {'query': ['sqlite essays'], 'max': 7, 'objective': 'SQLite internals'})
+        self.assertEqual(threads['agent-web']['lists']['query']['fetch'], {'query': 'sqlite news', 'max': 7, 'window_days': 7})
         kind, stream = next(iter(threads['github']['lists'].items()))
         self.assertEqual(stream['fetch'][kind], ['sqlite', 'duckdb'])
         self.assertEqual(stream['classify'], 'interesting')
