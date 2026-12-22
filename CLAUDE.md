@@ -37,7 +37,8 @@ One pipeline, small modules, each with one job. The agent does only what Python 
 | `scripts/models.py` | The decision models OpenRouter offers, and a test of one against a classifier's questions. |
 | `scripts/memory.py` | The local store of shown items; documents for an optional Supermemory mirror. |
 | `scripts/interfaces.py` | The interfaces from `interfaces/catalog.json` and the reader's own from the config home, the template each uses per target, the join of a template with its `parts/`, and of a layout with the runtime. |
-| `scripts/interface_check.py` | Reads a layout, draws it with no, many and awkward stories where Playwright is installed, tries its controls and takes pictures. |
+| `scripts/interface_check.py` | Reads a layout, draws it with every sample feed where Playwright is installed, tries its controls, counts the screens a feed takes and takes pictures. |
+| `scripts/interface_samples.py` | The fictional feeds it draws: six different contracts (one source, many, wide, mail, papers, posts), none, awkward and arriving stories. |
 | `scripts/views.py` | One renderer for every view: an interface or a template of your own. |
 | `scripts/newspaper.py` | The edition that the Newspaper interface shows, rendered in Python. |
 | `scripts/contract.py` | The store: validate, install and list contracts, views, runs and sources; the versions an install replaced, and putting one back. |
@@ -155,7 +156,7 @@ An **interface** is how a reader reads (structure and controls); a **theme** is 
 python3 SCRIPTS/start.py interface list
 python3 SCRIPTS/start.py interface new sunday --from posters   # one of your own; without --from, working controls and no look
 python3 SCRIPTS/start.py interface check sunday --shots FOLDER # problems, notes and pictures
-python3 SCRIPTS/start.py preview builder --interface sunday --stories many   # none, many, hard or new
+python3 SCRIPTS/start.py preview builder --interface sunday --stories many   # one-source, many, wide, mail, papers, posts, none, hard or new
 python3 SCRIPTS/start.py interface use one-at-a-time --view VIEW   # an installed view; streams, sections and theme stay
 python3 SCRIPTS/start.py preview researcher --interface newspaper --theme folio --mode dark   # fictional stories; without --interface, the live feed
 ```

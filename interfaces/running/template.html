@@ -31,9 +31,11 @@ body{background:var(--paper);color:var(--type);display:block}
 </style>
 <script>
 Attention.interface((feed, page) => {
-  const { el, bind, ago, seen, keys } = Attention;
+  const { el, bind, ago, seen, keys, who, detail } = Attention;
   const all = [...feed.requests, ...feed.stories], heads = [];
-  const size = all.length <= 9 ? "clamp(38px,6.1vw,104px)" : all.length <= 30 ? "clamp(30px,4vw,68px)" : "clamp(24px,2.6vw,44px)";
+  const from = item => item.needs_you ? who(item) || "Needs you" : item.section;
+  const letters = all.reduce((n, item) => n + item.title.length + from(item).length / 4, 0);  // long headlines fill the page as much as many do
+  const size = all.length <= 9 && letters <= 450 ? "clamp(38px,6.1vw,104px)" : letters <= 1100 ? "clamp(30px,4vw,68px)" : letters <= 2500 ? "clamp(24px,2.6vw,44px)" : "clamp(20px,2.1vw,36px)";
   const flow = el("div", { class: "flow", style: `--size:${size}` });
   let panel = null, open = -1;
 
@@ -43,9 +45,9 @@ Attention.interface((feed, page) => {
     const item = all[i], act = (text, action) => bind(el("button", { type: "button" }, text), item, action);
     open = i; seen(item); flow.classList.add("reading"); heads[i].setAttribute("aria-expanded", "true");
     panel = el("div", { class: "more" },
-      el("div", {}, el("p", {}, item.text || item.reason)),
+      el("div", {}, el("p", {}, detail(item) || item.reason)),
       el("div", { class: "side" },
-        el("p", {}, [item.author, item.published && ago(item.published)].filter(Boolean).join(", ")),
+        el("p", {}, [who(item), item.published && ago(item.published)].filter(Boolean).join(", ")),
         item.url && el("a", { href: item.url, target: "_blank", rel: "noopener noreferrer" }, "Read the original"),
         act("More like this", "like"), act("Less like this", "dislike"), bind(el("input", { placeholder: "Why? (optional)" }), item, "comment"),
         act("Done", "done"), act("Ask me tomorrow", "snoozed"), act("Dismiss", "dismissed")));
@@ -57,9 +59,9 @@ Attention.interface((feed, page) => {
   all.forEach((item, i) => {
     const weight = Math.round(640 - 380 * i / Math.max(1, all.length - 1));
     const head = el("span", { class: item.needs_you ? "head ask" : "head", role: "button", tabindex: 0, "aria-expanded": "false", "data-part": "story", "data-open": true, style: `--w:${weight}`,
-      onclick: () => show(i), onkeydown: e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); show(i); } } }, item.title.replace(/[.…]$/, ""));
+      onclick: () => show(i), onkeydown: e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); show(i); } } }, item.title.replace(/\.$/, ""));
     heads.push(head);
-    flow.append(head, String.fromCodePoint(8288), el("span", { class: "from" }, item.needs_you ? "Needs you" : item.section), " ");
+    flow.append(head, String.fromCodePoint(8288), el("span", { class: "from" }, from(item)), " ");
   });
   flow.append(el("span", { class: "stop" }, all.length ? "And that is everything." : "Nothing new. That is everything."));
   page.append(flow);

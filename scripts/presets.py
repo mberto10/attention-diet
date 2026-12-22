@@ -19,6 +19,7 @@ from common import PLUGIN, digest, nonempty, read_json, require, state_home, val
 import feed_server
 import import_feeds
 import interface_check
+import interface_samples
 import interfaces
 import pipeline
 import refresh as refresh_api
@@ -551,7 +552,7 @@ def main():
     parser.add_argument('--interface', '--page', choices=interfaces.known(), metavar='INTERFACE',
                         help='how to read it: ' + ', '.join(live()) + ' for the live feed (default: feed); ' + ', '.join(pages())
                              + ' for the page a full check writes (default: front-page). preview shows the one you name')
-    parser.add_argument('--stories', choices=interface_check.SAMPLES, help='preview of a live interface: show it with this feed instead of the usual one')
+    parser.add_argument('--stories', choices=interface_samples.SAMPLES, help='preview of a live interface: show it with this feed instead of the usual one')
     parser.add_argument('--view', help='open an existing feed view (default: RUN-feed)')
     parser.add_argument('--theme', help='preview: try this theme. adopt: use it for the new feed and its page')
     parser.add_argument('--mode', choices=themes.MODES, help='with --theme: light, dark or your system setting (default)')
@@ -618,7 +619,7 @@ def main():
             if args.interface in pages():
                 return feed_server.run_server(feed_server.make_page_server(lambda: preview_page(state, args.theme)), launch=not args.no_browser)
             return feed_server.serve(args.name, args.name + '-feed', preview=spec['title'], launch=not args.no_browser,
-                                     sample=interface_check.SAMPLES.get(args.stories))
+                                     sample=interface_samples.SAMPLES.get(args.stories))
     if args.name == 'custom':
         require((args.sources or args.url or args.imported or args.gmail or args.parallel or args.connector) and args.focus,
                 'Use --sources, --url, --import, --gmail, --parallel or --connector together with --focus for a custom feed')
