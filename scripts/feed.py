@@ -139,7 +139,7 @@ def parse(document):
         require(channel is not None, 'RSS document has no channel')
         header = {'title': _text(channel, 'title'), 'link': web_link(_text(channel, 'link'))}
         raw = [{'id': _text(item, 'guid'), 'link': _text(item, 'link'), 'title': _text(item, 'title'),
-                'author': _text(item, DC + 'creator', 'author'), 'published': _text(item, 'pubDate', DC + 'date'),
+                'author': _text(item, DC + 'creator', 'author'), 'source': _text(item, 'source'), 'published': _text(item, 'pubDate', DC + 'date'),
                 'body': _text(item, 'description', MEDIA + 'description', CONTENT + 'encoded')}
                for item in channel.findall('item')]
         kind = 'rss'
@@ -162,9 +162,11 @@ def parse(document):
         if not identifier:
             unidentified += 1  # Counted, never given a made-up identity.
             continue
-        title = plain(item['title'])
+        title, paper = plain(item['title']), plain(item.get('source') or '')
+        if paper and title.endswith(' - ' + paper):  # a news search names the paper behind each headline
+            title = title[:-len(' - ' + paper)].rstrip()
         text, truncated = clip(plain(item['body']))
-        sender = plain(item['author']) or header['title'] or 'Unnamed feed'
+        sender = plain(item['author']) or paper or header['title'] or 'Unnamed feed'
         occurred = timestamp(item['published'])
         basis = {'sender': sender, 'text': (title + '\n' + text).strip() or title or identifier}
         if occurred:
@@ -198,7 +200,7 @@ def locate(url, opener=None):
     validate_public_https(url)
     opener = opener or urllib.request.build_opener(_HttpsOnly(), urllib.request.HTTPSHandler(context=tls_context()))
     request = urllib.request.Request(url, headers={'User-Agent': USER_AGENT,
-        'Accept': 'application/atom+xml, application/rss+xml, application/xml;q=0.9, text/xml;q=0.8'})
+        'Accept': 'application/atom+xml, application/rss+xml, application/xml;q=0.9, text/xml;q=0.8, */*;q=0.5'})  # some sites answer 415 without the last
     body, final = again(lambda: read(opener, request))
     require(len(body) <= MAX_BYTES, 'Feed document exceeds 5 MB; not read')
     return body, final
@@ -249,12 +251,20 @@ def discover(url, opener=None):
     raise ValueError('No feed found on this page')
 
 
+BACKLOG_SECONDS = 86400
+
+
 def fetch_url(url, max_items, seen=(), window_hours=None, now=None, opener=None):
-    """One bounded read of one feed: at most max_items unseen entries, in the order the feed lists them."""
+    """One bounded read of one feed: at most max_items unseen entries, in the order the feed lists them. A feed read
+    before goes on from there: what it listed a day or more before its newest seen entry was passed over then, and
+    is not brought back as new."""
     require(type(max_items) is int and max_items >= 0, 'max_items must be a nonnegative integer')
     parsed = parse(download(url, opener))
     keys, unseen, outside = set(seen), [], 0
     cutoff = (now or datetime.now(timezone.utc).timestamp()) - window_hours * 3600 if window_hours else None
+    read = [e['published'] for e in parsed['entries'] if e['published'] and identity.count_key(e['identifier']) in keys]
+    since = max(datetime.fromisoformat(p).timestamp() for p in read) - BACKLOG_SECONDS if read else None
+    cutoff = max(filter(None, (cutoff, since)), default=None)
     for item in parsed['entries']:  # a feed that lists one entry twice still counts it once
         if cutoff and item['published'] and datetime.fromisoformat(item['published']).timestamp() < cutoff:
             outside += 1

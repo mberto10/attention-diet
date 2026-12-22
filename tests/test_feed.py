@@ -1,5 +1,6 @@
 """Feed parsing for RSS 2.0, RSS 1.0 and Atom, and refusal of entity declarations. No network."""
 import unittest
+from unittest.mock import patch
 
 from helpers import ROOT
 import common
@@ -14,6 +15,19 @@ class FeedParseTests(unittest.TestCase):
             self.assertEqual(parsed['format'], kind)
             self.assertTrue(parsed['entries'])
             self.assertTrue(all(e['identifier'] for e in parsed['entries']))
+
+    def test_a_second_read_does_not_bring_the_backlog(self):
+        def item(n, day):
+            return (f'<item><guid>https://a.example/{n}</guid><link>https://a.example/{n}</link><title>Story {n} - The Paper</title>'
+                    f'<source url="https://a.example">The Paper</source><pubDate>{day} Jan 2027 08:00:00 GMT</pubDate></item>')
+
+        def read(items, seen=()):
+            with patch.object(feed, 'download', return_value=('<rss><channel><title>T</title>' + ''.join(items) + '</channel></rss>').encode()):
+                return [(e['title'], e['author']) for e in feed.fetch_url('https://a.example/feed', 1, seen)['entries']]
+        old = [item(3, '15'), item(2, '12'), item(1, '10')]
+        self.assertEqual(read(old), [('Story 3', 'The Paper')])
+        self.assertEqual(read(old, {'https://a.example/3'}), [])
+        self.assertEqual(read([item(4, '16')] + old, {'https://a.example/3'}), [('Story 4', 'The Paper')])
 
     def test_entity_declarations_are_refused(self):
         with self.assertRaisesRegex(ValueError, 'DOCTYPE or entities'):

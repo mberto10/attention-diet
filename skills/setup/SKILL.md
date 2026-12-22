@@ -120,7 +120,7 @@ python3 SCRIPTS/start.py draft PRESET|custom --id ID [--sources ID ...] [--url "
 
 Run the approved selection with `adopt` instead of `draft`, without `--review` and `--try`, and with `--yes`. If the user chose a theme, add `--theme ID`: it applies to the new feed and its page, and leaves other feeds alone. `adopt` checks the key once more and installs nothing when it does not work: go back to [the key](#the-key).
 
-- **Public sources only**: run `adopt ... --yes` as a session-bound background command. It creates the feed, reads the sources and serves it. Give the link, and say that the feed keeps this address, works on this computer while this session is open, and that "open my feed" brings it back any day.
+- **Public sources only**: run `adopt ... --yes` as a session-bound background command. It creates the feed, reads the sources and serves it. Give the link, and say that new stories come first and then the best match, not the newest, and that the feed keeps this address, works on this computer while this session is open, and that "open my feed" brings it back any day.
 - **With a connected service**: run `adopt ... --yes --no-serve`, then one full check per the [run skill](../attention-diet/SKILL.md) (confirm the exact tools, `ingest` with proof or `--unavailable "<reason>"`, `render`), then `python3 SCRIPTS/start.py open ID` in the background. A service that cannot be read shows as unavailable; the rest stays usable.
 
 ### Other adapters

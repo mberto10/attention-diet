@@ -40,7 +40,7 @@ An `ingest` error names the item and what is missing; fix the mapping, never the
 
 ## 3. Lines and the page
 
-`PYTHON SCRIPTS/pipeline.py kept --dir DIR` lists the kept items. Write one line per item, at most 140 characters, from the item's own text: what it is and why it is worth a look, no hype, no claim beyond the source. Then:
+`PYTHON SCRIPTS/pipeline.py kept --dir DIR` lists the kept items. Write one line per item, at most 140 characters, from the item's own text: what it is and why it is worth a look, no hype, no claim beyond the source. The live feed shows the source's own headline and your line under it, marked as yours; a page a run writes shows the line in its place. Then:
 
 ```sh
 PYTHON SCRIPTS/pipeline.py render --dir DIR --input - <<'JSON'
