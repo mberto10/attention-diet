@@ -73,7 +73,12 @@ def check(ident, shots=None):
     layout = interfaces.layout_of(ident)
     if not layout:
         raise ValueError(f'{ident} is a page of its own, not a layout: the plugin tests it')
-    problems, notes = read(layout.read_text()), []
+    text = layout.read_text()
+    problems, notes = read(text), []
+    if 'fresh' not in text:
+        notes.append('Nothing marks a new story: every tester missed that. Show item.fresh, for example as a small "New".')
+    if 'reason' not in text and 'why' not in text:
+        notes.append('Nothing says why a story is here: show item.reason, at least once it is open.')
     interfaces.template_text(layout)  # names a font or picture that is missing
     result = {'interface': ident, 'problems': problems, 'notes': notes, 'effort': {}, 'pictures': []}
     if problems:

@@ -73,7 +73,8 @@ python3 SCRIPTS/start.py draft custom --id ID --sources ID ... --url "Site name=
 ```
 
 - **One `--focus` per subject, plain and short** ("Vegetable gardening", "Medicine shortages"). A sentence, a list with "or", or a condition such as "that would help me at work" finds almost nothing. The review shows what the model is asked (`classifiers[].asks`) and how to word it (`wording`).
-- An `--exclude` names a kind of story ("Celebrity news"), and it beats every subject. Leave out one that would also catch what they want.
+- An `--exclude` names a kind of story ("Celebrity news"), and it beats every subject. Leave out one that would also catch what they want. Not a style of headline ("teaser headlines", "clickbait"): the model then drops good stories for how they are titled. Say that the subjects take care of most of it.
+- **No cap in a first feed**, also when they ask for "a few good things": the best of each site drops the rest unseen, good ones too. The feed puts the best first and folds away what they have seen; say so, and that a limit can follow once they know the feed.
 - Give each site its full name as people know it (`--url "Duluth News Tribune=https://…"`): the feed shows it beside every story.
 - The user's own words come first. Add a ready-made filter with `--classifier`, or start from a preset instead of `custom`, only when it says what they said.
 
@@ -84,6 +85,7 @@ Read `trial` as this person would. The bar for a first feed: **at least 15 stori
 | `per_interest` has a 0, or few `stories` | Add sites that are mostly about it; name the subject more plainly or broadly. `just_missed` shows what the wording leaves out |
 | Stories in `would_show` that do not fit | Name the subject more exactly, exclude that kind of story, or leave out the site |
 | `just_missed` or `left_out` holds things they would want | Broaden the wording, or drop the exclusion that caught them |
+| `per_source` keeps little of a site that is mostly about their subject | The wording is narrower than the subject: "chair seats, glues and finishes" misses a cabinet. Use the wider name ("Furniture making and repair") |
 | `per_source` with `failed`, or 0 kept | Replace the site |
 
 When a subject stays empty after that, say so in the proposal instead of hiding it. Never add a subject they did not name to fill the feed.
@@ -120,7 +122,7 @@ python3 SCRIPTS/start.py draft PRESET|custom --id ID [--sources ID ...] [--url "
 
 Run the approved selection with `adopt` instead of `draft`, without `--review` and `--try`, and with `--yes`. If the user chose a theme, add `--theme ID`: it applies to the new feed and its page, and leaves other feeds alone. `adopt` checks the key once more and installs nothing when it does not work: go back to [the key](#the-key).
 
-- **Public sources only**: run `adopt ... --yes` as a session-bound background command. It creates the feed, reads the sources and serves it. Give the link, and say that new stories come first and then the best match, not the newest, and that the feed keeps this address, works on this computer while this session is open, and that "open my feed" brings it back any day.
+- **Public sources only**: run `adopt ... --yes` as a session-bound background command. It creates the feed, reads the sources and serves it. Give the link, and say that new stories come first and then the best match, not the newest, that a story leaves the feed after three days unless they want it longer (`feed.days`, up to 14), and that the feed keeps this address, works on this computer while this session is open, and that "open my feed" brings it back any day.
 - **With a connected service**: run `adopt ... --yes --no-serve`, then one full check per the [run skill](../attention-diet/SKILL.md) (confirm the exact tools, `ingest` with proof or `--unavailable "<reason>"`, `render`), then `python3 SCRIPTS/start.py open ID` in the background. A service that cannot be read shows as unavailable; the rest stays usable.
 
 ### Other adapters

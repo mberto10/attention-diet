@@ -61,7 +61,8 @@ def page_style(theme):
                  'line rule': line, 'card chip tint': card, 'accent claret': accent}
         return ';'.join(f'--{name}:{value}' for group, value in names.items() for name in group.split())
     kind = theme['type']
-    story, label = FONTS[kind['font']], MONO if kind['metadata'] == 'mono' else SANS
+    story = FONTS[kind['font']]
+    label = MONO if kind['metadata'] == 'mono' else story if kind.get('everywhere') else SANS
     shared = f'--serif:{story};--display:{story};--text:{story};--sans:{label};--label:{label};--weight:{kind["weight"]};--glow:none'
     light, dark = 'color-scheme:light;' + colors(theme['light']), 'color-scheme:dark;' + colors(theme['dark'])
     return (f'<style data-theme-id="{theme["id"]}">:root{{{shared};{light}}}'
@@ -105,7 +106,7 @@ def notes(theme):
     if gone:
         out.append("Leaves out of a story's row: " + ', '.join(gone))
     if theme.get('css'):
-        out.append('Carries its own CSS.')
+        out.append('Carries its own CSS, so the feed asks once more before it saves a rule changed on the page: styling must not hide what the reader agrees to.')
     return out
 
 

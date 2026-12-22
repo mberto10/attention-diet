@@ -61,7 +61,7 @@
     document.removeEventListener("visibilitychange", look);
     fetch("/look", { method: "POST", headers: { "Content-Type": "application/json", "X-Attention-Token": host.token || "" }, body: "{}" }).catch(function () {});
   }
-  if (host.labels === "server" && !host.preview) { document.addEventListener("visibilitychange", look); look(); }
+  if (host.labels === "server" && !host.preview && !navigator.webdriver) { document.addEventListener("visibilitychange", look); look(); }  // an agent checking the page is not the reader looking
 
   // ---- the feed ends: when the sources were last checked, and Refresh where the host has it
   var refresh = byId("refresh");

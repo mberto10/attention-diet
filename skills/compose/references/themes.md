@@ -62,7 +62,7 @@ The [theme schema](../../../schemas/theme.schema.json) defines the available cho
 | Group | Fields |
 |---|---|
 | `layout` | Column `width` (480–880 px), row `padding` (8–36 px), `avatar` (circle, square, none), `media` (inline, thumbnail), image `radius` (0–32 px) and `actions` (spread puts a story's actions at the right end of its row, grouped right after the source's figures) |
-| `type` | Story `font` (system, serif, mono, humanist), `size` (14–26 at the default browser text size), `weight` (400, 500, 600, 700), `lineHeight` (1.15–1.85) and `metadata` (normal, mono, caps) |
+| `type` | Story `font` (system, serif, mono, humanist), `size` (14–26 at the default browser text size), `weight` (400, 500, 600, 700), `lineHeight` (1.15–1.85) and `metadata` (normal, mono, caps). `everywhere: true` gives the text under the headline, the buttons and the menu the same typeface and lets them grow with `size`: set it for "bigger letters" or "a proper serif", instead of CSS |
 | `light`, `dark` | Each has `background`, `text`, `muted`, `line` and `accent` in six-digit hex. The checker requires 4.5:1 contrast for text and muted text against the background and 3:1 for the accent. |
 
 ## Arrange the surface
@@ -77,6 +77,7 @@ The feed is made of modules that keep their behaviour wherever they sit: the con
 | `actions` | Which actions a story's row holds, in order: `rate`, `why`, `open`, `copy`. |
 | `action_labels` | `both`, `icons` or `text`. |
 | `figures` | `row` shows the source's stars, upvotes and comments in the row; `hidden` leaves them out. |
+| `dates` | `date` writes the day on every story ("21 Dec"); `age`, the default, writes "2d" for one of the last week. |
 
 A control the host does not offer (Usage in a preview) stays out whatever the theme says. `theme check` prints `notes`: what the theme leaves out, so nobody loses a module without knowing.
 

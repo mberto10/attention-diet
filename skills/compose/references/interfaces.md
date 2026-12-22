@@ -99,6 +99,8 @@ It draws the layout with the feeds of six different contracts, also further alon
 
 Fix the problems, then open every picture. The check finds what is broken, not what is dull or ugly. Ask of each one: is the idea still there, does anything collide, clip, break inside a word or run empty, is it still good with 70 stories from 25 sources, with a full inbox and at 390 px? Open `preview RUN --interface ID` as well and use it for a minute with their stories: move, open, rate, go back. The pictures show neither motion nor every place. Go round at least twice; the first version is rarely the good one.
 
+Never edit the plugin's own files, and do not offer to: an update removes the edit. Say what the settings cannot do.
+
 ## 4. Hand it over
 
 Give the reader the link of `preview RUN --interface ID`, with their own stories, and say what size, colour or position means. When they want it:
@@ -108,4 +110,4 @@ python3 SCRIPTS/start.py interface use sunday --view VIEW     # their feed view;
 PYTHON SCRIPTS/contract.py undo --kind view --id VIEW         # back to the one before
 ```
 
-The view needs target `server`. Sources, the contract map, usage and the refresh schedule live in the Feed interface, so say how to get back to it. A layout is code that can read the whole feed: never install one from someone else without reading it.
+The view needs target `server`. Sources, the Attention Contract, Usage, Theme and the refresh schedule live in the Feed interface: name each of them before the reader says yes, and say how to get back. Keep Why, New and both ratings in every layout unless they ask to lose one. A layout is code that can read the whole feed: never install one from someone else without reading it.
