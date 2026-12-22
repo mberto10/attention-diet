@@ -445,6 +445,9 @@ def ingest(state, key, payload=None, unavailable=None, http=None, now=None):
     require(not task.get('tools') or adapters.connector_tool(task.get('connector'), task['tools'], via),
             f'via must be one of {task.get("tools")}' + (f', or the same tool under a namespace that names {task["connector"]}'
                                                        if task.get('connector') else ''))
+    undated = [raw.get('url') for raw in payload['items'] if isinstance(raw, dict) and not treg_source.moment(raw.get('published'))]
+    require(task['access'] != 'agent' or not undated, 'No date that can be read for ' + ', '.join(map(str, undated)) + '. A front page or an old report '
+            'would pass for news. Open each page and give its date as published (2027-01-31, or a time with its zone), or leave the page out. Never guess one.')
     accept_items(state, key, payload['items'], via, http, now)
 
 

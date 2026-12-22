@@ -11,7 +11,7 @@ installed view.
 Two ranking modes are supported per contract (`feed.mode`):
 
 - `legacy` (default): scores each kept record from relevance (1 when unscored), discovery freshness
-  and within-list engagement, decaying repeated items of the same list found the same day.
+  and within-list engagement, decaying repeated items of the same list, or about the same interest, found the same day.
 - `cross_source` (opt-in): cross_source.py orders a bounded pool across sources, groups coverage of
   one story and explains the leading factors.
 
@@ -223,8 +223,11 @@ def rank(view, records, now, contracts=None):
     repeats = {}
     for record in sorted(posts, key=lambda r: (-r['score'], tie(r))):
         day = datetime.fromtimestamp(record['first_found'], timezone.utc).date()
-        seen = repeats.get((record['list'], day), 0)
-        repeats[(record['list'], day)] = seen + 1
+        contract_id, about = record['list'].split('.')[0], (record.get('scores') or {}).get('best_interest')
+        turns = [(record['list'], day)] + ([(contract_id, about, day)] if about else [])  # neither one site nor one subject fills the top
+        seen = max(repeats.get(turn, 0) for turn in turns)
+        for turn in turns:
+            repeats[turn] = repeats.get(turn, 0) + 1
         record['score'] = round(record['score'] * own[record['list'].split('.')[0]]['repeat_decay'] ** seen, 4)
     return {'pinned': pinned, 'ranked': sorted(posts, key=lambda r: (-r['score'], tie(r)))}
 

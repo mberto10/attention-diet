@@ -150,7 +150,7 @@ def describe(contract):
                       f'repeated items of one stream decay ×{feed["repeat_decay"]:g} and repeated authors decay ×{feed["author_decay"]:g}.']
         else:
             lines += ['', '## Feed', f'The feed shows the last {feed["days"]} days and orders by {shares}. Freshness falls to 0 '
-                      f'{feed["freshness_hours"]:g} hours after a run first found the item; each further item of one stream found '
+                      f'{feed["freshness_hours"]:g} hours after a run first found the item; each further item of one stream or about one interest found '
                       f'the same day counts {feed["repeat_decay"]:g} times the one before.']
     mirror = contract['memory'].get('mirror')
     lines += ['', f'Shown items are remembered in {contract["memory"]["directory"]}'

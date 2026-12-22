@@ -84,17 +84,26 @@ class OwnInterfaceTests(Reading):
         self.assertEqual(view['template_path'], made['layout'])
         self.assertIs(options['sample'], interface_samples.many)
 
+    def test_a_layout_without_new_or_why_is_named(self):
+        interfaces.new('mine')
+        layout = interfaces.layout_of('mine')
+        layout.write_text(layout.read_text().replace('item.fresh', 'false').replace('item.reason', '""'))
+        notes = ' '.join(interface_check.check('mine')['notes'])
+        self.assertIn('marks a new story', notes)
+        self.assertIn('why a story is here', notes)
+
     def test_the_check_draws_the_starter_and_finds_what_is_wrong(self):
         interfaces.new('mine')
         shots = common.home() / 'shots'
         result = interface_check.check('mine', shots)
         self.assertEqual(result['problems'], [])
         if not sync_playwright or not result['pictures']:
-            self.assertIn('Not drawn', result['notes'][0])
+            self.assertIn('Not drawn', ' '.join(result['notes']))
             return
         names = {p.stem for p in shots.glob('*.png')}
         self.assertLessEqual({'usual-1280-light', 'many-390-dark-further', 'none-1280-light', 'opened-1280', 'opened-390', 'new-1280'}, names)
         self.assertEqual(result['effort']['wide, 390 px']['items'], 71)
+        self.assertEqual(result['notes'], [])
         layout = interfaces.layout_of('mine')
         good = layout.read_text()
         layout.write_text(good.replace('</style>', 'article{width:2000px}</style>').replace('"done"', '"snoozed"'))

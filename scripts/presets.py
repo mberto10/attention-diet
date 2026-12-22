@@ -254,6 +254,8 @@ def connector_stream(one, focus=''):
     fetch = {kind: values if whole or len(values) > 1 else values[0], 'max': limit}
     if any('{objective}' in a for a in args):
         fetch['objective'] = focus
+    if source['access']['type'] == 'agent':
+        fetch['window_days'] = 7  # a narrow subject seldom has news of the last two days; memory keeps repeats out
     stream = {'source': source['id'], 'lists': {kind: {'fetch': fetch, 'keep': 'every_post'}}}
     if source['access'].get('account_check'):
         require(nonempty(one.get('account')), f'{source["id"]} checks an account: --account {source["id"]}=ACCOUNT')
@@ -442,7 +444,7 @@ def documents(doc, title, preview=False, page=None, reader='feed', labels=None):
     for thread, coverage in doc['coverage_threads'].items():
         for name in coverage['lists']:
             source = view_sync.catalog_entry(coverage, name)
-            label = (labels or {}).get(name) or source.get('name', name.replace('-', ' ').title())
+            label = (labels or {}).get(name) or source.get('name') or view_sync.plain_label(coverage['source'], name)
             section = {'from': f'{ident}.{thread}.{name}', 'label': label}
             # A stream its adapter boxes (a mail inbox) needs the reader only once it is judged; unfiltered, it is just a list.
             boxed = view_sync.source_section(coverage['source'], name) if coverage['lists'][name].get('classify') else {}

@@ -47,7 +47,7 @@ Attention.interface((feed, page) => {
     panel = el("div", { class: "more" },
       el("div", {}, el("p", {}, detail(item) || item.reason)),
       el("div", { class: "side" },
-        el("p", {}, [who(item), item.published && ago(item.published)].filter(Boolean).join(", ")),
+        el("p", {}, [item.fresh && "New", who(item), item.published && ago(item.published)].filter(Boolean).join(", ")),
         item.url && el("a", { href: item.url, target: "_blank", rel: "noopener noreferrer" }, "Read the original"),
         act("More like this", "like"), act("Less like this", "dislike"), bind(el("input", { placeholder: "Why? (optional)" }), item, "comment"),
         act("Done", "done"), act("Ask me tomorrow", "snoozed"), act("Dismiss", "dismissed")));

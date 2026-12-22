@@ -36,6 +36,12 @@ def source_section(source_id, name):
         return {}
 
 
+def plain_label(source_id, name):
+    """A stream's name for the reader when nobody gave it one."""
+    named = source_section(source_id, name)
+    return named['label'] if named.get('label') and not named.get('layout') else name.replace('-', ' ').title()
+
+
 def catalog_entry(thread, name):
     """The catalog's entry for a stream, when the stream reads that address: another feed may have the same short name."""
     if thread['source'] != 'feed':

@@ -102,7 +102,7 @@ Attention.interface((feed, page) => {
     const item = feed.stories[i]; at = i; seen(item);
     sheet.style.cssText = paint(item) + ";view-transition-name:poster";
     sheet.replaceChildren(art(item), el("div", { class: "read" },
-      el("div", { class: "src" }, el("span", {}, [item.section, who(item) !== item.section && who(item), item.published && ago(item.published)].filter(Boolean).join(", ")),
+      el("div", { class: "src" }, el("span", {}, [item.fresh && "New", item.section, who(item) !== item.section && who(item), item.published && ago(item.published)].filter(Boolean).join(", ")),
         el("span", { class: "keys" }, el("button", { type: "button", onclick: close }, "Close"))),
       el("h2", {}, item.title), detail(item) && el("p", {}, detail(item)),
       el("div", { class: "keys" }, item.url && el("a", { href: item.url, target: "_blank", rel: "noopener noreferrer" }, "Read it"),

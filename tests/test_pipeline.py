@@ -1,4 +1,5 @@
 """One run end to end: Python lists, agent lists with proof, pooled lists, the view and memory. No network."""
+from datetime import datetime, timezone
 import json
 from pathlib import Path
 import unittest
@@ -257,7 +258,7 @@ class BuiltinSearchTests(MorningRun):
 
     def results(self, via='WebSearch', url='https://news{i}.example/ecb'):
         return {'via': via, 'items': [{'identifier': url.format(i=i), 'url': url.format(i=i), 'title': f'Essay {i} on craft',
-                                       'text': 'inspiring lessons on craft'} for i in range(2)]}
+                                       'text': 'inspiring lessons on craft', 'published': datetime.fromtimestamp(NOW - 3600, timezone.utc).isoformat()} for i in range(2)]}
 
     def test_only_the_hosts_own_search_and_https_links_are_taken(self):
         state = self.start()
@@ -271,6 +272,17 @@ class BuiltinSearchTests(MorningRun):
         pipeline.ingest(state, self.LIST, self.results(via='functions.web_search'), http=self.http, now=NOW)  # Codex
         records = state['lists'][self.LIST]['records']
         self.assertEqual((state['lists'][self.LIST]['status'], len(records), records[0]['via']), ('done', 2, 'functions.web_search'))
+
+    def test_a_page_without_a_date_is_refused(self):
+        state = self.start()
+        results = self.results()
+        for unread in (None, '2025-01-01T12:00:00', 'last week'):  # a date nobody can read is none
+            results['items'][1]['published'] = unread
+            with self.assertRaisesRegex(ValueError, 'No date that can be read for https://news1.example/ecb'):
+                pipeline.ingest(state, self.LIST, results, http=self.http, now=NOW)
+        results['items'].pop()
+        pipeline.ingest(state, self.LIST, results, http=self.http, now=NOW)
+        self.assertEqual(len(state['lists'][self.LIST]['records']), 1)
 
     def test_an_intent_stream_validates_and_waits_for_the_agent(self):
         contract = example('contracts/morning_attention.json')

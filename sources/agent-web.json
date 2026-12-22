@@ -19,12 +19,12 @@
   "window_days": 2,
   "fetch": {
     "query": {
-      "does": "One web search per query, with the window in the words of the query (today's date, \"this week\"). Each result link becomes one item, with the search's own words about it as text; never write text the search did not return. When several results report the same event (one rate decision, one data release, one market move), hand over only one of them: the outlet that reported it first or most fully, not a rewrite or a roundup. Give published only when the result or the page states it.",
+      "does": "One web search per query, with the window in the words of the query (today's date, \"this week\"). Each result link becomes one item, with the search's own words about it as text; never write text the search did not return. When several results report the same event (one rate decision, one data release, one market move), hand over only one of them: the outlet that reported it first or most fully, not a rewrite or a roundup. Give published as the result or the page states it; leave out a page that states no date.",
       "tool": "WebSearch",
       "open_page": "WebFetch (Claude Code) only to read a page's date or what it reports when the search's words do not say it; never for a page the search did not return."
     },
     "intent": {
-      "does": "The agent plans its own searches for the intent: start broad for the window (name today's date or \"this week\" in the words, since the search has no date filter), then follow what the first results show matters most, with more specific searches, up to max_searches in all. Each result link becomes one item, with the search's own words about it as text; never write text the search did not return. When several results report the same event, hand over only one of them: the outlet that reported it first or most fully, not a rewrite or a roundup. Give published only when the result or the page states it. Hand over every result that fits the intent, up to max: the classifier, not the agent, decides what is kept.",
+      "does": "The agent plans its own searches for the intent: start broad for the window (name today's date or \"this week\" in the words, since the search has no date filter), then follow what the first results show matters most, with more specific searches, up to max_searches in all. Each result link becomes one item, with the search's own words about it as text; never write text the search did not return. When several results report the same event, hand over only one of them: the outlet that reported it first or most fully, not a rewrite or a roundup. Give published as the result or the page states it; leave out a page that states no date. Hand over every result that fits the intent, up to max: the classifier, not the agent, decides what is kept.",
       "tool": "WebSearch",
       "max_searches": 8,
       "open_page": "WebFetch (Claude Code) only to read a page's date or what it reports when the search's words do not say it; never for a page the search did not return."
@@ -35,7 +35,15 @@
     "pattern": "^https://",
     "describe": "The https link exactly as the search returned it."
   },
-  "window": "The search has no date filter: items older than the window are dropped by the pipeline; items without a date are kept and marked undated.",
+  "sections": {
+    "query": {
+      "label": "Web search"
+    },
+    "intent": {
+      "label": "Web search"
+    }
+  },
+  "window": "The search has no date filter: items older than the window are dropped by the pipeline; an item without a date is refused, because a front page or an old report would pass for news.",
   "item": {
     "identity": "The page URL without tracking parameters.",
     "author": "The site's domain.",
@@ -44,7 +52,7 @@
       "url",
       "title",
       "author (the site's domain)",
-      "published (when the page states it)",
+      "published (as the result or the page states it)",
       "text (the search's words about the result)"
     ]
   }
