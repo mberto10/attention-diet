@@ -9,10 +9,12 @@ import urllib.request
 
 from helpers import Homes, NOW, common, contract_api, decider, pipeline
 from test_presets import FixtureFeeds
+import classify
 import explore
 import feed_server
 import presets
 import proposals
+import rules_changed
 import ranking
 import traces
 
@@ -98,6 +100,20 @@ class FirstFeedTests(Homes):
 
     def unasked(self, *_args, **_kwargs):
         raise AssertionError('No model call expected')
+
+    def test_only_an_answer_of_the_model_that_was_asked_is_remembered(self):
+        entry, asked = {'title': 'Tomatoes'}, classify.questions({'interests': [{'id': 'a', 'focus': 'Tomatoes'}]}, 'articles')
+        for model, served, kept in (('~google/gemini-decision-latest', 'google/gemini-decision-2', True), ('typesafe/jev-1.16', 'other/model', False)):
+            fresh = {}
+            call = rules_changed.remembering({}, fresh, decider({'': 0.9}, model=served), [model])
+            if kept:
+                first = classify.ask(model, entry, asked, call)
+                again = rules_changed.remembering(fresh, {}, self.unasked, [model])
+                self.assertEqual(classify.ask(model, entry, asked, again)[0], first[0])
+            else:
+                with self.assertRaises(classify.WrongModel):
+                    classify.ask(model, entry, asked, call)
+                self.assertEqual(fresh, {})
 
     def test_a_story_rated_up_stays(self):
         run = self.start(second({'': 0.9}))

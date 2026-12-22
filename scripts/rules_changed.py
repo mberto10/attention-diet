@@ -71,17 +71,20 @@ def answered_before(state, key, records):
     return out
 
 
-def remembering(known, fresh, http=None):
-    """The decisions call that asks only what `known` does not answer, and notes what it learns in `fresh`."""
+def remembering(known, fresh, http=None, models=()):
+    """The decisions call that asks only what `known` does not answer, and notes in `fresh` what one of these
+    models answered; an answer by another model counts for nothing."""
+    asked_for = {classify.route(m)[2]: m for m in models}
     def call(url, key_env, sent):
         ids = {n: digest([sent['model'], sent['state'], q]) for n, q in sent['questions'].items()}
         have = {n: {'type': q['type'], q['type']: known[ids[n]]} for n, q in sent['questions'].items() if ids[n] in known}
         rest = {n: q for n, q in sent['questions'].items() if n not in have}
         if not rest:
-            return {'model': sent['model'], 'answers': have, 'usage': {'cost': 0, 'input_tokens': 0}}
+            return {'model': sent['model'].lstrip('~'), 'answers': have, 'usage': {'cost': 0, 'input_tokens': 0}}
         reply = (http or classify.post_json)(url, key_env, {**sent, 'questions': rest})
         got = reply.get('answers') if isinstance(reply.get('answers'), dict) else {}
-        for name, q in rest.items():
+        right = classify.serves(asked_for.get(sent['model'], sent['model']), str(reply.get('model') or ''))
+        for name, q in rest.items() if right else ():
             answer = got.get(name)
             if isinstance(answer, dict) and type(answer.get(q['type'])) in (int, float):
                 fresh[ids[name]] = answer[q['type']]
@@ -100,8 +103,10 @@ def ask(state, key, records, http=None, now=None):
     entry = {'contract': contract['id'], 'thread': thread, 'list': name, 'records': []}
     alone = {**state, 'contracts': {**state['contracts'], contract['id']: contract}, 'lists': {key: entry}, 'shown_stories': []}
     stored, fresh = read_json(answers_path()) if answers_path().is_file() else {}, {}
+    by = contract['classifiers'].get(spec.get('classify'))
+    models = [m for m in (by['model'], classify.fallback_of(by)) if m] if by else []
     known = {**stored, **answered_before(state, key, records)}
-    pipeline.decide(alone, key, [{k: r.get(k) for k in pipeline.ITEM_FIELDS} for r in records], remembering(known, fresh, http), now)
+    pipeline.decide(alone, key, [{k: r.get(k) for k in pipeline.ITEM_FIELDS} for r in records], remembering(known, fresh, http, models), now)
     if fresh:
         write_json(answers_path(), dict(list({**stored, **fresh}.items())[-REMEMBERED:]))
     state['charged_micro'] = alone['charged_micro']
