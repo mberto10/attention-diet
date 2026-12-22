@@ -1,0 +1,139 @@
+"""What a stranger's first days need: a draft tried before it is agreed, one feed at one address, and rules that
+count for the stories already there."""
+import copy
+import json
+import threading
+import unittest
+from unittest.mock import patch
+import urllib.request
+
+from helpers import Homes, NOW, common, contract_api, decider, pipeline
+from test_presets import FixtureFeeds
+import explore
+import feed_server
+import presets
+import proposals
+import ranking
+import traces
+
+SPEC = {'schema': 'attention-preset/1', 'id': 'mine', 'title': 'My feed', 'focus': 'methods; gardening', 'sources': ['github'], 'suggestions': []}
+JUDGE = {'focus': ['Repeatable methods', 'Vegetable gardening']}
+
+
+class FirstFeedTests(Homes):
+    def feed(self, now=NOW):
+        view = contract_api.load('view', 'mine-feed')
+        return [r['title'] for r in ranking.order('mine', view, now, {'mine': contract_api.load('contract', 'mine')})['ranked']]
+
+    def test_each_subject_is_an_interest_of_its_own(self):
+        doc = presets.draft(SPEC, judge={'focus': ['Vegetable gardening', 'Medicine shortages', 'Vegetable gardening', '園芸']})
+        self.assertEqual([i['id'] for i in doc['classifiers']['interesting']['interests']],
+                         ['vegetable-gardening', 'medicine-shortages', 'in-your-words'])
+        self.assertEqual(doc['coverage_threads']['feeds']['lists']['github']['fetch']['window_days'], presets.FILTERED_DAYS)
+
+    def test_a_check_shows_its_stories_in_the_feed_unless_a_page_was_chosen(self):
+        doc = presets.draft(SPEC, judge=JUDGE)
+        self.assertEqual(presets.documents(doc, 'Mine')[2][1]['view'], 'mine-feed')
+        self.assertEqual(presets.documents(doc, 'Mine', page='newspaper')[2][1]['view'], 'mine')
+
+    def test_a_draft_can_be_tried_and_leaves_nothing_behind(self):
+        http = decider({'repeatable': 0.9})
+        tried = presets.try_out(SPEC, judge=JUDGE, refresh=lambda run: pipeline.refresh(run, now=NOW, opener=FixtureFeeds(), http=http))
+        self.assertEqual(tried['stories'], sum(tried['per_interest'].values()))
+        self.assertGreater(tried['stories'], 0)
+        self.assertTrue(any('too few for a first feed' in n for n in tried['notes']))
+        self.assertFalse(self.home.exists() or self.state.exists())
+        with self.assertRaisesRegex(ValueError, 'reads public sites'):
+            presets.try_out(dict(SPEC, sources=[]), judge=JUDGE)
+
+    def start(self, http):
+        run = presets.install(SPEC, judge=JUDGE)
+        pipeline.refresh(run, now=NOW, opener=FixtureFeeds(), http=http)
+        return run
+
+    def change(self, patch_):
+        current = contract_api.load('contract', 'mine')
+        proposal = proposals.prepare({'reason': 'less', 'patch': patch_}, 'mine', expected_digest=common.digest(current))
+        proposals.apply_proposal(proposal['proposal'])
+
+    def test_a_changed_rule_counts_for_the_stories_in_the_feed_and_undo_brings_them_back(self):
+        everything = decider({}, default=0.9) if 'default' in decider.__code__.co_varnames else decider({'': 0.9})
+        run = self.start(everything)
+        before = self.feed()
+        self.assertGreater(len(before), 1)
+        only_method = decider({'repeatable': 0.9})
+        patch_ = [{'op': 'replace', 'path': '/classifiers/interesting/interests/1/focus', 'value': 'Tomatoes'}]
+        seen = explore.effect('mine', {'contract': 'mine', 'patch': patch_}, http=only_method, now=NOW + 60)
+        self.assertEqual(self.feed(), before)  # looking changes nothing
+        self.assertEqual(len(seen['would_leave']), len(before) - 1)
+        self.change(patch_)
+        result = pipeline.refresh(run, now=NOW + 120, opener=FixtureFeeds(), http=only_method)
+        self.assertTrue(any('left the feed' in n for n in result['notices']))
+        after = self.feed(NOW + 200)
+        self.assertEqual(len(after), 1)
+        self.assertNotIn(after[0], [r['title'] for r in seen['would_leave']])
+        again = pipeline.refresh(run, now=NOW + 240, opener=FixtureFeeds(), http=self.unasked)  # the same rules: nobody is asked twice
+        self.assertEqual(again['kept'], 0)
+        contract = contract_api.load('contract', 'mine')
+        self.change([{'op': 'replace', 'path': '/classifiers/interesting/interests/1/focus', 'value': 'Vegetable gardening'}])
+        self.assertNotEqual(contract, contract_api.load('contract', 'mine'))
+        pipeline.refresh(run, now=NOW + 300, opener=FixtureFeeds(), http=everything)
+        self.assertEqual(sorted(self.feed(NOW + 400)), sorted(before))
+
+    def unasked(self, *_args, **_kwargs):
+        raise AssertionError('No model call expected')
+
+    def test_a_story_rated_up_stays(self):
+        run = self.start(decider({'': 0.9}))
+        contract = contract_api.load('contract', 'mine')
+        row = next(r for r in traces.load(contract) if r['kept'])
+        traces.add_labels(contract, [{'key': row['key'], 'list': row['list'], 'label': 'like'}])
+        self.change([{'op': 'replace', 'path': '/classifiers/interesting/interests/1/focus', 'value': 'Tomatoes'}])
+        pipeline.refresh(run, now=NOW + 120, opener=FixtureFeeds(), http=decider({'nothing at all': 0.9}))
+        self.assertEqual(self.feed(NOW + 200), [row['title']])
+
+    def test_a_check_after_setup_brings_only_what_is_new(self):
+        run = self.start(decider({'': 0.9}))
+        state = pipeline.new_state(run, now=NOW + 60)
+        pipeline.skip_refreshed(state)
+        pipeline.collect(state, opener=FixtureFeeds(), now=NOW + 60, http=self.unasked)
+        self.assertEqual(pipeline.kept_records(state), [])
+
+    def test_a_feed_keeps_its_address_and_is_not_opened_twice(self):
+        self.start(decider({'': 0.9}))
+        servers = []
+
+        def run_server(server, launch=False):
+            servers.append(server)
+            threading.Thread(target=server.serve_forever, daemon=True).start()
+
+        with patch('feed_server.run_server', run_server), patch('builtins.print') as printed:
+            feed_server.serve('mine', 'mine-feed')
+            port = servers[0].server_address[1]
+            with urllib.request.urlopen(f'http://127.0.0.1:{port}/whoami') as answer:
+                self.assertEqual(json.loads(answer.read())['run'], 'mine')
+            feed_server.serve('mine', None)
+            self.assertEqual(len(servers), 1)
+            self.assertIn(f':{port}/', str(printed.call_args_list))
+            servers[0].shutdown()
+            servers[0].server_close()
+            feed_server.serve('mine', 'mine-feed')
+        self.assertEqual(servers[1].server_address[1], port)
+        servers[1].shutdown()
+        servers[1].server_close()
+
+    def test_new_stories_are_marked_once_there_is_something_to_tell_them_from(self):
+        self.start(decider({'': 0.9}))
+        data = feed_server.Feed('mine', 'mine-feed', clock=lambda: NOW + 10).data()
+        self.assertFalse(any(i.get('fresh') for i in data['feed']))
+        state = copy.deepcopy(pipeline.history.run_states('mine')[0])
+        record = dict(state['lists']['mine.feeds.github']['records'][0], key='https://new.example/', title='Later', url='https://new.example/')
+        state['lists']['mine.feeds.github']['records'] = [record]
+        folder = pipeline.history.claim('later')
+        pipeline.save({**state, 'dir': str(folder), 'started': NOW + 3600})
+        data = feed_server.Feed('mine', 'mine-feed', clock=lambda: NOW + 3700).data()
+        self.assertEqual([i['title'] for i in data['feed'] if i.get('fresh')], ['Later'])
+
+
+if __name__ == '__main__':
+    unittest.main()

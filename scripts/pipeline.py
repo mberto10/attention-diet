@@ -531,6 +531,9 @@ def settle(state, lines=None, http=None, now=None):
 
 def render(state, lines=None, http=None, now=None):
     settle(state, lines, http, now)
+    if state.get('run') and not state['test'] and state['view'].get('target') == 'server':
+        import rules_changed  # noqa: E402
+        rules_changed.apply(state, http=http, now=now)
     records = kept_records(state)
     view = state['view']
     run_id = Path(state['dir']).name
@@ -539,7 +542,8 @@ def render(state, lines=None, http=None, now=None):
     result = {'out': state['out'], 'kept': len(records), 'notices': state['notices']}
     if view.get('target') == 'server':  # a feed run: the feed server shows it, so no page is written
         result['feed'] = {'run': state['run']['id'], 'view': view['id'],
-                          'serve': f'feed_server.py serve --run {state["run"]["id"]}'}
+                          'serve': f'feed_server.py serve --run {state["run"]["id"]}',
+                          'open': f'start.py open {state["run"]["id"]}'}
     else:
         page = views.build(view, records, held_counts(state), state['notices'],
                            datetime.fromtimestamp(now).astimezone() if now else None, run_id, borderline, state['contracts'])
@@ -603,7 +607,7 @@ def refresh(run, now=None, runner=None, opener=None, http=None, connected=None, 
     collect(state, runner, opener, http, fixed_time, progress)
     if connected is not None:
         connected(state)
-    return finish_refresh(state, now)
+    return finish_refresh(state, now, http)
 
 
 def start_agent(run, now=None):
@@ -620,13 +624,20 @@ def start_agent(run, now=None):
 
 
 def skip_refreshed(state):
-    """What an earlier Refresh judged is not judged again."""
+    """What an earlier Refresh judged is not judged again, unless the rules changed since: then what they
+    held back is asked again, and what the feed already shows stays as it is."""
     before = refreshed_keys(state['run']['id'], state['started'] - REFRESH_MEMORY_DAYS * 86400)
-    state['shown'] = sorted(set(state['shown']) | set(before))
+    import rules_changed  # noqa: E402  (a sibling module that reads this one)
+    again = rules_changed.held_before(state, history.run_states(state['run']['id'])) if before else set()
+    state['shown'] = sorted(set(state['shown']) | (set(before) - again))
 
 
-def finish_refresh(state, now):
+def finish_refresh(state, now, http=None):
     """Trace the judged items, remember them for the next Refresh and hand the kept ones to the feed."""
+    import rules_changed  # noqa: E402
+    feed_view = contract_api.path_for('view', state['run']['id'] + '-feed')
+    rules_changed.apply(state, contract_api.load('view', state['run']['id'] + '-feed')
+                        if state['view'].get('target') != 'server' and feed_view.is_file() else None, http, now)
     run_id = Path(state['dir']).name
     kept = kept_records(state)
     result = {'dir': state['dir'], 'kept': len(kept), 'lists': summary(state)['lists'],
@@ -685,6 +696,8 @@ def main():
                 state = start_agent(run)
             else:
                 state = new_state(run, args.contract, args.view, args.test, args.only, view_file=args.view_file)
+                if run and not state['test'] and state['view'].get('target') == 'server':
+                    skip_refreshed(state)  # the feed holds these already: a check brings what is new
                 collect(state)
             save(state)
             result = summary(state)

@@ -108,5 +108,395 @@
     "name": "Hugging Face",
     "url": "https://huggingface.co/blog/feed.xml",
     "topics": "research, AI"
+  },
+  "bbc-world": {
+    "name": "BBC News, World",
+    "url": "https://feeds.bbci.co.uk/news/world/rss.xml",
+    "topics": "world news"
+  },
+  "guardian-world": {
+    "name": "The Guardian, World",
+    "url": "https://www.theguardian.com/world/rss",
+    "topics": "world news"
+  },
+  "npr": {
+    "name": "NPR News",
+    "url": "https://feeds.npr.org/1001/rss.xml",
+    "topics": "US news"
+  },
+  "propublica": {
+    "name": "ProPublica",
+    "url": "https://www.propublica.org/feeds/propublica/main",
+    "topics": "investigations, US politics"
+  },
+  "conversation": {
+    "name": "The Conversation",
+    "url": "https://theconversation.com/global/articles.atom",
+    "topics": "society, research explained"
+  },
+  "aljazeera": {
+    "name": "Al Jazeera",
+    "url": "https://www.aljazeera.com/xml/rss/all.xml",
+    "topics": "world news"
+  },
+  "kff-health": {
+    "name": "KFF Health News",
+    "url": "https://kffhealthnews.org/feed/",
+    "topics": "health care, policy"
+  },
+  "stat": {
+    "name": "STAT",
+    "url": "https://www.statnews.com/feed/",
+    "topics": "medicine, health"
+  },
+  "science-based-medicine": {
+    "name": "Science-Based Medicine",
+    "url": "https://sciencebasedmedicine.org/feed/",
+    "topics": "health claims checked"
+  },
+  "guardian-wellbeing": {
+    "name": "Guardian Life",
+    "url": "https://www.theguardian.com/lifeandstyle/health-and-wellbeing/rss",
+    "topics": "health, wellbeing"
+  },
+  "nursing-times": {
+    "name": "Nursing Times",
+    "url": "https://www.nursingtimes.net/feed/",
+    "topics": "nursing, care"
+  },
+  "chalkbeat": {
+    "name": "Chalkbeat",
+    "url": "https://www.chalkbeat.org/arc/outboundfeeds/rss/",
+    "topics": "education, schools"
+  },
+  "mindshift": {
+    "name": "KQED MindShift",
+    "url": "https://ww2.kqed.org/mindshift/feed/",
+    "topics": "teaching, learning"
+  },
+  "food-safety-news": {
+    "name": "Food Safety News",
+    "url": "https://www.foodsafetynews.com/feed/",
+    "topics": "food safety, recalls"
+  },
+  "civileats": {
+    "name": "Civil Eats",
+    "url": "https://civileats.com/feed/",
+    "topics": "food, farming"
+  },
+  "budgetbytes": {
+    "name": "Budget Bytes",
+    "url": "https://www.budgetbytes.com/feed/",
+    "topics": "cooking, recipes"
+  },
+  "king-arthur": {
+    "name": "King Arthur Baking",
+    "url": "https://www.kingarthurbaking.com/blog/feed",
+    "topics": "baking"
+  },
+  "guardian-food": {
+    "name": "Guardian Food",
+    "url": "https://www.theguardian.com/food/rss",
+    "topics": "cooking, food"
+  },
+  "gardenrant": {
+    "name": "Garden Rant",
+    "url": "https://gardenrant.com/feed",
+    "topics": "gardening"
+  },
+  "savvygardening": {
+    "name": "Savvy Gardening",
+    "url": "https://savvygardening.com/feed/",
+    "topics": "gardening"
+  },
+  "guardian-gardens": {
+    "name": "Guardian Gardens",
+    "url": "https://www.theguardian.com/lifeandstyle/gardens/rss",
+    "topics": "gardening"
+  },
+  "modernfarmer": {
+    "name": "Modern Farmer",
+    "url": "https://modernfarmer.com/feed/",
+    "topics": "farming, food"
+  },
+  "audubon": {
+    "name": "Audubon",
+    "url": "https://www.audubon.org/rss.xml",
+    "topics": "birds, conservation"
+  },
+  "birdwatching": {
+    "name": "BirdWatching",
+    "url": "https://www.birdwatchingdaily.com/feed/",
+    "topics": "birds, nature"
+  },
+  "mongabay": {
+    "name": "Mongabay",
+    "url": "https://news.mongabay.com/feed/",
+    "topics": "conservation, environment"
+  },
+  "carbonbrief": {
+    "name": "Carbon Brief",
+    "url": "https://www.carbonbrief.org/feed/",
+    "topics": "climate, energy"
+  },
+  "grist": {
+    "name": "Grist",
+    "url": "https://grist.org/feed/",
+    "topics": "climate, environment"
+  },
+  "inside-climate": {
+    "name": "Inside Climate News",
+    "url": "https://insideclimatenews.org/feed/",
+    "topics": "climate, environment"
+  },
+  "yale-e360": {
+    "name": "Yale Environment 360",
+    "url": "https://e360.yale.edu/feed.xml",
+    "topics": "environment"
+  },
+  "canary-media": {
+    "name": "Canary Media",
+    "url": "https://www.canarymedia.com/rss.rss",
+    "topics": "clean energy"
+  },
+  "lithub": {
+    "name": "Literary Hub",
+    "url": "https://lithub.com/feed/",
+    "topics": "books, writing"
+  },
+  "parisreview": {
+    "name": "The Paris Review",
+    "url": "https://www.theparisreview.org/blog/feed/",
+    "topics": "books, writing"
+  },
+  "guardian-books": {
+    "name": "Guardian Books",
+    "url": "https://www.theguardian.com/books/rss",
+    "topics": "books"
+  },
+  "public-domain-review": {
+    "name": "The Public Domain Review",
+    "url": "https://publicdomainreview.org/rss.xml",
+    "topics": "history, art"
+  },
+  "medievalists": {
+    "name": "Medievalists.net",
+    "url": "https://www.medievalists.net/feed/",
+    "topics": "history"
+  },
+  "jstor-daily": {
+    "name": "JSTOR Daily",
+    "url": "https://daily.jstor.org/feed/",
+    "topics": "history, research explained"
+  },
+  "archaeology": {
+    "name": "Archaeology Magazine",
+    "url": "https://www.archaeology.org/feed",
+    "topics": "archaeology"
+  },
+  "dezeen": {
+    "name": "Dezeen",
+    "url": "https://www.dezeen.com/feed/",
+    "topics": "architecture, design"
+  },
+  "colossal": {
+    "name": "Colossal",
+    "url": "https://www.thisiscolossal.com/feed/",
+    "topics": "art, craft"
+  },
+  "artnews": {
+    "name": "ARTnews",
+    "url": "https://www.artnews.com/feed/",
+    "topics": "art"
+  },
+  "fine-homebuilding": {
+    "name": "Fine Homebuilding",
+    "url": "https://www.finehomebuilding.com/feed",
+    "topics": "building, home repair"
+  },
+  "fine-woodworking": {
+    "name": "Fine Woodworking",
+    "url": "https://www.finewoodworking.com/feed",
+    "topics": "woodworking"
+  },
+  "popular-woodworking": {
+    "name": "Popular Woodworking",
+    "url": "https://www.popularwoodworking.com/feed/",
+    "topics": "woodworking"
+  },
+  "lost-art-press": {
+    "name": "Lost Art Press",
+    "url": "https://blog.lostartpress.com/feed/",
+    "topics": "woodworking"
+  },
+  "hackaday": {
+    "name": "Hackaday",
+    "url": "https://hackaday.com/blog/feed/",
+    "topics": "making, electronics"
+  },
+  "ifixit": {
+    "name": "iFixit News",
+    "url": "https://www.ifixit.com/News/rss",
+    "topics": "repair"
+  },
+  "daily-knitting": {
+    "name": "Modern Daily Knitting",
+    "url": "https://www.moderndailyknitting.com/feed/",
+    "topics": "knitting, textiles"
+  },
+  "we-all-sew": {
+    "name": "WeAllSew",
+    "url": "https://weallsew.com/feed/",
+    "topics": "sewing, quilting"
+  },
+  "streetsblog": {
+    "name": "Streetsblog USA",
+    "url": "https://usa.streetsblog.org/feed",
+    "topics": "cities, transport"
+  },
+  "strongtowns": {
+    "name": "Strong Towns",
+    "url": "https://www.strongtowns.org/journal?format=rss",
+    "topics": "cities"
+  },
+  "bikepacking": {
+    "name": "BIKEPACKING.com",
+    "url": "https://bikepacking.com/feed/",
+    "topics": "cycling, travel"
+  },
+  "irunfar": {
+    "name": "iRunFar",
+    "url": "https://www.irunfar.com/feed",
+    "topics": "running"
+  },
+  "classicboat": {
+    "name": "Classic Boat",
+    "url": "https://www.classicboat.co.uk/feed/",
+    "topics": "boats, sailing"
+  },
+  "atlasobscura": {
+    "name": "Atlas Obscura",
+    "url": "https://www.atlasobscura.com/feeds/latest",
+    "topics": "travel, places"
+  },
+  "guardian-travel": {
+    "name": "Guardian Travel",
+    "url": "https://www.theguardian.com/travel/rss",
+    "topics": "travel"
+  },
+  "guardian-football": {
+    "name": "Guardian Football",
+    "url": "https://www.theguardian.com/football/rss",
+    "topics": "football"
+  },
+  "bbc-sport": {
+    "name": "BBC Sport",
+    "url": "https://feeds.bbci.co.uk/sport/rss.xml",
+    "topics": "sport"
+  },
+  "open-culture": {
+    "name": "Open Culture",
+    "url": "https://www.openculture.com/feed",
+    "topics": "culture, film, music"
+  },
+  "pitchfork": {
+    "name": "Pitchfork",
+    "url": "https://pitchfork.com/feed/feed-news/rss",
+    "topics": "music"
+  },
+  "roger-ebert": {
+    "name": "RogerEbert.com",
+    "url": "https://www.rogerebert.com/feed",
+    "topics": "film"
+  },
+  "criterion": {
+    "name": "Criterion",
+    "url": "https://www.criterion.com/feeds/current",
+    "topics": "film"
+  },
+  "marginal-revolution": {
+    "name": "Marginal Revolution",
+    "url": "https://marginalrevolution.com/feed",
+    "topics": "economics"
+  },
+  "krebs-on-security": {
+    "name": "Krebs on Security",
+    "url": "https://krebsonsecurity.com/feed/",
+    "topics": "security, scams"
+  },
+  "eff": {
+    "name": "EFF",
+    "url": "https://www.eff.org/rss/updates.xml",
+    "topics": "privacy, digital rights"
+  },
+  "ars-technica": {
+    "name": "Ars Technica",
+    "url": "https://feeds.arstechnica.com/arstechnica/index",
+    "topics": "technology, science"
+  },
+  "sciencenews": {
+    "name": "Science News",
+    "url": "https://www.sciencenews.org/feed",
+    "topics": "science"
+  },
+  "nautilus": {
+    "name": "Nautilus",
+    "url": "https://nautil.us/feed/",
+    "topics": "science, ideas"
+  },
+  "aeon": {
+    "name": "Aeon",
+    "url": "https://aeon.co/feed.rss",
+    "topics": "ideas, philosophy"
+  },
+  "psyche": {
+    "name": "Psyche",
+    "url": "https://psyche.co/feed.rss",
+    "topics": "psychology, life"
+  },
+  "universe-today": {
+    "name": "Universe Today",
+    "url": "https://www.universetoday.com/feed/",
+    "topics": "space"
+  },
+  "planetary": {
+    "name": "The Planetary Society",
+    "url": "https://www.planetary.org/rss/articles",
+    "topics": "space"
+  },
+  "retraction-watch": {
+    "name": "Retraction Watch",
+    "url": "https://retractionwatch.com/feed/",
+    "topics": "research integrity"
+  },
+  "whole-dog-journal": {
+    "name": "Whole Dog Journal",
+    "url": "https://www.whole-dog-journal.com/feed/",
+    "topics": "dogs"
+  },
+  "maritime-executive": {
+    "name": "The Maritime Executive",
+    "url": "https://www.maritime-executive.com/articles.rss",
+    "topics": "shipping, sea"
+  },
+  "gcaptain": {
+    "name": "gCaptain",
+    "url": "https://gcaptain.com/feed/",
+    "topics": "shipping, sea"
+  },
+  "reasons-to-be-cheerful": {
+    "name": "Reasons to be Cheerful",
+    "url": "https://reasonstobecheerful.world/feed/",
+    "topics": "good news, society"
+  },
+  "disability-scoop": {
+    "name": "Disability Scoop",
+    "url": "https://www.disabilityscoop.com/feed/",
+    "topics": "disability"
+  },
+  "language-log": {
+    "name": "Language Log",
+    "url": "https://languagelog.ldc.upenn.edu/nll/?feed=rss2",
+    "topics": "language"
   }
 }

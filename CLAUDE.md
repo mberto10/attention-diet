@@ -21,7 +21,8 @@ One pipeline, small modules, each with one job. The agent does only what Python 
 | `scripts/feed_server.py` | Serves the local timeline, persists explicit feedback and card state, and runs refreshes. |
 | `scripts/editor.py` | The feed's stream editor: one stream as a form, a change replayed over its recent traces, new wording scored on request, and save and undo through `proposals.py`. |
 | `scripts/usage.py` | What a run's streams read, judged, kept and cost over its last days, from the finished run folders; which were never readable, and which were read and never found an item. |
-| `scripts/explore.py` | For the explore skill: the reader's profile (streams, interests, usage, marks), and a patched stream tried as a test run. Changes nothing. |
+| `scripts/explore.py` | For the explore skill: the reader's profile (streams, interests, usage, marks), a patched stream tried as a test run, and the effect of a patch on the feed's stories. Changes nothing. |
+| `scripts/rules_changed.py` | What a changed rule means for stories already judged: asks it about the feed's window at the next check, takes out what it no longer keeps, brings back what an undo keeps again; `effect` shows that before the reader agrees. |
 | `scripts/themes.py` | Validates [themes](skills/compose/references/themes.md) (look, arrangement of the modules, checked CSS), loads local designs and stores the theme and color mode chosen per view, and turns a theme into a page's style. |
 | `scripts/benchmark.py` | Freezes historical candidates and compares three orders from blinded judgments. |
 | `scripts/adapters.py` | One interface for every source: `fetch(list) → entries` for Python-read sources, through one table of readers by access type (`READERS`), `agent_task(list)` for the rest. |
@@ -54,7 +55,7 @@ One pipeline, small modules, each with one job. The agent does only what Python 
 | `scripts/calibrate.py` | One stream against your labels: agreement, better keep rules, and re-judging with a proposed contract. |
 | `scripts/feed_preview.py` | The whole feed replayed with your labels: one proposed change, before and after side by side, confirmed on held-out labels. |
 | `scripts/start.py` | The launcher: checks the Python version, then runs a preset, key, import or theme command. |
-| `scripts/presets.py` | Presets and starters: list, connectors, preview, draft, adopt, refresh, finish, open. |
+| `scripts/presets.py` | Presets and starters: list, connectors, preview, draft (with `--try`, what it would show today), adopt, refresh, finish, open. |
 | `scripts/validation.py` | Validates documents against `schemas/`, with the standard library. Refuses a schema keyword it does not implement. |
 | `scripts/common.py` | Helpers the modules share, among them `again`: the one retry every source reads through. |
 | `scripts/browser_extract.js` | Bounded DOM extraction for browser sources. |
@@ -73,6 +74,7 @@ adapter.fetch or the agent's items ─► drop shown and already taken ─► ho
 - A stream with `from` and `pool: not_kept` waits until its streams are finished, then judges what they did not keep.
 - A **watch stream** skips judging: Exa answers its questions with the search, and `pipeline.watch_record` turns the answers into one record, kept when `show_when` reaches `show_at` and a page is new. Memory stores the pages it showed, not the watch.
 - `classify.judge` tries a call again after a pause when the failure passes (timeout, 429, 5xx), asks the classifier's `fallback_model` about items its model left unanswered (without one, a Jev model falls back to the same model at TypeSafe when `TYPESAFE_API_KEY` is set: `classify.fallback_of`), and leaves a model alone for the rest of a stream after three failed items in a row. An unanswered item is held as "No answer" and is not remembered, by a run or by a Refresh, so it is asked again.
+- **Changed rules** count for the feed as it is: a check or Refresh asks them about the stories the feed shows (`rules_changed.apply`) and records those they no longer keep as `withdrawn`, which `ranking.kept` takes out. A story rated up stays. What a Refresh judged is skipped by the next, and by a check whose view is the feed, unless the rule that held it back has changed.
 - A record keeps the item, the classifier, the model that answered, the scores, `kept` and the reason. The view reads kept records only.
 
 ### What the agent does
@@ -138,12 +140,13 @@ PYTHON SCRIPTS/pipeline.py start --contract morning_attention --test --view-file
 
 ```sh
 PYTHON SCRIPTS/contract.py install --kind view --file examples/views/feed.json   # a view with target "server"
-PYTHON SCRIPTS/feed_server.py serve --run morning --view feed             # prints http://127.0.0.1:<port>/, Ctrl-C stops it
+PYTHON SCRIPTS/feed_server.py serve --run morning --view feed             # prints http://127.0.0.1:<port>/, the port it had last (feed/ports.json); Ctrl-C stops it
 PYTHON SCRIPTS/ranking.py top --run morning --view feed                   # the first 20 items of the feed as text
 PYTHON SCRIPTS/usage.py --run morning --days 14                           # per list: judged, kept, calls and cost
 PYTHON SCRIPTS/history.py list --run morning                              # the run folders kept
 PYTHON SCRIPTS/history.py archive --older-than 90 --run morning           # moved to runs-archive, never deleted; 30 days at least
 PYTHON SCRIPTS/explore.py context --run morning                           # lists, usage and marks, for the explore skill
+PYTHON SCRIPTS/explore.py effect --run morning --input -                  # {contract, patch}: stories that would leave or appear
 PYTHON SCRIPTS/explore.py trial --run morning --input -                   # {contract, patch, list}: a test run of the patched list
 ```
 

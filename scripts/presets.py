@@ -15,6 +15,7 @@ import contract as config
 import proposals  # noqa: E402
 import view_sync  # noqa: E402
 import classify
+import ranking
 from common import PLUGIN, digest, nonempty, read_json, require, state_home, validate_public_https
 import feed_server
 import import_feeds
@@ -140,7 +141,8 @@ def draft(spec, preview=False, custom_urls=None, gmail=None, parallel=None, judg
     approved connector lists: Gmail and Parallel with their own defaults, any other installed source
     through `connectors`. Never invokes a connector.
     imported holds the groups the reader picked from an import: each becomes one stream of its feeds.
-    judge turns filtering on: {'classifier': library id or None, 'focus': the reader's words, 'exclude': [...]}."""
+    judge turns filtering on: {'classifier': library id or None, 'focus': the reader's words, one phrase or a list
+    with one per subject, 'exclude': [...]}."""
     spec = dict(spec)
     sources = catalog()
     custom = parse_public_urls(custom_urls)
@@ -252,6 +254,20 @@ def private(coverage):
     return config.load('source', coverage['source'])['content'] == 'private_communication'
 
 
+def interests_of(focus, taken=()):
+    """One interest per subject the reader named, each under a name its own words give it."""
+    taken, rows = set(taken), []
+    for words in dict.fromkeys(w.strip() for w in ([focus] if isinstance(focus, str) else focus or ()) if w.strip()):
+        slug = '-'.join(re.findall(r'[a-z0-9]+', words.lower())[:5])[:48].strip('-') or 'in-your-words'
+        ident = next(i for i in [slug, *(f'{slug}-{n}' for n in range(2, 40))] if i not in taken)
+        taken.add(ident)
+        rows.append({'id': ident, 'focus': words})
+    return rows
+
+
+FILTERED_MAX, FILTERED_DAYS = 20, 30  # a filter needs enough to choose from, and nothing a month old
+
+
 def add_filter(doc, judge):
     """Judge every stream: mail by needs-me, everything else by one public classifier plus the reader's own words."""
     ready = library()
@@ -265,12 +281,11 @@ def add_filter(doc, judge):
         require(not name or ready[name]['reads'] == 'public_posts', f'{name} judges mail, not public sources')
         if name:
             classifier, keep = ready[name]['classifier'], ready[name]['keep']
-            if focus:
-                classifier['interests'].append({'id': 'in-your-words', 'focus': focus})
+            classifier['interests'] += interests_of(focus, [i['id'] for i in classifier['interests']])
         else:
             name, keep = 'interesting', {'threshold': 0.6}
             classifier = doc['classifiers'][name]
-            classifier['interests'] = [{'id': 'in-your-words', 'focus': focus}]
+            classifier['interests'] = interests_of(focus)
         if exclude:
             classifier['exclude'] = [*classifier.get('exclude', []), *exclude]
         used[name] = classifier
@@ -279,7 +294,8 @@ def add_filter(doc, judge):
                 for stream in coverage['lists'].values():
                     stream.update(classify=name, keep=keep)
                     if coverage['source'] == 'feed':
-                        stream['fetch']['max'] = 10
+                        stream['fetch']['max'] = FILTERED_MAX
+                        stream['fetch'].setdefault('window_days', FILTERED_DAYS)
     if mail:
         used['needs-me'] = ready['needs-me']['classifier']
         for thread in mail:
@@ -290,10 +306,11 @@ def add_filter(doc, judge):
 
 WORDING = [  # said with the draft, where the reader's words are turned into questions
     'Each --focus and --exclude becomes one yes/no question, shown under classifiers[].asks. Read them as the model will.',
-    'A focus names what an item must be about, concretely enough that two people would agree on an item: '
-    '"first-hand reports of running agents in production", not "AI" or "interesting things".',
+    'A focus names one subject plainly, in two to seven words: "vegetable gardening", "medicine shortages", "running agents '
+    'in production". A long sentence, a list joined with "or", or a condition ("that would help me at work") finds almost '
+    'nothing, because an item must match all of it. "Interesting things" matches anything.',
     'An exclusion names a kind of item to leave out ("launch announcements without a result"), not a quality ("boring").',
-    'One subject per focus. Keep the reader\'s own words where they are concrete; ask them when a word could mean two things.',
+    'One subject per --focus: repeat it for each. Keep the reader\'s own words where they are concrete; ask them when a word could mean two things.',
     'Add nothing the reader did not name. More interests or exclusions come later, from what the feed shows (tune, explore).',
 ]
 
@@ -405,8 +422,10 @@ def budget(doc):
     return {'usd': 0.15, 'minutes': 10 if agent else 2}
 
 
-def documents(doc, title, preview=False, page='front-page', reader='feed', labels=None):
+def documents(doc, title, preview=False, page=None, reader='feed', labels=None):
+    """The two views and the run of a new feed. A check shows its stories in the feed; with `page` it writes that page."""
     ident = doc['id']
+    shows, page = ident if page or preview else ident + '-feed', page or 'front-page'
     sections = []
     for thread, coverage in doc['coverage_threads'].items():
         for name in coverage['lists']:
@@ -430,14 +449,14 @@ def documents(doc, title, preview=False, page='front-page', reader='feed', label
                                        key=lambda s: s.get('layout') != 'box'))  # what needs the reader comes first
     timeline = {'schema': 'attention-view/2.0', 'id': ident + '-feed', 'title': title, 'interface': reader,
                 'sections': sections, 'target': 'server'}
-    run = {'schema': 'attention-run/2.0', 'id': ident, 'view': ident, 'contracts': [ident],
+    run = {'schema': 'attention-run/2.0', 'id': ident, 'view': shows, 'contracts': [ident],
            'budget': budget(doc), 'out': str(state_home().resolve() / 'latest' / (ident + '.html'))}
     for view in (edition, timeline):
         config.check_view_against(config.check('view', view), [doc])
     return [('view', edition), ('view', timeline), ('run', config.check('run', run))]
 
 
-def install(spec, preview=False, custom_urls=None, gmail=None, parallel=None, judge=None, page='front-page', reader='feed',
+def install(spec, preview=False, custom_urls=None, gmail=None, parallel=None, judge=None, page=None, reader='feed',
             connectors=None, imported=None):
     doc = draft(spec, preview, custom_urls=custom_urls, gmail=gmail, parallel=parallel, judge=judge, connectors=connectors,
                 imported=imported)
@@ -464,14 +483,58 @@ def finish(docs):
     return docs[-1][1]
 
 
+ENOUGH = 12  # stories a first feed should hold; with fewer it looks broken, and there is nothing to rate
+
+
+def try_out(spec, custom_urls=None, judge=None, imported=None, refresh=None):
+    """What this draft would show today: its public sources read and judged once in a throwaway profile.
+    Private and connected sources are left out: nobody has agreed to those yet."""
+    require(spec.get('sources') or custom_urls or imported, '--try reads public sites and feeds; this draft has none')
+    key = classify.api_key(classify.KEY_ENV)
+    with sandbox({classify.KEY_ENV: key} if key else {}):
+        run = install(spec, custom_urls=custom_urls, judge=judge, imported=imported)
+        done = (refresh or pipeline.refresh)(run)
+        state = pipeline.load_state(done['dir'])
+        doc, view = config.load('contract', run['id']), config.load('view', run['id'] + '-feed')
+        ranked = ranking.order(run['id'], view, state['started'] + 1, {run['id']: doc})['ranked']
+    records = [r for entry in state['lists'].values() for r in entry['records']]
+    kept_for = {i['id']: 0 for name in {r.get('classifier') for r in records} & set(doc['classifiers'])
+                for i in doc['classifiers'][name]['interests']}
+    for record in ranked:
+        best = (record.get('scores') or {}).get('best_interest')
+        if best in kept_for:
+            kept_for[best] += 1
+
+    def row(record):
+        return {'title': record.get('title') or (record.get('text') or '')[:100], 'from': record['list'].split('.')[2],
+                'for': (record.get('scores') or {}).get('best_interest'), 'published': (record.get('published') or '')[:10]}
+
+    near = sorted((r for r in records if r.get('held') == 'Weak match'), key=lambda r: -r['scores']['relevance'])[:12]
+    empty = [i for i, n in kept_for.items() if not n]
+    notes = []
+    if len(ranked) < ENOUGH:
+        notes.append(f'Only {len(ranked)} stories: too few for a first feed. Add sites that are about these subjects, or name a subject more plainly.')
+    if empty:
+        notes.append('Nothing for ' + ', '.join(empty) + '. Find sites about it, or word it more broadly; ask the reader before dropping it.')
+    return {'stories': len(ranked), 'read': len(records), 'charged_usd': done['charged_usd'], 'per_interest': kept_for,
+            'per_source': {k.split('.')[2]: {'read': len(e['records']), 'kept': sum(bool(r['kept']) for r in e['records']),
+                                             **({'failed': e.get('reason') or 'could not be read'} if e['status'] in ('unavailable', 'failed') else {})}
+                           for k, e in state['lists'].items()},
+            'would_show': [row(r) for r in ranked[:40]], 'just_missed': [row(r) for r in near],
+            'left_out': [{**row(r), 'why': r['reason']} for r in records if r.get('held') == 'Excluded'][:8],
+            'notes': notes + state['notices']}
+
+
 @contextmanager
-def sandbox():
+def sandbox(extra=None):
+    values = extra or {}
     keys = ('ATTENTION_DIET_HOME', 'ATTENTION_DIET_STATE')
-    original = {key: os.getenv(key) for key in keys}
+    original = {key: os.getenv(key) for key in (*keys, *values)}
     with tempfile.TemporaryDirectory(prefix='attention-preview-') as base:
         try:
             for key in keys:
                 os.environ[key] = str(Path(base) / key)
+            os.environ.update(values)
             yield
         finally:
             for key, value in original.items():
@@ -481,7 +544,7 @@ def sandbox():
                     os.environ[key] = value
 
 
-def preview(spec, page='front-page', reader='feed'):
+def preview(spec, page=None, reader='feed'):
     """Create a finished local run from synthetic items without calling any source. Returns its state."""
     run = install(spec, preview=True, page=page, reader=reader)
     state = pipeline.new_state(run)
@@ -545,14 +608,16 @@ def main():
                         help='the account a --connector source checks every item against')
     parser.add_argument('--connector-max', type=int, help='items per check for --connector streams (default: 10)')
     parser.add_argument('--review', action='store_true', help='draft: include pre-read source, scope, storage and cost summary')
+    parser.add_argument('--try', dest='trial', action='store_true',
+                        help='draft: read the public sources once and show what this filter would keep. Installs and remembers nothing')
     parser.add_argument('--id', help='install under a different name')
-    parser.add_argument('--focus', help="what deserves attention, in the reader's words")
+    parser.add_argument('--focus', action='append', help="what deserves attention, in the reader's words: one subject each, repeat it for more")
     parser.add_argument('--filter', action='store_true', help='kept for older commands: a new feed is always filtered (needs OPENROUTER_API_KEY)')
     parser.add_argument('--classifier', help="draft, adopt: a ready-made classifier (default: the preset's own)")
     parser.add_argument('--exclude', action='extend', nargs='+', help='draft, adopt: what the reader is tired of, one phrase each')
     parser.add_argument('--interface', '--page', choices=interfaces.known(), metavar='INTERFACE',
                         help='how to read it: ' + ', '.join(live()) + ' for the live feed (default: feed); ' + ', '.join(pages())
-                             + ' for the page a full check writes (default: front-page). preview shows the one you name')
+                             + ' to have a full check write that page as well. preview shows the one you name')
     parser.add_argument('--stories', choices=interface_samples.SAMPLES, help='preview of a live interface: show it with this feed instead of the usual one')
     parser.add_argument('--view', help='open an existing feed view (default: RUN-feed)')
     parser.add_argument('--theme', help='preview: try this theme. adopt: use it for the new feed and its page')
@@ -567,9 +632,10 @@ def main():
     require(not args.interface or args.action in ('preview', 'draft', 'adopt', 'finish'),
             '--interface is for preview, draft, adopt and finish. Use interface use ID --view VIEW for an installed feed.')
     require(not args.stories or args.action == 'preview' and args.interface not in pages(), '--stories is for the preview of a live interface')
-    page = args.interface if args.interface in pages() else 'front-page'
+    page = args.interface if args.interface in pages() else None
     reader = args.interface if args.interface in live() else 'feed'
     require(not args.review or args.action == 'draft', '--review is only for draft')
+    require(not args.trial or args.action == 'draft', '--try is only for draft')
     require(not args.no_serve or args.action == 'adopt', '--no-serve is only for adopt')
     require(args.action in ('draft', 'adopt') or not (args.classifier or args.exclude), '--classifier and --exclude are for draft and adopt')
     require(args.imported or not args.group, '--group goes with --import')
@@ -628,9 +694,11 @@ def main():
     else:
         require(args.name in choices, 'Unknown preset')
         spec = dict(choices[args.name])
-    for field in ('id', 'sources', 'focus'):
+    for field in ('id', 'sources'):
         if getattr(args, field):
             spec[field] = getattr(args, field)
+    if args.focus:
+        spec['focus'] = '; '.join(args.focus)
     gmail_spec = {'account': args.gmail, 'query': args.gmail_query, 'max': args.gmail_max} if args.gmail else None
     parallel_spec = {'query': args.parallel, 'objective': args.parallel_objective} if args.parallel else None
     accounts = dict(pair.split('=', 1) for pair in args.account or () if '=' in pair)
@@ -644,6 +712,10 @@ def main():
         doc = draft(spec, custom_urls=args.url, gmail=gmail_spec, parallel=parallel_spec, judge=judge, connectors=streams,
                     imported=imported)
         out = {'contract': doc, 'review': review_summary(doc)} if args.review else doc
+        if args.trial:
+            keys.require_working()
+            tried = try_out(spec, custom_urls=args.url, judge=judge, imported=imported)
+            out = {**out, 'trial': tried} if args.review else {'trial': tried}
         print(json.dumps(out, indent=2))
         return
     require(args.yes, 'Review draft first. Adoption stores article text and feedback locally. Use --yes to approve.')

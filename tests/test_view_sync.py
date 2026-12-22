@@ -12,7 +12,7 @@ class ViewSyncTests(Homes):
     def setUp(self):
         super().setUp()
         spec = dict(presets.bundled()['builder'], id='builder', sources=['github', 'cloudflare'])
-        self.run_def = presets.install(spec)
+        self.run_def = presets.install(spec, page='front-page')
         # Deliberately selective custom view referencing only github (omits cloudflare) with a custom label
         self.selective_view = {
             'schema': 'attention-view/2.0',

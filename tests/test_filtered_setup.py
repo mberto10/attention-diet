@@ -55,7 +55,7 @@ class FilteredSetupTests(Homes):
                           '--filter', '--focus', 'SQLite internals', '--exclude', 'Release notes.', '--review')
         doc = drafted['contract']
         self.assertEqual(set(doc['classifiers']), {'engineering', 'needs-me'})
-        self.assertEqual(doc['classifiers']['engineering']['interests'][-1], {'id': 'in-your-words', 'focus': 'SQLite internals'})
+        self.assertEqual(doc['classifiers']['engineering']['interests'][-1], {'id': 'sqlite-internals', 'focus': 'SQLite internals'})
         self.assertIn('Release notes.', doc['classifiers']['engineering']['exclude'])
         self.assertNotIn('Release notes.', doc['classifiers']['needs-me']['exclude'])
         used = {f'{t}.{n}': s['classify'] for t, c in doc['coverage_threads'].items() for n, s in c['lists'].items()}

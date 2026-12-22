@@ -124,6 +124,10 @@ def kept(states, view, since, pinned_since, cross_contracts=(), contracts=None):
             in_window = state['started'] >= (pinned_since if box else since[cid])
             can_rescue = cid in cross_set and not box and _source_content(state, contracts, key) == 'public_posts'
             for record in entry['records']:
+                if record.get('withdrawn'):  # shown before, and no longer kept by the reader's changed rules
+                    if records.get(record['key'], {}).get('list') == record['list']:
+                        del records[record['key']]
+                    continue
                 if _is_hard_excluded(record):
                     if records.get(record['key'], {}).get('rescued'):
                         del records[record['key']]  # promoted from an earlier run, excluded by this newer one

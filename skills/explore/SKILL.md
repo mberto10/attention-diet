@@ -84,6 +84,6 @@ JSON
 
 `--label` names the added stream's section in the feed; leave it out when you widened a stream. If `view_sync.omissions` names the view the user reads, the stream would be read but not seen there: discard the proposal and prepare again with `--view V` for each view that should change, the ones under `updates` included.
 
-Ask for approval with what the stream will read, two or three items the trial kept, how many a week to expect and what it costs, as far as the trial supports it. Say what the trials cost together. On yes run `contract.py apply --proposal P`, otherwise `contract.py discard --proposal P`. An added stream is read from the next run on.
+Ask for approval with what the stream will read, two or three items the trial kept, how many a week to expect and what it costs, as far as the trial supports it. Say what the trials cost together. On yes run `contract.py apply --proposal P`, otherwise `contract.py discard --proposal P`. Then run `python3 SCRIPTS/start.py refresh RUN` so its first stories, and what else the change affects, show now; a stream the agent reads needs `start --agent` as in the run skill.
 
 If usage shows a stream that keeps little or is mostly marked down, mention it in one line and offer [tune](../tune/SKILL.md): the feed is finite.
