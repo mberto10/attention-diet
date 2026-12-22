@@ -2,54 +2,16 @@
 
 **Decide what gets your attention.** Attention Diet puts your own rules between you and the sources that pull on you. You say what deserves your attention, it checks your sources against that, and you get a feed that ends. Every story says why it's there, and the rules change only when you agree.
 
-Your rules are written down in an **attention contract**: which sources to read, what to keep and what to leave out. Nothing is learned from clicks. The plugin gives you a place to read by your own rules; it does not mute the original apps or their notifications.
+## You stay in charge
 
-## Try a preset
+Most feeds decide for you, from what you click. Here you decide first, in an **attention contract**: which sources to read, what to keep and what to leave out.
 
-From a checkout on macOS or Linux with Python 3.9 or later, run
+- **Your rules, in your words.** Say "messages where someone needs my decision" or "no product launches". Your agent turns that into the contract and shows it to you before anything is read.
+- **Nothing is learned behind your back.** Clicks are never used. A rating is saved, but it changes nothing until you ask for a better rule and agree to it.
+- **You can see and undo it.** **Why** under a story gives the reason it was kept. The **Attention Contract** view shows what each source brought in and how much was left out. Every change to the contract can be undone.
+- **It ends.** You reach the end of the feed, and stories you were shown don't come back in later runs.
 
-```sh
-python3 scripts/start.py preview builder
-```
-
-Nothing is installed. A browser opens on a loopback address. No API key, account or model call is needed. Try **Why**, mark a story, add a comment or expand **Needs you** to snooze the sample request. The stories are fictional. Ctrl-C stops the server and deletes its temporary profile.
-
-| Preset | What you'll find |
-|---|---|
-| `builder` | Practical engineering, developer tools and experiments |
-| `generalist` | Science, design, history and independent writing |
-| `researcher` | Papers, research labs and replications |
-
-## Design your feed
-
-Open the palette icon to try **Timeline**, **Folio** or **Index** on the same stories. Use the arrow keys to preview, **Apply** to keep a look or Escape to go back. Choose light, dark or your system setting.
-
-Give your coding agent a screenshot, a site or a description. For example, try
-
-> Make my feed feel like this magazine. Use a warm background, serif headlines and small images on the right. Show me a sample before switching.
-
-Your agent can [make and share a theme](skills/compose/references/themes.md) as one JSON file: the look, where the controls sit and what a story's row holds, and its own CSS, checked so it is safe to install from someone else. Your sources, ranking and feedback stay separate. To try the reading layout with fictional stories, run `python3 scripts/start.py preview builder --theme folio`.
-
-A theme changes how a page looks. An **interface** changes how you read it:
-
-| Interface | How you read |
-|---|---|
-| Feed | One ranked column you can rate, snooze and refresh |
-| One at a time | One live story fills the screen: go on, rate it, or settle what needs you, by key, swipe or button, until a clear end. It remembers where you stopped |
-| Newspaper | A full edition with a lead story, sections and columns |
-| Front page | A masthead, one lead story and a grid of headlines |
-| Briefing | One column from top to bottom, what needs you first |
-| List | A plain list by section, with or without ratings |
-
-Every theme works in every interface. Try any pair on fictional stories first:
-
-```sh
-python3 scripts/start.py preview researcher --interface newspaper --theme folio
-```
-
-Leave out `--interface` for the live feed, and add `--mode light` or `--mode dark` to fix the colour mode.
-
- Ask your agent to switch, for example "show my morning run as a newspaper". `python3 scripts/start.py interface list` says where each one can be shown.
+Two limits. Leaving things out by meaning needs an [API key for a decision model](#make-your-own-rules); without one, a new feed shows new items unfiltered. And the plugin gives you a place to read by your own rules, but it does not mute the original apps or their notifications.
 
 ## Install in Claude Code
 
@@ -77,7 +39,25 @@ For a local checkout (or an isolated test profile with `CODEX_HOME`), pass the c
 
 Both hosts reuse the same feed runtime, contracts and state (`~/.config/attention-diet` and `~/.local/state/attention-diet`). Existing reader configurations are preserved; set `ATTENTION_DIET_HOME` and `ATTENTION_DIET_STATE` to test in an isolated profile.
 
-## Make it yours
+## Try it with sample stories
+
+From a checkout on macOS or Linux with Python 3.9 or later, run
+
+```sh
+python3 scripts/start.py preview builder
+```
+
+Nothing is installed. A browser opens on a loopback address. No API key, account or model call is needed. Try **Why**, mark a story, add a comment or expand **Needs you** to snooze the sample request. The stories are fictional. Ctrl-C stops the server and deletes its temporary profile.
+
+| Preset | What you'll find |
+|---|---|
+| `builder` | Practical engineering, developer tools and experiments |
+| `generalist` | Science, design, history and independent writing |
+| `researcher` | Papers, research labs and replications |
+
+## Make your own rules
+
+The easiest way is `/attention-diet:setup` in Claude Code or `$attention-diet:setup` in Codex: it asks what deserves your attention and proposes the rest. The commands below do the same by hand.
 
 Review a selection before fetching anything. From a checkout, try
 
@@ -111,7 +91,18 @@ Later, refresh or reopen your saved timeline:
   python3 scripts/start.py open builder
   ```
 
-For a custom feed and connector setup, run `/attention-diet:setup` in Claude Code or `$attention-diet:setup` in Codex.
+## Change your rules
+
+Commands work in both Claude Code (`/attention-diet:<skill>`) and Codex (`$attention-diet:<skill>`):
+
+- **Set up**: ask for a first contract, or use `/attention-diet:setup` (Claude Code) / `$attention-diet:setup` (Codex). Setup writes the contract through a proposal you look at, plus a view and a run.
+- **Run**: ask for a check, or let a scheduled task run `/attention-diet:attention-diet` / `$attention-diet:attention-diet` with a run id. The page is written to the run's `out` (or served in the local timeline).
+- **Tune**: tell it what to change ("show every post from @someone", "add a search for agent memory", "fewer following posts", "use Gemini for my mail"); `/attention-diet:tune` / `$attention-diet:tune` prepares the change and applies it after you agree.
+- **Explore**: name something you are curious about, or ask what you are missing. `/attention-diet:explore` / `$attention-diet:explore` finds a few real examples, you pick the ones you would want, and it tries a stream that finds more like them. The stream joins your contract once you agree. When you already know what you want (`/attention-diet:explore padel highlight videos from the best tournaments`), it skips the examples: it finds where such items appear, tries the stream and asks you once, with a few items it kept, how many a week to expect and the cost.
+- **Read the contract**: `/attention-diet:view-contract` / `$attention-diet:view-contract` describes it in plain words. The feed's **Attention Contract** view draws it: what each stream read, which classifier it went to, and what reached the feed, over the last days or since a date you set.
+- **Shape the page**: `/attention-diet:compose` / `$attention-diet:compose` builds a view or feed theme, including a page of your own with like, dislike and comment buttons, as a local file or (in Claude) a claude.ai Artifact.
+- **Improve a filter**: `/attention-diet:label` / `$attention-diet:label` records your likes and dislikes; `/attention-diet:calibrate` / `$attention-diet:calibrate` measures a stream against them and proposes a better keep rule or wording, which applies only if you agree. See [feedback and calibration](skills/calibrate/references/feedback.md).
+- **Test your ranking** with a [blind review](evals/feed/README.md). Compare your first ten picks with newest-first and stream rotation on the same saved items.
 
 ## Refresh your feed
 
@@ -126,9 +117,40 @@ In the Feed interface, open **Source details & schedule** at the end of the feed
 - **Gmail** — Enable the Gmail API in your Google Cloud project, create a [desktop OAuth client](https://developers.google.com/identity/protocols/oauth2/native-app) and download its JSON outside this repository. Run `python3 scripts/direct_sources.py reader@example.com --client /path/to/client.json` with the account in your feed and approve read-only access in the browser. While the Google project's publishing status is "Testing", Google [ends the access after seven days](https://developers.google.com/identity/protocols/oauth2#expiration) and the feed asks you to connect again. To disconnect locally, run `python3 scripts/direct_sources.py reader@example.com --disconnect`.
 - **Parallel** — Set `PARALLEL_API_KEY` and `ATTENTION_DIET_PARALLEL_RUNS=builder` in `~/.config/attention-diet/.env`. Replace `builder` with your run ID or a comma-separated list. This enables the [Search API](https://docs.parallel.ai/search/search-quickstart) for those runs. The budget reserves $0.005 per request plus $0.001 per result requested beyond ten, including on an uncertain failure. Check [provider pricing](https://docs.parallel.ai/getting-started/pricing) for your actual cost.
 
+## Make it look like yours
+
+Open the palette icon to try **Timeline**, **Folio** or **Index** on the same stories. Use the arrow keys to preview, **Apply** to keep a look or Escape to go back. Choose light, dark or your system setting.
+
+Give your coding agent a screenshot, a site or a description. For example, try
+
+> Make my feed feel like this magazine. Use a warm background, serif headlines and small images on the right. Show me a sample before switching.
+
+Your agent can [make and share a theme](skills/compose/references/themes.md) as one JSON file: the look, where the controls sit and what a story's row holds, and its own CSS, checked so it is safe to install from someone else. Your sources, ranking and feedback stay separate. To try the reading layout with fictional stories, run `python3 scripts/start.py preview builder --theme folio`.
+
+A theme changes how a page looks. An **interface** changes how you read it:
+
+| Interface | How you read |
+|---|---|
+| Feed | One ranked column you can rate, snooze and refresh |
+| One at a time | One live story fills the screen: go on, rate it, or settle what needs you, by key, swipe or button, until a clear end. It remembers where you stopped |
+| Newspaper | A full edition with a lead story, sections and columns |
+| Front page | A masthead, one lead story and a grid of headlines |
+| Briefing | One column from top to bottom, what needs you first |
+| List | A plain list by section, with or without ratings |
+
+Every theme works in every interface. Try any pair on fictional stories first:
+
+```sh
+python3 scripts/start.py preview researcher --interface newspaper --theme folio
+```
+
+Leave out `--interface` for the live feed, and add `--mode light` or `--mode dark` to fix the colour mode.
+
+Ask your agent to switch, for example "show my morning run as a newspaper". `python3 scripts/start.py interface list` says where each one can be shown.
+
 ## How it works
 
-Your attention gets pulled in many directions: the inbox, X, the open web. The **attention contract** says, per source, what deserves it. Each source has one or more streams (accounts to read, searches to run, a mailbox query), and every stream goes through the same steps (in the contract file, sources are `coverage_threads` and streams are `lists`):
+The attention contract says, per source, what deserves your attention. Each source has one or more streams (accounts to read, searches to run, a mailbox query), and every stream goes through the same steps (in the contract file, sources are `coverage_threads` and streams are `lists`):
 
 ```
 fetch (source adapter) → drop what was already shown (memory) → hold a story already told (headline) → classify (decision model) → keep (rule)
@@ -169,19 +191,6 @@ A connector stream is read only through the tools its adapter names: the agent c
 A **watch stream** asks a question about the world instead of judging items: one Exa search with its questions attached as Exa Decisions, shown as one line when the answer is settled and the news is new. See [Exa](skills/tune/references/exa.md).
 
 When enabled, each decision model is called through OpenRouter's decisions endpoint with one key, for example `typesafe/jev-1.16`, `perplexity/pplx-decider-v1.3:free` or `google/gemini-decision-1`. Each classifier can use its own model: `python3 scripts/start.py model list` shows what OpenRouter offers, and `model test MODEL` checks one before you switch. See [decision models](skills/tune/references/decision-models.md).
-
-## Use it
-
-Commands work in both Claude Code (`/attention-diet:<skill>`) and Codex (`$attention-diet:<skill>`):
-
-- **Set up**: ask for a first contract, or use `/attention-diet:setup` (Claude Code) / `$attention-diet:setup` (Codex). Setup writes the contract through a proposal you look at, plus a view and a run.
-- **Run**: ask for a check, or let a scheduled task run `/attention-diet:attention-diet` / `$attention-diet:attention-diet` with a run id. The page is written to the run's `out` (or served in the local timeline).
-- **Tune**: tell it what to change ("show every post from @someone", "add a search for agent memory", "fewer following posts", "use Gemini for my mail"); `/attention-diet:tune` / `$attention-diet:tune` prepares the change and applies it after you agree.
-- **Explore**: name something you are curious about, or ask what you are missing. `/attention-diet:explore` / `$attention-diet:explore` finds a few real examples, you pick the ones you would want, and it tries a stream that finds more like them. The stream joins your contract once you agree. When you already know what you want (`/attention-diet:explore padel highlight videos from the best tournaments`), it skips the examples: it finds where such items appear, tries the stream and asks you once, with a few items it kept, how many a week to expect and the cost.
-- **Read the contract**: `/attention-diet:view-contract` / `$attention-diet:view-contract` describes it in plain words. The feed's **Attention Contract** view draws it: what each stream read, which classifier it went to, and what reached the feed, over the last days or since a date you set.
-- **Shape the page**: `/attention-diet:compose` / `$attention-diet:compose` builds a view or feed theme, including a page of your own with like, dislike and comment buttons, as a local file or (in Claude) a claude.ai Artifact.
-- **Learn from feedback**: `/attention-diet:label` / `$attention-diet:label` records your likes and dislikes; `/attention-diet:calibrate` / `$attention-diet:calibrate` measures a stream against them and proposes a better keep rule or wording. See [feedback and calibration](skills/calibrate/references/feedback.md).
-- **Test your ranking** with a [blind review](evals/feed/README.md). Compare your first ten picks with newest-first and stream rotation on the same saved items.
 
 ## Runtime setup
 
