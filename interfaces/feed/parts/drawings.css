@@ -42,11 +42,6 @@ body[data-view="usage"] .status, body[data-view="usage"] .preview { display: non
 body[data-view="contract"] #contract { display: block; }
 body[data-view="contract"] #feed, body[data-view="contract"] .more, body[data-view="contract"] .end,
 body[data-view="contract"] .preview { display: none; }
-#contract .caps { display: grid; grid-template-columns: 1fr auto 1fr; align-items: baseline; margin-bottom: 8px; white-space: nowrap; }
-#contract .caps span:nth-child(2) { text-align: center; }
-#contract .caps span:nth-child(3) { text-align: right; }
-#contract .caps b { margin-left: 4px; color: var(--text); font-size: 13px; letter-spacing: 0; font-variant-numeric: tabular-nums; }
-#contract .caps b.kept { color: var(--accent); }
 #contract-sub:empty { display: none; }
 #contract-sub { margin-bottom: 12px; }
 /* the one setting of this view: how far back it counts, as days or as a date */
@@ -55,53 +50,76 @@ body[data-view="contract"] .preview { display: none; }
 #contract .span input { height: 30px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--text); font: inherit; font-weight: 600; }
 #contract .span input[type="number"] { width: 64px; }
 #contract .span input:invalid { border-color: var(--need); }
-/* Every band is as tall as the number of items in it: read on the left, kept at the top right, the rest falling away. */
-#flow { display: block; width: 100%; overflow: visible; }
-#flow text { font-family: var(--sans); font-size: 12px; fill: var(--text); }
-#flow text .n { fill: var(--muted); font-variant-numeric: tabular-nums; }
-#flow text.mid { font-weight: 600; paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
-#flow text.quiet { fill: var(--muted); }
-#flow .node { fill: var(--text); }
-#flow .node.kept { fill: var(--accent); }
-#flow .node.sink { fill: var(--muted); opacity: 0.35; }
-#flow .flag { fill: var(--need); }
-#flow .rin { fill: var(--text); opacity: 0.11; }
-#flow .rkept { fill: var(--accent); opacity: 0.6; }
-#flow .rdrop { fill: var(--text); opacity: 0.045; }
-#flow .rin, #flow .rkept, #flow .rdrop, #flow text { transition: opacity 0.15s; }
-#flow.focus .rin:not(.on), #flow.focus .rkept:not(.on) { opacity: 0.03; }
-#flow.focus .rdrop:not(.on) { opacity: 0.02; }
-#flow.focus .rin.on { opacity: 0.28; }
-#flow.focus .rkept.on { opacity: 0.9; }
-#flow.focus text:not(.on) { opacity: 0.3; }
-#flow.narrow text.mid { display: none; }
-#flow.narrow.focus text.mid.on { display: block; }
-#flow .hit { fill: transparent; cursor: pointer; outline-offset: -2px; }
-#flow .hit.still { cursor: default; }
+/* the streams: what each one read and how much of it was shown */
+#streams { margin: 14px 0; border-top: 1px solid var(--line); }
+.stream { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(40px, 1fr) max-content; gap: 14px; align-items: center; width: 100%; padding: 10px 6px; border-bottom: 1px solid var(--line); text-align: left; }
+.stream:hover { background: var(--hover); }
+.stream b, .stream small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.stream b { font-size: 14px; font-weight: 600; }
+.stream small, .stream .n { color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.stream small.bad { color: var(--need); }
+.stream .n { min-width: 84px; text-align: right; }
+.stream .bar { height: 8px; border-radius: 4px; background: var(--chip); overflow: hidden; }
+.stream .bar i { display: block; height: 100%; background: var(--accent); }
 #contract .back { display: inline-flex; align-items: center; gap: 4px; margin: 0 0 10px -4px; padding: 4px 8px 4px 4px; border-radius: 999px; color: var(--muted); font-size: 13px; font-weight: 600; }
 #contract .back:hover { background: var(--chip); color: var(--text); }
-#contract-list { max-width: var(--column); }
-.cstep { display: grid; grid-template-columns: 132px minmax(0, 1fr); column-gap: 16px; padding: 14px 0; border-top: 1px solid var(--line); }
-.cstep > * { grid-column: 2; }
-.cstep h2 { grid-column: 1; grid-row: 1 / span 9; margin: 3px 0 0; color: var(--muted); font-size: 10.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
-.cstep .mono { font-family: var(--mono); font-size: 12.5px; color: var(--muted); }
-#contract-list .btns { padding-top: 14px; border-top: 1px solid var(--line); }
-@media (max-width: 560px) { .cstep { grid-template-columns: 1fr; row-gap: 6px; } .cstep h2 { grid-column: 1; grid-row: auto; } .cstep > * { grid-column: 1; } }
-.cstep p { margin: 0; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
-.cstep p + p, .cstep .pair + p { margin-top: 8px; }
-.cstep .quiet { color: var(--muted); font-size: 12.5px; }
-.cstep .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.cstep ul { margin: 4px 0 0; padding-left: 18px; font-size: 13.5px; line-height: 1.45; }
-.cstep ul.not { color: var(--muted); }
-.cstep .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
-.cstep .chips span { padding: 3px 9px; border-radius: 999px; background: var(--chip); font-size: 12px; cursor: help; }
-.cstep .chips.drop span { color: var(--muted); text-decoration: line-through; }
-.cscale { position: relative; height: 34px; margin-top: 8px; }
-.cscale::before { content: ""; position: absolute; left: 0; right: 0; top: 9px; height: 4px; border-radius: 2px; background: var(--chip); }
-.cscale i { position: absolute; right: 0; top: 9px; height: 4px; border-radius: 2px; background: var(--accent); }
-.cscale b { position: absolute; top: 3px; width: 2px; height: 16px; background: var(--text); }
-.cscale span { position: absolute; top: 20px; color: var(--muted); font-size: 11px; }
-@media (max-width: 480px) { .cstep .pair { grid-template-columns: 1fr; } }
+/* one stream: a card per step, the change and its save at the bottom */
+#contract-list .title { display: block; width: 100%; padding: 4px 8px; margin: 0 0 12px -9px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--text); font-size: 22px; font-weight: 800; letter-spacing: -0.01em; }
+#contract-list input.title:hover { border-color: var(--line); }
+#contract-list h1.title { margin-left: 0; padding-left: 0; }
+.ed { padding: 14px 16px; margin-bottom: 12px; border: 1px solid var(--line); border-radius: 14px; }
+.edh { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.edh h2 { margin: 0; font-size: 15px; font-weight: 700; }
+.edh span, #contract-list .quiet { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+#contract-list .said { margin: 0; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
+.chipset { display: flex; flex-wrap: wrap; gap: 6px; }
+.chipset:empty { display: none; }
+.chipset .chip { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 4px 10px; border: 1px solid transparent; border-radius: 8px; background: var(--chip); font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
+.chipset .chip.new { border-color: var(--accent); }
+.chipset .chip button { display: grid; place-items: center; flex: none; width: 20px; height: 20px; margin-right: -5px; border-radius: 5px; color: var(--muted); }
+.chipset .chip button:hover { background: var(--press); color: var(--text); }
+.chipset .chip .ic { width: 13px; height: 13px; }
+#contract-list :is(textarea, select, .adder input, .limits input) { min-width: 0; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--text); font: inherit; font-size: 13.5px; line-height: 1.45; }
+#contract-list select { max-width: 100%; background: var(--bg); }
+#contract-list textarea { display: block; width: 100%; margin-bottom: 6px; resize: vertical; field-sizing: content; }
+.adder { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.adder input { flex: 1 1 150px; }
+#contract-list .limits { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 14px; }
+#contract-list .limits input { width: 66px; margin: 0 2px; }
+#contract-list .scope { display: block; margin-top: 12px; font-size: 13.5px; }
+.ed .more-line { margin: 0 0 12px; }
+.again:not(:empty) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: var(--chip); }
+.strip { display: block; width: 100%; margin-top: 14px; }
+.strip line { stroke: var(--text); stroke-width: 1.5; }
+.strip circle { fill: color-mix(in srgb, var(--muted) 65%, transparent); }
+.strip circle.shown { fill: var(--accent); }
+.strip circle.out { fill: transparent; stroke: color-mix(in srgb, var(--muted) 65%, transparent); }
+.strip circle.over { fill: var(--bg); stroke: var(--accent); stroke-width: 1.5; }
+#contract-list input[type="range"] { display: block; width: 100%; margin: 2px 0 4px; accent-color: var(--accent); }
+.ends { display: flex; justify-content: space-between; color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.ends b { color: var(--text); }
+#contract-list .told { margin: 8px 0 4px; min-height: 18px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#contract-list .key { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.key i { display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 50%; background: color-mix(in srgb, var(--muted) 65%, transparent); }
+.key i.shown { background: var(--accent); }
+.key i.out { background: transparent; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--muted) 65%, transparent); }
+.key i.over { background: transparent; box-shadow: inset 0 0 0 1.5px var(--accent); }
+.result { font-size: 14px; }
+.result p { margin: 14px 0 0; }
+.result ul { margin: 8px 0 0; padding: 0; list-style: none; font-size: 13.5px; line-height: 1.45; }
+.result li { position: relative; padding-left: 18px; overflow-wrap: anywhere; }
+.result li:not(.rest)::before { position: absolute; left: 2px; font-weight: 700; }
+.result .plus li:not(.rest)::before { content: "+"; color: var(--plus); }
+.result .minus li:not(.rest)::before { content: "−"; color: var(--minus); }
+.result li.rest { color: var(--muted); }
+.edfoot { padding: 12px 0; }
+.edfoot.on { position: sticky; bottom: 0; z-index: 2; border-top: 1px solid var(--line); background: var(--bg); }
+.edfoot ul { margin: 0 0 10px; padding-left: 18px; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+.edfoot .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.edfoot .btns { margin: 0; }
+.edfoot [hidden] { display: none; }
+#add-stream[hidden] { display: none; }
+@media (max-width: 480px) { .stream { grid-template-columns: minmax(0, 1fr) 56px max-content; gap: 10px; } .stream .n { min-width: 72px; } }
 .menu[hidden] { display: none; }
 .menu .said { margin: 0; padding: 8px 10px 6px; color: var(--muted); font-size: 12.5px; }
 .menu .said b { color: var(--need); font-weight: 600; }

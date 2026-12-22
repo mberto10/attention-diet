@@ -86,7 +86,7 @@ def outline(run, view, contracts, states, now=None, days=14):
                     'reader': (adapters.display(source) or source['access']['type']) if agent else None,
                     'reads': reads, 'window': window_words(spec.get('fetch') or {}),
                     'rules': [{'name': r['name'], 'then': r['then'], 'says': sort_words(r)} for r in spec.get('sort', [])],
-                    'judge': judge,
+                    'judge': judge, 'editable': not watch,
                     'keep': f'one line when {watch["show_when"]} reaches {watch["show_at"]:g}' if watch else keep_words(spec['keep']),
                     'threshold': None if watch or not isinstance(spec['keep'], dict) else spec['keep'].get('threshold', spec['keep'].get('min')),
                     'section': section['label'] if section else None,

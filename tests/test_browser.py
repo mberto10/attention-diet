@@ -164,7 +164,7 @@ class BrowserTests(FeedbackRun):
         page.wait_for_selector('.ubars .bar')
         self.assertEqual(page.locator('.ubars .name').count(), 1)
         page.click('[data-control="contract"]')
-        page.wait_for_selector('#flow path')
+        page.wait_for_selector('.stream')
         self.assertEqual(page.inner_text('#contract h1'), 'Attention Contract')
         self.assertEqual(page.input_value('#contract-days'), '14')
         before = page.input_value('#contract-since')
@@ -175,8 +175,9 @@ class BrowserTests(FeedbackRun):
         page.press('#contract-since', 'Tab')
         self.eventually(lambda: page.input_value('#contract-days'), '14')
         self.assertEqual(self.server.feed.prefs()['contract'], {'since': before})
-        page.locator('#flow rect.hit[role="button"]').first.click()
-        self.assertGreaterEqual(page.locator('#contract-list .cstep').count(), 2)
+        page.locator('.stream').first.click()
+        page.wait_for_selector('#contract-list .edfoot')
+        self.assertEqual(page.locator('#contract-list .ed').count(), 4)
         page.click('[data-control="feed"]')
         self.assertTrue(story.is_visible())
 
@@ -239,41 +240,46 @@ class BrowserTests(FeedbackRun):
         self.assertEqual(page.evaluate('document.getElementById("theme-css").textContent'), '')
         self.assertEqual(self.errors, [])
 
-    def test_what_rules_decided_has_a_path_of_its_own(self):
-        path, = (common.state_home() / 'runs').glob('*/state.json')
-        state = common.read_json(path)
-        records = state['lists']['xonly.x.search']['records']
-        for record in [next(r for r in records if r['kept']), *[r for r in records if not r['kept']][:2]]:
-            record['sorted'] = 'mine'
-        common.write_json(path, state)
+    def test_a_stream_is_changed_previewed_saved_and_undone_on_the_page(self):
         page = self.open()
         page.click('[data-control="contract"]')
-        page.wait_for_selector('#flow path')
-        middle = page.eval_on_selector_all('#flow text.mid', 'nodes => nodes.map(node => node.textContent)')
-        self.assertEqual(middle, ['By your rules 3', f'agent-builders {len(records) - 3}'])
-        lit = '#flow path.on'
-        page.locator('#flow rect.hit.still').first.hover()  # the rules alone, without the classifier's path
-        self.assertEqual(set(page.eval_on_selector_all(lit, 'nodes => nodes.map(node => node.dataset.ids)')), {'xonly.x.search#rules'})
-        page.locator('#flow rect.hit[role="button"]').first.hover()  # the source: both paths
-        self.assertEqual(page.locator(lit).count(), page.locator('#flow path').count())
+        page.locator('.stream').first.click()
+        page.wait_for_selector('.strip circle')
+        page.fill('[aria-label="Most items per check"]', '1')
+        page.fill('[aria-label="Word or phrase"]', 'roadmap')
+        page.select_option('[aria-label="Where the word is"]', 'text')
+        page.press('[aria-label="Word or phrase"]', 'Enter')
+        page.locator('.edfoot [role="status"]', has_text='2 changes, not saved').wait_for()
+        self.assertEqual(page.inner_text('.result b'), '1 item')
+        self.assertIn('ROADMAP', page.inner_text('.result .minus'))
+        self.assertEqual(contract_api.load('contract', 'xonly'), self.contract)
+
+        page.get_by_role('button', name='All streams').click()  # left without saving: kept as a draft
+        page.locator('.stream', has_text='not saved').click()
+        page.locator('.edfoot [role="status"]', has_text='2 changes, not saved').wait_for()
+        page.fill('[aria-label="Name in your feed"]', 'Agents <b>')
+        page.locator('.edfoot [role="status"]', has_text='3 changes').wait_for()
+        page.get_by_role('button', name='Review').click()
+        self.assertEqual(page.locator('.edfoot li').count(), 3)
+        page.get_by_role('button', name='Save', exact=True).click()
+        page.locator('.edfoot [role="status"]', has_text='Saved as version').wait_for()
+        saved = contract_api.load('contract', 'xonly')
+        self.assertEqual(saved['coverage_threads']['x']['lists']['search']['keep'], {'top': 1})
+        self.assertEqual(contract_api.load('view', 'feed')['sections'][0]['label'], 'Agents <b>')
+
+        page.get_by_role('button', name='Undo').click()
+        page.locator('#toast', has_text='Change undone').wait_for()
+        self.assertEqual(contract_api.load('contract', 'xonly')['coverage_threads'], self.contract['coverage_threads'])
         self.assertEqual(self.errors, [])
 
-    def test_the_contract_drawing_keeps_long_names_inside_and_over_its_bands(self):
-        outline = self.server.feed.contract()
-        base = outline['lists'][0]
-        outline['lists'] = [dict(base, list=f'xonly.x.{n}', name='a-stream-with-quite-a-long-name-' + str(n), judged=40 * n + 4, kept=n + 1,
-                                 ruled=0, ruled_kept=0, section='A section that is named at length ' + str(n), judge=f'judge-{n}') for n in range(12)]
-        for width in (375, 700, 1000, 1280):
+    def test_the_stream_list_and_the_editor_fit_a_phone(self):
+        for width in (375, 700, 1280):
             page = self.open(width)
-            page.route('**/contract', lambda route: route.fulfill(json=outline))
             page.click('[data-control="contract"]')
-            page.wait_for_selector('#flow path')
-            outside = page.evaluate('''() => { const box = document.getElementById('flow').getBoundingClientRect();
-                return [...document.querySelectorAll('#flow text')].filter(t => { const r = t.getBoundingClientRect();
-                    return r.width && (r.left < box.left - 1 || r.right > box.right + 1); }).map(t => t.textContent); }''')
-            self.assertEqual(outside, [], width)
-            self.assertTrue(page.evaluate('''() => { const nodes = [...document.getElementById('flow').children];
-                return nodes.findIndex(n => n.tagName === 'text') > nodes.findLastIndex(n => n.tagName === 'path'); }'''))
+            page.locator('.stream').first.click()
+            page.wait_for_selector('.strip circle')
+            self.assertEqual(page.evaluate('''() => [...document.querySelectorAll('#contract *')]
+                .filter(e => e.getBoundingClientRect().right > innerWidth + 1).map(e => e.className || e.tagName)'''), [], width)
         self.assertEqual(self.errors, [])
 
     def test_refresh_does_not_touch_the_clipboard_when_an_agent_is_missing(self):

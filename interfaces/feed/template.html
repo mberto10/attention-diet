@@ -111,9 +111,9 @@
           <label>since <input type="date" id="contract-since" min="2000-01-01" required></label>
         </form></div>
       <p class="sub" id="contract-sub" role="status">Loading…</p>
-      <div class="caps"><span>Read <b id="contract-read"></b></span><span>Classified</span><span>In your feed <b class="kept" id="contract-kept"></b></span></div>
-      <svg id="flow" role="group" aria-label="What each stream read, what your rules and each classifier decided and what reached the feed"></svg>
-      <p class="hint" id="contract-hint" hidden>Hover a source, your rules, a classifier or a section to trace it. A click opens its rules.</p>
+      <p class="sub"><b class="kept" id="contract-kept"></b> in your feed of <b id="contract-read"></b> read. Open a stream to change it.</p>
+      <div id="streams"></div>
+      <button class="btn" id="add-stream" type="button" hidden>Add a stream with your agent</button>
     </div>
     <div id="contract-list" hidden></div>
   </section>

@@ -10,8 +10,8 @@ The page is ordered by ranking.py. A click on + or - is written to the traces' l
 (see traces.py); the same click again withdraws it. The server binds 127.0.0.1 only, answers 403 to
 a request for another host, and makes a new token at each start that every write must carry. It
 runs in the foreground: no login item, no background service. It writes labels.jsonl and, for the
-items that need you, feed/state.json in the state home: snoozed, done or dismissed. It never
-changes a contract.
+items that need you, feed/state.json in the state home: snoozed, done or dismissed. A contract
+changes only when the reader saves a stream in the Attention Contract view (see editor.py).
 
 Refresh reads local and connected sources under one budget. Only a manual click can ask the
 launching agent for remaining streams. Optional schedules run while this server is open.
@@ -34,6 +34,7 @@ from common import read_json, require, state_home, write_json  # noqa: E402
 import adapters  # noqa: E402
 import contract as contract_api  # noqa: E402
 import contract_view  # noqa: E402
+import editor as editor_api  # noqa: E402
 import labels as labels_api  # noqa: E402
 import pipeline  # noqa: E402
 import history  # noqa: E402
@@ -133,6 +134,7 @@ class Feed:
         self.refresher = refresher
         self.target = refresh_api.bridge()
         self.schedule = refresh_api.Schedule(run_id)
+        self.editor = editor_api.Editor(self)
         self.progress = None
         self.refreshing = None  # the thread of the Refresh that is running
         self.refreshed = None   # what the last Refresh of this server answered
@@ -245,7 +247,7 @@ class Feed:
         return usage.report(self.run, self._current_view(), self.contracts(), history.run_states(self.run['id']), self.clock())
 
     def contract(self):
-        """The run's contracts as the page draws them (contract_view.outline). Read only."""
+        """The run's contracts as the page draws them (contract_view.outline)."""
         now = self.clock()
         today = datetime.fromtimestamp(now).date()
         span = self.prefs().get('contract') or {'days': usage.DAYS}
@@ -425,6 +427,9 @@ def make_server(run_id, view_id, port=0, clock=time.time, refresher=None):
     writes = {'/labels': feed.saves(feed.label), '/state': feed.saves(feed.set_state), '/prefs': feed.set_prefs,
               '/seen': feed.saves(feed.set_seen)}
     writes['/schedule'] = feed.set_schedule
+    editor = feed.editor
+    writes.update({'/stream': editor.open, '/stream/preview': editor.preview, '/stream/score': editor.score,
+                   '/stream/save': editor.save, '/stream/undo': editor.undo})
     writes['/opened'] = lambda _: {'started': feed.automatic(opened=True)}
     if views.shows_feed(feed.view):
         view_id = feed.view['id']
