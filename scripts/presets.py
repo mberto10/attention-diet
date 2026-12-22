@@ -325,6 +325,10 @@ WORDING = [  # said with the draft, where the reader's words are turned into que
     'in production". A long sentence, a list joined with "or", or a condition ("that would help me at work") finds almost '
     'nothing, because an item must match all of it. "Interesting things" matches anything.',
     'An exclusion names a kind of item to leave out ("launch announcements without a result"), not a quality ("boring").',
+    'A condition the reader set (a place, a model, an age, "not ...") is lost in a short focus. Carry it in an exclusion that '
+    'names the misfit in full: "repair guides for a car that is not a Toyota", "rent rules of a single city other than Leeds". '
+    'The model sees a headline and the first lines, not what a story fails to do: "crime reports", never "crime reports that do '
+    'not explain how". Only what they ruled out: "mostly" and "especially" choose the sites, not an exclusion.',
     'One subject per --focus: repeat it for each. Keep the reader\'s own words where they are concrete; ask them when a word could mean two things.',
     'Add nothing the reader did not name. More interests or exclusions come later, from what the feed shows (tune, explore).',
 ]
@@ -498,7 +502,7 @@ def finish(docs):
     return docs[-1][1]
 
 
-ENOUGH = 12  # stories a first feed should hold; with fewer it looks broken, and there is nothing to rate
+ENOUGH = 15  # stories a first feed should hold; with fewer it looks broken, and there is nothing to rate
 
 
 def try_out(spec, custom_urls=None, judge=None, imported=None, refresh=None):
@@ -524,6 +528,17 @@ def try_out(spec, custom_urls=None, judge=None, imported=None, refresh=None):
         return {'title': record.get('title') or (record.get('text') or '')[:100], 'from': record['list'].split('.')[2],
                 'for': (record.get('scores') or {}).get('best_interest'), 'published': (record.get('published') or '')[:10]}
 
+    def opened(record):  # a headline alone hides which car, which country, whose review
+        return {**row(record), 'starts': ' '.join((record.get('text') or '').split())[:200]}
+
+    caught = {}  # what each exclusion costs: only stories a subject would otherwise have kept
+    for record in records:
+        if record.get('held') == 'Excluded':
+            _, thread, stream = record['list'].split('.')
+            rule = doc['coverage_threads'][thread]['lists'][stream]['keep']
+            if record['scores']['relevance'] >= rule.get('threshold', rule.get('min', 0)):
+                for text in record['scores']['excluded_by']:
+                    caught.setdefault(text, []).append(row(record)['title'])
     near = sorted((r for r in records if r.get('held') == 'Weak match'), key=lambda r: -r['scores']['relevance'])[:12]
     empty = [i for i, n in kept_for.items() if not n]
     notes = []
@@ -535,8 +550,9 @@ def try_out(spec, custom_urls=None, judge=None, imported=None, refresh=None):
             'per_source': {k.split('.')[2]: {'read': len(e['records']), 'kept': sum(bool(r['kept']) for r in e['records']),
                                              **({'failed': e.get('reason') or 'could not be read'} if e['status'] in ('unavailable', 'failed') else {})}
                            for k, e in state['lists'].items()},
-            'would_show': [row(r) for r in ranked[:40]], 'just_missed': [row(r) for r in near],
+            'first_ten': [opened(r) for r in ranked[:10]], 'would_show': [row(r) for r in ranked[10:40]], 'just_missed': [row(r) for r in near],
             'left_out': [{**row(r), 'why': r['reason']} for r in records if r.get('held') == 'Excluded'][:8],
+            'per_exclusion': {text: {'stories': len(titles), 'such_as': titles[:5]} for text, titles in caught.items()},
             'notes': notes + state['notices']}
 
 
