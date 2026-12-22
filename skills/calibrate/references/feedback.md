@@ -8,7 +8,7 @@ traces (memory.traces) → a page with feedback (compose) → your labels (label
 
 ## Traces
 
-`"memory": {"directory": "…", "traces": true}` makes every run append one trace per judged item to `<memory dir>/traces/traces.jsonl`: run, stream, key, the item's text and link, the contract revision, the classifier version (its full definition is stored once in `classifiers.json`), the model, every question's answer, the scores, kept or not, and the reason. Traces are never rewritten, so an old decision can always be compared with a new wording. Item text, mail snippets included, is stored locally; that is why traces are off by default.
+`"memory": {"directory": "…", "traces": true}` makes every run append one trace per judged item to `<memory dir>/traces/traces.jsonl`: run, stream, key, the item's text and link, the contract revision, the classifier version (its full definition is stored once in `classifiers.json`), the model, every question's answer, the scores, kept or not, and the reason. Traces are never rewritten, so an old decision can always be compared with a new wording. Item text, mail snippets included, is stored locally; that is why traces are off in a contract written by hand. Every feed that setup creates turns them on, because marks need them.
 
 ## A page with feedback
 

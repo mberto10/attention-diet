@@ -121,8 +121,14 @@ def describe(contract):
             sort = ''.join(f'; {rule["then"]}s {sort_words(rule)} ({rule["name"]})' for rule in spec.get('sort', []))
             rest = ', the rest' if sort else ''
             lines.append(f'- **{name}**: {fetch_words(spec)}{sort}{rest}{judge}; keeps {keep_words(spec["keep"])}')
+    used = {spec['classify'] for thread in contract['coverage_threads'].values() for spec in thread['lists'].values()
+            if spec.get('classify')}
     lines += ['', '## Classifiers']
+    if not used:
+        lines.append('None in use: no model filters this feed. Every new item is shown unless a sort rule drops it.')
     for name, c in contract['classifiers'].items():
+        if name not in used:
+            continue
         rubric_note = ''
         if c.get('rubric'):
             lvl_names = ', '.join(f'{i}:{lvl["label"]}' for i, lvl in enumerate(c['rubric']['levels']))

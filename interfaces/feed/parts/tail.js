@@ -2,6 +2,7 @@
   var pill = byId("pill"), col = document.querySelector(".col");
   var known = {}, held = [];
   items.forEach(function (it) { known[it.key] = true; });
+  function forget(key) { delete known[key]; }
   function enter(post, delay) {
     var cs = getComputedStyle(post), h = post.offsetHeight;
     post.animate([
@@ -23,6 +24,7 @@
       pill.classList.remove("gone");
       col.classList.add("has-new");
     }
+    updateRequests();
     tail();
   }
   function poll() {
@@ -36,13 +38,13 @@
     pill.classList.add("gone");
     col.classList.remove("has-new");
     var top = pins.firstChild, below = ranked.firstChild, previous = newest;
-    newest = held.reduce(function (m, it) { return it.run > m ? it.run : m; }, newest);
+    items = items.concat(held);
+    newest = latest();
     if (newest !== previous) {
       feed.querySelectorAll(".newest").forEach(function (post) { post.classList.remove("newest"); });
     }
     var delay = 0, stagger = reduce() ? 0 : 60;
     held.forEach(function (it) {
-      items.push(it);
       var post = render(it);
       if (it.needs_you) pins.insertBefore(post, top);
       else ranked.insertBefore(post, below);
@@ -211,6 +213,7 @@
   document.addEventListener("click", function (e) { if (!e.target.closest(".menu")) closeMenus(); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeMenus(); });
   function details() {  // the list of sources sits where the feed ends
+    if (!end.offsetParent && document.body.dataset.view !== "feed") document.querySelector('.rail button[data-view="feed"]').click();
     if (shown < queue.length) append(queue.length);
     byId("coverage").open = true;
     end.scrollIntoView({ behavior: reduce() ? "auto" : "smooth", block: "center" });

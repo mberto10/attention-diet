@@ -285,7 +285,8 @@
   function act(name, label, icon, tag, text) {
     var b = el(tag || "button", "act");
     b.dataset.a = name;
-    if (!tag && name !== "copy") b.setAttribute("aria-pressed", "false");
+    if (!tag && name !== "copy" && name !== "rate") b.setAttribute("aria-pressed", "false");
+    if (name === "rate") b.setAttribute("aria-expanded", "false");
     b.setAttribute("aria-label", label);
     b.title = label;
     b.innerHTML = icon;
@@ -367,6 +368,7 @@
     }).catch(function () {});
   }
 
+  var RATE = "Rate this story. Your rules change only when you agree";
   function show(post) {
     var it = post.item, q = function (a) { return post.querySelector('.act[data-a="' + a + '"]'); };
     post.classList.toggle("less", it.label === "dislike");
@@ -377,6 +379,9 @@
       rate.dataset.mark = it.label || "";
       rate.innerHTML = it.label === "like" ? ICON.plus : it.label === "dislike" ? ICON.minus : ICON.rate;
       rate.appendChild(el("span", "", it.label ? "Rated" : "Rate"));
+      var said = it.label ? "Rated: " + (it.label === "like" ? "more" : "less") + " like this" : RATE;
+      rate.setAttribute("aria-label", said);
+      rate.title = said;
       note.hidden = !it.label;
       note.value = it.comment || "";
       note.classList.toggle("saved", !!it.comment);
@@ -433,7 +438,7 @@
         note.maxLength = 500;
         note.setAttribute("aria-label", "Comment");
         note.setAttribute("enterkeyhint", "done");
-        acts.appendChild(act("rate", "Rate this story, to tune the feed", ICON.rate, null, "Rate"));
+        acts.appendChild(act("rate", RATE, ICON.rate, null, "Rate"));
         var rating = reveal("rate", add(el("div", "pad"),
           add(el("div", "marks"), act("plus", "More like this", ICON.plus, null, "More like this"),
               act("minus", "Less like this", ICON.minus, null, "Less like this")), note));
@@ -486,7 +491,8 @@
 
   // ---- the column: a collapsed list of requests, then the ranked posts a screen at a time
   var requests = byId("requests"), pins = byId("pins"), ranked = byId("ranked");
-  var newest = items.reduce(function (m, it) { return it.run > m ? it.run : m; }, "");
+  function latest() { return items.reduce(function (m, it) { return it.run > m ? it.run : m; }, ""); }
+  var newest = latest();
   var needs = items.filter(function (it) { return it.needs_you; });
   var queue = items.filter(function (it) { return !it.needs_you; });
   var shown = 0;
@@ -505,6 +511,8 @@
     byId("request-count").textContent = count;
     requests.hidden = !count;
     if (!count) requests.open = false;
+    // The last run can have kept nothing; then the stories of the run before stay, and the page says so.
+    byId("edition-note").hidden = document.body.dataset.view !== "edition" || !host.last_run || host.last_run === newest;
   }
 
   function append(n) {
@@ -558,10 +566,14 @@
       body: JSON.stringify({ key: post.item.key, state: state, until: state === "snoozed" ? tomorrowMorning() : null })
     }).then(function (r) {
       if (!r.ok) throw new Error(String(r.status));
+      items = items.filter(function (it) { return it !== post.item; });
+      if (state === "snoozed") forget(post.item.key);  // it comes back when its time is up
       leave(post, state);
+      status();
     }).catch(function () {
       delete post.dataset.leaving;
       post.classList.add("unsaved");
+      tell(UNSAVED);
     });
   }
 
@@ -574,16 +586,40 @@
     if (it.label) { b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop"); }
     keep(post, before);
   }
+  var UNSAVED = "Couldn’t save. Is the feed still running?", explained = false;
   function keep(post, before) {
-    var it = post.item;
+    var it = post.item, label = it.label, comment = it.comment;
     post.classList.remove("unsaved");
-    labels(it, it.label || "clear", it.comment).catch(function () {  // the mark stays only when it was saved
-      it.label = before.label;
-      it.comment = before.comment;
+    it.saved = it.saved || before;
+    // One after another: a reason and a mark given in one click must arrive in that order.
+    var mine = it.saving = (it.saving || Promise.resolve()).then(function () {
+      return labels({ key: it.key, list: it.list, run: it.run }, label || "clear", comment);
+    }).then(function () {
+      it.saved = { label: label, comment: comment };
+      if (label && !explained) { explained = true; tell("Saved. Your rules change only when you agree."); }
+    }).catch(function () {  // the mark stays only when it was saved
+      tell(UNSAVED);
+      if (it.saving !== mine) return;
+      it.label = it.saved.label;
+      it.comment = it.saved.comment;
       show(post);
       post.classList.add("unsaved");
+      if (it.label && comment && comment !== it.comment) {  // what was typed is not lost
+        post.querySelector(".note").value = comment;
+        post.querySelector('.reveal[data-p="rate"]').classList.add("on");
+      }
     });
   }
+  function saveNote(post, input) {
+    var it = post.item, before = { label: it.label, comment: it.comment }, text = input.value.trim() || null;
+    if (!it.label || text === (it.comment || null)) return;
+    it.comment = text;
+    keep(post, before);
+    input.classList.toggle("saved", !!text);
+  }
+  feed.addEventListener("change", function (e) {  // also when the reader clicks elsewhere
+    if (e.target.matches(".note")) saveNote(e.target.closest(".post"), e.target);
+  });
   feed.addEventListener("click", function (e) {
     var r = e.target.closest("button[data-r]");
     if (r) { setState(r.closest(".post"), r.dataset.r); return; }
@@ -605,14 +641,11 @@
   feed.addEventListener("keydown", function (e) {
     var input = e.target.closest && e.target.closest(".note");
     if (!input || (e.key !== "Enter" && e.key !== "Escape")) return;
-    var post = input.closest(".post"), it = post.item;
-    if (e.key === "Enter" && it.label) {
-      var before = { label: it.label, comment: it.comment };
-      it.comment = input.value.trim() || null;
-      if (it.comment !== before.comment) keep(post, before);
-    }
+    var post = input.closest(".post");
+    if (e.key === "Enter") saveNote(post, input);
     show(post);
     post.querySelector('.reveal[data-p="rate"]').classList.remove("on");
+    post.querySelector('.act[data-a="rate"]').setAttribute("aria-expanded", "false");
     input.blur();
   });
 

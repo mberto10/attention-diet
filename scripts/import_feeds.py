@@ -111,7 +111,7 @@ def check(row, opener=None, now=None):
             require(not private(url), 'The address holds a private key, so it is not imported')
             url, parsed = feed.discover(url, opener)
             require(not private(url), 'The address holds a private key, so it is not imported')
-        except (ValueError, OSError) as error:
+        except Exception as error:  # noqa: BLE001  one odd site never ends the import
             cause = str(error) if hasattr(error, 'code') else str(getattr(error, 'reason', None) or error)
             reason = re.sub(r'\?\S+', '', cause)  # an address in a message is shown without its query
             if 'private key' in reason:

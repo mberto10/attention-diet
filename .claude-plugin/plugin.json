@@ -1,7 +1,7 @@
 {
   "name": "attention-diet",
-  "version": "2.58.1",
-  "description": "Build a finite personal feed. Preview a preset, customize it or choose your own sources and connectors. Read, rank and give feedback locally.",
+  "version": "2.59.0",
+  "description": "Decide what gets your attention. Your own rules between you and the sources that pull on you: say what deserves your attention and get a feed that ends, with a reason for every story.",
   "author": {
     "name": "Maximilian Bruhn"
   },

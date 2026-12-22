@@ -54,7 +54,7 @@ The calls, on the page's own origin; every write sends the header `X-Attention-T
 | `POST /seen` | `{key}`: the reader moved past this ranked story. `host.seen` lists such keys on every live page but the Feed, so a template of your own can go on where the reader stopped. |
 | `POST /refresh` | With `host.refresh`, starts one Refresh run: 202 when it started, 409 while one is running. `GET /refresh` answers `{running, last}`; when `running` is false again, ask for `/feed`. |
 
-A Refresh reads only the streams Python reads, inside the run's budget; mail, connector and browser streams wait for the next run. The order is the server's: do not reorder by labels or clicks.
+A Refresh reads the streams Python reads, inside the run's budget, then direct Gmail and Parallel connections; a manual click can also hand the remaining streams to the agent that opened the feed. `host.coverage` names the streams nobody could read. The order is the server's: do not reorder by labels or clicks.
 
 **The same template as an Artifact.** A view with a feed template and `"target": "artifact"` ([example](../../examples/views/feed-artifact.json)) is rendered by the run and published like any Artifact view. Its `feed` holds that one run's kept items in the feed's order, not the window, and `host` says `labels: "db"`, `states: false`, `refresh: false`: save each label to the Artifact's database as in section 2 (`claude.use("db")`, collection `labels`, document `<run>--<key>`), and show no state or Refresh control. Leave a mail stream out of a view you publish.
 

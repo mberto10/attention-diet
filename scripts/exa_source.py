@@ -115,11 +115,21 @@ def fetch(kind, value, hours, limit, options, seen=(), watch=None, opener=None, 
         decisions = reply.get('decisions') or {}
         return {'entries': [], 'pages': pages, 'answers': decisions.get('answers') or {},
                 'request_id': reply.get('requestId'), 'charged_micro': charge(reply), 'coverage': coverage}
-    for query in value if isinstance(value, list) else [value]:
-        reply = call(body(query, hours, limit, options, now))
+    failed = []
+    queries = value if isinstance(value, list) else [value]
+    for query in queries:
+        try:
+            reply = call(body(query, hours, limit, options, now))
+        except (ValueError, OSError) as error:  # the other searches are paid for and still count
+            if len(failed) + 1 == len(queries):
+                raise
+            failed.append(f'the search "{query[:60]}" failed ({str(error)[:160]})')
+            continue
         coverage['calls'] += 1
         charged += charge(reply)
         entries += [e for e in read(reply, seen, keys, coverage) if not e.pop('already_shown')]
+    if failed:
+        coverage['failed'] = failed
     coverage['more_available'] = len(entries) > limit
     return {'entries': entries[:limit], 'charged_micro': charged, 'coverage': coverage}
 

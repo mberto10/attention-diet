@@ -229,6 +229,14 @@ def check_view_against(view, contracts):
                 f'View {view["id"]}: no list {section["from"]}')
 
 
+def check_view_installed(view):
+    """The same against the installed contracts; one that is not installed yet is left to the run."""
+    installed = set(listed('contract'))
+    mine = [s for s in view['sections'] if s['from'].split('.')[0] in installed]
+    check_view_against({**view, 'sections': mine},
+                       [load('contract', c) for c in dict.fromkeys(s['from'].split('.')[0] for s in mine)])
+
+
 # Installation and history.
 @contextmanager
 def edit_lock():
@@ -312,6 +320,8 @@ def restore(kind, ident, version=None, dry_run=False, reason=None):
         version = version or rows[-1]['version']
         require(any(row['version'] == version for row in rows), f'No version {version} of {kind} {ident}')
         document = check(kind, read_json(history_dir(kind, ident) / (version + '.json')))
+        if kind == 'view':
+            check_view_installed(document)
         changes = differences(load(kind, ident), document)
         if dry_run or not changes:
             return {'kind': kind, 'id': ident, 'version': version, 'restored': False, 'changes': changes}
@@ -346,7 +356,10 @@ def log_change(kind, ident, revision, reason, changes, marker=''):
 def install(kind, source_path):
     """File-based installation of a document you wrote or edited by hand."""
     with edit_lock():
-        result = install_document(kind, read_json(source_path))
+        document = check(kind, read_json(source_path))
+        if kind == 'view':
+            check_view_installed(document)
+        result = install_document(kind, document)
         if result['changes']:
             log_change(kind, result['id'], result['revision'], 'Installed from a file', result['changes'])
         return result
@@ -498,6 +511,8 @@ def main():
     args = parser.parse_args()
     import proposals  # noqa: E402  (a sibling module that reads this one)
     try:
+        require(all('=' in pair for pair in args.label), '--label is LIST=LABEL')
+        labels = dict(pair.split('=', 1) for pair in args.label)
         if args.command == 'list':
             result = inventory()
         elif args.command == 'resolve':
@@ -515,9 +530,8 @@ def main():
         elif args.command == 'prepare':
             require(args.input, '--input is required')
             payload = json.load(sys.stdin) if args.input == '-' else read_json(args.input)
-            require(all('=' in pair for pair in args.label), '--label is LIST=LABEL')
             result = proposals.prepare(payload, args.id, args.new, args.expected_digest, only_views=args.view or None,
-                             section_labels=dict(pair.split('=', 1) for pair in args.label))
+                             section_labels=labels)
         elif args.command == 'apply':
             result = proposals.apply_proposal(args.proposal, approve_conflicts=args.approve_conflicts)
         elif args.command == 'history':
@@ -532,9 +546,10 @@ def main():
                 require(args.version is None, '--version is for a view, run or source; a contract takes --revision')
                 require(args.revision is not None, '--revision is required')
                 if args.dry_run:
-                    result = proposals.plan_undo(args.id, args.revision)
+                    result = proposals.plan_undo(args.id, args.revision, only_views=args.view or None, section_labels=labels)
                 else:
-                    result = proposals.prepare_undo(args.id, args.revision, args.expected_digest, reason=args.reason)
+                    result = proposals.prepare_undo(args.id, args.revision, args.expected_digest, reason=args.reason,
+                                                    only_views=args.view or None, section_labels=labels)
         else:
             result = proposals.discard_proposal(args.proposal)
         print(json.dumps(result, ensure_ascii=False, indent=2))

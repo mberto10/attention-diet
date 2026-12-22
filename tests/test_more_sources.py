@@ -98,9 +98,10 @@ class HuggingFaceTests(Homes):
 
     def test_each_day_is_read_papers_count_once_and_the_most_upvoted_come_first(self):
         opener = Opener({'date=2027-01-15': self.day(('2701.1', 'Agents', 40), ('2701.2', 'Vision', 5)),
-                         'date=2027-01-14': self.day(('2701.1', 'Agents', 40), ('2701.3', 'Tools', 90), ('2701.4', 'Seen', 99))})
+                         'date=2027-01-14': self.day(('2701.1', 'Agents', 40), ('2701.3', 'Tools', 90), ('2701.4', 'Seen', 99)),
+                         'date=2027-01-13': self.day()})  # 48 hours reach into a third day
         got = hf_papers.fetch(10, 48, 5, seen={'https://huggingface.co/papers/2701.4'}, opener=opener, now=NOW)
-        self.assertEqual(len(opener.urls), 2)
+        self.assertEqual(len(opener.urls), 3)
         self.assertEqual([e['title'] for e in got['entries']], ['Tools', 'Agents'])  # Vision has too few upvotes
         tools = got['entries'][0]
         self.assertEqual((tools['url'], tools['author'], tools['text']),

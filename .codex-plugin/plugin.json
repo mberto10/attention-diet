@@ -1,7 +1,7 @@
 {
   "name": "attention-diet",
-  "version": "2.58.1",
-  "description": "Build a finite personal feed. Preview a preset, customize it or choose your own sources and connectors. Read, rank and give feedback locally.",
+  "version": "2.59.0",
+  "description": "Decide what gets your attention. Your own rules between you and the sources that pull on you: say what deserves your attention and get a feed that ends, with a reason for every story.",
   "author": {
     "name": "Maximilian Bruhn"
   },
@@ -18,8 +18,8 @@
   "skills": "./skills/",
   "interface": {
     "displayName": "Attention Diet",
-    "shortDescription": "Build your own finite local feed from the places you already check.",
-    "longDescription": "Bring public blogs, papers, feeds and connected accounts into one finite local timeline you can refresh, reshape and return to. Preview a bundled preset without credentials, combine public feeds with approved connectors, inspect why stories appear and tune rules only through explicit feedback.",
+    "shortDescription": "Your own rules between you and the sources that pull on you.",
+    "longDescription": "Say what deserves your attention, and Attention Diet checks your sources against it: public blogs, papers, feeds and the accounts you connect. You get a feed that ends, with a reason for every story, kept on your computer. The rules change only when you agree, and nothing is learned from clicks. Preview a bundled preset without credentials.",
     "developerName": "Maximilian Bruhn",
     "category": "Productivity",
     "capabilities": [

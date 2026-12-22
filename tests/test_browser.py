@@ -80,6 +80,57 @@ class BrowserTests(FeedbackRun):
         return page.eval_on_selector('[data-part="story"]', '''post => Array.from(post.querySelectorAll(".acts > *"))
             .filter(node => getComputedStyle(node).display !== "none").map(node => node.dataset.a)''')
 
+    def saved(self):
+        return [(row['label'], row['comment']) for row in traces.labels(self.contract).values()]
+
+    def rate(self, page):
+        story = page.locator('[data-part="story"]').first
+        story.locator('[data-a="rate"]').click()
+        story.locator('[data-a="plus"]').click()
+        self.eventually(self.saved, [('like', None)])
+        return story
+
+    def test_a_reason_is_saved_when_the_reader_clicks_elsewhere_and_survives_a_change_of_mark(self):
+        page = self.open()
+        story = self.rate(page)
+        self.eventually(lambda: 'only when you agree' in page.inner_text('#toast'), True)
+        story.locator('.note').fill('first hand')
+        story.locator('[data-a="minus"]').click()  # one click: leaves the note and changes the mark
+        self.eventually(self.saved, [('dislike', 'first hand')])
+        self.assertEqual(story.locator('.note').input_value(), 'first hand')
+        self.assertEqual(story.locator('[data-a="rate"]').get_attribute('aria-label'), 'Rated: less like this')
+
+    def test_a_failed_save_says_so_and_keeps_what_was_typed(self):
+        page = self.open()
+        story = self.rate(page)
+        page.route('**/labels', lambda route: route.abort())
+        story.locator('.note').fill('worth keeping')
+        story.locator('.note').press('Enter')
+        self.eventually(lambda: 'Couldn’t save' in page.inner_text('#toast'), True)
+        self.assertEqual(story.locator('.note').input_value(), 'worth keeping')
+        self.assertTrue(story.locator('.note').is_visible())
+        self.assertEqual(self.saved(), [('like', None)])
+
+    def test_closed_panels_are_out_of_the_tab_order_and_details_open_from_usage(self):
+        page = self.open()
+        self.assertFalse(page.locator('[data-a="plus"]').first.is_visible())
+        page.click('[data-control="usage"]')
+        page.click('[data-control="refresh"]')
+        page.click('#refresh-menu [data-do="details"]')
+        self.eventually(lambda: page.locator('body').get_attribute('data-view'), 'feed')
+        self.assertTrue(page.locator('#schedule').is_visible())
+
+    def test_a_latest_run_that_kept_nothing_is_named(self):
+        run = contract_api.load('run', 'daily')
+        state = pipeline.new_state(run, now=NOW + 1800)
+        state['rendered'] = 'x'
+        pipeline.save(state)
+        page = self.open()
+        self.assertFalse(page.locator('#edition-note').is_visible())
+        page.click('[data-control="edition"]')
+        self.assertTrue(page.locator('#edition-note').is_visible())
+        self.assertEqual(page.locator('[data-part="story"]:visible').count(), 2)
+
     def test_every_module_answers_in_the_default_arrangement(self):
         page = self.open()
         self.assertEqual(page.locator('[data-part="story"]').count(), 2)
@@ -108,8 +159,7 @@ class BrowserTests(FeedbackRun):
 
         # copy hands the story to an agent and says so
         story.locator('[data-a="copy"]').click()
-        page.wait_for_selector('#toast.on')
-        self.assertIn('Copied', page.inner_text('#toast'))
+        self.eventually(lambda: 'Copied' in page.inner_text('#toast'), True)
         self.assertIn('From my Attention Diet feed', page.evaluate('navigator.clipboard.readText()'))
 
         # sources: one service on this page; ticking it marks the control
@@ -268,3 +318,18 @@ class BrowserTests(FeedbackRun):
         self.eventually(lambda: self.server.feed.schedule.read()['mode'], 'four-hours')
         self.assertEqual(calls, ['daily'])
         self.assertEqual(self.errors, [])
+    def test_a_snoozed_request_comes_back_on_an_open_page(self):
+        self.install('view', dict(FEED_VIEW, sections=[dict(FEED_VIEW['sections'][0], layout='box')]))
+        page = self.browser.new_page()
+        self.addCleanup(page.close)
+        page.goto(self.url)
+        page.click('[data-control="needs"]')
+        self.assertEqual(page.locator('.post.needs').count(), 2)
+        page.locator('[data-r="snoozed"]').first.click()
+        self.eventually(lambda: page.locator('.post.needs').count(), 1)
+        page.click('[data-control="sources"]')
+        self.assertEqual(page.locator('#filter-menu button .n').inner_text(), '1')  # a settled request is not counted
+        common.write_json(feed_server.states_path(), {})  # its time is up
+        self.server.feed.refresher = lambda run: {'kept': 0}
+        page.click('[data-control="refresh"]')
+        self.eventually(lambda: page.locator('#check-result').inner_text().startswith('1 new'), True)

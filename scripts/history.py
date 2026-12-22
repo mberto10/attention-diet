@@ -20,6 +20,7 @@ it parsed: a folder is read again only when its file changed. What `run_states` 
 therefore shared and read-only; copy before changing anything.
 """
 import argparse
+from contextlib import contextmanager
 from datetime import datetime, timezone
 import json
 from pathlib import Path
@@ -51,6 +52,30 @@ def stamp(seconds):
 
 def save(state):
     write_json(Path(state['dir']) / FILE, state)
+
+
+def claim(name):
+    """A folder of its own for one run: two runs started in the same second never share one."""
+    runs_dir().mkdir(parents=True, exist_ok=True, mode=0o700)
+    folder, n = runs_dir() / name, 1
+    while True:
+        try:
+            folder.mkdir(mode=0o700)
+            return folder
+        except FileExistsError:
+            folder, n = runs_dir() / f'{name}-{n}', n + 1
+
+
+@contextmanager
+def locked(folder):
+    """One writer at a time for a run's state: agents hand over several lists at once, and each reads, changes and
+    writes the whole state."""
+    import fcntl
+    folder = Path(folder).expanduser()
+    require((folder / FILE).is_file(), f'No run state in {folder}')
+    with open(folder / '.lock', 'w') as stream:
+        fcntl.flock(stream, fcntl.LOCK_EX)
+        yield
 
 
 def load(folder):

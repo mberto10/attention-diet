@@ -98,9 +98,18 @@ def moment(value):
     return None
 
 
+def unwrapped(row):
+    inner = next((row[key] for key in WRAPPERS if isinstance(row.get(key), dict)), None)
+    return {**row, **inner} if inner else row
+
+
 def rows(document):
     """The largest list of objects anywhere in a vendor answer, each row unwrapped once."""
     best = []
+
+    def is_post(row):
+        row = unwrapped(row)
+        return first(row, 'created') is not None and first(row, 'text') is not None
 
     def walk(node):
         nonlocal best
@@ -112,14 +121,11 @@ def rows(document):
             if len(objects) > len(best):
                 best = objects
             for item in objects:
-                walk(item)
+                if not is_post(item):  # what is inside a post (its links, its replies) is not the list of posts
+                    walk(item)
 
     walk(document)
-    out = []
-    for row in best:
-        inner = next((row[key] for key in WRAPPERS if isinstance(row.get(key), dict)), None)
-        out.append({**row, **inner} if inner else row)
-    return out
+    return [unwrapped(row) for row in best]
 
 
 def _post_url(url):

@@ -36,17 +36,22 @@ def source_section(source_id, name):
         return {}
 
 
+def catalog_entry(thread, name):
+    """The catalog's entry for a stream, when the stream reads that address: another feed may have the same short name."""
+    if thread['source'] != 'feed':
+        return {}
+    path = PLUGIN / 'presets' / 'catalog.json'
+    entry = read_json(path).get(name) if path.is_file() else None
+    return entry if entry and (thread['lists'][name].get('fetch') or {}).get('url') == entry['url'] else {}
+
+
 def _section_label_for(contract, key, override=None):
     if override:
         return override[:60]
     _, thread_id, name = key.split('.')
     thread = contract['coverage_threads'][thread_id]
-    if thread['source'] == 'feed':
-        catalog_path = PLUGIN / 'presets' / 'catalog.json'
-        if catalog_path.is_file():
-            entry = read_json(catalog_path).get(name)
-            if entry and entry.get('name'):
-                return entry['name'][:60]
+    if catalog_entry(thread, name).get('name'):
+        return catalog_entry(thread, name)['name'][:60]
     named = source_section(thread['source'], name).get('label')
     if named:
         return named[:60]
@@ -68,8 +73,22 @@ def _view_covers_key(view, key):
     return any(s['from'] in (key, f'{contract_id}.{thread_id}.*') for s in view['sections'])
 
 
-def plan_view_sync(base, document, only_views=None, section_labels=None):
-    """Plan view updates, selective omissions and conflicts when a contract's lists change."""
+def earlier_section(view, key):
+    """How this view showed a stream before it was removed: its section, and the sections that stood before it."""
+    for row in reversed(contract_api.versions('view', view['id'])['versions']):
+        try:
+            sections = read_json(contract_api.history_dir('view', view['id']) / (row['version'] + '.json'))['sections']
+        except (ValueError, OSError, KeyError):
+            continue
+        for i, section in enumerate(sections):
+            if section['from'] == key:
+                return section, [s['from'] for s in sections[:i]]
+    return None, []
+
+
+def plan_view_sync(base, document, only_views=None, section_labels=None, restore=False):
+    """Plan view updates, selective omissions and conflicts when a contract's lists change. `restore`: an undo, so a
+    stream that comes back is shown again as it was, in its old place."""
     contract_id = document['id']
     before_keys = list_keys(base)
     after_keys = list_keys(document)
@@ -158,6 +177,13 @@ def plan_view_sync(base, document, only_views=None, section_labels=None):
                 c_id, thread_id, _ = new_key.split('.')
                 covered = any(s['from'] in (new_key, f'{c_id}.{thread_id}.*') for s in new_sections)
                 if covered:
+                    continue
+                was, before = earlier_section(view, new_key) if restore else (None, [])
+                if was:
+                    here = [s['from'] for s in new_sections]
+                    place = next((here.index(k) + 1 for k in reversed(before) if k in here), 0)
+                    new_sections.insert(place, dict(was, **({'label': labels[new_key][:60]} if labels.get(new_key) else {})))
+                    actions.append({'op': 'add', 'list': new_key})
                     continue
                 if selective and scope is None:
                     omissions.append({

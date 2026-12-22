@@ -73,7 +73,7 @@ class FeedServerTests(FeedbackRun):
                          [('agent memory paper with numbers', run, 'Search'), ('ROADMAP hype thread on agents', run, 'Search')])
         self.assertEqual(block['host'].pop('coverage'), [{'name': 'Search', 'source': 'x-treg', 'service': 'x', 'label': None, 'agent': False,
                                                          'status': 'checked', 'checked': '2027-01-15T08:00:00+00:00'}])
-        self.assertEqual(block['host'], {'labels': 'server', 'states': True, 'rail': 'on', 'refresh': True, 'refreshing': False, 'token': self.token,
+        self.assertEqual(block['host'], {'last_run': '20270115T080000Z-daily', 'labels': 'server', 'states': True, 'rail': 'on', 'refresh': True, 'refreshing': False, 'token': self.token,
                                          'last_checked': '2027-01-15T08:00:00+00:00', 'schedule': 'off',
                                          'usage': True, 'contract': True, 'run': 'daily', 'full_check': 'Run the attention-diet check for run daily.'})
         self.assertEqual(self.feed()['feed'], block['feed'])

@@ -299,7 +299,7 @@
         <mxCell id="k3" parent="1" style="rounded=1;fontSize=11;fillColor=#dae8fc;strokeColor=#6c8ebf;whiteSpace=wrap;html=1;" value="Stream" vertex="1">
           <mxGeometry height="22" width="75" x="685" y="8" as="geometry" />
         </mxCell>
-        <mxCell id="con" parent="1" style="swimlane;startSize=24;rounded=1;fillColor=#f5f5f5;strokeColor=#999999;swimlaneFillColor=#fcfcfc;whiteSpace=wrap;html=1;" value="Contract, with standard_updates as the example" vertex="1">
+        <mxCell id="con" parent="1" style="swimlane;startSize=24;rounded=1;fillColor=#f5f5f5;strokeColor=#999999;swimlaneFillColor=#fcfcfc;whiteSpace=wrap;html=1;" value="A contract, by example" vertex="1">
           <mxGeometry height="330" width="720" x="40" y="40" as="geometry" />
         </mxCell>
         <mxCell id="idn" parent="con" style="rounded=1;fontSize=11;fillColor=#fff2cc;strokeColor=#d6b656;whiteSpace=wrap;html=1;" value="&lt;b&gt;Identity&lt;/b&gt;&lt;br&gt;id, revision, note" vertex="1">
@@ -320,10 +320,10 @@
         <mxCell id="ema" parent="em" style="rounded=1;fontSize=11;fillColor=#ffe6cc;strokeColor=#d79b00;whiteSpace=wrap;html=1;" value="&lt;b&gt;gmail&lt;/b&gt;&lt;br&gt;and the account&lt;br&gt;to check" vertex="1">
           <mxGeometry height="56" width="110" x="15" y="36" as="geometry" />
         </mxCell>
-        <mxCell id="inb" parent="em" style="rounded=1;fontSize=11;fillColor=#dae8fc;strokeColor=#6c8ebf;whiteSpace=wrap;html=1;" value="&lt;b&gt;inbox&lt;/b&gt;&lt;br&gt;Gmail query, 11 sort rules,&lt;br&gt;needs-me, keep from 0.7" vertex="1">
+        <mxCell id="inb" parent="em" style="rounded=1;fontSize=11;fillColor=#dae8fc;strokeColor=#6c8ebf;whiteSpace=wrap;html=1;" value="&lt;b&gt;inbox&lt;/b&gt;&lt;br&gt;Gmail query, sort rules,&lt;br&gt;needs-me, keep from 0.7" vertex="1">
           <mxGeometry height="56" width="245" x="150" y="36" as="geometry" />
         </mxCell>
-        <mxCell id="nws" parent="em" style="rounded=1;fontSize=11;fillColor=#dae8fc;strokeColor=#6c8ebf;whiteSpace=wrap;html=1;" value="&lt;b&gt;newsletters&lt;/b&gt;&lt;br&gt;mail two inbox rules dropped,&lt;br&gt;product-news, keep from 0.7" vertex="1">
+        <mxCell id="nws" parent="em" style="rounded=1;fontSize=11;fillColor=#dae8fc;strokeColor=#6c8ebf;whiteSpace=wrap;html=1;" value="&lt;b&gt;newsletters&lt;/b&gt;&lt;br&gt;mail the inbox rules dropped,&lt;br&gt;product-news, keep from 0.7" vertex="1">
           <mxGeometry height="56" width="245" x="150" y="130" as="geometry" />
         </mxCell>
         <mxCell id="gh" parent="con" style="swimlane;startSize=24;rounded=1;fillColor=#f5f5f5;strokeColor=#999999;swimlaneFillColor=#fcfcfc;whiteSpace=wrap;html=1;" value="Source: github" vertex="1">
@@ -335,7 +335,7 @@
         <mxCell id="rep" parent="gh" style="rounded=1;fontSize=11;fillColor=#dae8fc;strokeColor=#6c8ebf;whiteSpace=wrap;html=1;" value="&lt;b&gt;new-repos&lt;/b&gt;&lt;br&gt;4 searches, ai-industry,&lt;br&gt;top 5 by upvotes" vertex="1">
           <mxGeometry height="56" width="152" x="95" y="36" as="geometry" />
         </mxCell>
-        <mxCell id="more" parent="con" style="rounded=1;fontSize=11;fillColor=#f5f5f5;strokeColor=#999999;dashed=1;whiteSpace=wrap;html=1;" value="&lt;b&gt;5 more sources, one stream each&lt;/b&gt;&lt;br&gt;web, youtube, reddit,&lt;br&gt;papers, deals" vertex="1">
+        <mxCell id="more" parent="con" style="rounded=1;fontSize=11;fillColor=#f5f5f5;strokeColor=#999999;dashed=1;whiteSpace=wrap;html=1;" value="&lt;b&gt;More sources&lt;/b&gt;&lt;br&gt;web, youtube, reddit,&lt;br&gt;papers, deals" vertex="1">
           <mxGeometry height="60" width="260" x="445" y="245" as="geometry" />
         </mxCell>
         <mxCell id="zm" parent="1" style="swimlane;startSize=24;rounded=1;fillColor=#f5f5f5;strokeColor=#999999;swimlaneFillColor=#fcfcfc;align=left;spacingLeft=12;whiteSpace=wrap;html=1;" value="Inside one stream" vertex="1">
@@ -344,7 +344,7 @@
         <mxCell id="z1" parent="zm" style="rounded=1;fontSize=11;fillColor=#dae8fc;strokeColor=#6c8ebf;whiteSpace=wrap;html=1;" value="&lt;b&gt;1. Fetch&lt;/b&gt;&lt;br&gt;new items, or what other&lt;br&gt;streams of the source&lt;br&gt;left over" vertex="1">
           <mxGeometry height="72" width="150" x="15" y="38" as="geometry" />
         </mxCell>
-        <mxCell id="z2" parent="zm" style="rounded=1;fontSize=11;fillColor=#dae8fc;strokeColor=#6c8ebf;dashed=1;whiteSpace=wrap;html=1;" value="&lt;b&gt;2. Sort&lt;/b&gt; (optional)&lt;br&gt;fixed rules keep or drop;&lt;br&gt;first match wins" vertex="1">
+        <mxCell id="z2" parent="zm" style="rounded=1;fontSize=11;fillColor=#dae8fc;strokeColor=#6c8ebf;dashed=1;whiteSpace=wrap;html=1;" value="&lt;b&gt;2. Sort&lt;/b&gt; (optional)&lt;br&gt;fixed rules keep or drop;&lt;br&gt;first match wins; then a&lt;br&gt;story already told is held" vertex="1">
           <mxGeometry height="72" width="150" x="195" y="38" as="geometry" />
         </mxCell>
         <mxCell id="z3" parent="zm" style="rounded=1;fontSize=11;fillColor=#dae8fc;strokeColor=#6c8ebf;whiteSpace=wrap;html=1;" value="&lt;b&gt;3. Classify&lt;/b&gt;&lt;br&gt;a model scores&lt;br&gt;the rest; skipped for&lt;br&gt;every_post" vertex="1">
