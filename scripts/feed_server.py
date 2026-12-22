@@ -45,12 +45,12 @@ import usage  # noqa: E402
 import views  # noqa: E402
 
 MAX_BODY = 64 * 1024
-POLICY = ("default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; "
-          'img-src ' + ' '.join('https://' + host for host in views.IMAGE_HOSTS) + '; '
+POLICY = ("default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; font-src data:; "
+          'img-src data: ' + ' '.join('https://' + host for host in views.IMAGE_HOSTS) + '; '
           "base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 
 # A finished page talks to no server; it may bring its own fonts inside the file.
-PAGE_POLICY = POLICY.replace("connect-src 'self'", 'font-src data:')
+PAGE_POLICY = POLICY.replace("connect-src 'self'; ", '')
 
 
 STATES = ('new', 'snoozed', 'done', 'dismissed')

@@ -1,0 +1,120 @@
+<!-- Posters: a wall with no gaps. The source gives a poster its colours, the story its drawing, the rank its size. -->
+<style>
+@font-face{font-family:Plex;font-weight:100 700;src:url(plugin:newspaper/fonts/plex-sans.woff2)}
+body{display:block;background:#101113;font-family:Plex,sans-serif}
+.row{display:flex}
+.poster{all:unset;box-sizing:border-box;cursor:pointer;flex:var(--grow) 1 0;min-width:0;height:var(--tall);display:flex;flex-direction:column;background:var(--a);color:var(--b);overflow:hidden;position:relative;transition:flex-grow .5s cubic-bezier(.2,.8,.2,1)}
+@media (hover:hover) and (min-width:761px){.poster:hover{flex-grow:calc(var(--grow)*1.25)}}
+.poster:focus-visible{outline:4px solid var(--b);outline-offset:-10px}
+.words{padding:22px 24px 26px;display:flex;flex-direction:column;gap:14px}
+.src{font-size:14px;font-weight:500;display:flex;justify-content:space-between;gap:12px}
+.poster h2{margin:0;padding-bottom:.14em;font-weight:700;font-size:var(--type);line-height:1;letter-spacing:-.035em;text-wrap:balance;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+.art{flex:1;min-height:0;display:block;width:100%}
+.ask{display:grid;grid-template-columns:1fr auto;gap:20px 40px;align-items:end;padding:28px 24px;background:#F5F5F2;color:#101113}
+.ask h2{margin:6px 0 8px;font-weight:700;font-size:clamp(28px,4vw,56px);line-height:1;letter-spacing:-.035em}
+.ask p{margin:0;max-width:60ch}
+.keys{display:flex;flex-wrap:wrap;gap:8px}
+.keys button,.keys a{all:unset;box-sizing:border-box;cursor:pointer;min-height:44px;padding:10px 18px;border:2px solid currentColor;font-weight:600;font-size:15px;line-height:20px}
+.keys button[hidden]{display:none}
+.keys :is(button,a):hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.25em}
+.keys button[aria-pressed=true]{background:var(--ink,#101113);color:var(--back,#F5F5F2);border-color:var(--ink,#101113)}
+.keys :is(button,a):focus-visible{outline:3px solid currentColor;outline-offset:3px}
+.sheet{border:0;padding:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:var(--a);color:var(--b);--ink:var(--b);--back:var(--a)}
+.sheet[open]{display:grid;grid-template-columns:1fr 1fr}
+.sheet .art{height:100dvh}
+.read{padding:clamp(24px,4vw,64px);display:flex;flex-direction:column;gap:24px;overflow-y:auto}
+.read h2{margin:auto 0 0;font-weight:700;font-size:clamp(34px,4.6vw,76px);line-height:.98;letter-spacing:-.04em;text-wrap:balance;overflow-wrap:anywhere}
+.read p{margin:0;font-size:20px;line-height:1.5;max-width:34em}
+.read .src{align-items:center}
+.read input{width:100%;padding:10px 0;border:0;border-bottom:2px solid currentColor;border-radius:0;background:none;font-size:18px}
+.read input::placeholder{color:inherit;opacity:.75}
+::view-transition-group(*){animation-duration:.4s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
+@media (max-width:760px){.row{flex-direction:column}.poster{flex:none;height:auto;min-height:76vw}.poster h2{font-size:clamp(30px,9vw,44px)}.poster .art{flex:none;height:52vw}
+.ask{grid-template-columns:1fr}.sheet[open]{grid-template-columns:1fr;grid-template-rows:30dvh 1fr}.sheet .art{height:30dvh}.read h2{margin:0}}
+</style>
+<script>
+Attention.interface((feed, page) => {
+  const { el, bind, ago, seen, keys } = Attention;
+  // ground, words, second colour of the drawing
+  const INKS = [["#F2B600", "#17130A", "#E8472B"], ["#1B3BC4", "#FFE1EA", "#F58FB0"], ["#EE5A36", "#1C0B06", "#FFD0B8"], ["#0D5B45", "#F6DC5A", "#69B894"],
+    ["#F4B9CB", "#7D0C22", "#E0435F"], ["#15171C", "#A9DCF0", "#4A7FD6"], ["#D3CDF6", "#2B1784", "#7F67E8"]];
+  const names = [...new Set(feed.stories.map(s => s.section))];
+  const ink = item => INKS[names.indexOf(item.section) % INKS.length];
+
+  function dice(text) {  // the same story always gets the same drawing
+    let h = 2166136261;
+    for (const c of text) h = Math.imul(h ^ c.codePointAt(0), 16777619);
+    return () => { h = Math.imul(h ^ (h >>> 15), 2246822519); h = Math.imul(h ^ (h >>> 13), 3266489917); return ((h ^= h >>> 16) >>> 0) / 4294967296; };
+  }
+  const DRAW = [
+    (r, b, c) => { const x = r() < .5 ? 0 : 12; return Array.from({ length: 9 }, (_, i) => `<circle cx="${x}" cy="8" r="${11.6 - i * 1.3}" fill="${i % 2 ? c : b}"/>`).join(""); },
+    (r, b, c) => { let out = ""; for (let y = 0; y < 4; y++) for (let x = 0; x < 6; x++) { const t = Math.floor(r() * 4), X = x * 2, Y = y * 2;
+      out += `<path transform="rotate(${t * 90} ${X + 1} ${Y + 1})" d="M${X} ${Y}h2a2 2 0 0 1-2 2z" ${(f => `fill="${f}" stroke="${f}" stroke-width=".015"`)(r() < .62 ? b : c)}/>`; } return out; },
+    (r, b, c) => { let out = "", x = 0, i = 0; while (x < 12) { const w = .14 + i * .085; out += `<rect x="${x}" width="${w}" height="8" fill="${b}"/>`; x += w + Math.max(.12, .95 - i * .07); i++; }
+      return out + `<circle cx="${3 + r() * 2}" cy="${3.4 + r()}" r="2.5" fill="${c}"/>`; },
+    (r, b, c) => { let out = ""; const fx = 2 + r() * 8; for (let y = 0; y < 14; y++) for (let x = 0; x < 21; x++) { const X = x * .6, Y = y * .6, d = Math.hypot(X - fx, Y - 7);
+      out += `<circle cx="${X}" cy="${Y}" r="${Math.max(.03, .4 - d * .045).toFixed(3)}" fill="${d < 2.6 ? c : b}"/>`; } return out; },
+    (r, b, c) => { let out = ""; for (let i = 0; i < 8; i++) out += `<rect x="${i * 1.5}" y="${7 - i * .95}" width="1.52" height="${1 + i * .95}" fill="${i % 3 === 1 ? c : b}"/>`; return out; },
+    (r, b, c) => { let out = ""; for (let y = 0; y < 5; y++) for (let x = -1; x < 5; x++) { const X = x * 3 + (y % 2 ? 1.5 : 0), Y = y * 1.9 + 1.5;
+      [b, c, b].forEach((f, k) => { out += `<path d="M${X + k * .5} ${Y}a${1.5 - k * .5} ${1.5 - k * .5} 0 0 1 ${3 - k} 0z" fill="${k === 2 ? "var(--a)" : f}"/>`; }); } return out; }
+  ];
+  const motif = new Map(feed.stories.map((s, i) => [s, (i * 5 + 1) % DRAW.length]));  // neighbours never share one
+  const art = item => {
+    const [, b, c] = ink(item), box = document.createElement("div");
+    box.innerHTML = `<svg class="art" viewBox="0 0 12 8" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${DRAW[motif.get(item)](dice(item.key + item.title), b, c)}</svg>`;
+    return box.firstChild;
+  };
+  const paint = item => { const [a, b] = ink(item); return `--a:${a};--b:${b}`; };
+  const act = (item, text, action) => bind(el("button", { type: "button" }, text), item, action);
+
+  // One story opens over the whole window; its poster grows into it.
+  const sheet = el("dialog", { class: "sheet", "aria-label": "Story" });
+  let at = -1, from = null;
+  const swap = change => {
+    if (!document.startViewTransition || matchMedia("(prefers-reduced-motion:reduce)").matches) return change();
+    document.startViewTransition(change);
+  };
+  const fill = i => {
+    const item = feed.stories[i]; at = i; seen(item);
+    sheet.style.cssText = paint(item) + ";view-transition-name:poster";
+    sheet.replaceChildren(art(item), el("div", { class: "read" },
+      el("div", { class: "src" }, el("span", {}, [item.section, item.published && ago(item.published)].filter(Boolean).join(", ")),
+        el("span", { class: "keys" }, el("button", { type: "button", onclick: close }, "Close"))),
+      el("h2", {}, item.title), item.text && el("p", {}, item.text),
+      el("div", { class: "keys" }, item.url && el("a", { href: item.url, target: "_blank", rel: "noopener noreferrer" }, "Read it"),
+        act(item, "More like this", "like"), act(item, "Less like this", "dislike")),
+      bind(el("input", { placeholder: "Why? (optional)" }), item, "comment")));
+  };
+  function open(i, node) {
+    from = node; node.style.viewTransitionName = "poster";
+    swap(() => { node.style.viewTransitionName = ""; fill(i); sheet.showModal(); });
+  }
+  function close() {
+    swap(() => { sheet.close(); sheet.style.viewTransitionName = ""; if (from) { from.style.viewTransitionName = "poster"; from.focus(); } });
+    setTimeout(() => { if (from) from.style.viewTransitionName = ""; }, 500);
+  }
+  sheet.addEventListener("cancel", e => { e.preventDefault(); close(); });
+
+  feed.requests.forEach(item => page.append(el("section", { class: "ask", "data-part": "story" },
+    el("div", {}, el("span", {}, "Needs you"), el("h2", {}, item.title), item.text && el("p", {}, item.text)),
+    el("div", { class: "keys" }, item.url && el("a", { href: item.url, target: "_blank", rel: "noopener noreferrer" }, "Open"),
+      act(item, "Done", "done"), act(item, "Tomorrow", "snoozed"), act(item, "Dismiss", "dismissed")))));
+
+  const ROWS = [{ grow: [1.7, 1], tall: "min(74vh,680px)", type: "clamp(34px,5vw,84px)" }, { grow: [1, 1, 1.25], tall: "min(60vh,540px)", type: "clamp(24px,2.5vw,42px)" },
+    { grow: [1, 1.3, 1, 1.1], tall: "min(52vh,470px)", type: "clamp(22px,1.9vw,32px)" }];
+  for (let i = 0, n = 0; i < feed.stories.length; n++) {
+    const left = feed.stories.length - i, row = ROWS[n === 0 ? 0 : 1 + (n + 1) % 2];
+    let take = Math.min(row.grow.length, left);
+    if (left - take === 1) take += 1;  // never a poster alone at the end
+    page.append(el("div", { class: "row", style: `--tall:${row.tall};--type:${row.type}` }, feed.stories.slice(i, i + take).map((item, k) => {
+      const index = i + k;
+      return el("button", { type: "button", class: "poster", "data-part": "story", "data-open": true, style: `${paint(item)};--grow:${row.grow[k] || 1}`, onclick: e => open(index, e.currentTarget) },
+        el("div", { class: "words" }, el("span", { class: "src" }, item.section), el("h2", {}, item.title)), art(item));
+    })));
+    i += take;
+  }
+  page.append(sheet);
+  const step = n => { if (sheet.open && feed.stories[at + n]) fill(at + n); };
+  keys({ ArrowRight: () => step(1), ArrowLeft: () => step(-1) });
+}, { bare: true });
+</script>

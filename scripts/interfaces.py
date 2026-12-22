@@ -5,6 +5,7 @@ interface by ID. interfaces/catalog.json says where each can be shown and which 
 Views that name a template instead keep working, and a template of your own is still `custom`.
 """
 import argparse
+import base64
 import json
 from pathlib import Path
 import re
@@ -57,6 +58,21 @@ def listing():
 INCLUDE = re.compile(r'^/\*@include (parts/[a-z0-9-]+\.(?:css|js))\*/$', re.M)
 
 
+ASSET = re.compile(r'url\((plugin:|\./)([A-Za-z0-9/_-]+\.(woff2|png|jpg|webp|svg))\)')
+ASSET_TYPES = {'woff2': 'font/woff2', 'png': 'image/png', 'jpg': 'image/jpeg', 'webp': 'image/webp', 'svg': 'image/svg+xml'}
+
+
+def with_assets(own, folder):
+    """Fonts and pictures an interface names in its CSS, put inside the page, which loads nothing from the network:
+    url(./name.woff2) beside the file, url(plugin:newspaper/fonts/plex-sans.woff2) from the plugin's interfaces."""
+    def inline(match):
+        base = (PLUGIN / 'interfaces' if match.group(1) == 'plugin:' else Path(folder)).resolve()
+        path = (base / match.group(2)).resolve()
+        require(base in path.parents and path.is_file(), f'The interface names a file that is not there: {match.group(2)}')
+        return f'url(data:{ASSET_TYPES[match.group(3)]};base64,{base64.b64encode(path.read_bytes()).decode()})'
+    return ASSET.sub(inline, own)
+
+
 def on_runtime(own):
     """A whole template from an interface that holds only its layout: the shared page and runtime around it.
     Dollar signs are doubled, so the interface can use JavaScript template literals."""
@@ -71,7 +87,7 @@ def template_text(path):
     each with one job, and names them on lines of their own; they are joined here, so a page is still one file."""
     path = Path(path)
     if not re.search(r'<html|\$data', path.read_text()):
-        return on_runtime(path.read_text())
+        return on_runtime(with_assets(path.read_text(), path.parent))
     if PLUGIN not in path.resolve().parents:
         return path.read_text()  # a template of your own is used as written
     return INCLUDE.sub(lambda m: (path.parent / m.group(1)).read_text()[:-1], path.read_text())

@@ -69,6 +69,7 @@ class RuntimeBrowserTests(Reading):
         for path in SAMPLES:
             with self.subTest(path.stem):
                 page = self.open(path)
+                page.locator('[data-open]').first.click()
                 like = page.locator('[data-feedback="like"]').first
                 like.click()
                 page.wait_for_selector('[data-feedback="like"][aria-pressed="true"]')
@@ -82,6 +83,21 @@ class RuntimeBrowserTests(Reading):
                 page.wait_for_selector('[data-feedback="like"][aria-pressed="false"]')
                 self.assertEqual(traces.labels(self.contract), {})
                 self.assertEqual(self.errors, [])
+
+    def test_a_failed_save_is_said_above_whatever_the_interface_has_open(self):
+        for path in SAMPLES:
+            with self.subTest(path.stem):
+                page = self.open(path)
+                page.route('**/labels', lambda route: route.abort())
+                page.locator('[data-open]').first.click()
+                page.locator('[data-feedback="like"]').first.click()
+                page.get_by_text('Couldn’t save').wait_for()
+                self.assertEqual(page.locator('[data-feedback="like"]').first.get_attribute('aria-pressed'), 'false')
+                self.assertTrue(page.evaluate('document.querySelector("[data-part=bar]").matches(":popover-open")'))
+
+    def test_a_file_the_interface_names_must_be_there(self):
+        with self.assertRaisesRegex(ValueError, 'not there'):
+            interfaces.template_text(self.written('<style>b{background:url(./gone.png)}</style>'))
 
     def test_awkward_feeds_fit_the_page(self):
         def none(data):

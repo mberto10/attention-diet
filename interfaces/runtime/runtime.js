@@ -5,7 +5,7 @@ var Attention = (function () {
   var data = JSON.parse(document.getElementById("attention-data").textContent);
   var host = data.host || {}, items = data.feed || [], waiting = null, drawn = null, checking = false;
   var root = part("page"), statusLine = part("status"), tools = part("tools"), notices = part("notices");
-  var listeners = [], fallback = false;
+  var listeners = [], bound = [], fallback = false, hush;
 
   function part(name) { return document.querySelector('[data-part="' + name + '"]'); }
   function el(tag, attrs) {  // el("p", {class: "x"}, "text", node): text is always set as text
@@ -17,7 +17,12 @@ var Attention = (function () {
     Array.prototype.slice.call(arguments, 2).flat().forEach(function (child) { if (child != null && child !== false) node.append(child); });
     return node;
   }
-  function tell(text) { statusLine.textContent = text || ""; }
+  function tell(text) {
+    statusLine.textContent = text || ""; clearTimeout(hush);
+    var bar = part("bar");
+    if (text && bar.popover) { if (bar.matches(":popover-open")) bar.hidePopover(); bar.showPopover(); }  // above a dialog the interface has open
+    if (text && document.body.dataset.bare === "") hush = setTimeout(function () { statusLine.textContent = ""; }, 4000);
+  }
   function plural(n, word) { return n + " " + (n === 1 ? word : word.replace(/y$/, "ie") + "s"); }
   function ago(time) {
     var m = Math.max(0, Math.round((Date.now() - Date.parse(time)) / 60000));
@@ -30,7 +35,7 @@ var Attention = (function () {
     return fetch(path, { method: "POST", headers: { "Content-Type": "application/json", "X-Attention-Token": host.token }, body: JSON.stringify(body) })
       .then(function (r) { if (!r.ok && r.status !== 409) throw new Error(String(r.status)); return r.json(); });
   }
-  function changed(item) { listeners.forEach(function (listen) { listen(item); }); }
+  function changed(item) { listeners.concat(bound).forEach(function (listen) { listen(item); }); }
   function save(item, path, body, apply, said) {
     if (item.saving) return Promise.resolve(false);
     item.saving = true;
@@ -55,7 +60,32 @@ var Attention = (function () {
     post("/seen", { key: item.key }).catch(function () { item.seen = false; });
   }
 
-  // ---- ready-made pieces
+  // ---- your own controls: any element becomes a working one, and keeps showing what is saved
+  var RATINGS = { like: 1, dislike: 1 }, STATES = { done: 1, snoozed: 1, dismissed: 1 };
+  function bind(node, item, action) {  // "like", "dislike", "done", "snoozed", "dismissed", or "comment" for an input
+    var rates = action === "comment" || RATINGS[action];
+    if (!rates && !STATES[action]) throw new Error("There is no action called " + action);
+    var can = rates ? !item.needs_you && item.labels !== false && host.labels === "server" : item.needs_you && host.states;
+    function on() { return rates ? item.label === action : item.state === action; }
+    function paint() {
+      if (action === "comment") { node.hidden = !can || !item.label; if (node !== document.activeElement) node.value = item.comment || ""; return; }
+      node.hidden = !can; node.setAttribute("aria-pressed", String(on()));
+    }
+    if (action === "comment") {
+      node.maxLength = 500;
+      if (!node.getAttribute("aria-label")) node.setAttribute("aria-label", "Why? (optional)");
+      node.addEventListener("keydown", function (e) { if (e.key === "Enter") node.blur(); });
+      node.addEventListener("change", function () { if (item.label) rate(item, item.label, node.value.trim()); });
+    } else {
+      node.dataset[rates ? "feedback" : "state"] = action;
+      node.addEventListener("click", function () { if (rates) rate(item, on() ? null : action); else settle(item, on() ? "new" : action); });
+    }
+    bound.push(function (which) { if (which === item) paint(); });
+    paint();
+    return node;
+  }
+
+  // ---- ready-made pieces, for an interface that wants them
   function actions(item) {
     var box = el("div", { "data-part": "actions", role: "group", "aria-label": "This story" });
     function button(text, on, run, hook) {
@@ -141,12 +171,14 @@ var Attention = (function () {
   function plain() { items.forEach(function (item) { root.append(story(item)); }); root.style.cssText = "max-width:680px;margin:0 auto;padding:20px;display:grid;gap:32px"; }
   function broke(error) {  // the stories stay readable whatever the interface does
     if (fallback) return;
-    fallback = true; keys.map = null; root.textContent = ""; root.removeAttribute("class");
+    fallback = true; keys.map = null; bound = []; delete document.body.dataset.bare; part("bar").removeAttribute("popover");
+    document.querySelectorAll("script ~ style").forEach(function (own) { own.remove(); });  // the plain list keeps the plain look
+    document.querySelector('[data-part="bar"]').after(notices); root.textContent = ""; root.removeAttribute("class");
     notices.append(el("p", { role: "alert", "data-part": "broken" }, "This interface has an error, so your stories are shown as a plain list. " + (error && error.message || error)));
     plain();
   }
   function draw() {
-    root.textContent = ""; keys.map = null;
+    root.textContent = ""; keys.map = null; bound = [];
     if (!items.length) { root.append(el("p", { "data-part": "empty" }, "You’re all caught up.")); return; }
     if (fallback) { plain(); return; }
     try {
@@ -194,9 +226,15 @@ var Attention = (function () {
 
   (data.notices || []).concat(host.preview ? ["Preview with fictional stories. Your marks disappear when it stops."] : [])
     .forEach(function (text) { notices.append(el("p", {}, text)); });
+  function bare() {
+    document.body.dataset.bare = "";
+    part("bar").prepend(notices); part("bar").popover = "manual";
+    Array.from(notices.children).forEach(function (p) { p.append(el("button", { type: "button", onclick: function () { p.remove(); } }, "OK")); });
+  }
   var passed = {}; (host.seen || []).forEach(function (key) { passed[key] = true; });
   items.forEach(function (item) { item.seen = !!passed[item.key]; });
 
-  return { interface: function (run) { drawn = run; draw(); }, el: el, story: story, piece: PIECES, group: group, keys: keys, ago: ago,
-    rate: rate, settle: settle, seen: seen, refresh: refresh, on: function (listen) { listeners.push(listen); } };
+  return { interface: function (run, options) { drawn = run; if (options && options.bare) bare(); draw(); },  // bare: the whole window is yours
+    tools: tools, bind: bind, el: el, story: story, piece: PIECES, group: group, keys: keys, ago: ago,
+    rate: rate, settle: settle, seen: seen, refresh: refresh, on: function (listen) { bound.push(listen); } };
 })();
