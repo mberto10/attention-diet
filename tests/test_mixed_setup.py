@@ -155,12 +155,12 @@ class MixedSetupTests(Homes):
         self.assertEqual(cov_full['gmail']['status'], 'checked')
         self.assertEqual(cov_full['gmail']['checked'], feed_server.iso(NOW + 60))
 
-        # Subsequent browser quick refresh keeps Gmail's earlier checked time and marks it skipped
+        # Subsequent browser quick refresh keeps Gmail's last status, which is not the newest run's
         pipeline.refresh(run, now=NOW + 180, opener=FixtureFeeds())
         after_refresh = feed_server.Feed('daily-mix', 'daily-mix-feed', clock=lambda: NOW + 185).data()
         self.assertEqual(after_refresh['host']['last_run_kind'], 'refresh')
         cov_after = {row['source']: row for row in after_refresh['host']['coverage']}
-        self.assertEqual(cov_after['gmail']['status'], 'skipped')
+        self.assertEqual((cov_after['gmail']['status'], cov_after['gmail']['current']), ('checked', False))
         self.assertEqual(cov_after['gmail']['checked'], feed_server.iso(NOW + 60))
         self.assertEqual(cov_after['feed']['checked'], feed_server.iso(NOW + 180))
 

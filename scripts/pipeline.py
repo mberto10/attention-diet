@@ -13,6 +13,9 @@
   refresh A Refresh of an installed run: only the lists Python reads, judged and traced,
           with no page and nothing remembered as shown.
 
+start --run ID --agent is the other half of a Refresh, made from a chat: only the lists the agent reads. render then
+finishes it as a Refresh: the kept items reach the feed, no page is written and nothing is remembered as shown.
+
 State lives in one run folder (~/.local/state/attention-diet/runs/<run>), printed by start.
 """
 import argparse
@@ -56,8 +59,9 @@ def test_view(contracts, only=None):
 
 
 def new_state(run=None, contract_ids=(), view_id=None, test=False, only=None, now=None, view_file=None, refresh=False,
-              drafts=None, connected=False):
-    """`drafts` maps a contract id to a document to read instead of the installed one, for a test run only."""
+              drafts=None, connected=False, agent=False):
+    """`agent` keeps only the lists the agent reads, and the pools drawn from them. `drafts` maps a contract id to
+    a document to read instead of the installed one, for a test run only."""
     now = time.time() if now is None else now
     require(not drafts or test, 'Only a test run reads a contract that is not installed')
     if run:
@@ -75,7 +79,7 @@ def new_state(run=None, contract_ids=(), view_id=None, test=False, only=None, no
         if test and view.get('target') == 'server':
             view = test_view(contracts, only)  # a test previews its lists on a page; the feed never shows a test
     sources = {t['source']: adapters.load(t['source']) for c in contracts for t in c['coverage_threads'].values()}
-    name = f'{history.stamp(now)}-{run["id"] if run else ("test" if test else view_id)}' + ('-refresh' if refresh else '')
+    name = f'{history.stamp(now)}-{run["id"] if run else ("test" if test else view_id)}' + ('-refresh' if refresh or agent else '')
     folder = history.claim(name)
     if test:
         out = folder / 'test.html'
@@ -99,6 +103,8 @@ def new_state(run=None, contract_ids=(), view_id=None, test=False, only=None, no
                 if wanted is not None and key not in wanted:
                     continue
                 source = sources[thread['source']]
+                if agent and adapters.reads_by(source) != 'agent':
+                    continue  # a pool draws from its own source's lists, so it stays with them
                 if refresh and not connected and ('from' in spec or 'watch' in spec or adapters.reads_by(source) != 'python'):
                     continue  # without `connected`: pools, watches and the agent's lists wait for a run
                 lists[key] = {'contract': c['id'], 'thread': thread_id, 'list': list_name, 'status': 'pending',
@@ -509,7 +515,8 @@ def published(view_id, url):
     return {'view': view_id, 'url': url}
 
 
-def render(state, lines=None, http=None, now=None):
+def settle(state, lines=None, http=None, now=None):
+    """No list is left open: what the agent did not hand over is reported."""
     settle_pools(state, http, now)
     skip_expired_tasks(state, now)
     for key, entry in state['lists'].items():
@@ -520,6 +527,10 @@ def render(state, lines=None, http=None, now=None):
             entry.update(status='skipped', reason='its streams were not finished')
     settle_pools(state, http, now)
     state['lines'].update({k: ' '.join(str(v).split())[:200] for k, v in (lines or {}).items() if isinstance(v, str)})
+
+
+def render(state, lines=None, http=None, now=None):
+    settle(state, lines, http, now)
     records = kept_records(state)
     view = state['view']
     run_id = Path(state['dir']).name
@@ -588,13 +599,34 @@ def refresh(run, now=None, runner=None, opener=None, http=None, connected=None, 
     fixed_time = now
     now = time.time() if now is None else now
     state = new_state(run, now=now, refresh=True, connected=connected is not None)
-    path = refreshed_path(run['id'])
-    cutoff = now - REFRESH_MEMORY_DAYS * 86400
-    before = refreshed_keys(run['id'], cutoff)
-    state['shown'] = sorted(set(state['shown']) | set(before))
+    skip_refreshed(state)
     collect(state, runner, opener, http, fixed_time, progress)
     if connected is not None:
         connected(state)
+    return finish_refresh(state, now)
+
+
+def start_agent(run, now=None):
+    """The half of a Refresh that a chat makes: only the lists the agent reads. finish_refresh ends it."""
+    contracts = [contract_api.load('contract', c) for c in run['contracts']]
+    require(any(adapters.reads_by(adapters.load(t['source'])) == 'agent' for c in contracts
+                for t in c['coverage_threads'].values()),
+            f'No stream of run {run["id"]} needs an agent: Refresh in the feed reads them all')
+    state = new_state(run, now=now, agent=True)
+    state['refresh'] = 'agent'
+    skip_refreshed(state)
+    collect(state, now=now)
+    return state
+
+
+def skip_refreshed(state):
+    """What an earlier Refresh judged is not judged again."""
+    before = refreshed_keys(state['run']['id'], state['started'] - REFRESH_MEMORY_DAYS * 86400)
+    state['shown'] = sorted(set(state['shown']) | set(before))
+
+
+def finish_refresh(state, now):
+    """Trace the judged items, remember them for the next Refresh and hand the kept ones to the feed."""
     run_id = Path(state['dir']).name
     kept = kept_records(state)
     result = {'dir': state['dir'], 'kept': len(kept), 'lists': summary(state)['lists'],
@@ -604,12 +636,15 @@ def refresh(run, now=None, runner=None, opener=None, http=None, connected=None, 
             judged = [r for e in state['lists'].values() if e['contract'] == contract_id for r in e['records']]
             result.setdefault('traces', {})[contract_id] = traces.write(contract, state['sources'], run_id, judged,
                                                                         {r['key'] for r in kept})
+    # Read again here: the feed and a chat can each finish a Refresh while the other is still reading.
+    before = refreshed_keys(state['run']['id'], now - REFRESH_MEMORY_DAYS * 86400)
     # An item the model left unanswered is not remembered: the next Refresh asks again.
-    write_json(path, {**before, **{r['key']: now for e in state['lists'].values() for r in e['records']
-                                   if r.get('held') != 'No answer'},
-                      # a watch is remembered by the pages it showed, as in memory: the same news is not new twice
-                      **{page['key']: now for e in state['lists'].values() for r in e['records']
-                         if r['kept'] and r.get('watch') for page in r['watch']['pages']}})
+    judged = {r['key']: now for e in state['lists'].values() for r in e['records'] if r.get('held') != 'No answer'}
+    # a watch is remembered by the pages it showed, as in memory: the same news is not new twice
+    watched = {page['key']: now for e in state['lists'].values() for r in e['records']
+               if r['kept'] and r.get('watch') for page in r['watch']['pages']}
+    write_json(refreshed_path(state['run']['id']), {**before, **judged, **watched})
+    state['agent_only'] = state.get('refresh') == 'agent'
     state['refresh'] = 'done'
     save(state)
     return result
@@ -627,6 +662,7 @@ def main():
     parser.add_argument('--view', help='start: a view id, with --contract')
     parser.add_argument('--view-file', help='start --test: preview a view file before it is installed')
     parser.add_argument('--test', action='store_true', help='start: preview without memory')
+    parser.add_argument('--agent', action='store_true', help='start --run: only the lists the agent reads, as a Refresh')
     parser.add_argument('--only', help='start --test: one list, as contract.thread.list')
     parser.add_argument('--dir', help='The run folder start printed')
     parser.add_argument('--list', help='ingest: contract.thread.list')
@@ -643,8 +679,13 @@ def main():
             result = refresh(contract_api.load('run', args.run))
         elif args.command == 'start':
             run = contract_api.load('run', args.run) if args.run else None
-            state = new_state(run, args.contract, args.view, args.test, args.only, view_file=args.view_file)
-            collect(state)
+            if args.agent:
+                require(run and not (args.test or args.only or args.contract or args.view or args.view_file),
+                        '--agent goes with --run alone')
+                state = start_agent(run)
+            else:
+                state = new_state(run, args.contract, args.view, args.test, args.only, view_file=args.view_file)
+                collect(state)
             save(state)
             result = summary(state)
             if not state['test']:  # labels exported with Tune preferences since the last run
@@ -672,8 +713,13 @@ def main():
                                          'text': (r.get('text') or '')[:400], 'reason': r['reason']} for r in kept_records(state)]}
                 else:
                     lines = document.get('lines') if document else None
-                    result = render(state, lines)
-                    save(state)
+                    require(state.get('refresh') != 'done', 'This refresh is finished: start another')
+                    if state.get('refresh') == 'agent':
+                        settle(state, lines)
+                        result = finish_refresh(state, time.time())
+                    else:
+                        result = render(state, lines)
+                        save(state)
         print(json.dumps(result, ensure_ascii=False, indent=2))
     except (ValueError, OSError, KeyError, TypeError) as error:
         print(json.dumps({'error': str(error)}), file=sys.stderr)

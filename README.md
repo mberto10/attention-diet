@@ -106,11 +106,15 @@ Commands work in both Claude Code (`/attention-diet:<skill>`) and Codex (`$atten
 
 ## Refresh your feed
 
-Click **Refresh**. The feed checks its local sources, then any direct connections. If streams still need an agent, the server can ask the client that opened the feed to finish just those streams. You can keep reading. New stories wait behind **N new**. Opening the menu again within two minutes shows the result; **Check again** starts another check.
+Click **Refresh**. The feed checks its local sources, then any direct connections. You can keep reading. New stories wait behind **N new**. Opening the menu again within two minutes shows the result; **Check again** starts another check.
 
 In the Feed interface, open **Source details & schedule** at the end of the feed to see missed sources and their last successful checks. Automatic refresh starts off. Choose 08:00 local time, every four hours, or on opening a feed that's at least an hour old. The schedule runs while the local server is running. It never prompts an agent. Each check has its own budget and can incur provider charges.
 
-**Agent support.** When launched from T3 Code, the feed checks that the original thread is idle and has no outstanding questions before sending it a refresh request. Other hosts can supply a trusted executable through `ATTENTION_DIET_AGENT_COMMAND` in the server environment. Use an absolute path. It receives the fixed request on standard input and must wait for the agent to finish. It has the rest of the run's time budget: ten minutes in all for a new feed with connected sources, unless you change the run. Without a bridge, direct sources still refresh. For skipped streams you can explicitly copy a full-check request to your client. That starts a separate run and may repeat paid reads.
+**Searches in your chat.** Web searches with an intent, and connectors such as Gmail or Parallel without a direct connection, need an agent. Ask for them in any Claude Code or Codex chat: “refresh my feed”. The agent reads only those streams, you watch each search as it happens, and an open feed shows the stories behind **N new**. In the feed, **Copy request for your chat** in the Refresh menu gives you the same request to paste.
+
+To have them on a schedule, save the request as a scheduled task in Claude Code or Codex: “Run the attention-diet check for run ID” reads every source, “Refresh the agent streams of attention-diet run ID” only the agent's. Each run is a chat you can open. Your computer and the app must be on, and the tools it uses allowed beforehand, because nobody is there to approve them.
+
+**Automatic handoff.** When launched from T3 Code, the feed checks that the original thread is idle and has no outstanding questions before sending it a refresh request. Other hosts can supply a trusted executable through `ATTENTION_DIET_AGENT_COMMAND` in the server environment. Use an absolute path. It receives the fixed request on standard input and must wait for the agent to finish. It has the rest of the run's time budget: ten minutes in all for a new feed with connected sources, unless you change the run. Without either, Refresh leaves the agent's streams to your chat.
 
 **Optional direct connections.** These work without an open chat, including with `python3 scripts/start.py refresh builder`. Existing connector logins stay in their host. Read [data handling](skills/setup/references/data-handling.md) first.
 

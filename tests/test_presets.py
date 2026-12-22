@@ -127,7 +127,8 @@ class ExampleTests(MorningRun):
         self.assertIn('attention-data', feed.page())
         pipeline.refresh(feed.run, now=NOW + 60, runner=self.runner, http=self.http)
         statuses = {row['source']: row for row in feed.data()['host']['coverage']}
-        self.assertEqual(statuses['parallel-web']['status'], 'skipped')
+        web = statuses['parallel-web']  # left alone by this Refresh, so its last read still stands
+        self.assertEqual((web['status'], web['current']), ('checked', False))
         self.assertEqual(statuses['parallel-web']['checked'], feed_server.iso(NOW))
         self.assertEqual(statuses['x-treg']['checked'], feed_server.iso(NOW + 60))
         self.assertIsNone(statuses['gmail']['checked'])

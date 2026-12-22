@@ -73,7 +73,8 @@ def iso(seconds):
 
 
 def coverage(contracts, view, states):
-    """Report each configured source list, retaining its last success across partial runs."""
+    """Report each configured source list by the last run that tried to read it, with its last success. `current` says
+    whether that was the newest run: a Refresh in the feed and one made from a chat each read their own streams."""
     rows = []
     for ident, contract in contracts.items():
         for thread, spec in contract['coverage_threads'].items():
@@ -84,18 +85,19 @@ def coverage(contracts, view, states):
                     continue
                 source = contract_api.load('source', spec['source'])
                 is_agent = adapters.reads_by(source) == 'agent'
-                status = 'skipped'
+                status = None
                 checked = None
                 reason = None
+                current = False
                 for state in reversed(states):
                     item = state['lists'].get(key)
-                    if not item:
+                    if not item or (is_agent and item.get('reason') == refresh_api.NEEDS_AGENT):
                         continue
                     result = usage.list_status(item)
                     if item['status'] == 'unavailable' and is_agent:
                         result = 'unavailable'
-                    if state is states[-1]:
-                        status = result
+                    if status is None:
+                        status, current = result, state is states[-1]
                         if result in ('unavailable', 'failed', 'skipped') and item.get('reason'):
                             reason = item['reason']
                     if result == 'checked':
@@ -103,7 +105,9 @@ def coverage(contracts, view, states):
                         break
                 row = {'name': section['label'] if section['from'] == key else section['label'] + ' / ' + name,
                        'source': spec['source'], 'service': source['service'], 'label': adapters.display(source),
-                       'agent': is_agent, 'status': status, 'checked': checked}
+                       'agent': is_agent, 'status': status or 'skipped', 'checked': checked, 'current': current}
+                if status is None and is_agent:
+                    reason = 'Read in your chat'
                 if reason:
                     row['reason'] = reason
                 rows.append(row)
@@ -163,6 +167,9 @@ class Feed:
             host['contract'] = True
             host['run'] = self.run['id']
             host['full_check'] = f'Run the attention-diet check for run {self.run["id"]}.'
+            if any(row['agent'] for row in host['coverage']):
+                host['chat_refresh'] = (f'Refresh my attention-diet run {self.run["id"]} here: only the streams an agent reads '
+                                        f'(pipeline.py start --run {self.run["id"]} --agent).')
             if past:
                 host['last_run'] = past[-1]['name']
             if past and past[-1].get('refresh') == 'done':
@@ -286,7 +293,7 @@ class Feed:
     def automatic(self, opened=False):
         if self.preview or self.schedule.read()['mode'] == 'off':
             return False
-        past = history.run_states(self.run['id'])
+        past = [s for s in history.run_states(self.run['id']) if not s.get('agent_only')]  # those read other streams
         return self.refresh(automatic=True, opened=opened, last_run=past[-1]['started'] if past else None)
 
     def refresh(self, automatic=False, opened=False, last_run=None):

@@ -12,7 +12,9 @@ One run is one folder, <state home>/runs/<UTC stamp>-<run id or view id>[-refres
   lists                           per stream: status, records (every judged item with its scores,
                                   decision and reason), coverage, checked_at, charged_micro
   notices, lines                  what was not read, and the line written per kept item
-  test, rendered, refresh         a test run; a finished run; 'done' for a finished Refresh
+  test, rendered, refresh         a test run; a finished run; 'done' for a finished Refresh, 'agent' for one a chat
+                                  is still making
+  agent_only                      a Refresh made from a chat: only the streams an agent reads
 
 pipeline.py writes it; the feed, usage, the contract view, the feedback preview and the benchmark
 read it. A finished folder is never rewritten, so a long-lived reader (the feed server) keeps what
