@@ -116,7 +116,7 @@ def parse(document):
     """Parse RSS 2.0, RSS 1.0 (RDF) or Atom bytes into a feed header and entries in document order."""
     require(isinstance(document, bytes), 'Feed document must be bytes')
     head = document[:4096].lower()
-    require(not is_page(document), 'This address is a web page, not a feed. start.py import finds the feed of a site')
+    require(not is_page(document), 'This address sent a web page, not a feed. If it always does, start.py import finds the feed of the site')
     # Entity declarations are how XML expansion attacks work; ordinary feeds never need them.
     require(b'<!doctype' not in head and b'<!entity' not in document.lower(),
             'Feed declares a DOCTYPE or entities; refusing to parse it')

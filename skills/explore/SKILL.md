@@ -10,7 +10,7 @@ description: Expand an attention contract with a new stream — from a request t
 Explore widens the contract in one conversation: the user names an interest, picks from real examples, and agrees to the stream that finds more like them. When the request already says what to find, the [quick path](#quick-path) goes straight to a tried stream and one question. Nothing changes before they agree.
 
 - Ask with `AskUserQuestion`. Without that tool (Codex, for example), ask the same question in chat with the options as a short list, and wait.
-- Its dialog may hide what you wrote before it. Put what the user needs for the answer into the question and its options.
+- Its dialog may hide what you wrote before it. Put what the user needs for the answer into the question and its options, links included. Never write "in the list above".
 - Every step needs the user's answer. In a scheduled or unattended run, stop and say so; never answer for them.
 
 ## Quick path
@@ -44,7 +44,7 @@ The options are your guesses from the profile, there to help them put an interes
 
 Find six to eight real, recent items that read the interest in clearly different ways: practice and theory, makers and critics, a paper, a repository, a personal post. They are there to find out what the user means, so eight of one kind teach nothing.
 
-Use the web search of this session. Without one, try two or three draft streams as in step 5 and take examples from what they kept. Put only the topic into a search, never personal details from the contract, marks or mail. Open what you are unsure of: every example needs a working link and a title and summary taken from the page. Never invent one. If you find fewer good ones, show fewer.
+Use the web search of this session. Without one, try two or three draft streams as in step 5 and take examples from what they kept. Put only the topic into a search, never personal details from the contract, marks or mail. Open what you are unsure of: every example needs a working link and a title and summary taken from the page. Never invent one. If you find fewer good ones, show fewer. When the good ones are all older than a stream can look back (60 days for a web search), such as how-to pieces, say that now, give the links to read, and do not ask them to pick examples for a stream that would stay empty.
 
 ## 4. Let them pick
 
@@ -84,6 +84,6 @@ JSON
 
 `--label` names the added stream's section in the feed; leave it out when you widened a stream. If `view_sync.omissions` names the view the user reads, the stream would be read but not seen there: discard the proposal and prepare again with `--view V` for each view that should change, the ones under `updates` included.
 
-Ask for approval with what the stream will read, two or three items the trial kept, how many a week to expect and what it costs, as far as the trial supports it. Say what the trials cost together. On yes run `contract.py apply --proposal P`, otherwise `contract.py discard --proposal P`. Then run `python3 SCRIPTS/start.py refresh RUN` so its first stories, and what else the change affects, show now; a stream the agent reads needs `start --agent` as in the run skill.
+Ask for approval with what the stream will read, every item the trial kept (by title; past ten, the first ten and the number), how many a week to expect and what it costs, as far as the trial supports it. Say what the trials cost together. On yes run `contract.py apply --proposal P`, otherwise `contract.py discard --proposal P`. Then run `python3 SCRIPTS/start.py refresh RUN` so its first stories, and what else the change affects, show now; a stream the agent reads needs `start --agent` as in the run skill. Hand over only finds that keep to what the user ruled out anywhere in the contract. When it brings stories the trial had not shown, name them and say so.
 
 If usage shows a stream that keeps little or is mostly marked down, mention it in one line and offer [tune](../tune/SKILL.md): the feed is finite.

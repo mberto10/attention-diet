@@ -167,6 +167,20 @@ class RuntimeBrowserTests(Reading):
         page.locator('[data-part="new"]').click()
         self.assertEqual(page.locator('[data-part="story"]').count(), 2)
 
+    def test_what_floats_over_a_whole_window_layout_takes_its_colours(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'template.html'
+            path.write_text('<style>:root{color-scheme:light dark}body{background:light-dark(#faf0dc,#221a14);color:light-dark(#301c10,#eee0cc)}</style>'
+                            '<script>Attention.interface((feed, page) => { page.textContent = feed.title }, { bare: true })</script>')
+            page = self.open(path)
+            read = "s => { const c = getComputedStyle(document.querySelector(s)); return [c.backgroundColor, c.color] }"
+            for scheme, ground in (('light', 'rgb(250, 240, 220)'), ('dark', 'rgb(34, 26, 20)')):
+                page.emulate_media(color_scheme=scheme)
+                page.wait_for_timeout(100)
+                self.assertEqual(page.evaluate(read, '[data-part=bar]'), page.evaluate(read, 'body'))
+                self.assertEqual(page.evaluate(read, 'body')[0], ground)
+            self.assertFalse(self.errors)
+
     def test_a_broken_interface_still_shows_the_stories(self):
         for name, text in (('throws', '<script>Attention.interface(() => { nothing.here(); });</script>'),
                            ('does not parse', '<script>Attention.interface((</script>'),
