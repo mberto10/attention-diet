@@ -283,7 +283,7 @@ body[data-view="feed"] .col.has-new #feed { padding-top: 60px; }
 .head .src { font-weight: 700; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; min-width: 0; }
 .head .by { color: var(--muted); overflow: hidden; text-overflow: ellipsis; flex: 0 2 auto; min-width: 2.5em; }
 .head .sep, .head .age { color: var(--muted); flex: none; }
-.since { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 0; color: var(--muted); font-size: 13px; }
+.since { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px var(--padding, 16px); color: var(--muted); font-size: 13px; border-bottom: 1px solid var(--line); }
 .since button { padding: 6px 10px; border: 0; border-radius: 8px; background: none; color: var(--accent); font: inherit; cursor: pointer; }
 .since button:hover { background: var(--chip); }
 .only-new .since ~ .post { display: none; }
@@ -349,6 +349,10 @@ body[data-view="feed"] .col.has-new #feed { padding-top: 60px; }
   font-size: 13px;
 }
 [data-avatar="square"] .avatar svg { width: 16px; height: 16px; }
+/* type.everywhere: the small print, the buttons and the menu grow with the headline and share its typeface */
+[data-everywhere] .title { font-size: max(14px, calc(var(--story-size) * 0.86)); line-height: 1.45; }
+[data-everywhere] :is(.head, .figs, .act, .since, .whytext, .end small) { font-size: max(13px, calc(var(--story-size) * 0.76)); line-height: 1.4; }
+[data-everywhere] .rail button { font-size: clamp(14px, calc(var(--story-size) * 0.76), 17px); }
 [data-metadata="mono"] .head { font: 0.8125rem/1.5 var(--mono); gap: 6px; }
 [data-metadata="caps"] .head { font-size: 0.8125rem; gap: 6px; margin-bottom: 5px; }
 [data-metadata="caps"] .src { text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.08em; }

@@ -31,7 +31,8 @@
         "size": { "type": "integer", "minimum": 14, "maximum": 26 },
         "weight": { "enum": [400, 500, 600, 700] },
         "lineHeight": { "type": "number", "minimum": 1.15, "maximum": 1.85 },
-        "metadata": { "enum": ["normal", "mono", "caps"] }
+        "metadata": { "enum": ["normal", "mono", "caps"] },
+        "everywhere": { "type": "boolean" }
       }
     },
     "light": { "$ref": "#/$defs/palette" },
@@ -53,7 +54,8 @@
           "items": { "enum": ["rate", "why", "open", "copy"] }
         },
         "action_labels": { "enum": ["both", "icons", "text"] },
-        "figures": { "enum": ["row", "hidden"] }
+        "figures": { "enum": ["row", "hidden"] },
+        "dates": { "enum": ["age", "date"] }
       }
     },
     "css": { "type": "string", "maxLength": 24000 }

@@ -243,7 +243,7 @@ var Attention = (function () {
     document.removeEventListener("visibilitychange", looked);
     post("/look", {}).catch(function () {});
   }
-  if (host.labels === "server" && !host.preview) { document.addEventListener("visibilitychange", looked); looked(); }
+  if (host.labels === "server" && !host.preview && !navigator.webdriver) { document.addEventListener("visibilitychange", looked); looked(); }  // an agent checking the page is not the reader looking
   if (host.refreshing) refresh(true);
   else if (host.schedule === "open") post("/opened", {}).then(function (result) { if (result.started) refresh(true); }).catch(function () {});
 

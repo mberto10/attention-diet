@@ -32,7 +32,7 @@ class BrowserTests(FeedbackRun):
     def setUpClass(cls):
         cls.playwright = sync_playwright().start()
         try:
-            cls.browser = cls.playwright.chromium.launch()
+            cls.browser = cls.playwright.chromium.launch(args=['--disable-blink-features=AutomationControlled'])  # a reader, not an agent
         except Exception as error:  # noqa: BLE001  no browser binary: skip, do not fail
             cls.playwright.stop()
             raise unittest.SkipTest(f'Chromium is not available: {error}')
@@ -198,6 +198,24 @@ class BrowserTests(FeedbackRun):
         self.assertGreater(x + 30, column['x'])  # the name reaches into the column
         top = page.evaluate('([x, y]) => !!document.elementFromPoint(x, y)?.closest(".rail")', [column['x'] + 4, y])
         self.assertTrue(top, 'the column covers the name')
+
+    def test_a_theme_gives_the_whole_page_one_typeface_and_writes_dates(self):
+        base = themes.resolve('folio')[1]
+        themes.install(dict(base, id='mine', name='Mine', type={**base['type'], 'size': 24, 'everywhere': True}, arrange={'dates': 'date'}))
+        page = self.open()
+
+        def look(css):
+            return page.eval_on_selector(css, 'n => [getComputedStyle(n).fontFamily, parseFloat(getComputedStyle(n).fontSize)]')
+        plain, plain_age = look('.act'), page.inner_text('.age')
+        page.click('[data-control="theme"]')
+        page.locator('#theme-choices label', has_text='Mine').click()
+        for css in ('.act', '.head', '[data-control="theme"]'):
+            self.assertIn('Georgia', look(css)[0])
+        self.assertGreater(look('.act')[1], plain[1])
+        self.assertRegex(page.inner_text('.age'), r'[A-Z][a-z]{2} \d|\d{4}|no date')
+        page.locator('#theme-choices label', has_text='Timeline').click()  # and nothing of it stays behind
+        self.assertEqual((look('.act'), page.inner_text('.age')), (plain, plain_age))
+        self.assertEqual(self.errors, [])
 
     def test_a_theme_rearranges_the_modules_and_they_still_work(self):
         themes.install(dict(themes.resolve('folio')[1], id='mine', name='Mine', **REARRANGED))

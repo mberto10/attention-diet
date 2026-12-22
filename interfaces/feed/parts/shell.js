@@ -54,13 +54,13 @@
         return { cls: "av-web", glyph: ICON.globe, name: h || it.author || it.section, by: it.section };
     }
   }
-  function age(it) {
+  function age(it, plain) {
     var at = Date.parse(it.published || "");
     if (isNaN(at)) return "no date";  // when it was found says nothing about how old it is
     var h = (Date.now() - at) / 3600000;
-    if (h < 1) return "now";
-    if (h < 24) return Math.round(h) + "h";
-    if (h < 24 * 7) return Math.round(h / 24) + "d";
+    if (!plain && h < 1) return "now";
+    if (!plain && h < 24) return Math.round(h) + "h";
+    if (!plain && h < 24 * 7) return Math.round(h / 24) + "d";
     var d = new Date(at), thisYear = d.getFullYear() === new Date().getFullYear();
     return d.toLocaleDateString([], thisYear ? { day: "numeric", month: "short" } : { month: "short", year: "numeric" });
   }
@@ -129,6 +129,8 @@
     root.dataset.sidebar = want.sidebar || "left";
     root.dataset.labels = want.labels || (roomy.matches ? "always" : "hover");
     root.dataset.actionLabels = want.action_labels || "both";
+    root.dataset.dates = want.dates || "age";
+    document.querySelectorAll(".age").forEach(function (time) { time.textContent = time.dataset[root.dataset.dates]; });
     root.dataset.figures = want.figures || "row";
     rail.querySelectorAll(".rule").forEach(function (rule) { rule.remove(); });
     rail.querySelectorAll("[data-control]").forEach(function (node) { node.dataset.off = "1"; });
@@ -161,6 +163,7 @@
     var status = byId("theme-status"), trigger = byId("choose-theme"), submit = picker.querySelector("[type=submit]");
     var fonts = { system: "var(--sans)", serif: 'Georgia, "Times New Roman", serif',
                   mono: "var(--mono)", humanist: '"Avenir Next", "Trebuchet MS", sans-serif' };
+    var SYSTEM = getComputedStyle(root).getPropertyValue("--sans");
     var saved = { id: library.id, mode: /^(light|dark)$/.test(override) ? override : library.mode };
     var draft = saved;
 
@@ -177,6 +180,9 @@
       root.dataset.media = layout.media;
       root.dataset.actions = layout.actions;
       root.dataset.metadata = type.metadata;
+      root.toggleAttribute("data-everywhere", !!type.everywhere);
+      if (type.everywhere && type.font !== "system") root.style.setProperty("--sans", fonts[type.font]);
+      else root.style.removeProperty("--sans");
       var vars = {
         bg: colors.background, text: colors.text, muted: colors.muted, line: colors.line, accent: colors.accent,
         "on-accent": colors.background, column: layout.width + "px", padding: layout.padding + "px",
@@ -189,7 +195,7 @@
       trigger.dataset.tip = "Theme · " + design.name;
       choices.querySelectorAll(".sample").forEach(function (sample, i) {
         var item = library.items[i], palette = item[scheme];
-        sample.style.fontFamily = fonts[item.type.font];
+        sample.style.fontFamily = item.type.font === "system" ? SYSTEM : fonts[item.type.font];
         sample.style.fontWeight = item.type.weight;
         sample.style.backgroundColor = palette.background;
         sample.style.color = palette.text;
@@ -412,6 +418,9 @@
     var when = age(it);
     if (when) {
       var time = el("time", "age", when);
+      time.dataset.age = when;
+      time.dataset.date = age(it, true);
+      if (document.documentElement.dataset.dates === "date") time.textContent = time.dataset.date;
       time.title = String(it.published || it.found || "").slice(0, 16).replace("T", " ");
       add(head, el("span", "sep", "·"), time);
     }
