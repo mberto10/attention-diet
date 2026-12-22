@@ -15,7 +15,7 @@ Attention.interface((feed, page) => {
     page.append(el("article", { "data-part": "story" },
       el("button", { type: "button", "data-open": true, "aria-expanded": "false", onclick: e => {
         more.hidden = !more.hidden; e.currentTarget.setAttribute("aria-expanded", String(!more.hidden)); seen(item);
-      } }, item.title), more));
+      } }, (item.fresh ? "New: " : "") + item.title), more));
   });
 }, { bare: true });
 </script>

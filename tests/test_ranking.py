@@ -74,6 +74,15 @@ class RankingTests(Homes):
         full = ranked[0]['score']
         self.assertEqual([r['score'] for r in ranked], [full, full, round(full * 0.85, 4), round(full * 0.85 ** 2, 4)])
 
+    def test_subjects_take_turns_whatever_site_they_come_from(self):
+        def about(key, site, subject, score):
+            row = record(key, f'c.{site}', score)
+            row['scores'] = {'relevance': score, 'best_interest': subject}
+            return row
+        self.run_folder(2, [about('ham1', 'web.news', 'ham', 0.99), about('ham2', 'code.repos', 'ham', 0.98), about('lake', 'web.water', 'lake', 0.8)])
+        view = dict(VIEW, sections=VIEW['sections'] + [{'from': 'c.web.water', 'label': 'Water'}])
+        self.assertEqual([r['key'] for r in ranking.order('morning', view, NOW)['ranked']], ['ham1', 'lake', 'ham2'])
+
     def test_equal_scores_are_ordered_by_newer_publication_then_key(self):
         self.run_folder(2, [record('b', 'c.web.news', published='2027-01-14T10:00:00Z'),
                             record('a', 'c.web.news', published='2027-01-14T10:00:00Z'),

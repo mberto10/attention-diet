@@ -131,7 +131,7 @@ Attention.interface((feed, page) => {
     if (!part.length) return;
     sheet.append(el("section", { class: "tier " + tier.name, style: part.length < 3 && tier.name === "three" ? "grid-template-columns:repeat(auto-fit,minmax(300px,1fr))" : null }, part.map(item => {
       const button = el("button", { type: "button", class: "open", "data-open": true, onclick: () => toggle(item) }, item.title), text = tier.name !== "three" && detail(item);
-      const node = el("article", { class: "act", "data-part": "story" }, el("div", { class: "by" }, el("span", {}, item.section), item.published && el("span", {}, ago(item.published))),
+      const node = el("article", { class: "act", "data-part": "story" }, el("div", { class: "by" }, el("span", {}, (item.fresh ? "New, " : "") + item.section), item.published && el("span", {}, ago(item.published))),
         el("h2", {}, button), text && el("p", { class: "more" }, text));
       places.set(item, node); blocks.push({ item, node, button, tier });
       return node;
@@ -207,7 +207,7 @@ Attention.interface((feed, page) => {
   function open(item) {
     const before = now, i = stories.indexOf(item), text = detail(item), step = (d, name) => el("button", { type: "button", disabled: !stories[i + d], onclick: () => open(stories[i + d]) }, name);
     now = item; seen(item); if (before) mark(before); mark(item);
-    bill.replaceChildren(el("div", { class: "top" }, el("span", {}, [item.section, who(item) !== item.section && who(item), item.published && ago(item.published)].filter(Boolean).join(", ")),
+    bill.replaceChildren(el("div", { class: "top" }, el("span", {}, [item.fresh && "New", item.section, who(item) !== item.section && who(item), item.published && ago(item.published)].filter(Boolean).join(", ")),
       el("span", { class: "keys" }, el("button", { type: "button", onclick: close }, "Close"))));
     [picture(item), el("h2", { class: item.title.length > 80 && "long" }, item.title), text && el("p", {}, text), item.reason && el("p", { class: "why" }, "Why it is on the bill: " + item.reason),
       el("div", { class: "keys" }, link(item, "Read it", "go"), act(item, "More like this", "like"), act(item, "Less like this", "dislike")),

@@ -442,7 +442,7 @@ def documents(doc, title, preview=False, page=None, reader='feed', labels=None):
     for thread, coverage in doc['coverage_threads'].items():
         for name in coverage['lists']:
             source = view_sync.catalog_entry(coverage, name)
-            label = (labels or {}).get(name) or source.get('name', name.replace('-', ' ').title())
+            label = (labels or {}).get(name) or source.get('name') or view_sync.plain_label(coverage['source'], name)
             section = {'from': f'{ident}.{thread}.{name}', 'label': label}
             # A stream its adapter boxes (a mail inbox) needs the reader only once it is judged; unfiltered, it is just a list.
             boxed = view_sync.source_section(coverage['source'], name) if coverage['lists'][name].get('classify') else {}

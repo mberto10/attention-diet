@@ -166,7 +166,8 @@ def parse(document):
         if paper and title.endswith(' - ' + paper):  # a news search names the paper behind each headline
             title = title[:-len(' - ' + paper)].rstrip()
         text, truncated = clip(plain(item['body']))
-        sender = plain(item['author']) or paper or header['title'] or 'Unnamed feed'
+        sender = plain(item['author'])
+        sender = ('' if sender.strip('()').lower() in ('undefined', 'null', 'none') else sender) or paper or header['title'] or 'Unnamed feed'
         occurred = timestamp(item['published'])
         basis = {'sender': sender, 'text': (title + '\n' + text).strip() or title or identifier}
         if occurred:

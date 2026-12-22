@@ -297,7 +297,7 @@ Attention.interface((feed, page) => {
   const act = (item, text, action) => bind(el("button", { type: "button" }, text), item, action);
   const count = (k, one, many) => k + " " + (k === 1 ? one : many);
   const paint = look => "--wall:" + look.wall + ";--vinyl:" + "light-dark(" + look.vinyl + ",#EFE7D6)";
-  const byline = item => [who(item) !== item.section && who(item), item.published && ago(item.published)].filter(Boolean).join(", ");
+  const byline = item => [item.fresh && "new", who(item) !== item.section && who(item), item.published && ago(item.published)].filter(Boolean).join(", ");
   const link = (item, text, cls) => /^https:/.test(item.url || "") && el("a", { class: cls, href: item.url, target: "_blank", rel: "noopener noreferrer" }, text);
 
   // ---- the building

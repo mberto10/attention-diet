@@ -150,7 +150,7 @@ class ConnectedRefreshTests(Homes):
             key = 'builder.news.local'
             self.assertEqual(state['lists'][key]['task']['call']['queries'], ['Local transit news'])
             pipeline.ingest(state, key, {'via': 'web_search', 'items': [
-                {'url': 'https://example.org/transit', 'text': 'New bike lanes'}]})
+                {'url': 'https://example.org/transit', 'text': 'New bike lanes', 'published': datetime.now().astimezone().isoformat()}]})
 
         with patch('refresh.handoff', side_effect=finish):
             state = self.check_feed(('command', '/fixture', None))

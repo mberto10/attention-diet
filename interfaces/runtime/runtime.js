@@ -128,7 +128,7 @@ var Attention = (function () {
   }
   var PIECES = {
     source: function (item) {
-      return el("p", { "data-part": "source" }, [item.needs_you ? "Needs you" : item.section, who(item), item.published && ago(item.published),
+      return el("p", { "data-part": "source" }, [item.fresh && "New", item.needs_you ? "Needs you" : item.section, who(item), item.published && ago(item.published),
         item.stars && plural(item.stars, "star"), item.likes && plural(item.likes, "like"), item.comments && plural(item.comments, "comment")].filter(Boolean).join(" · "));
     },
     title: function (item) {
