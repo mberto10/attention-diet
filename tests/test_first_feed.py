@@ -63,6 +63,24 @@ class FirstFeedTests(Homes):
         with self.assertRaisesRegex(ValueError, 'reads public sites'):
             presets.try_out(dict(SPEC, sources=[]), judge=JUDGE)
 
+    def test_a_trial_shows_the_first_ten_closely_and_what_each_exclusion_costs(self):
+        def tried(scores, exclude=()):
+            return presets.try_out(SPEC, judge={**JUDGE, 'exclude': list(exclude)}, refresh=lambda run: pipeline.refresh(
+                run, now=NOW, opener=FixtureFeeds(), http=decider(scores)))
+        before = tried({'repeatable': 0.9})
+        self.assertEqual(before['per_exclusion'], {})
+        self.assertTrue(all('starts' in r and len(r['starts']) <= 200 for r in before['first_ten']))
+        self.assertEqual(len(before['first_ten']) + len(before['would_show']), min(before['stories'], 40))
+        with patch.object(classify, 'scores', wraps=classify.scores) as judged:
+            def excluded(answers, asked, at):
+                out = judged._mock_wraps(answers, asked, at)
+                return {**out, 'relevance': 0.9 if out['relevance'] >= 0.6 else 0.1, 'excluded_by': ['Release notes']}
+            judged.side_effect = excluded
+            after = tried({'repeatable': 0.9}, ['Release notes'])
+        self.assertEqual(after['stories'], 0)
+        self.assertEqual(after['per_exclusion']['Release notes']['stories'], before['stories'])  # weak matches were never at stake
+        self.assertLessEqual(len(after['per_exclusion']['Release notes']['such_as']), 5)
+
     def start(self, http):
         run = presets.install(SPEC, judge=JUDGE)
         pipeline.refresh(run, now=NOW, opener=FixtureFeeds(), http=http)

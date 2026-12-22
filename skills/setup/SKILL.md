@@ -24,7 +24,13 @@ Ask one open question in chat and wait, unless they already said it: **"What wou
 
 If they are unsure, offer three or four different directions in one `AskUserQuestion` (their work, a hobby, where they live, ideas from other fields), and ask about the one they pick. Mail or messages that need their answer count too, if they name them: that is `needs-me`.
 
-Turn the answer into a list of **subjects**, one line each, and a list of what they are tired of. Do not ask them to confirm it yet; the trial shows it.
+Turn the answer into three lists, and keep their words beside each line:
+
+- **Subjects**, one line each.
+- **Conditions**: whatever narrows a subject, such as a place ("in California", "not American news"), a model or kind ("my 2009 Corolla"), a size, age or level ("under an hour", "older dogs"), or a sort they reject ("not the gushing ones"). These get lost most easily: a story can be on the subject and still be wrong for them.
+- **Tired of**.
+
+Do not ask them to confirm it yet; the trial shows it.
 
 ### Optional: import what they follow
 
@@ -73,17 +79,19 @@ python3 SCRIPTS/start.py draft custom --id ID --sources ID ... --url "Site name=
 ```
 
 - **One `--focus` per subject, plain and short** ("Vegetable gardening", "Medicine shortages"). A sentence, a list with "or", or a condition such as "that would help me at work" finds almost nothing. The review shows what the model is asked (`classifiers[].asks`) and how to word it (`wording`).
-- An `--exclude` names a kind of story ("Celebrity news"), and it beats every subject. Leave out one that would also catch what they want. Not a style of headline ("teaser headlines", "clickbait"): the model then drops good stories for how they are titled. Say that the subjects take care of most of it.
+- **Each condition goes somewhere.** A word that narrows the subject itself stays in the focus ("Women's cricket", "Independent shops"). Everything else becomes an `--exclude` that names the misfit in full: "Repair guides for a car that is not a Toyota", "Rent rules of a single city other than Stockton", "Laws that apply only in the United States", "Perfume reviews that only praise". Exclude only what they ruled out: "mostly" or "especially" is about which sites you pick. Stories that would still help them stay in: a brake job shown on another car is not a guide to that car.
+- An `--exclude` names a kind of story ("Celebrity news"), and it beats every subject. Leave out one that would also catch what they want. The model reads a headline and the first lines, so it cannot tell what a story fails to do: "Crime reports that do not explain how it was done" lets nearly all of them through. Exclude the plain kind ("Police and court reports about thefts") and check `per_exclusion` for good ones it costs. Not a style of headline ("teaser headlines", "clickbait"): the model then drops good stories for how they are titled. Say that the subjects take care of most of it.
 - **No cap in a first feed**, also when they ask for "a few good things": the best of each site drops the rest unseen, good ones too. The feed puts the best first and folds away what they have seen; say so when you show the proposal, with today's number, and that a limit can follow once they know the feed.
 - Give each site its full name as people know it (`--url "Duluth News Tribune=https://…"`): the feed shows it beside every story.
 - The user's own words come first. Add a ready-made filter with `--classifier`, or start from a preset instead of `custom`, only when it says what they said.
 
-Read `trial` as this person would. The bar for a first feed: **at least 15 stories, every subject with some, and nine of the first ten ones they would be glad to see.** Go through the first ten one by one and name the words of theirs each one answers. Belonging to the same field is not enough: record Christmas sales are not "how independent shops are doing", a museum's new director is not "lesser-known printmakers". A word that narrows their subject (independent, backyard, older dogs, Scottish) stays in the wording. Then repair what is off and try again, up to three times:
+Read `trial` as this person would. The bar for a first feed: **at least 15 stories, every subject with some, and nine of the first ten ones they would be glad to see.** Go through `first_ten` one by one, headline and `starts`, and write down for each: the words of theirs it answers, the condition it could miss, fits or not. Be the reader on a tired evening, not the one who built the feed: when you have to argue for a story, it does not fit. Belonging to the same field is not enough: record Christmas sales are not "how independent shops are doing", a museum's new director is not "lesser-known printmakers". A word that narrows their subject (independent, backyard, older dogs, Scottish) stays in the wording. Then look at `per_exclusion`: what each one took out that a subject would have kept. When it catches things they would want, narrow it. Then repair what is off and try again, up to three more times. **Do not propose a feed while fewer than nine of the first ten fit and you have a try left.** With none left, take out the sites or the subject the misfits come from and tell them what is missing. If fewer than eight fit even then, say so in plain words and make "Look for better sites first" the recommended answer in step 4, not setting it up:
 
 | In `trial` | Do |
 |---|---|
 | `per_interest` has a 0, or few `stories` | Add sites that are mostly about it; name the subject more plainly or broadly. `just_missed` shows what the wording leaves out |
-| Stories in `would_show` that do not fit | Name the subject more exactly, exclude that kind of story, or leave out the site |
+| Stories in `first_ten` that do not fit | Say what kind of story it is and exclude that kind, name the subject more exactly, or replace the site when most of what it brings is like that. Two misfits from one site: look at that site first. A news search on a subject brings its crime, market and celebrity stories along. Never exclude one single story |
+| Fewer than 15 `stories` after an exclusion | Keep the exclusion and add sites that are about the subject *and* the condition: the state's own agency, the club, the owners' forum |
 | `just_missed` or `left_out` holds things they would want | Broaden the wording, or drop the exclusion that caught them |
 | `per_source` keeps little of a site that is mostly about their subject | The wording is narrower than the subject: "chair seats, glues and finishes" misses a cabinet. Use the wider name ("Furniture making and repair") |
 | `per_source` with `failed`, or 0 kept | Replace the site |
@@ -96,7 +104,7 @@ To show a preset in an interface and theme first, run `python3 SCRIPTS/start.py 
 
 ## 4. Agree
 
-Show in chat, briefly: the subjects with how many stories each found today, the sites, five or six real titles from `would_show` as they would appear, and two that are left out. Then one `AskUserQuestion` call, with only the questions still open, at most four, "Set it up?" always last:
+Show in chat, briefly: the subjects with how many stories each found today, the sites, five or six real titles from `first_ten` as they would appear, and two that are left out. Then one `AskUserQuestion` call, with only the questions still open, at most four, "Set it up?" always last:
 
 - **Account**, when a private service was chosen and the address is not known. Offer the address you know from the session.
 - **"How do you want to read it?"** Two to four looks that suit them, from `interfaces` and `themes`, each with a small `preview` sketch: the feed in one of its themes (`timeline` is the default, `folio` suits longer reading, `index` scanning), or as `one-at-a-time` (one story per screen, with a clear end), `posters` (a wall of colour), `running` (one large paragraph), `museum` (a walk through rooms) or `playbill` (everything on one sheet), which bring their own look. A page each check writes besides the feed (`newspaper`, `briefing`) only if they ask for one. Pass the choice as `--interface`. They can have a look or a way of reading of their own made later: say so. Say in the question that it opens on this computer only, and never call a look good for a phone.
