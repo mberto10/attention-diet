@@ -25,7 +25,7 @@ import item_identity as identity  # noqa: E402
 MAX_BYTES = 5 * 1024 * 1024
 TIMEOUT_SECONDS = 20
 TEXT_LIMIT = 1000  # Fixed, so the comparison basis of an unchanged entry is identical across runs.
-USER_AGENT = 'AttentionDiet/2 (+https://github.com/mberto10/mberto-compound)'
+USER_AGENT = 'AttentionDiet/2 (+https://github.com/mberto10/attention-diet)'
 ACCOUNT_KEY = 'feed:public'
 
 ATOM = '{http://www.w3.org/2005/Atom}'
@@ -201,7 +201,7 @@ def locate(url, opener=None):
     validate_public_https(url)
     opener = opener or urllib.request.build_opener(_HttpsOnly(), urllib.request.HTTPSHandler(context=tls_context()))
     request = urllib.request.Request(url, headers={'User-Agent': USER_AGENT,
-        'Accept': 'application/atom+xml, application/rss+xml, application/xml;q=0.9, text/xml;q=0.8, */*;q=0.5'})  # some sites answer 415 without the last
+        'Accept': '*/*'})  # some sites answer 415 now and then to a list of feed types
     body, final = again(lambda: read(opener, request))
     require(len(body) <= MAX_BYTES, 'Feed document exceeds 5 MB; not read')
     return body, final

@@ -246,9 +246,9 @@ class FirstFeedTests(Homes):
         clock[0] += 60
         self.assertEqual(new(), ['Later'])  # a reload right away does not take it away
         feed.look({})
-        clock[0] += 3600
+        clock[0] += 70  # each reload counts from the first page of the look, not from the last one
         self.assertEqual(new(), [])
-        self.assertEqual(feed.data()['host']['looked'], feed_server.iso(NOW + 3760))
+        self.assertEqual(feed.data()['host']['looked'], feed_server.iso(NOW + 3700))
 
 
 if __name__ == '__main__':

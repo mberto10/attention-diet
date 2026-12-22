@@ -55,7 +55,7 @@ POLICY = ("default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inl
 PAGE_POLICY = POLICY.replace("connect-src 'self'; ", '')
 
 
-SAME_LOOK = 120  # seconds: a reload this soon is the same look
+SAME_LOOK = 120  # seconds from its first page: a reload this soon is the same look
 STATES = ('new', 'snoozed', 'done', 'dismissed')
 
 
@@ -166,7 +166,7 @@ class Feed:
         states = self.states()
         feed['pinned'] = [r for r in feed['pinned'] if not self.hidden(states.get(r['key']), now)]
         marks = {key: row for contract in contracts.values() for key, row in traces.labels(contract).items()}
-        host = {'labels': 'server', 'states': True, 'rail': self.prefs()['rail'], 'refresh': True, 'refreshing': self.refresh_status()['running'], 'last_checked': iso(feed['last_checked']),
+        host = {'labels': 'server', 'states': True, 'rail': self.prefs()['rail'], **({'fold': True} if self.prefs().get('fold') == 'on' else {}), 'refresh': True, 'refreshing': self.refresh_status()['running'], 'last_checked': iso(feed['last_checked']),
                 'token': self.token}
         if self.preview:
             host.update(preview=self.preview, copy=self.copy, refresh=False, last_checked=None)
@@ -274,7 +274,9 @@ class Feed:
         now = self.clock()
         if not self.preview:
             with self.lock:
-                write_json(looks_path(self.run['id']), {'last': now, 'before': self.looked(now)})
+                before, looks = self.looked(now), self.looks()
+                same = 'last' in looks and before == looks.get('before') and now - looks['last'] <= SAME_LOOK
+                write_json(looks_path(self.run['id']), {'last': looks['last'] if same else now, 'before': before})
         return {'looked': iso(now)}
 
     def usage(self):
@@ -293,18 +295,19 @@ class Feed:
         return {**drawn, 'days': max(1, (today - since).days), 'since': since.isoformat(), 'today': today.isoformat()}
 
     def prefs(self):
-        """How the reader left the page: the sidebar shown or hidden, and how far back the Attention Contract
+        """How the reader left the page: the sidebar shown or hidden, seen stories folded away or not, and how far back the Attention Contract
         counts ({days} or {since}) once chosen. Kept across ports in feed/prefs.json."""
         path = prefs_path()
         saved = read_json(path) if path.is_file() else {}
         if self.preview:
             saved = {**saved, **self.preview_prefs}
-        return {'rail': 'off' if saved.get('rail') == 'off' else 'on',
+        return {'rail': 'off' if saved.get('rail') == 'off' else 'on', **({'fold': saved['fold']} if saved.get('fold') else {}),
                 **({'contract': saved['contract']} if saved.get('contract') else {})}
 
     def set_prefs(self, row):
-        """{rail} or {contract: {days} or {since}}: only what is named changes."""
-        require(isinstance(row, dict) and row and set(row) <= {'rail', 'contract'}, 'Supply rail or contract')
+        """{rail}, {fold} or {contract: {days} or {since}}: only what is named changes."""
+        require(isinstance(row, dict) and row and set(row) <= {'rail', 'fold', 'contract'}, 'Supply rail, fold or contract')
+        require(row.get('fold', 'on') in ('on', 'off'), 'fold is on or off')
         require(row.get('rail', 'on') in ('on', 'off'), 'rail is on or off')
         if 'contract' in row:
             span = row['contract']

@@ -67,7 +67,7 @@ class BrowserTests(FeedbackRun):
         page.on('pageerror', lambda error: self.errors.append(str(error)))
         page.on('console', lambda message: self.errors.append(message.text) if message.type == 'error' else None)
         page.goto(self.url)
-        page.wait_for_selector('[data-part="story"]')
+        page.wait_for_selector('[data-part="story"]', state='attached')
         return page
 
     def eventually(self, read, expected):
@@ -306,6 +306,9 @@ class BrowserTests(FeedbackRun):
         shown = page.locator('#ranked .post:visible').count()
         self.assertGreater(shown, 0)
         page.get_by_role('button', name='Hide them').click()
+        self.assertEqual(page.locator('#ranked .post:visible').count(), 0)
+        self.eventually(lambda: self.server.feed.prefs().get('fold'), 'on')
+        page = self.open()  # and stays that way
         self.assertEqual(page.locator('#ranked .post:visible').count(), 0)
         page.get_by_role('button', name='Show them').click()
         self.assertEqual(page.locator('#ranked .post:visible').count(), shown)
