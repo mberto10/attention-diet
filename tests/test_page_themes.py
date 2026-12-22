@@ -21,7 +21,7 @@ def pages():
     """Every page an interface writes itself: all but the live feed and its Artifact, which apply themes in the browser."""
     for ident, entry in interfaces.catalog().items():
         for page in entry['pages']:
-            if page['template'] != 'plugin:feed':
+            if page['template'] != 'plugin:feed' and entry.get('themes', True):
                 yield ident, view(ident, page['target'], page.get('feedback', True))
 
 

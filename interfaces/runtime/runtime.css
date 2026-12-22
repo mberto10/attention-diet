@@ -1,0 +1,44 @@
+/* A starting look, all of it in a layer: any rule an interface writes wins over it, whatever its selector.
+   A theme replaces the variables. An interface with a look of its own can ignore both. */
+@layer runtime{
+:root{--bg:#F6F6F3;--ink:#1B1D1A;--muted:#5D625A;--line:#D9DBD3;--card:#ECEDE7;--accent:#2F5D3A;--on-accent:#F6F6F3;
+--serif:Charter,"Iowan Old Style",Georgia,serif;--sans:system-ui,-apple-system,"Segoe UI",sans-serif;--weight:600;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#141613;--ink:#E8EAE4;--muted:#A0A69B;--line:#30342D;--card:#1E211C;--accent:#93C79F;--on-accent:#141613;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#141613;--ink:#E8EAE4;--muted:#A0A69B;--line:#30342D;--card:#1E211C;--accent:#93C79F;--on-accent:#141613;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans)}
+[data-part=page]{flex:1;min-width:0}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button,input{font:inherit;color:inherit}
+button{min-height:32px;padding:4px 10px;border:1px solid var(--line);border-radius:6px;background:none;font-size:14px;cursor:pointer}
+button:hover{border-color:var(--muted)}
+button[aria-pressed=true],button.main{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+button:disabled{opacity:.5;cursor:default}
+[data-part=bar]{display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 20px;border-bottom:1px solid var(--line)}
+[data-part=bar] h1{margin:0;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-part=status]{flex:1;min-width:0;font-size:14px;color:var(--muted)}
+[data-part=tools]{display:flex;gap:8px;flex:none}
+[data-part=notices] p{margin:0;padding:8px 20px;background:var(--card);border-bottom:1px solid var(--line);font-size:14px}
+[data-part=empty]{padding:18vh 20px;text-align:center;font:var(--weight) 26px/1.3 var(--serif)}
+[data-part=story]{overflow-wrap:anywhere}
+[data-part=source]{margin:0 0 6px;font-size:13px;color:var(--muted)}
+[data-part=title]{margin:0;font:var(--weight) 20px/1.25 var(--serif);text-wrap:pretty}
+[data-part=title] a{color:inherit;text-decoration:none}
+[data-part=title] a:hover{text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:.15em}
+[data-part=detail]{margin:8px 0 0}
+[data-part=media]{display:block;width:100%;max-height:320px;object-fit:cover;margin:12px 0 0;border-radius:6px;background:var(--card)}
+[data-part=why]{margin:8px 0 0;font-size:14px;color:var(--muted)}
+[data-part=actions]{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+[data-part=actions] input{flex:1 1 100%;min-height:36px;padding:4px 10px;border:1px solid var(--muted);border-radius:6px;background:var(--bg);font-size:16px}
+[data-part=story][data-state=done],[data-part=story][data-state=dismissed],[data-part=story][data-state=snoozed]{opacity:.6}
+@media (pointer:coarse){button{min-height:44px;padding:8px 14px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+/* bare: no bar. What the runtime must say floats in a corner, and only while there is something to say. */
+body[data-bare] [data-part=bar]{position:fixed;z-index:2147483000;inset:auto 16px 16px auto;margin:0;width:auto;height:auto;max-width:min(360px,calc(100vw - 32px));min-height:0;padding:8px 12px;flex-wrap:wrap;gap:8px;border:0;border-radius:8px;background:#17181A;color:#F4F4F2;font:14px/1.4 system-ui,sans-serif;box-shadow:0 2px 12px #0004}
+body[data-bare] [data-part=bar] h1,body[data-bare] [data-part=status]:empty,body[data-bare] [data-part=notices]:empty,body[data-bare] [data-part=tools]:not(:has(button:not([hidden]))){display:none}
+body[data-bare] [data-part=bar]:not(:has([data-part=status]:not(:empty),[data-part=notices]:not(:empty),[data-part=tools] button:not([hidden]))){display:none}
+body[data-bare] [data-part=status]{color:inherit}
+body[data-bare] [data-part=notices] p{display:flex;gap:12px;align-items:center;padding:0;border:0;background:none}
+body[data-bare] [data-part=bar] button{border-color:#fff5}
+}

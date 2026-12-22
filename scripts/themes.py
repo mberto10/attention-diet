@@ -241,7 +241,7 @@ def view_for(ident):
     import contract  # noqa: E402  (only needed to name a view)
     import views  # noqa: E402
     view = contract.load('view', ident)
-    require(views.takes_theme(view), f'View {ident} uses a template of your own without $theme, so it cannot show a theme')
+    require(views.takes_theme(view), f'View {ident} uses a template without $theme or an interface that brings its own look, so a theme does not change it')
     return view
 
 

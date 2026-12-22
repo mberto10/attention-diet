@@ -137,12 +137,14 @@ A theme changes how a page looks. An **interface** changes how you read it:
 |---|---|
 | Feed | One ranked column you can rate, snooze and refresh |
 | One at a time | One live story fills the screen: go on, rate it, or settle what needs you, by key, swipe or button, until a clear end. It remembers where you stopped |
+| Posters | A live wall of posters: the source gives the colours, each story its own drawing, and one opens over the whole window |
+| Running | Your live feed as one large paragraph that ends. The heavier a headline, the higher it ranks |
 | Newspaper | A full edition with a lead story, sections and columns |
 | Front page | A masthead, one lead story and a grid of headlines |
 | Briefing | One column from top to bottom, what needs you first |
 | List | A plain list by section, with or without ratings |
 
-Every theme works in every interface. Try any pair on fictional stories first:
+Every theme works in every interface but Posters and Running, which bring their own look. Try any pair on fictional stories first:
 
 ```sh
 python3 scripts/start.py preview researcher --interface newspaper --theme folio
@@ -151,6 +153,12 @@ python3 scripts/start.py preview researcher --interface newspaper --theme folio
 Leave out `--interface` for the live feed, and add `--mode light` or `--mode dark` to fix the colour mode.
 
 Ask your agent to switch, for example "show my morning run as a newspaper". `python3 scripts/start.py interface list` says where each one can be shown.
+
+You can also have a new one designed:
+
+> Make my feed feel like walking through a small museum. Try it with sample stories first.
+
+Your agent designs the layout, following the [interface guide](skills/compose/references/interfaces.md). Rating, requests, new stories and refresh come with it, and `python3 scripts/start.py interface use ID --view VIEW` switches your feed to it. Your interfaces live in `~/.config/attention-diet/interfaces`. An interface is code that can read your feed, so use only ones you or your agent wrote.
 
 ## How it works
 

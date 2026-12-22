@@ -45,12 +45,12 @@ import usage  # noqa: E402
 import views  # noqa: E402
 
 MAX_BODY = 64 * 1024
-POLICY = ("default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; "
-          'img-src ' + ' '.join('https://' + host for host in views.IMAGE_HOSTS) + '; '
+POLICY = ("default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; font-src data:; "
+          'img-src data: ' + ' '.join('https://' + host for host in views.IMAGE_HOSTS) + '; '
           "base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 
 # A finished page talks to no server; it may bring its own fonts inside the file.
-PAGE_POLICY = POLICY.replace("connect-src 'self'", 'font-src data:')
+PAGE_POLICY = POLICY.replace("connect-src 'self'; ", '')
 
 
 STATES = ('new', 'snoozed', 'done', 'dismissed')
@@ -119,6 +119,7 @@ class Feed:
 
     def __init__(self, run_id, view_id, clock=time.time, refresher=None):
         self.preview = None
+        self.sample = None  # a preview may show another feed than its own: none, many or awkward stories
         self.preview_prefs = {}  # what a preview's reader chose: kept while it runs, never written
         self.run = contract_api.load('run', run_id)
         view_id = view_id or self.run['view']
@@ -179,10 +180,13 @@ class Feed:
         if not views.shows_feed(view):  # the Feed shows every story; other live pages go on where the reader stopped
             seen = self.seen()
             host['seen'] = [r['key'] for r in feed['ranked'] if r['key'] in seen]
-        return views.feed_block(view, feed, marks, host, datetime.fromtimestamp(now, timezone.utc))
+        block = views.feed_block(view, feed, marks, host, datetime.fromtimestamp(now, timezone.utc))
+        return self.sample(block) if self.preview and self.sample else block
 
     def page(self):
         data = self.data()
+        if self.preview and hasattr(self.sample, 'opening'):
+            data = self.sample.opening(data)
         return views.feed_page(self._current_view(), data, datetime.fromtimestamp(self.clock()).astimezone())
 
     def states(self):
@@ -196,6 +200,10 @@ class Feed:
         if not entry or entry['state'] == 'new':
             return False
         return entry['state'] != 'snoozed' or datetime.fromisoformat(entry['until']).timestamp() > now
+
+    def saves(self, write):
+        """A sample's stories are made up, so a preview that shows one answers every mark and keeps none."""
+        return lambda row: {'sample': True} if self.preview and self.sample else write(row)
 
     def set_state(self, row):
         """One card state {key, state, until} for a pinned item of this feed; written to feed/state.json."""
@@ -416,7 +424,8 @@ def make_server(run_id, view_id, port=0, clock=time.time, refresher=None):
     feed = Feed(run_id, view_id, clock, refresher)
     reads = {'/feed': feed.data, '/refresh': feed.refresh_status, '/usage': feed.usage}
     reads['/contract'] = feed.contract
-    writes = {'/labels': feed.label, '/state': feed.set_state, '/prefs': feed.set_prefs, '/seen': feed.set_seen}
+    writes = {'/labels': feed.saves(feed.label), '/state': feed.saves(feed.set_state), '/prefs': feed.set_prefs,
+              '/seen': feed.saves(feed.set_seen)}
     writes['/schedule'] = feed.set_schedule
     writes['/opened'] = lambda _: {'started': feed.automatic(opened=True)}
     if views.shows_feed(feed.view):
@@ -430,9 +439,9 @@ def make_server(run_id, view_id, port=0, clock=time.time, refresher=None):
     return server
 
 
-def serve(run_id, view_id, port=0, preview=None, launch=False):
+def serve(run_id, view_id, port=0, preview=None, launch=False, sample=None):
     server = make_server(run_id, view_id, port)
-    server.feed.preview = preview
+    server.feed.preview, server.feed.sample = preview, sample
     run_server(server, launch)
 
 
