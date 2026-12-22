@@ -1,0 +1,77 @@
+name: tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # Everything but the browser, on the oldest Python the plugin supports and a current one, and once with
+  # a connectors.json in the runner's own profile: a reader's connector names must not change a result.
+  unit:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {python: "3.9", profile: empty}
+          - {python: "3.13", profile: empty}
+          - {python: "3.13", profile: connectors}
+    name: unit (${{ matrix.python }}, ${{ matrix.profile }} profile)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - if: matrix.profile == 'connectors'
+        run: |
+          mkdir -p ~/.config/attention-diet
+          echo '{"Gmail": "mcp__11111111-2222-4333-8444-555555555555", "Parallel": "mcp__made_up_search"}' > ~/.config/attention-diet/connectors.json
+      # No packages: this is what a reader has. Browser and jsonschema tests skip themselves here.
+      - run: python -m unittest discover -s tests
+
+  schemas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m pip install -r requirements-dev.txt
+      - name: Schema tests, none skipped
+        shell: bash
+        run: |
+          set -o pipefail
+          python -m unittest discover -s tests -p test_validation.py 2>&1 | tee result.txt
+          ! grep -q skipped result.txt
+
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        tests: [test_browser, test_runtime, test_own_interfaces]
+    name: browser (${{ matrix.tests }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - name: Browser tests, none skipped
+        shell: bash
+        run: |
+          set -o pipefail
+          python -m unittest discover -s tests -p ${{ matrix.tests }}.py 2>&1 | tee result.txt
+          ! grep -q skipped result.txt
