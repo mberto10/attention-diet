@@ -187,10 +187,12 @@ class Feed:
         if not views.shows_feed(view):  # the Feed shows every story; other live pages go on where the reader stopped
             seen = self.seen()
             host['seen'] = [r['key'] for r in feed['ranked'] if r['key'] in seen]
-        looked = self.looked(now)
+        looked = self.looked(now, max((r['first_found'] for r in feed['ranked']), default=0))
         if looked:
             host['looked'] = iso(looked)
-        block = views.feed_block(view, feed, marks, host, datetime.fromtimestamp(now, timezone.utc), looked)
+        block = views.feed_block(view, feed, marks, host, datetime.fromtimestamp(now, timezone.utc), looked,
+                                 {i['id']: i['focus'] for c in contracts.values() for k in c['classifiers'].values()
+                                  for i in k.get('interests', []) if i.get('focus')})
         return self.sample(block) if self.preview and self.sample else block
 
     def page(self):
@@ -256,12 +258,16 @@ class Feed:
         path = looks_path(self.run['id'])
         return read_json(path) if path.is_file() and not self.preview else {}
 
-    def looked(self, now):
+    def looked(self, now, newest=None):
         """When the reader looked at this feed before now: what was found since is new. A reload within SAME_LOOK
-        belongs to the look before it, so it does not take the new stories away. None: a first look."""
+        belongs to the look before it, so it does not take the new stories away, unless a check found some in
+        between: then the last look is the line. None: a first look."""
         looks = self.looks()
         last = looks.get('last')
-        return last if last and now - last > SAME_LOOK else looks.get('before')
+        if newest is None:
+            feed = ranking.order(self.run['id'], self._current_view(), now, self.contracts(), states=history.run_states(self.run['id']))
+            newest = max((r['first_found'] for r in feed['ranked']), default=0)
+        return last if last and (now - last > SAME_LOOK or newest > last) else looks.get('before')
 
     def look(self, row):
         """The page was on screen. Only what is new depends on it: nothing ranks or learns from it."""

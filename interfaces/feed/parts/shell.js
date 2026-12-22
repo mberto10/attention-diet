@@ -48,6 +48,7 @@
       case "youtube":
         return { cls: "av-youtube", glyph: ICON.play, name: it.author || "YouTube", by: "YouTube" };
       case "feed":
+        if (h === "news.google.com" && it.author) return { cls: "av-feed", glyph: ICON.rss, name: it.author, by: "via Google News" };
         return { cls: "av-feed", glyph: ICON.rss, name: h || it.section, by: it.author };
       default:
         return { cls: "av-web", glyph: ICON.globe, name: h || it.author || it.section, by: it.section };
@@ -66,17 +67,6 @@
   function num(n) {
     if (n >= 1000) return (n / 1000).toFixed(n >= 10000 ? 0 : 1).replace(/\.0/, "") + "K";
     return String(n);
-  }
-  function words(s) {
-    return String(s).toLowerCase().replace(/[^a-z0-9.\s-]/g, " ").split(/[\s-]+/).filter(function (w) { return w.length > 2; });
-  }
-  // The source's own title is shown only when the line above does not already say it.
-  function titleAdds(it) {
-    if (!it.original || it.original === it.title) return false;
-    if (it.service === "github") return true;
-    var t = words(it.original), l = " " + words(it.title).join(" ") + " ";
-    if (!t.length) return false;
-    return t.filter(function (w) { return l.indexOf(" " + w) !== -1; }).length / t.length < 0.65;
   }
   function why(it) {  // a sentence already (views.plainly)
     return String(it.reason || "");
@@ -427,8 +417,10 @@
     }
     if (it.fresh) add(head, el("span", "fresh", "New"));
     var body = add(el("div", "body"), head, el("p", "text", it.title));
-    if (titleAdds(it)) body.appendChild(el("p", "title" + (it.service === "github" ? " repo" : ""), it.original));
-    else if (it.excerpt) body.appendChild(el("p", "title", it.excerpt));
+    if (it.excerpt) {
+      var under = add(body, el("p", "title", it.excerpt)).lastChild;
+      if (it.written) under.insertBefore(el("span", "by-agent", "Your agent: "), under.firstChild);
+    }
     add(body, media(it), it.needs_you ? figures(it) : null);
     if (it.needs_you) {
       var btns = add(el("div", "btns"), link(el("a", "btn primary", "Open"), it.url));

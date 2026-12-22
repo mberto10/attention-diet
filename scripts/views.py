@@ -371,17 +371,18 @@ def page_block(view, data, notices, now, run):
     return block
 
 
-def plainly(reason):
-    """A keep rule's reason as a sentence for the reader: the subject as they named it, without the score."""
+def plainly(reason, subjects=None):
+    """A keep rule's reason as a sentence for the reader: the subject as they named it, without the score.
+    `subjects` gives the words of each interest; its id is cut to a few of them."""
     said = re.sub(r'\s*\(\d(?:\.\d+)?\)', '', reason or '')
     fits = re.match(r'(?:Matches|In the (?:best \d+|top \d+%)( by upvotes)? of this stream:) ([a-z0-9_-]+)(?=$|[,\s])(.*)', said, re.S)
     if not fits:
         return said
     best = ', and among the best its source had' + (' by upvotes' if fits[1] else '') if said.startswith('In the') else ''
-    return f'It is about “{re.sub("[-_]", " ", fits[2])}”, which you asked for{best}{fits[3]}'
+    return f'It is about “{(subjects or {}).get(fits[2]) or re.sub("[-_]", " ", fits[2])}”, which you asked for{best}{fits[3]}'
 
 
-def feed_block(view, feed, marks, host, now, looked=None):
+def feed_block(view, feed, marks, host, now, looked=None, subjects=None):
     """The data block of a feed view: `feed` is ranking.order's result, `marks` the latest label per
     (list, key), `host` what the page's host can do. `feed` holds the pinned items, then the ranked
     ones; `sections` holds the same items grouped by section, for templates that read sections. What was
@@ -390,18 +391,21 @@ def feed_block(view, feed, marks, host, now, looked=None):
     def new(record):
         return looked is not None and record['first_found'] > looked
     for n, record in enumerate(feed['pinned'] + sorted(feed['ranked'], key=lambda r: not new(r)), 1):
-        entry = item(record, 'agent', record['run'], n)
+        entry = item(record, 'text', record['run'], n)  # the headline is the source's own; the agent's line goes under it
         if not (entry['url'] or '').startswith('https://'):
             entry['url'] = None
         mark = marks.get((record['list'], record['key'])) or {}
         found = datetime.fromtimestamp(record['first_found'], timezone.utc).isoformat(timespec='seconds')
-        excerpt = None  # a post without the agent's line (from a Refresh) shows the start of its own text
-        if not record.get('line') and entry['text']:
+        excerpt = record.get('line')  # else the start of the story's own text, unless that only repeats the headline
+        repeats = entry['text'].startswith(entry['title'].rstrip('…')) and len(entry['text']) - len(entry['title']) < 40
+        if not excerpt and entry['text'] and not repeats:
             excerpt = entry['text'] if len(entry['text']) <= 160 else entry['text'][:160].rsplit(' ', 1)[0] + '…'
         entry.update(excerpt=excerpt, section=record['section'], needs_you=record['needs_you'], state='new', found=found,
                      labels=not record.get('watch'), label=mark.get('label'), comment=mark.get('comment'))
         out_item = {k: entry[k] for k in FEED_KEYS}
-        out_item['reason'] = plainly(entry['reason'])
+        if record.get('line'):
+            out_item['written'] = True  # by the reader's agent, so the page says whose words they are
+        out_item['reason'] = plainly(entry['reason'], subjects)
         if new(record) and not record['needs_you']:
             out_item['fresh'] = True
         if record.get('why_factors'):

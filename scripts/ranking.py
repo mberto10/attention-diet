@@ -136,7 +136,7 @@ def kept(states, view, since, pinned_since, cross_contracts=(), contracts=None):
                 rescued = (not is_kept) and can_rescue and record.get('held') == 'Below the cut of its list'
                 if not (is_kept or rescued):
                     continue
-                found.setdefault(record['key'], state['started'])
+                found.setdefault(record['key'], max(state['started'], entry.get('checked_at') or 0))
                 if not in_window:
                     continue
                 # Never let a later borderline (kept=False) record overwrite an already-kept record
