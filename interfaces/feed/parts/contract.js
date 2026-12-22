@@ -21,6 +21,17 @@
     num.textContent = n.toLocaleString("en-GB");
     text.appendChild(num);
     text.dataset.ids = ids.join(" ");
+    return text;
+  }
+  function wide(name, n) {  // how wide a label is, its count included
+    var text = tag(0, 0, "start", name, n, "", []), width = text.getComputedTextLength();
+    text.remove();
+    return width;
+  }
+  function fit(name, n, room) {  // the name as long as it fits beside its count
+    var cut = name;
+    while (cut.length > 3 && wide(cut, n) > room) cut = cut.replace(/…$/, "").slice(0, -1).trim() + "…";
+    return cut;
   }
   function hit(x, y, w, h, ids, label, open) {  // where a pointer traces a path; with `open`, a button too
     var area = shape("rect", { "class": "hit" + (open ? "" : " still"), x: x, y: y, width: Math.max(w, 0), height: h });
@@ -35,14 +46,24 @@
   function drawFlow() {
     if (!outline || byId("contract-map").hidden || !flow.clientWidth) return;
     flow.textContent = "";
-    var lists = outline.lists, W = flow.clientWidth, narrow = W < 520, side = narrow ? 118 : 132, bar = 7, gap = 12;
-    var fit = function (name) { var most = narrow ? 14 : 24; return name.length > most ? name.slice(0, most - 1).trim() + "…" : name; };
+    var lists = outline.lists, W = flow.clientWidth, narrow = W < 520, bar = 7, gap = 12;
     var read = lists.reduce(function (s, l) { return s + l.judged; }, 0), k = 420 / Math.max(read, 1);
     var tall = function (n) { return Math.max(3, n * k); };
-    var xL = side, xM = Math.round(W / 2 - bar / 2), xR = W - side - bar, all = lists.map(function (l) { return l.list; });
     var twice = {};
     lists.forEach(function (l) { twice[sourceName(l)] = (twice[sourceName(l)] || 0) + 1; });
     flow.classList.toggle("narrow", narrow);
+    // Each side is as wide as its longest label, up to a part of the drawing; a longer name is cut.
+    var room = narrow ? W * 0.3 : Math.min(230, W * 0.26), dropped = read - lists.reduce(function (s, l) { return s + l.kept; }, 0);
+    var left = 0, right = dropped ? wide("Not shown", dropped) : 0;
+    lists.forEach(function (l) {
+      l.from_name = twice[sourceName(l)] > 1 ? readsTitle(l) : sourceName(l);
+      l.from_label = fit(l.from_name, l.judged, room);
+      l.to_label = fit(l.section || l.name.replace(/[-_]/g, " "), l.kept, room);
+      left = Math.max(left, wide(l.from_label, l.judged));
+      right = Math.max(right, wide(l.to_label, l.kept));
+    });
+    var xL = Math.ceil(left) + 9, xM = Math.round(W / 2 - bar / 2), xR = W - Math.ceil(right) - 9 - bar;
+    var all = lists.map(function (l) { return l.list; });
     drawnAt = W;
     var y = 6;
     lists.forEach(function (l) { l.y = y; l.h = tall(l.judged); y += l.h + gap; });
@@ -63,13 +84,13 @@
       pass(l, l.judge, known.name, l.judged - l.ruled, l.kept - l.ruled_kept, l.list);
     });
     var used = gates.reduce(function (s, g) { return s + tall(g.read); }, 0);
-    var between = gates.length > 1 ? Math.max(4, (bottom - 6 - used) / (gates.length - 1)) : 0;
+    var between = gates.length > 1 ? Math.max(12, (bottom - 6 - used) / (gates.length - 1)) : 0;
     y = 6;
     gates.forEach(function (g) { g.y = y; g.h = tall(g.read); y += g.h + between; });
     var middle = y - between;
     y = 6;
     lists.forEach(function (l) { l.ky = y; l.kh = tall(l.kept); y += Math.max(l.kh, 6) + 14; });
-    var dropped = read - lists.reduce(function (s, l) { return s + l.kept; }, 0), sinkY = y + 14, sinkH = dropped * k, sinkAt = sinkY;
+    var sinkY = y + 14, sinkH = dropped * k, sinkAt = sinkY;
     var H = Math.max(bottom, middle, y, dropped ? sinkY + sinkH : 0) + 8;
     flow.setAttribute("height", H);
     flow.setAttribute("viewBox", "0 0 " + W + " " + H);
@@ -100,7 +121,7 @@
       hit(xM - 12, g.y - 3, bar + 24, g.h + 6, ids);
     });
     lists.forEach(function (l) {
-      var name = twice[sourceName(l)] > 1 ? readsTitle(l) : sourceName(l), ids = [l.list, l.list + RULES];
+      var name = l.from_name, ids = [l.list, l.list + RULES];
       var judge = l.judge ? Object.assign({ count: streams[l.judge] }, outline.judges.filter(function (c) { return c.id === l.judge; })[0]) : null;
       var open = function () { openList(l, judge, outline); };
       if (!l.judge) {  // no classifier: every item no rule decided is kept, or a watch answers by itself
@@ -109,11 +130,11 @@
         away(xL + bar, until, l.outAt + l.outEach * rest, rest - kept, [l.list]);
       }
       shape("rect", { "class": "node", x: xL, y: l.y, width: bar, height: l.h, rx: 2 });
-      tag(xL - 8, l.y + l.h / 2, "end", fit(name), l.judged, "", ids);
+      tag(xL - 8, l.y + l.h / 2, "end", l.from_label, l.judged, "", ids);
       if (l.status && l.status !== "checked") shape("circle", { "class": "flag", cx: xL + bar / 2, cy: l.y - 5, r: 2.5 })
         .appendChild(document.createElementNS(SVG, "title")).textContent = "The last read of this stream " + (l.status === "failed" ? "failed" : "was not complete");
       shape("rect", { "class": "node kept", x: xR, y: l.ky, width: bar, height: l.kh, rx: 1.5 });
-      tag(xR + bar + 8, l.ky + l.kh / 2, "start", fit(l.section || l.name.replace(/[-_]/g, " ")), l.kept, l.section ? "" : "quiet", ids);
+      tag(xR + bar + 8, l.ky + l.kh / 2, "start", l.to_label, l.kept, l.section ? "" : "quiet", ids);
       hit(0, l.y - gap / 2, xL + bar + 24, l.h + gap, ids, name + ": " + l.judged + " read, " +
         (l.ruled ? l.ruled + " decided by your rules, " : "") + l.kept + " kept. Open its rules.", open);
       hit(xR - 24, l.ky - 7, W - xR + 24, Math.max(l.kh, 6) + 14, ids);
@@ -124,6 +145,9 @@
       shape("rect", { "class": "node sink", x: xR, y: sinkY, width: bar, height: sinkH, rx: 2 });
       tag(xR + bar + 8, sinkY + sinkH / 2, "start", "Not shown", dropped, "quiet", all);
     }
+    // Labels over every band, and what a pointer meets over the labels.
+    flow.querySelectorAll("text").forEach(function (node) { flow.appendChild(node); });
+    flow.querySelectorAll(".hit").forEach(function (node) { flow.appendChild(node); });
   }
   function trace(e) {
     var ids = e.target.classList && e.target.classList.contains("hit") ? e.target.dataset.ids.split(" ") : [];

@@ -258,6 +258,24 @@ class BrowserTests(FeedbackRun):
         self.assertEqual(page.locator(lit).count(), page.locator('#flow path').count())
         self.assertEqual(self.errors, [])
 
+    def test_the_contract_drawing_keeps_long_names_inside_and_over_its_bands(self):
+        outline = self.server.feed.contract()
+        base = outline['lists'][0]
+        outline['lists'] = [dict(base, list=f'xonly.x.{n}', name='a-stream-with-quite-a-long-name-' + str(n), judged=40 * n + 4, kept=n + 1,
+                                 ruled=0, ruled_kept=0, section='A section that is named at length ' + str(n), judge=f'judge-{n}') for n in range(12)]
+        for width in (375, 700, 1000, 1280):
+            page = self.open(width)
+            page.route('**/contract', lambda route: route.fulfill(json=outline))
+            page.click('[data-control="contract"]')
+            page.wait_for_selector('#flow path')
+            outside = page.evaluate('''() => { const box = document.getElementById('flow').getBoundingClientRect();
+                return [...document.querySelectorAll('#flow text')].filter(t => { const r = t.getBoundingClientRect();
+                    return r.width && (r.left < box.left - 1 || r.right > box.right + 1); }).map(t => t.textContent); }''')
+            self.assertEqual(outside, [], width)
+            self.assertTrue(page.evaluate('''() => { const nodes = [...document.getElementById('flow').children];
+                return nodes.findIndex(n => n.tagName === 'text') > nodes.findLastIndex(n => n.tagName === 'path'); }'''))
+        self.assertEqual(self.errors, [])
+
     def test_refresh_does_not_touch_the_clipboard_when_an_agent_is_missing(self):
         attempts = []
         self.server.feed.refresher = lambda run: attempts.append(run['id']) or {'kept': 0}
