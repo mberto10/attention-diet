@@ -389,7 +389,7 @@ def review_summary(doc, available_tools=None):
             'note': ' '.join(notes),
         },
         'refresh_behavior': {
-            'quick_refresh': 'Reads public sources and direct connections. A click on Refresh can also ask the agent that opened the feed for the other streams.',
+            'quick_refresh': 'Reads public sources and direct connections. The other streams are read in a chat: ask it to refresh your feed.',
             'full_check': 'Agent run reads both public feeds and connected accounts, reporting unavailable accounts without blocking public feeds.',
             'needs_agent_check': has_agent,
         },

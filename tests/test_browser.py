@@ -276,7 +276,8 @@ class BrowserTests(FeedbackRun):
         def partial():
             block = data()
             block['host']['coverage'].append(dict(name='Inbox', agent=True, label='Gmail',
-                                                  source='gmail', service='gmail', status='skipped'))
+                                                  source='gmail', service='gmail', status='checked', current=False))
+            block['host']['chat_refresh'] = 'Refresh the agent streams.'
             return block
 
         self.server.feed.data = partial
@@ -285,7 +286,9 @@ class BrowserTests(FeedbackRun):
         page.evaluate('navigator.clipboard.writeText("unchanged")')
         page.click('#refresh')
         page.wait_for_selector('[data-do="copy"]')
-        self.assertIn('Gmail', page.inner_text('#check-detail'))
+        self.assertEqual(page.inner_text('#check-detail'), 'Read in your chat: Gmail.')
+        self.assertIn('1 of 1 streams checked', page.inner_text('#check-result'))
+        self.assertTrue(page.locator('#refresh-dot').is_hidden())  # left to the chat is not a fault
         self.assertEqual(page.evaluate('navigator.clipboard.readText()'), 'unchanged')
         self.assertEqual(attempts, ['daily'])
         page.click('#refresh')
@@ -296,7 +299,7 @@ class BrowserTests(FeedbackRun):
         self.eventually(lambda: attempts, ['daily', 'daily'])
         page.wait_for_selector('#refresh:not(.busy)')
         page.click('[data-do="copy"]')
-        self.eventually(lambda: page.evaluate('navigator.clipboard.readText()'), 'Run the attention-diet check for run daily.')
+        self.eventually(lambda: page.evaluate('navigator.clipboard.readText()'), 'Refresh the agent streams.')
         self.assertEqual(self.errors, [])
 
     def test_a_phone_gets_every_control_in_one_row(self):

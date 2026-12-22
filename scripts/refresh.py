@@ -14,6 +14,9 @@ import direct_sources
 import pipeline
 
 
+NEEDS_AGENT = 'Requires an agent or a direct connection'  # why a Refresh without an agent leaves a stream alone
+
+
 def bridge():
     """Only the launching process chooses the recipient. No command, thread or prompt comes from HTTP."""
     command = os.environ.get('ATTENTION_DIET_AGENT_COMMAND')
@@ -101,7 +104,7 @@ def connect(state, target=None, progress=lambda message: None):
             state['notices'].append(f'{key}: {reason}')
     pipeline.skip_expired_tasks(state)
     if any(e['status'] == 'agent' for e in state['lists'].values()):
-        reason = 'Requires an agent or a direct connection'
+        reason = NEEDS_AGENT
         if target:
             progress('Waiting for your agent')
             try:

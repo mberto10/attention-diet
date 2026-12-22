@@ -70,13 +70,15 @@
   function tail() {
     var checked = Date.parse(host.last_checked || "");
     if (host.coverage) {
-      var rows = host.coverage, ok = rows.filter(function (row) { return row.status === "checked"; }).length;
-      var incomplete = host.refresh_failed || ok < rows.length;
+      var rows = host.coverage, now = rows.filter(function (row) { return row.current; });
+      var ok = now.filter(function (row) { return row.status === "checked"; }).length;
+      var incomplete = host.refresh_failed || rows.some(function (row) { return row.status !== "checked"; });
       byId("closing").textContent = incomplete ? "Some sources need a check" :
         (items.length || held.length ? "You're all caught up" : "No new items");
       var runLabel = host.last_run_kind === "refresh" ? "in the last refresh" : "in the last run";
       byId("checked").textContent = host.refresh_failed ? "Refresh failed. Showing previous results." :
-        ok + " of " + rows.length + " streams checked " + runLabel;
+        ok + " of " + now.length + " streams checked " + runLabel +
+        (now.length < rows.length ? " · " + (rows.length - now.length) + " not part of it" : "");
       byId("coverage").hidden = !rows.length;
       var sources = byId("sources");
       sources.textContent = "";
@@ -119,18 +121,20 @@
     byId("schedule-label").hidden = !host.schedule;
     if (host.schedule && !schedule.disabled) schedule.value = host.schedule;
     byId("schedule-summary").textContent = "Automatic refresh · " + schedule.selectedOptions[0].textContent;
-    var agents = [];
+    // A Refresh here leaves the agent's streams alone: a chat reads those, and that is not a fault.
+    var agents = [], current = rows.filter(function (row) { return row.current; });
     rows.forEach(function (row) {
       var name = row.label || row.name;
-      if (row.agent && row.status !== "checked" && agents.indexOf(name) < 0) agents.push(name);
+      if (row.agent && (!row.current || row.status !== "checked") && agents.indexOf(name) < 0) agents.push(name);
     });
     refreshMenu.querySelector('[data-do="again"]').hidden = checking || !checkedAt;
-    refreshMenu.querySelector('[data-do="copy"]').hidden = checking || !host.full_check || !agents.length;
+    refreshMenu.querySelector('[data-do="copy"]').hidden = checking || !host.chat_refresh || !agents.length;
     if (!checking) {
       byId("check-result").textContent = host.refresh_failed ? "Refresh failed" :
-        (held.length ? held.length + " new" : "No new stories") + " · " + (rows.length - missed) + " of " + rows.length + " streams checked";
-      byId("check-detail").textContent = agents.length ? "Needs attention: " + agents.join(", ") + ". Check the connection or use another agent." :
-        missed || host.refresh_failed ? "See source details for the last successful checks." : "Your feed is up to date.";
+        (held.length ? held.length + " new" : "No new stories") + " · " + current.filter(function (row) { return row.status === "checked"; }).length + " of " + current.length + " streams checked";
+      byId("check-detail").textContent = (agents.length ? "Read in your chat: " + agents.join(", ") + "." : "") +
+        (missed || host.refresh_failed ? (agents.length ? " " : "") + "See source details for the last successful checks." :
+          agents.length ? "" : "Your feed is up to date.");
     }
     if (!filterMenu.hidden) drawFilter();
   }
@@ -223,7 +227,7 @@
     if (!choice) return;
     if (choice.dataset.do === "again") { startRefresh(); return; }
     closeMenus();
-    if (choice.dataset.do === "copy") handOff(host.full_check);
+    if (choice.dataset.do === "copy") handOff(host.chat_refresh, "Copied. Paste it into your agent chat to watch it search.");
     else details();
   });
   function writeRefresh(path, body) {

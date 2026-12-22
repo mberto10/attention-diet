@@ -144,7 +144,7 @@ If the tools give no stable ID per item, or no way to list or search recent item
 
 Run `python3 SCRIPTS/start.py open RUN` (add `--view VIEW` for a custom server view) as a session-bound background command and return the link. In a marketplace install the user asks for this with `/attention-diet:setup` (Claude Code) or `$attention-diet:setup` (Codex).
 
-**Refresh** starts immediately. Local readers and explicitly connected Gmail or Parallel APIs work independently. A manual click can also ask the launching thread in T3 or a configured host bridge for the remaining streams. Without a bridge, show the user where to find missed sources and the optional full-check request. `start.py refresh ID` uses direct sources only.
+**Refresh** starts immediately. Local readers and explicitly connected Gmail or Parallel APIs work independently. A manual click can also ask the launching thread in T3 or a configured host bridge for the remaining streams. Without a bridge, those streams are read in a chat: the user says “refresh my feed”, or pastes the request from the Refresh menu, and watches the searches there. `start.py refresh ID` uses direct sources only.
 
 If asked about automatic checks, point to **Source details & schedule** at the end of the feed. One at a time has no such control: open the feed once with the Feed interface to set it, since the schedule belongs to the run. Options are off by default, daily at 08:00 local time, every four hours, or on opening after an hour. They run only while the local feed server is up. They may incur costs and never message an agent. See [Refresh your feed](../../README.md#refresh-your-feed) for the optional direct connections. Never request credentials in chat.
 

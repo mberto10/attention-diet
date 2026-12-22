@@ -84,6 +84,54 @@ class ConnectedRefreshTests(Homes):
         self.assertFalse(list((self.state / 'feed').glob('pending-*')))
         self.assertEqual(len(traces.load(state['contracts']['builder'])), len(pipeline.kept_records(state)))
 
+    def cli(self, *args, **more):
+        script = Path(pipeline.__file__)
+        done = subprocess.run([sys.executable, str(script), *args], capture_output=True, text=True, **more)
+        return done.returncode, json.loads(done.stdout or done.stderr)
+
+    def test_a_chat_reads_only_the_agent_streams_and_finishes_a_refresh(self):
+        first = self.check_feed()
+        code, started = self.cli('start', '--run', 'builder', '--agent')
+        self.assertEqual(code, 0, started)
+        self.assertEqual([t['list'] for t in started['agent_tasks']], [self.mail, self.web])
+        self.assertEqual(set(started['lists']), {self.mail, self.web})  # the feed's own sources are left alone
+        self.assertEqual(len(history.run_states('builder')), 1)  # not in the feed before it is finished
+        folder = started['dir']
+        items = gmail_items()
+        items['items'][0].pop('published')
+        self.cli('ingest', '--dir', folder, '--list', self.mail, '--input', '-', input=json.dumps(items))
+        common.write_json(pipeline.refreshed_path('builder'),  # the feed finished a Refresh meanwhile
+                          {**common.read_json(pipeline.refreshed_path('builder')), 'other': time.time()})
+        code, done = self.cli('render', '--dir', folder, '--input', '-', input=json.dumps({'lines': {'msg-101': 'A line'}}))
+        self.assertEqual((code, done['kept']), (0, 1), done)
+        state = pipeline.load_state(folder)
+        self.assertEqual((state['refresh'], state['agent_only'], state.get('rendered')), ('done', True, None))
+        self.assertEqual(state['lists'][self.web]['status'], 'unavailable')  # never handed over: said, not hidden
+        self.assertFalse(list(Path(folder).glob('*.html')))
+        self.assertFalse(pipeline.memory.seen(state['contracts']['builder']))
+        self.assertLessEqual({'msg-101', 'other'}, set(common.read_json(pipeline.refreshed_path('builder'))))
+        self.assertEqual(self.cli('render', '--dir', folder)[0], 1)  # finished once
+        feed = feed_server.Feed('builder', 'builder-feed')
+        data = feed.data()
+        self.assertEqual([i['title'] for i in data['feed'] if i['key'] == 'msg-101'], ['A line'])
+        self.assertIn('--run builder --agent', data['host']['chat_refresh'])
+        rows = {row['source']: (row['status'], row['current']) for row in data['host']['coverage']}
+        self.assertEqual(rows['gmail'], ('checked', True))
+        self.assertEqual(rows['feed'], ('checked', False))
+        feed.set_schedule({'mode': 'open'})  # the chat's Refresh does not postpone the feed's own
+        with patch.object(feed, 'refresh') as again:
+            feed.automatic(opened=True)
+        self.assertEqual(again.call_args.kwargs['last_run'], first['started'])
+        again = self.cli('start', '--run', 'builder', '--agent')[1]
+        self.assertIn('msg-101', pipeline.load_state(again['dir'])['shown'])
+
+    def test_a_chat_refresh_needs_a_run_with_agent_streams(self):
+        self.assertIn('--agent goes with --run alone', self.cli('start', '--contract', 'builder', '--agent')[1]['error'])
+        presets.install(dict(presets.bundled()['builder'], id='public', sources=['github']))
+        self.assertIn('needs an agent', self.cli('start', '--run', 'public', '--agent')[1]['error'])
+        self.assertFalse((self.state / 'runs').exists() and list((self.state / 'runs').iterdir()))
+        self.assertNotIn('chat_refresh', feed_server.Feed('public', 'public-feed').data()['host'])
+
     def test_failed_handoff_preserves_the_local_result(self):
         with patch('refresh.send', side_effect=subprocess.TimeoutExpired('fixture', 1)):
             state = self.check_feed(('command', '/fixture', None))

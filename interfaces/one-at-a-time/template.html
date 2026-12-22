@@ -171,10 +171,10 @@ main.in{animation:in .2s ease}
     if (waiting.length) keys.appendChild(button("Go to what needs you", function () { resting = false; at = queue.indexOf(waiting[0]); tell(""); show(-1); }));
     if (host.refresh) { var check = button(checking ? "Checking…" : "Check for new stories", refresh); check.id = "check"; check.disabled = checking; keys.appendChild(check); }
     if (at) keys.appendChild(button("Go through them again", function () { resting = false; at = 0; tell(""); show(-1); }));
-    if (!checking && host.full_check && (host.coverage || []).some(function (c) { return c.agent && c.status !== "checked"; })) keys.appendChild(button("Copy request for an agent", function () {
-      function failed() { tell("Couldn’t copy. Ask your agent: " + host.full_check); }
+    if (!checking && host.chat_refresh && (host.coverage || []).some(function (c) { return c.agent && (!c.current || c.status !== "checked"); })) keys.appendChild(button("Copy request for your chat", function () {
+      function failed() { tell("Couldn’t copy. Ask your agent: " + host.chat_refresh); }
       if (!navigator.clipboard) { failed(); return; }
-      navigator.clipboard.writeText(host.full_check).then(function () { tell("Copied. Paste it into your agent chat."); }, failed);
+      navigator.clipboard.writeText(host.chat_refresh).then(function () { tell("Copied. Paste it into your agent chat."); }, failed);
     }));
   }
 

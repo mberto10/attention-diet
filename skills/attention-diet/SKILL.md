@@ -1,6 +1,6 @@
 ---
 name: attention-diet
-description: Run an attention check — a run (often scheduled) or a contract with a view — across its sources, and write the page of what deserves attention. Use for an attention-diet check, "what's new", a morning or daily briefing, or a scheduled run with a run id.
+description: Run an attention check — a run (often scheduled) or a contract with a view — across its sources, and write the page of what deserves attention. Use for an attention-diet check, "what's new", a morning or daily briefing, a scheduled run with a run id, or "refresh my feed", "run my feed searches" from a chat.
 ---
 
 # Attention Diet
@@ -10,6 +10,7 @@ description: Run an attention check — a run (often scheduled) or a contract wi
 ## 1. Start
 
 - For a refresh already started by the feed, use the supplied `pipeline.py tasks --dir DIR` command, follow section 2 only and stop when no tasks remain. The local server owns completion. Never repeat the initial reads, render a page or start a second feed for that request.
+- **Only the agent's streams** ("refresh my feed", "run my feed searches", the request the feed's Refresh menu copies): `PYTHON SCRIPTS/pipeline.py start --run ID --agent`. It leaves out what the feed's own Refresh reads, so the reader sees your searches here and pays for nothing twice. Before each stream, say in one short line what you look for. Then follow 2 and 3 as usual.
 - A run id given (a scheduled task passes one): `PYTHON SCRIPTS/pipeline.py start --run ID`.
 - Otherwise `PYTHON SCRIPTS/contract.py list`; with one run installed use it, else ask which. A contract and view: `start --contract C --view V`. Nothing installed: offer `setup`.
 - "Test", "preview", "try a stream": `start --contract C --test [--only C.thread.list]`. No memory is read or saved.
@@ -47,6 +48,8 @@ PYTHON SCRIPTS/pipeline.py render --dir DIR --input - <<'JSON'
 JSON
 ```
 
+After `start --agent`, `render` finishes a Refresh: no page, nothing remembered as shown, and an open feed shows the stories behind “N new” within a minute.
+
 If `render` returns `feed` (the run's view is the feed): no page was written. The kept items appear in the local feed: `PYTHON SCRIPTS/feed_server.py serve --run RUN`.
 
 If `render` returns `mirror` files, save them as [Supermemory](references/supermemory.md) describes.
@@ -55,7 +58,7 @@ If `render` returns `publish` (an Artifact view, Claude only): publish `publish.
 
 ## 4. Reply
 
-Two lines at most: where the page is (`out`, or for a feed run the `serve` command), and any stream that was not checked (from `notices`). When `start` returned `labels`, add one line: how many labels were saved and that `/attention-diet:calibrate` (Claude Code) or `$attention-diet:calibrate` (Codex) tunes the streams from them, or which export could not be imported. No other counts, costs or scores in the reply unless asked.
+Two lines at most: where the page is (`out`, or for a feed run the `serve` command), and any stream that was not checked (from `notices`). When `start` returned `labels`, add one line: how many labels were saved and that `/attention-diet:calibrate` (Claude Code) or `$attention-diet:calibrate` (Codex) tunes the streams from them, or which export could not be imported. After `start --agent`, instead: per stream, what you searched for, how many stories were kept, and what could not be read. No other counts, costs or scores in the reply unless asked.
 
 ## Rules
 
