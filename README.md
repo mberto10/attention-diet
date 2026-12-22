@@ -119,6 +119,8 @@ Commands work in both Claude Code (`/attention-diet:<skill>`) and Codex (`$atten
 
 ## Refresh your feed
 
+What you have not had on screen yet stands at the top, marked **New**. A line below says where the stories you already had begin, and **Hide them** folds those away.
+
 Click **Refresh**. The feed checks its local sources, then any direct connections. You can keep reading. New stories wait behind **N new**. Opening the menu again within two minutes shows the result; **Check again** starts another check.
 
 In the Feed interface, open **Source details & schedule** at the end of the feed to see missed sources and their last successful checks. Automatic refresh starts off. Choose 08:00 local time, every four hours, or on opening a feed that's at least an hour old. The schedule runs while the local server is running. It never prompts an agent. Each check has its own budget and can incur provider charges.

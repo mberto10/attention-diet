@@ -26,9 +26,31 @@ CREDITS_PAGE = 'https://openrouter.ai/credits'
 
 def command(action):
     """The command as the reader can paste it into a terminal of their own, which has none of this session's settings."""
+    if action == 'add':
+        return f'python3 {quoted(shortcut())}'
     own = str(home().absolute()) if home() != Path('~/.config/attention-diet').expanduser() else ''  # set here, unknown there
     program = Path(__file__).resolve().with_name('start.py')
     return (f'ATTENTION_DIET_HOME={shlex.quote(own)} ' if own else '') + f'python3 {shlex.quote(str(program))} key {action}'
+
+
+def shortcut():
+    """A small program in the config home that starts `key add` for this profile: a short line to paste, with no
+    folder of the plugin's and no setting in it."""
+    path = (home() / 'add-key.py').absolute()
+    start = Path(__file__).resolve().with_name('start.py')
+    write_private(path, f'"""Adds your OpenRouter key to Attention Diet. Asks for it without showing it."""\n'
+                        f'import os, sys\nos.environ["ATTENTION_DIET_HOME"] = {str(path.parent)!r}\n'
+                        f'os.execv(sys.executable, [sys.executable, {str(start)!r}, "key", "add"])\n')
+    return path
+
+
+def quoted(path):
+    """The path as a shell takes it, with ~ for the reader's own folder."""
+    try:
+        short = '~/' + str(path.relative_to(Path.home().absolute()))
+    except ValueError:
+        return shlex.quote(str(path))
+    return short if shlex.quote(short[2:]) == short[2:] else shlex.quote(str(path))
 
 
 def status_of(error):

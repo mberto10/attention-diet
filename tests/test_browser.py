@@ -128,7 +128,7 @@ class BrowserTests(FeedbackRun):
             self.assertGreater(page.locator(f'[data-part="{part}"]').count(), 0, part)
         self.assertEqual(self.acts(page), ['rate', 'why', 'open', 'copy'])
         self.assertEqual(page.evaluate('[document.documentElement.dataset.sidebar, document.documentElement.dataset.labels]'),
-                         ['left', 'hover'])
+                         ['left', 'always'])
         story = page.locator('[data-part="story"]').first
 
         # rate, and take the mark back: each is saved as it is made
@@ -190,7 +190,7 @@ class BrowserTests(FeedbackRun):
         self.assertEqual(self.errors, [])
 
     def test_a_buttons_name_is_drawn_over_the_column(self):
-        page = self.open()
+        page = self.open(width=1000)
         page.add_style_tag(content='.rail button[data-tip]::after { pointer-events: auto; opacity: 1; }')
         box = page.locator('.rail button[data-tip]:visible').first.bounding_box()
         column = page.locator('[data-part="column"]').bounding_box()
@@ -272,6 +272,23 @@ class BrowserTests(FeedbackRun):
         self.assertEqual(contract_api.load('contract', 'xonly')['coverage_threads'], self.contract['coverage_threads'])
         self.assertEqual(self.errors, [])
 
+    def test_what_is_new_stands_above_a_line_that_folds_the_rest_away(self):
+        page = self.open()
+        self.assertEqual(page.locator('.since').count(), 0)  # a first look
+        self.assertEqual(page.evaluate('document.documentElement.dataset.labels'), 'always')
+        path = feed_server.looks_path('daily')
+        self.eventually(path.is_file, True)
+        common.write_json(path, {'last': NOW + 600, 'before': None})  # the reader was here after the stories came
+        page = self.open()
+        self.assertIn('Nothing new since you looked at', page.inner_text('.since'))
+        shown = page.locator('#ranked .post:visible').count()
+        self.assertGreater(shown, 0)
+        page.get_by_role('button', name='Hide them').click()
+        self.assertEqual(page.locator('#ranked .post:visible').count(), 0)
+        page.get_by_role('button', name='Show them').click()
+        self.assertEqual(page.locator('#ranked .post:visible').count(), shown)
+        self.assertEqual(self.errors, [])
+
     def test_the_stream_list_and_the_editor_fit_a_phone(self):
         for width in (375, 700, 1280):
             page = self.open(width)
@@ -301,7 +318,7 @@ class BrowserTests(FeedbackRun):
         page.click('#refresh')
         page.wait_for_selector('[data-do="copy"]')
         self.assertEqual(page.inner_text('#check-detail'), 'Read in your chat: Gmail.')
-        self.assertIn('1 of 1 streams checked', page.inner_text('#check-result'))
+        self.assertIn('1 of 1 sources read', page.inner_text('#check-result'))
         self.assertTrue(page.locator('#refresh-dot').is_hidden())  # left to the chat is not a fault
         self.assertEqual(page.evaluate('navigator.clipboard.readText()'), 'unchanged')
         self.assertEqual(attempts, ['daily'])
@@ -329,7 +346,7 @@ class BrowserTests(FeedbackRun):
         menu = page.locator('#refresh-menu').bounding_box()
         self.assertGreaterEqual(menu['x'], 0)
         self.assertLessEqual(menu['x'] + menu['width'], 390)
-        self.assertIn('1 of 1 streams checked', page.inner_text('#check-result'))
+        self.assertIn('1 of 1 sources read', page.inner_text('#check-result'))
         page.click('[data-do="details"]')
         page.select_option('#schedule', 'four-hours')
         self.eventually(lambda: self.server.feed.schedule.read()['mode'], 'four-hours')

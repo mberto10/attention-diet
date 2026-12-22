@@ -44,6 +44,10 @@ class MixedSetupTests(Homes):
             with self.assertRaises(ValueError, msg=bad):
                 presets.parse_public_urls([bad])
 
+        # A name people know becomes the id, and the feed writes it as given
+        named = ['Duluth News Tribune=https://www.example.org/feed.xml?a=b', 'plain=https://example.org/x.xml', 'https://example.net/?q=A=https://x.example']
+        self.assertEqual(list(presets.parse_public_urls(named))[:2], ['duluth-news-tribune', 'plain'])
+        self.assertEqual(presets.url_names(named), {'duluth-news-tribune': 'Duluth News Tribune'})
         # Uppercase scheme with query '=' is accepted as URL (not misread as slug=URL)
         upper = presets.parse_public_urls(['HTTPS://example.org/feed.xml?a=1'])
         self.assertEqual(upper, {'example': 'HTTPS://example.org/feed.xml?a=1'})

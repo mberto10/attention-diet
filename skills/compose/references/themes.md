@@ -72,7 +72,7 @@ The feed is made of modules that keep their behaviour wherever they sit: the con
 | Field | Choices |
 |---|---|
 | `sidebar` | Where the controls sit on a wide screen: `left`, `right`, or as a row at the `top` or `bottom`. A phone always gets the row on top. |
-| `labels` | `hover` names a control beside it on hover or focus. `always` writes the name next to every icon. |
+| `labels` | `always` writes the name next to every icon. `hover` shows it on hover or focus. Without it: `always` where the window has room (1080 pixels), else `hover`. |
 | `controls` | Which controls show, in order: `hide`, `feed`, `sources`, `refresh`, `contract`, `usage`, `theme`, with `divider` between groups. `feed` and `theme` must stay, so a reader can always get back to the stories and to another theme. `needs`, `edition` and `explore`, controls of earlier versions, are accepted and ignored. |
 | `actions` | Which actions a story's row holds, in order: `rate`, `why`, `open`, `copy`. |
 | `action_labels` | `both`, `icons` or `text`. |
