@@ -4,11 +4,12 @@ An interface decides how a reader meets their stories. You write one file, the l
 
 ## 1. Find the idea first
 
-Before any code, write down in one sentence what the reader sees and what it means. A good idea makes one thing about the feed visible that a list hides: rank, source, age, kind, how much is left. Three shipped examples:
+Before any code, write down in one sentence what the reader sees and what it means. A good idea makes one thing about the feed visible that a list hides: rank, source, age, kind, how much is left. Four shipped examples:
 
 - [Posters](../../../interfaces/posters/template.html): a wall with no gaps, where the source gives the colours, each story its own drawing and rank the size.
 - [Running](../../../interfaces/running/template.html): the whole feed as one paragraph that ends, where the weight of a headline is its rank.
 - [Museum](../../../interfaces/museum/template.html): a building cut open and walked sideways, where a source is a room, rank the size of a picture, and a lit lamp a story not seen yet.
+- [Playbill](../../../interfaces/playbill/template.html): one printed sheet, where the size of the type is a story's billing and every line is set to the full measure by the width of its letters.
 
 Then hold the idea against these questions. A no means looking further.
 
@@ -20,7 +21,7 @@ Then hold the idea against these questions. A no means looking further.
 
 When the reader has not settled on a direction, describe two or three ideas that differ in structure, in a sentence each, and let them choose. When asked for versions, build each as its own interface so all can be opened.
 
-Choose the type and colours for the idea. Set headlines at the size the idea needs, not at a safe one. The plugin has Newsreader (weight 200 to 800, roman and italic) and IBM Plex Sans (100 to 700); other fonts go beside the layout when their licence allows it. Draw with CSS, SVG or canvas from the story itself, for example seeded by its `key`, so it is the same tomorrow.
+Choose the type and colours for the idea. Set headlines at the size the idea needs, not at a safe one. The plugin has Newsreader (weight 200 to 800, roman and italic) and IBM Plex Sans (100 to 700), and Archivo, whose letters also change width (`font-stretch` 62% to 125%, weight 100 to 900, `plugin:playbill/archivo.woff2`); other fonts go beside the layout when their licence allows it. Draw with CSS, SVG or canvas from the story itself, for example seeded by its `key`, so it is the same tomorrow.
 
 ## 2. Make it
 

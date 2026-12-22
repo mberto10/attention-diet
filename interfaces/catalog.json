@@ -38,6 +38,14 @@
       {"target": "server", "template": "plugin:museum"}
     ]
   },
+  "playbill": {
+    "name": "Playbill",
+    "description": "Your whole feed on one printed sheet: the larger the type, the higher a story ranks, and every weekday has its own paper.",
+    "themes": false,
+    "pages": [
+      {"target": "server", "template": "plugin:playbill"}
+    ]
+  },
   "newspaper": {
     "name": "Newspaper",
     "description": "A full edition: a front page with a lead story, a section index, columns and briefs.",
