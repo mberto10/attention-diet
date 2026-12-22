@@ -61,6 +61,7 @@ The docs and the feed say **source** for an entry under `coverage_threads` and *
 adapter.fetch or the agent's items ─► drop shown and already taken ─► hold repeats ─► classify.judge ─► classify.keep ─► records
 ```
 
+- Sources that charge nothing (`pipeline.FREE_READS`) are read side by side as soon as a run starts, the streams of one source one after another; sources that charge wait for their turn and its budget check. Judging keeps the contract's order, so an item two streams find still belongs to the first: a stream whose early read holds a taken item is read again.
 - **Shown** comes from the contract's memory store. **Taken** means an earlier stream of the same run already holds the item, so one post shows once even when two streams find it.
 - A **repeat** is the same story under another link: its headline matches (`cross_source.same_story`, amounts such as $400M and US$400 million read alike) one shown in the last 14 days or kept earlier in the run. It is held as “Shown before” without a model call. A page reported over http and https counts as one item (`item_identity.count_key`).
 - A stream with `from` and `pool: not_kept` waits until its streams are finished, then judges what they did not keep.

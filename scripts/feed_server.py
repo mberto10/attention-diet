@@ -302,7 +302,8 @@ class Feed:
                     result = self.refresher(run)
                 else:
                     target = None if automatic else self.target
-                    result = pipeline.refresh(run, connected=lambda state: refresh_api.connect(state, target, progress))
+                    result = pipeline.refresh(run, connected=lambda state: refresh_api.connect(state, target, progress),
+                                              progress=progress)
                 self.refreshed = {'kept': result.get('kept'), 'notices': result.get('notices', [])}
             except Exception as error:  # noqa: BLE001  whatever a source or the model raised: shown, not fatal
                 self.refreshed = {'error': str(error)}

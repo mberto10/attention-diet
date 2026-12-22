@@ -195,7 +195,7 @@ class ConnectedRefreshTests(Homes):
         self.assertEqual(refresh.Schedule('builder').read()['mode'], 'four-hours')
         self.assertFalse(refresh.Schedule('other').due(NOW, False, None))
         clock[0] += 4 * 3600
-        with patch('pipeline.refresh', side_effect=lambda run, connected: connected({'lists': {}}) or {}), \
+        with patch('pipeline.refresh', side_effect=lambda run, connected, progress: connected({'lists': {}}) or {}), \
                 patch('refresh.connect') as connect:
             self.assertTrue(feed.automatic())
             feed.refreshing.join(2)

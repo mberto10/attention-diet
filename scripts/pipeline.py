@@ -16,6 +16,7 @@
 State lives in one run folder (~/.local/state/attention-diet/runs/<run>), printed by start.
 """
 import argparse
+from concurrent.futures import Future, ThreadPoolExecutor
 from datetime import datetime, timezone
 import json
 from pathlib import Path
@@ -222,13 +223,47 @@ def decide(state, key, entries, http=None, now=None):
         state['notices'].append(f'{key}: the decision model did not answer for {len(errors)} of {len(rest)} items ({reason})')
 
 
-def read_python_list(state, key, runner=None, opener=None, http=None, now=None):
-    entry, spec = state['lists'][key], spec_of(state, key)
-    source = state['sources'][thread_of(state, key)['source']]
-    elsewhere = [a for name, other in thread_of(state, key)['lists'].items() if name != entry['list']
+SOURCES_AT_ONCE = 8
+FREE_READS = ('feed', 'github', 'huggingface')  # access types that charge nothing: read before their turn, side by side
+
+
+def fetch_list(state, key, seen, runner=None, opener=None, http=None, now=None):
+    spec, source = spec_of(state, key), state['sources'][thread_of(state, key)['source']]
+    elsewhere = [a for name, other in thread_of(state, key)['lists'].items() if name != state['lists'][key]['list']
                  for a in adapters.as_list((other.get('fetch') or {}).get('accounts'))]
+    return adapters.fetch(source, spec, seen, elsewhere, runner, opener, now, http)
+
+
+def read_ahead(state, pool, runner=None, opener=None, http=None, now=None):
+    """{list: future of its read} for the lists that cost nothing to read. The lists of one source stay one after
+    another, because a source may ask for a pause; sources that charge wait for their turn and the budget check."""
+    seen, by_source, reads = claimed(state), {}, {}
+    for key, entry in state['lists'].items():
+        source = state['sources'][thread_of(state, key)['source']]
+        if entry['reads_by'] == 'python' and entry['status'] == 'pending' and source['access']['type'] in FREE_READS:
+            by_source.setdefault(source['id'], []).append(key)
+            reads[key] = Future()
+
+    def read(keys):
+        for key in keys:
+            try:
+                reads[key].set_result(fetch_list(state, key, seen, runner, opener, http, now))
+            except Exception as error:  # noqa: BLE001  raised again where the list has its turn
+                reads[key].set_exception(error)
+
+    for keys in by_source.values():
+        pool.submit(read, keys)
+    return reads
+
+
+def read_python_list(state, key, runner=None, opener=None, http=None, now=None, ahead=None):
+    """Read and judge one list. `ahead` is its read when it was started early; one that holds an item an earlier
+    list has taken since is read again, so the list still fills up to its max with other items."""
+    entry, spec = state['lists'][key], spec_of(state, key)
     try:
-        got = adapters.fetch(source, spec, claimed(state), elsewhere, runner, opener, now, http)
+        got, taken = ahead.result() if ahead else None, claimed(state)
+        if got is None or any(identity.count_key(e['identifier']) in taken for e in got['entries']):
+            got = fetch_list(state, key, taken, runner, opener, http, now)
     except (ValueError, OSError) as error:
         entry.update(status='unavailable', reason=str(error))
         state['notices'].append(f'{key} was not read: {error}')
@@ -319,16 +354,22 @@ def skip_expired_tasks(state, now=None):
             state['notices'].append(f'{key} was not read: {reason}')
 
 
-def collect(state, runner=None, opener=None, http=None, now=None):
-    for key, entry in state['lists'].items():
-        if entry['reads_by'] != 'python' or entry['status'] != 'pending':
-            continue
-        reason = over_budget(state, now)
-        if reason:
-            entry.update(status='skipped', reason=reason)
-            state['notices'].append(f'{key} was not read: {reason}')
-            continue
-        read_python_list(state, key, runner, opener, http, now)
+def collect(state, runner=None, opener=None, http=None, now=None, progress=lambda message: None):
+    """Free sources are read side by side while the lists are judged one after another, in the contract's order."""
+    waiting = [key for key, e in state['lists'].items() if e['reads_by'] == 'python' and e['status'] == 'pending']
+    with ThreadPoolExecutor(max_workers=SOURCES_AT_ONCE) as pool:
+        ahead = {} if over_budget(state, now) else read_ahead(state, pool, runner, opener, http, now)
+        for number, key in enumerate(waiting, 1):
+            entry = state['lists'][key]
+            reason = over_budget(state, now)
+            if reason:
+                entry.update(status='skipped', reason=reason)
+                state['notices'].append(f'{key} was not read: {reason}')
+                continue
+            source = state['sources'][thread_of(state, key)['source']]
+            name = adapters.display(source) or (source.get('display') or {}).get('name') or 'web feeds'
+            progress(f'Checking {name}, {number} of {len(waiting)}')
+            read_python_list(state, key, runner, opener, http, now, ahead.get(key))
     settle_pools(state, http, now)
     skip_expired_tasks(state, now)
     for key, entry in state['lists'].items():
@@ -528,7 +569,7 @@ def refreshed_keys(run_id, cutoff):
             for entry in state['lists'].values() for record in entry['records']}
 
 
-def refresh(run, now=None, runner=None, opener=None, http=None, connected=None):
+def refresh(run, now=None, runner=None, opener=None, http=None, connected=None, progress=lambda message: None):
     """A Refresh run for the feed: the run's Python-read lists, inside its budget. With `connected`, all lists of the
     run: it gets the state after those reads and settles the agent's lists (refresh.connect). The items are judged and
     traced, so they can be labelled, and the folder is marked as a completed Refresh, which is how the
@@ -545,7 +586,7 @@ def refresh(run, now=None, runner=None, opener=None, http=None, connected=None):
     cutoff = now - REFRESH_MEMORY_DAYS * 86400
     before = refreshed_keys(run['id'], cutoff)
     state['shown'] = sorted(set(state['shown']) | set(before))
-    collect(state, runner, opener, http, fixed_time)
+    collect(state, runner, opener, http, fixed_time, progress)
     if connected is not None:
         connected(state)
     run_id = Path(state['dir']).name
