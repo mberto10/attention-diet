@@ -10,13 +10,13 @@ import traces
 from test_browser import sync_playwright
 from test_one_at_a_time import Reading
 
-SAMPLES = sorted((interfaces.PLUGIN / 'examples' / 'interfaces').glob('*.html'))
+SAMPLES = [interfaces.PLUGIN / 'interfaces' / name / 'template.html' for name in ('posters', 'running')]
 
 
 class WrapTests(unittest.TestCase):
     def test_a_layout_gets_the_page_and_the_runtime_around_it(self):
         for path in SAMPLES:
-            with self.subTest(path.stem):
+            with self.subTest(path.parent.name):
                 text = interfaces.template_text(path)
                 self.assertNotIn('@runtime', text)
                 self.assertNotIn('<!--@interface-->', text)
@@ -67,7 +67,7 @@ class RuntimeBrowserTests(Reading):
 
     def test_marks_are_saved_and_taken_back_in_every_sample(self):
         for path in SAMPLES:
-            with self.subTest(path.stem):
+            with self.subTest(path.parent.name):
                 page = self.open(path)
                 page.locator('[data-open]').first.click()
                 like = page.locator('[data-feedback="like"]').first
@@ -86,7 +86,7 @@ class RuntimeBrowserTests(Reading):
 
     def test_a_failed_save_is_said_above_whatever_the_interface_has_open(self):
         for path in SAMPLES:
-            with self.subTest(path.stem):
+            with self.subTest(path.parent.name):
                 page = self.open(path)
                 page.route('**/labels', lambda route: route.abort())
                 page.locator('[data-open]').first.click()
@@ -109,8 +109,10 @@ class RuntimeBrowserTests(Reading):
                                          needs_you=i == 0) for i in range(100)])
         for path in SAMPLES:
             for width in (390, 1280):
-                with self.subTest(path.stem, width=width):
-                    self.assertEqual(self.open(path, none, width).locator('[data-part="empty"]').count(), 1)
+                with self.subTest(path.parent.name, width=width):
+                    empty = self.open(path, none, width)
+                    said = 'Nothing new' if path.parent.name == 'running' else 'all caught up'  # Running says it in its own words
+                    self.assertIn(said, empty.locator('[data-part="page"]').inner_text())
                     page = self.open(path, many, width)
                     self.assertEqual(page.locator('[data-part="story"]').count(), 100)
                     self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width)

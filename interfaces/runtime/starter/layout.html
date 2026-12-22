@@ -1,0 +1,21 @@
+<!-- Say the idea here in one sentence: what the reader sees, and what size, colour or position means. -->
+<style>
+body{display:block}
+</style>
+<script>
+Attention.interface((feed, page) => {
+  const { el, bind, seen } = Attention;
+  // Working controls and no look: draw this your way. data-open marks what opens a story, so the check can find it.
+  const act = (item, text, action) => bind(el("button", { type: "button" }, text), item, action);
+  [...feed.requests, ...feed.stories].forEach(item => {
+    const more = el("div", { hidden: true }, el("p", {}, item.text || item.reason),
+      item.url && el("a", { href: item.url, target: "_blank", rel: "noopener noreferrer" }, "Read it"),
+      act(item, "More like this", "like"), act(item, "Less like this", "dislike"), bind(el("input", { placeholder: "Why? (optional)" }), item, "comment"),
+      act(item, "Done", "done"), act(item, "Tomorrow", "snoozed"), act(item, "Dismiss", "dismissed"));
+    page.append(el("article", { "data-part": "story" },
+      el("button", { type: "button", "data-open": true, "aria-expanded": "false", onclick: e => {
+        more.hidden = !more.hidden; e.currentTarget.setAttribute("aria-expanded", String(!more.hidden)); seen(item);
+      } }, item.title), more));
+  });
+}, { bare: true });
+</script>

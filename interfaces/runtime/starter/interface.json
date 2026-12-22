@@ -1,0 +1,7 @@
+{
+  "schema": "attention-interface/1",
+  "id": "starter",
+  "name": "Starter",
+  "description": "Say here how it reads, in one sentence.",
+  "themes": true
+}

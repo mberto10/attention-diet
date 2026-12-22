@@ -3,7 +3,7 @@
 var Attention = (function () {
   "use strict";
   var data = JSON.parse(document.getElementById("attention-data").textContent);
-  var host = data.host || {}, items = data.feed || [], waiting = null, drawn = null, checking = false;
+  var host = data.host || {}, items = data.feed || [], waiting = null, drawn = null, options = {}, checking = false;
   var root = part("page"), statusLine = part("status"), tools = part("tools"), notices = part("notices");
   var listeners = [], bound = [], fallback = false, hush;
 
@@ -56,8 +56,8 @@ var Attention = (function () {
   }
   function seen(item) {  // the reader moved past it
     if (item.needs_you || item.seen || host.labels !== "server") return;
-    item.seen = true;
-    post("/seen", { key: item.key }).catch(function () { item.seen = false; });
+    item.seen = true; changed(item);
+    post("/seen", { key: item.key }).catch(function () { item.seen = false; changed(item); });
   }
 
   // ---- your own controls: any element becomes a working one, and keeps showing what is saved
@@ -179,7 +179,8 @@ var Attention = (function () {
   }
   function draw() {
     root.textContent = ""; keys.map = null; bound = [];
-    if (!items.length) { root.append(el("p", { "data-part": "empty" }, "You’re all caught up.")); return; }
+    if (!tools.isConnected) part("bar").append(tools);  // a layout may have placed them on the page it drew before
+    if (!items.length && !(options.empty && !fallback)) { root.append(el("p", { "data-part": "empty" }, "You’re all caught up.")); return; }
     if (fallback) { plain(); return; }
     try {
       drawn({ title: document.title, requests: items.filter(function (i) { return i.needs_you; }), stories: items.filter(function (i) { return !i.needs_you; }) }, root);
@@ -210,7 +211,7 @@ var Attention = (function () {
       return count;
     });
   }
-  function refresh() {
+  function refresh(running) {
     if (checking) return;
     checking = true; check.disabled = true; tell("Checking sources…");
     function over(text) { checking = false; check.disabled = false; tell(text); }
@@ -220,9 +221,12 @@ var Attention = (function () {
         return look().then(function (count) { over(now.last && now.last.error ? "The check failed. Try again later." : count ? "" : "No new stories."); });
       });
     }
-    post("/refresh", {}).then(wait).catch(function () { over("Couldn’t check. Is the feed still running?"); });
+    (running === true ? wait() : post("/refresh", {}).then(wait)).catch(function () { over("Couldn’t check. Is the feed still running?"); });
   }
   if (host.labels === "server") setInterval(function () { if (!document.hidden && !checking) look().catch(function () {}); }, 60000);
+
+  if (host.refreshing) refresh(true);
+  else if (host.schedule === "open") post("/opened", {}).then(function (result) { if (result.started) refresh(true); }).catch(function () {});
 
   (data.notices || []).concat(host.preview ? ["Preview with fictional stories. Your marks disappear when it stops."] : [])
     .forEach(function (text) { notices.append(el("p", {}, text)); });
@@ -234,7 +238,8 @@ var Attention = (function () {
   var passed = {}; (host.seen || []).forEach(function (key) { passed[key] = true; });
   items.forEach(function (item) { item.seen = !!passed[item.key]; });
 
-  return { interface: function (run, options) { drawn = run; if (options && options.bare) bare(); draw(); },  // bare: the whole window is yours
-    tools: tools, bind: bind, el: el, story: story, piece: PIECES, group: group, keys: keys, ago: ago,
+  return { interface: function (run, wants) {  // bare: the whole window is yours; empty: draw is also called without stories
+      drawn = run; options = wants || {}; if (options.bare) bare(); draw(); },
+    tools: tools, bind: bind, el: el, story: story, picture: PIECES.media, group: group, keys: keys, ago: ago,
     rate: rate, settle: settle, seen: seen, refresh: refresh, on: function (listen) { bound.push(listen); } };
 })();

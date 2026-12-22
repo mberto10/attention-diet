@@ -98,7 +98,7 @@ Use the theme's own values through `var(--bg)`, `--text`, `--muted`, `--line`, `
 
 A theme's CSS may not load or write anything: no `url()`, `@import`, `@font-face`, `image-set()`, `content:`, `<` or backslash escapes. `theme check` refuses those. That is what keeps a theme safe to take from someone else: it can change how the page looks, never what it says or where it sends anything. Nothing in the feed changes the contract, so a misleading look cannot either.
 
-For a structure the modules cannot give, use another interface (`start.py interface list`), such as Newspaper, or a [custom view](../SKILL.md): a template of your own against the feed's data and endpoints. That is code, so it is not something to install from a stranger. The theme picker belongs to the Feed interface. Static feed exports include the bundled designs only and keep changes for the open page.
+For a structure the modules cannot give, use another interface (`start.py interface list`), such as Newspaper, or [design one](interfaces.md). That is code, so it is not something to install from a stranger. The theme picker belongs to the Feed interface. Static feed exports include the bundled designs only and keep changes for the open page.
 
 ## Share a look
 

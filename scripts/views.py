@@ -320,6 +320,8 @@ def template_path(view):
         return TEMPLATES[view['template']]
     if view['template_path'].startswith('plugin:'):  # a template the plugin ships, such as plugin:feedback-html
         return PLUGIN / 'interfaces' / view['template_path'][len('plugin:'):] / 'template.html'
+    if view['template_path'].startswith('own:'):  # an interface of your own
+        return interfaces.folder(view['template_path'][len('own:'):]) / 'layout.html'
     path = Path(view['template_path']).expanduser()
     if not path.is_absolute():
         from common import home  # noqa: E402  (a sibling module; only needed for custom templates)
@@ -431,6 +433,9 @@ def shows_feed(view):
 
 
 def takes_theme(view):
+    ident = interfaces.name_of(view)
+    if ident and not interfaces.entry_of(ident).get('themes', True):
+        return False
     return shows_feed(view) or '$theme' in interfaces.template_text(template_path(view))
 
 

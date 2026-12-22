@@ -8,11 +8,15 @@ body{display:block;background:#101113;font-family:Plex,sans-serif}
 .poster:focus-visible{outline:4px solid var(--b);outline-offset:-10px}
 .words{padding:22px 24px 26px;display:flex;flex-direction:column;gap:14px}
 .src{font-size:14px;font-weight:500;display:flex;justify-content:space-between;gap:12px}
-.poster h2{margin:0;padding-bottom:.14em;font-weight:700;font-size:var(--type);line-height:1;letter-spacing:-.035em;text-wrap:balance;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+.poster h2{margin:0;font-weight:700;font-size:var(--type);line-height:1;letter-spacing:-.035em;text-wrap:balance;overflow-wrap:anywhere}
+.poster.long h2{font-size:calc(var(--type)*.62);line-height:1.12;display:-webkit-box;-webkit-line-clamp:7;-webkit-box-orient:vertical;overflow:hidden}
 .art{flex:1;min-height:0;display:block;width:100%}
 .ask{display:grid;grid-template-columns:1fr auto;gap:20px 40px;align-items:end;padding:28px 24px;background:#F5F5F2;color:#101113}
 .ask h2{margin:6px 0 8px;font-weight:700;font-size:clamp(28px,4vw,56px);line-height:1;letter-spacing:-.035em}
 .ask p{margin:0;max-width:60ch}
+#page:has(.ask + .ask) .ask{padding-block:18px;border-bottom:2px solid #101113}
+#page:has(.ask + .ask) .ask h2{font-size:clamp(22px,2.2vw,30px);line-height:1.1}
+[data-part=empty]{color:#F5F5F2;font:700 clamp(34px,6vw,84px)/1 Plex,sans-serif;letter-spacing:-.035em}
 .keys{display:flex;flex-wrap:wrap;gap:8px}
 .keys button,.keys a{all:unset;box-sizing:border-box;cursor:pointer;min-height:44px;padding:10px 18px;border:2px solid currentColor;font-weight:600;font-size:15px;line-height:20px}
 .keys button[hidden]{display:none}
@@ -29,7 +33,7 @@ body{display:block;background:#101113;font-family:Plex,sans-serif}
 .read input{width:100%;padding:10px 0;border:0;border-bottom:2px solid currentColor;border-radius:0;background:none;font-size:18px}
 .read input::placeholder{color:inherit;opacity:.75}
 ::view-transition-group(*){animation-duration:.4s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
-@media (max-width:760px){.row{flex-direction:column}.poster{flex:none;height:auto;min-height:76vw}.poster h2{font-size:clamp(30px,9vw,44px)}.poster .art{flex:none;height:52vw}
+@media (max-width:760px){.row{flex-direction:column}.poster{flex:none;height:auto;min-height:76vw}.poster h2{font-size:clamp(30px,9vw,44px)}.poster.long h2{font-size:26px}.poster .art{flex:none;height:52vw}
 .ask{grid-template-columns:1fr}.sheet[open]{grid-template-columns:1fr;grid-template-rows:30dvh 1fr}.sheet .art{height:30dvh}.read h2{margin:0}}
 </style>
 <script>
@@ -39,7 +43,8 @@ Attention.interface((feed, page) => {
   const INKS = [["#F2B600", "#17130A", "#E8472B"], ["#1B3BC4", "#FFE1EA", "#F58FB0"], ["#EE5A36", "#1C0B06", "#FFD0B8"], ["#0D5B45", "#F6DC5A", "#69B894"],
     ["#F4B9CB", "#7D0C22", "#E0435F"], ["#15171C", "#A9DCF0", "#4A7FD6"], ["#D3CDF6", "#2B1784", "#7F67E8"]];
   const names = [...new Set(feed.stories.map(s => s.section))];
-  const ink = item => INKS[names.indexOf(item.section) % INKS.length];
+  // With one or two sources the wall would be one colour, so there the place on the wall decides.
+  const ink = item => INKS[(names.length > 2 ? names.indexOf(item.section) : feed.stories.indexOf(item)) % INKS.length];
 
   function dice(text) {  // the same story always gets the same drawing
     let h = 2166136261;
@@ -108,7 +113,7 @@ Attention.interface((feed, page) => {
     if (left - take === 1) take += 1;  // never a poster alone at the end
     page.append(el("div", { class: "row", style: `--tall:${row.tall};--type:${row.type}` }, feed.stories.slice(i, i + take).map((item, k) => {
       const index = i + k;
-      return el("button", { type: "button", class: "poster", "data-part": "story", "data-open": true, style: `${paint(item)};--grow:${row.grow[k] || 1}`, onclick: e => open(index, e.currentTarget) },
+      return el("button", { type: "button", class: item.title.length > 64 ? "poster long" : "poster", "data-part": "story", "data-open": true, style: `${paint(item)};--grow:${row.grow[k] || 1}`, onclick: e => open(index, e.currentTarget) },
         el("div", { class: "words" }, el("span", { class: "src" }, item.section), el("h2", {}, item.title)), art(item));
     })));
     i += take;

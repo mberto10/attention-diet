@@ -29,6 +29,7 @@ def documents():
         for path in sorted(ROOT.glob(pattern)):
             yield kind + '.schema.json', json.loads(path.read_text())
     yield 'interfaces.schema.json', json.loads((ROOT / 'interfaces/catalog.json').read_text())
+    yield 'interface.schema.json', json.loads((ROOT / 'interfaces/runtime/starter/interface.json').read_text())
     for path in sorted(ROOT.rglob('themes/*.json')):
         yield 'theme.schema.json', json.loads(path.read_text())
 

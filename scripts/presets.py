@@ -18,6 +18,7 @@ import classify
 from common import PLUGIN, digest, nonempty, read_json, require, state_home, validate_public_https
 import feed_server
 import import_feeds
+import interface_check
 import interfaces
 import pipeline
 import refresh as refresh_api
@@ -505,10 +506,10 @@ def preview(spec, page='front-page', reader='feed'):
     return state
 
 
-def own_interface(view_id, file):
-    """Show an installed live view through an interface file, as the reader's own template."""
+def show_layout(view_id, file):
+    """Show a preview's live view through a layout file; a reload draws it again, with its last edit."""
     view = {k: v for k, v in config.load('view', view_id).items() if k != 'interface'}
-    config.install_document('view', {**view, 'template': 'custom', 'template_path': str(Path(file).expanduser().resolve())})
+    config.install_document('view', {**view, 'template': 'custom', 'template_path': str(file)})
 
 
 def preview_page(state, theme=None):
@@ -547,11 +548,10 @@ def main():
     parser.add_argument('--filter', action='store_true', help='draft, adopt: judge items instead of keeping every one (needs OPENROUTER_API_KEY)')
     parser.add_argument('--classifier', help="with --filter: a ready-made classifier (default: the preset's own)")
     parser.add_argument('--exclude', action='extend', nargs='+', help='with --filter: what the reader is tired of, one phrase each')
-    parser.add_argument('--interface', '--page', choices=interfaces.catalog(), metavar='INTERFACE',
+    parser.add_argument('--interface', '--page', choices=interfaces.known(), metavar='INTERFACE',
                         help='how to read it: ' + ', '.join(live()) + ' for the live feed (default: feed); ' + ', '.join(pages())
                              + ' for the page a full check writes (default: front-page). preview shows the one you name')
-    parser.add_argument('--interface-file', metavar='FILE',
-                        help='preview: try an interface of your own as the live feed; reload the page to see an edit')
+    parser.add_argument('--stories', choices=interface_check.SAMPLES, help='preview of a live interface: show it with this feed instead of the usual one')
     parser.add_argument('--view', help='open an existing feed view (default: RUN-feed)')
     parser.add_argument('--theme', help='preview: try this theme. adopt: use it for the new feed and its page')
     parser.add_argument('--mode', choices=themes.MODES, help='with --theme: light, dark or your system setting (default)')
@@ -564,7 +564,7 @@ def main():
     require(not args.mode or args.theme, '--mode goes with --theme')
     require(not args.interface or args.action in ('preview', 'draft', 'adopt', 'finish'),
             '--interface is for preview, draft, adopt and finish. Use interface use ID --view VIEW for an installed feed.')
-    require(not args.interface_file or args.action == 'preview' and not args.interface, '--interface-file is for preview, without --interface')
+    require(not args.stories or args.action == 'preview' and args.interface not in pages(), '--stories is for the preview of a live interface')
     page = args.interface if args.interface in pages() else 'front-page'
     reader = args.interface if args.interface in live() else 'feed'
     require(not args.review or args.action == 'draft', '--review is only for draft')
@@ -606,16 +606,19 @@ def main():
     if args.action == 'preview':
         require(args.name in choices, 'Choose a bundled preset')
         design = themes.resolve(args.theme)[0] if args.theme else None
+        # The preview has a config home of its own, so an interface of yours goes in by its file.
+        mine = interfaces.layout_of(reader) if interfaces.entry_of(reader)['pages'][0]['template'].startswith('own:') else None
         with sandbox():
             if design:
                 themes.preview(design, args.mode or 'system', (args.name, args.name + '-feed'))
             spec = choices[args.name]
-            state = preview(spec, page, reader)
-            if args.interface_file:
-                own_interface(args.name + '-feed', args.interface_file)
+            state = preview(spec, page, 'feed' if mine else reader)
+            if mine:
+                show_layout(args.name + '-feed', mine)
             if args.interface in pages():
                 return feed_server.run_server(feed_server.make_page_server(lambda: preview_page(state, args.theme)), launch=not args.no_browser)
-            return feed_server.serve(args.name, args.name + '-feed', preview=spec['title'], launch=not args.no_browser)
+            return feed_server.serve(args.name, args.name + '-feed', preview=spec['title'], launch=not args.no_browser,
+                                     sample=interface_check.SAMPLES.get(args.stories))
     if args.name == 'custom':
         require((args.sources or args.url or args.imported or args.gmail or args.parallel or args.connector) and args.focus,
                 'Use --sources, --url, --import, --gmail, --parallel or --connector together with --focus for a custom feed')

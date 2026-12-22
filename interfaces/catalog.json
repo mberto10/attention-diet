@@ -14,6 +14,22 @@
       {"target": "server", "template": "plugin:one-at-a-time"}
     ]
   },
+  "posters": {
+    "name": "Posters",
+    "description": "A wall of posters: the source gives the colours, each story its own drawing. One opens over the whole window.",
+    "themes": false,
+    "pages": [
+      {"target": "server", "template": "plugin:posters"}
+    ]
+  },
+  "running": {
+    "name": "Running",
+    "description": "The whole feed as one large paragraph that ends. The heavier a headline, the higher it ranks; one opens in place.",
+    "themes": false,
+    "pages": [
+      {"target": "server", "template": "plugin:running"}
+    ]
+  },
   "newspaper": {
     "name": "Newspaper",
     "description": "A full edition: a front page with a lead story, a section index, columns and briefs.",
