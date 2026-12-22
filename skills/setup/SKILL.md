@@ -100,7 +100,7 @@ Then one last `AskUserQuestion` call, with only the questions still open, at mos
 - **Account**, when a private service was chosen and the address is not known. Offer the address you know from the session.
 - **What are you tired of seeing?**, when they have not said. Offer what the chosen sources are likely to bring too much of.
 - **Filtering**, when `costs.filtering_key` is false. Filtering needs an OpenRouter key. The user puts `OPENROUTER_API_KEY=...` into `~/.config/attention-diet/.env` themselves. Never ask for the key in chat. The options are to add it now, or to start unfiltered, which shows every new item and leaves mail unpinned. Without the key, leave out `--filter`.
-- **"Set it up?"**, always last. Its text holds the whole agreement from `review`, in plain words: each source, the exact account and that it is only read, what is kept and dropped, that filtered text (mail included) goes to OpenRouter and the maker of the model (`classifiers[].model`) at about $0.00002 per item, that they can switch to another model later by asking, the run budget of $0.15, and that everything else stays on this computer. The options are to set it up or change something.
+- **"Set it up?"**, always last. Its text holds the whole agreement from `review`, in plain words: each source, the exact account and that it is only read, what is kept and dropped, that filtered text (mail included) goes to OpenRouter and the maker of the model (`classifiers[].model`) at about $0.00002 per item, that they can switch to another model later by asking, the run budget (`costs.budget`: dollars, and minutes that also count the agent's own reading), that search queries go to the search services they chose, that the assistant they are using processes the mail it reads, and that the feed, their marks and the history are stored on this computer. The options are to set it up or change something.
 
 An answer that changes the draft means: draft again, and ask for approval of the new version. Details are in [data handling](references/data-handling.md). Read nothing before the user approves.
 
@@ -113,7 +113,7 @@ Run the approved selection with `adopt` instead of `draft`, without `--review`, 
 
 ### Other adapters
 
-For a drafted adapter or different filters per source, start from the contract the draft printed, add what is missing with the [contract guide](references/contract-guide.md), and run `PYTHON SCRIPTS/contract.py prepare --new --id ID --input -`. Show the proposal, apply it after approval, run `python3 SCRIPTS/start.py finish ID [--interface INTERFACE]`, do one full check and open the feed.
+For a drafted adapter or different filters per source, start from the contract the draft printed, add what is missing with the [contract guide](references/contract-guide.md), and run `PYTHON SCRIPTS/contract.py prepare --new --id ID --input -` with `{"reason": "…", "patch": [{"op": "add", "path": "/note", "value": …}, …]}`: one `add` each for `/note`, `/memory`, `/classifiers`, `/coverage_threads` and `/feed`, with the values from the draft. Show the proposal, apply it after approval, run `python3 SCRIPTS/start.py finish ID [--interface INTERFACE]`, do one full check and open the feed.
 
 ## 6. Explain the first attention contract
 
@@ -123,9 +123,9 @@ Run `PYTHON SCRIPTS/contract_view.py --id ID` and explain it in five or six shor
 - **Sources and streams**: what is read, how much, and which need a full check.
 - **Classifiers**: the questions each item is asked, and what is dropped. Name one real item that was kept and one that was held back, and why (from the `records` in the run folder's `state.json`). If nothing was held back or nothing kept, say so.
 - **Memory**: what was shown does not come back.
-- **Next**: mark a few stories + or −, including wrong ones. From 20 marks on a stream, `calibrate` can measure its filter and propose a better rule.
+- **Next**: mark a few stories + or −, including wrong ones. A mark is saved and changes nothing by itself. For a stream with a filter, `calibrate` can measure the filter from about 20 marks and propose a better rule. Without a filter, tell them what to drop in plain words and `tune` adds a rule.
 
-Report any source that failed. Mention that `explore` adds an interest later: they name it, pick from examples, and agree to the stream. Then offer two things: to change something (tune), and a daily check. Schedule only if they say yes.
+Report any source that failed. Mention that `explore` adds an interest later: they name it, pick from examples, and agree to the stream. Then offer two things: to change something (tune), and a daily check. Schedule only if they say yes. For public sources and direct connections that is **08:00** under **Source details & schedule** in the Feed. Connected services need the agent, so there create a scheduled task in the host that runs `/attention-diet:attention-diet` (Claude Code) or `$attention-diet:attention-diet` (Codex) with the run ID, and allow only the tools the adapters name.
 
 ## Draft an adapter for a connected service
 
@@ -146,6 +146,6 @@ Run `python3 SCRIPTS/start.py open RUN` (add `--view VIEW` for a custom server v
 
 **Refresh** starts immediately. Local readers and explicitly connected Gmail or Parallel APIs work independently. A manual click can also ask the launching thread in T3 or a configured host bridge for the remaining streams. Without a bridge, show the user where to find missed sources and the optional full-check request. `start.py refresh ID` uses direct sources only.
 
-If asked about automatic checks, point to **Source details & schedule** at the end of the feed. Options are off by default, daily at 08:00 local time, every four hours, or on opening after an hour. They run only while the local feed server is up. They may incur costs and never message an agent. See [Refresh your feed](../../README.md#refresh-your-feed) for the optional direct connections. Never request credentials in chat.
+If asked about automatic checks, point to **Source details & schedule** at the end of the feed. One at a time has no such control: open the feed once with the Feed interface to set it, since the schedule belongs to the run. Options are off by default, daily at 08:00 local time, every four hours, or on opening after an hour. They run only while the local feed server is up. They may incur costs and never message an agent. See [Refresh your feed](../../README.md#refresh-your-feed) for the optional direct connections. Never request credentials in chat.
 
 Use tune for changes. Existing configurations stay untouched unless explicitly edited; isolate experiments with `ATTENTION_DIET_HOME` and `ATTENTION_DIET_STATE`.

@@ -163,6 +163,8 @@ class Feed:
             host['contract'] = True
             host['run'] = self.run['id']
             host['full_check'] = f'Run the attention-diet check for run {self.run["id"]}.'
+            if past:
+                host['last_run'] = past[-1]['name']
             if past and past[-1].get('refresh') == 'done':
                 host['last_run_kind'] = 'refresh'
             if (self.refreshed or {}).get('error'):

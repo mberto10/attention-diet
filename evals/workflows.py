@@ -161,7 +161,8 @@ def inspect(folder, meta, check):
         check(contract.load('contract', 'builder') == expected, 'Unexpected contract change')
     if case in READS:
         state = pipeline.load_state(meta['run_dir'])
-        allowed.update({str((Path(meta['run_dir']) / 'state.json').relative_to(folder)), 'state/latest/builder.html'})
+        allowed.update({str((Path(meta['run_dir']) / name).relative_to(folder)) for name in ('state.json', '.lock')})
+        allowed.update({'state/latest/builder.html'})
         allowed.update({'state/builder/shown.json', 'state/builder/traces/classifiers.json',
                         'state/builder/traces/traces.jsonl'})
         page = (folder / 'state/latest/builder.html').read_text()

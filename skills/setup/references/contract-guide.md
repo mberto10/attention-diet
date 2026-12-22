@@ -7,7 +7,7 @@ A contract names one occasion, such as the morning, and says what deserves your 
 Your attention is pulled in many directions. A contract names one occasion, such as the morning, and says what deserves attention there. It has sources, such as your mailbox or X. Each source has streams: accounts to read, searches to run, a mailbox query. In the file, sources are the entries of `coverage_threads` and streams the entries of `lists`; commands and ids use those names too. Every stream does the same steps:
 
 ```
-fetch (source adapter) → drop what was already shown (memory) → sort (rules, optional) → classify (decision model) → keep (rule)
+fetch (source adapter) → drop what was already shown (memory) → sort (rules, optional) → hold a story already told (headline) → classify (decision model) → keep (rule)
 ```
 
 Access is not a judgement. It decides which candidates exist, so it lives in a source adapter written once per service. Curation and serendipity are judgements: the same kind of candidates asked different questions. Both are classifiers.
@@ -134,7 +134,7 @@ A **watch stream** (exa source, fetch kind `watch`) takes `watch` instead of `cl
 |---|---|---|
 | `"every_post"` | Every new item | None |
 | `{"threshold": t}` | Items with relevance ≥ t | One per item |
-| `{"top_share": s, "min": m}` | The best ceil(s × judged) items with relevance ≥ m, at least one | One per item |
+| `{"top_share": s, "min": m}` | The best ceil(s × passing) items, where passing are those not excluded and with relevance ≥ m; at least one if any passes | One per item |
 | `{"top": n, "min": m}` | The best n items with relevance ≥ m | One per item |
 
 Ranking is `relevance + 0.2 * evidence / max_level` (which equals `relevance + 0.1 * evidence` for the default 3-level rubric). `top` and `top_share` also take `"rank_by": "upvotes"`: the items that pass the classifier (and `min`) are ordered by the community's votes the source reports instead, Reddit score, Hugging Face upvotes, X likes or GitHub stars, with relevance breaking ties. Use it where the classifier rates nearly everything alike, such as a subreddit that is all on topic:

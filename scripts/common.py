@@ -1,5 +1,6 @@
 """Small helpers every script shares: errors, JSON files, fingerprints and the plugin's folders."""
 import hashlib
+from http.client import HTTPException
 import ipaddress
 import json
 import os
@@ -31,11 +32,21 @@ def passes(error):
     return refused_for_now(error) or isinstance(error, (TimeoutError, socket.timeout, ConnectionError))
 
 
+def whole(call):
+    """`call()`, where an answer cut off or garbled on the way is a ConnectionError like any other lost connection."""
+    try:
+        return call()
+    except HTTPException as error:
+        if isinstance(error, OSError):
+            raise
+        raise ConnectionError(f'The connection broke off before the answer was complete ({type(error).__name__})') from None
+
+
 def again(call, retries=1, passing=passes, pause=RETRY_PAUSE_SECONDS):
     """`call()`, tried again after a growing pause while its failure is one that passes. Every source reads through it."""
     for attempt in range(retries + 1):
         try:
-            return call()
+            return whole(call)
         except Exception as error:  # noqa: BLE001 - `passing` decides; everything else is raised as it came
             if attempt == retries or not passing(error):
                 raise

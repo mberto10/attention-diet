@@ -26,7 +26,7 @@ import urllib.error
 import urllib.request
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # sibling helpers, also when loaded by path
-from common import RETRY_STATUS, home, require, tls_context  # noqa: E402
+from common import RETRY_STATUS, home, require, tls_context, whole  # noqa: E402
 
 DECISIONS_URL = 'https://openrouter.ai/api/alpha/decisions'
 KEY_ENV = 'OPENROUTER_API_KEY'
@@ -146,8 +146,10 @@ def post_json(url, key_env, payload, opener=None):
         'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json'})
     opener = opener or urllib.request.build_opener(urllib.request.HTTPSHandler(context=tls_context()))
     try:
-        with opener.open(request, timeout=TIMEOUT_SECONDS) as response:
-            return json.loads(response.read())
+        def read():
+            with opener.open(request, timeout=TIMEOUT_SECONDS) as response:
+                return json.loads(response.read())
+        return whole(read)
     except urllib.error.HTTPError as error:
         detail = error.read(2000).decode('utf-8', 'replace')
         message = f'{url} answered {error.code}: {detail}'
@@ -372,10 +374,10 @@ def judge(classifier, content, entries, http=None, fallback=True, over_budget=No
             except BudgetSpent as error:
                 problem = str(error)
                 break
-            except (ValueError, OSError) as error:
+            except Exception as error:  # noqa: BLE001  one item's odd answer never ends the run
                 charge(getattr(error, 'charged', 0))
                 failed_in_a_row[model] += 1
-                problem = problem or str(error)
+                problem = problem or str(error) or type(error).__name__
                 continue
             charge(charged)
             scored = scores(answers, asked, exclude_at)

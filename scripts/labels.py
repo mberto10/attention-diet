@@ -51,21 +51,32 @@ def normalize_rows(document):
     return out
 
 
-def route(labels):
+def route(labels, rejected=None):
     """Group labels by the contract their list belongs to."""
     groups = {}
     for label in labels:
+        if rejected is not None and not label.get('list'):
+            rejected.append(f'Label for {label.get("key")} names no list')
+            continue
         require(label.get('list'), f'Label for {label.get("key")} names no list')
         groups.setdefault(label['list'].split('.')[0], []).append(label)
     return groups
 
 
-def add(labels):
-    result = {}
-    for contract_id, group in route(labels).items():
-        contract = contract_api.load('contract', contract_id)
-        result[contract_id] = traces.add_labels(contract, group)
-    return result
+def add(labels, rejected=None):
+    """Save labels, each with its contract. Everything is checked before anything is written, so a label that cannot
+    be saved stops them all; with a `rejected` list the others are saved and the reasons are added to it."""
+    ready = []
+    for contract_id, group in route(labels, rejected).items():
+        try:
+            contract = contract_api.load('contract', contract_id)
+        except (ValueError, OSError) as error:
+            if rejected is None:
+                raise
+            rejected += [str(error)] * len(group)
+            continue
+        ready.append((contract, traces.match_labels(contract, group, rejected=rejected)))
+    return {contract['id']: traces.append_labels(contract, rows) for contract, rows in ready}
 
 
 def downloads():
@@ -74,7 +85,8 @@ def downloads():
 
 def collect(folder=None):
     """Import every labels-*.json a page exported, and move each imported file out of the folder.
-    A file that cannot be imported stays where it is and is named in errors."""
+    A file with nothing to import stays where it is and is named in errors; a label that fits no item is named there
+    too, while the others in its file are saved."""
     folder = Path(folder).expanduser() if folder else downloads()
     done = state_home() / 'labels' / 'imported'
     result = {'labels': 0, 'files': [], 'errors': []}
@@ -84,14 +96,18 @@ def collect(folder=None):
             if not isinstance(document, dict) or document.get('schema') != 'attention-labels/1':
                 continue  # not a page export
             rows = normalize_rows(document)
-            if rows:
-                add(rows)
+            rejected = []
+            added = sum(row['added'] for row in add(rows, rejected).values()) if rows else 0
+            require(added or not rejected, '; '.join(dict.fromkeys(rejected)))
+            if rejected:
+                result['errors'].append({'file': path.name, 'error': f'{len(rejected)} of {len(rows)} labels were not saved: '
+                                                                     + '; '.join(dict.fromkeys(rejected))})
         except (ValueError, OSError, KeyError, TypeError) as error:
             result['errors'].append({'file': path.name, 'error': str(error)})
             continue
         done.mkdir(parents=True, exist_ok=True, mode=0o700)
         shutil.move(str(path), str(done / f'{path.stem}-{int(time.time())}{path.suffix}'))
-        result['labels'] += len(rows)
+        result['labels'] += added
         result['files'].append(path.name)
     return result
 
@@ -133,7 +149,9 @@ def main():
                         found = [(c, t) for c in contract_api.listed('contract')
                                  for t in traces.load(contract_api.load('contract', c)) if t['key'] == row.get('key')]
                         require(found, f'No trace of {row.get("key")}')
-                        row['list'] = found[-1][1]['list']
+                        lists = sorted({t['list'] for _, t in found})
+                        require(len(lists) == 1, f'{row.get("key")} was judged in several streams; name one as list: ' + ', '.join(lists))
+                        row['list'] = lists[0]
             result = add(rows)
         print(json.dumps(result, ensure_ascii=False, indent=2))
     except (ValueError, OSError, KeyError, TypeError) as error:

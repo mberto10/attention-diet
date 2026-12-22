@@ -6,11 +6,13 @@ arbitrary address. It returns at most the requested number of unseen entries in 
 each with a stable identifier and a deterministic comparison basis, and says whether the document
 holds more. No sign-in, cookies or credentials are used; a feed is public by definition here.
 """
+from collections import Counter
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
 import json
 from pathlib import Path
+import re
 import sys
 from urllib.parse import urljoin
 import urllib.request
@@ -66,14 +68,17 @@ def timestamp(value):
     value = value.strip()
     try:
         parsed = parsedate_to_datetime(value)  # RSS: RFC 822
-    except (TypeError, ValueError, IndexError):
+    except (TypeError, ValueError, IndexError, OverflowError):
         try:
             parsed = datetime.fromisoformat(value.replace('Z', '+00:00'))  # Atom: RFC 3339
         except ValueError:
             return None
     if parsed.tzinfo is None:
         return None  # A time without a zone is not an absolute source time.
-    return parsed.astimezone(timezone.utc).isoformat()
+    try:
+        return parsed.astimezone(timezone.utc).isoformat()
+    except OverflowError:  # year 1 or 9999, a placeholder rather than a date
+        return None
 
 
 def _text(element, *paths):
@@ -97,6 +102,16 @@ def is_page(document):
     return head.startswith((b'<!doctype html', b'<html')) or (b'<html' in head and b'<rss' not in head and b'<feed' not in head)
 
 
+def identity_of(ident, link, links, header):
+    """An entry's own id where it can only mean this entry. A bare number or a short word repeats from feed to feed,
+    so there the link says which entry it is, or the feed's own address when the link does not tell entries apart."""
+    if not ident or len(ident) >= 20 or re.search(r'[:/]', ident):
+        return ident or link
+    if link and links[link] == 1:
+        return link
+    return f'{link or header["link"] or header["title"]}#{ident}'
+
+
 def parse(document):
     """Parse RSS 2.0, RSS 1.0 (RDF) or Atom bytes into a feed header and entries in document order."""
     require(isinstance(document, bytes), 'Feed document must be bytes')
@@ -107,7 +122,7 @@ def parse(document):
             'Feed declares a DOCTYPE or entities; refusing to parse it')
     try:
         root = ET.fromstring(document)
-    except ET.ParseError as error:
+    except (ET.ParseError, LookupError, ValueError) as error:  # also an encoding Python does not know
         raise ValueError(f'Not a well-formed feed: {error}') from None
     if root.tag == ATOM + 'feed':
         header = {'title': _text(root, ATOM + 'title'), 'link': web_link(_atom_link(root))}
@@ -141,8 +156,9 @@ def parse(document):
         raise ValueError('Not an RSS or Atom feed')
     header['title'] = plain(header['title'])
     entries, unidentified = [], 0
+    links = Counter(item['link'].strip() for item in raw)
     for item in raw:
-        identifier = (item['id'] or item['link']).strip()
+        identifier = identity_of(item['id'].strip(), item['link'].strip(), links, header)
         if not identifier:
             unidentified += 1  # Counted, never given a made-up identity.
             continue

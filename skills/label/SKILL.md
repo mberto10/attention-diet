@@ -9,11 +9,21 @@ description: Record what the user thought of items an attention run showed — l
 
 ## From the conversation
 
-Use the run folder of the page the user means (the latest under `~/.local/state/attention-diet/runs/` unless they say otherwise) and the numbers the page showed. Keep the user's words as the comment; do not invent comments.
+Keep the user's words as the comment; do not invent comments. In the live feed the user can also mark stories directly.
+
+**A Newspaper or List page** numbers its items. Use the numbers with the page's run folder: the newest under `~/.local/state/attention-diet/runs/` whose name has no `-refresh` or `-test`, unless they say otherwise.
 
 ```sh
 PYTHON SCRIPTS/labels.py add --dir RUN_DIR --input - <<'JSON'
 {"labels": [{"n": 2, "label": "dislike", "comment": "hype, no result"}, {"n": 7, "label": "like"}]}
+JSON
+```
+
+**The live feed and the other pages** show no numbers. Find the item by its title in the `records` of the run folder's `state.json` and pass its `key` and `list`, without `--dir`:
+
+```sh
+PYTHON SCRIPTS/labels.py add --input - <<'JSON'
+{"labels": [{"key": "KEY", "list": "CONTRACT.THREAD.STREAM", "label": "dislike", "comment": "hype, no result"}]}
 JSON
 ```
 

@@ -385,7 +385,7 @@ def review_summary(doc, available_tools=None):
             'model_calls': uses_model,
             'filtering_key': bool(classify.api_key(classify.KEY_ENV)),
             'estimated_usd_per_run': None if uses_model or access_types & {'exa', 'treg'} else 0.0,
-            'budget': {'usd': 0.15, 'minutes': 2},
+            'budget': budget(doc),
             'note': ' '.join(notes),
         },
         'refresh_behavior': {
@@ -396,13 +396,18 @@ def review_summary(doc, available_tools=None):
     }
 
 
+def budget(doc):
+    """What one run of a new feed may spend. The clock also runs while an agent reads its streams, so those get longer."""
+    agent = any(adapters.reads_by(config.load('source', t['source'])) == 'agent' for t in doc['coverage_threads'].values())
+    return {'usd': 0.15, 'minutes': 10 if agent else 2}
+
+
 def documents(doc, title, preview=False, page='front-page', reader='feed', labels=None):
     ident = doc['id']
-    sources = catalog()
     sections = []
     for thread, coverage in doc['coverage_threads'].items():
         for name in coverage['lists']:
-            source = sources.get(name, {}) if coverage['source'] == 'feed' else {}
+            source = view_sync.catalog_entry(coverage, name)
             label = (labels or {}).get(name) or source.get('name', name.replace('-', ' ').title())
             section = {'from': f'{ident}.{thread}.{name}', 'label': label}
             # A stream its adapter boxes (a mail inbox) needs the reader only once it is judged; unfiltered, it is just a list.
@@ -423,7 +428,7 @@ def documents(doc, title, preview=False, page='front-page', reader='feed', label
     timeline = {'schema': 'attention-view/2.0', 'id': ident + '-feed', 'title': title, 'interface': reader,
                 'sections': sections, 'target': 'server'}
     run = {'schema': 'attention-run/2.0', 'id': ident, 'view': ident, 'contracts': [ident],
-           'budget': {'usd': 0.15, 'minutes': 2}, 'out': str(state_home().resolve() / 'latest' / (ident + '.html'))}
+           'budget': budget(doc), 'out': str(state_home().resolve() / 'latest' / (ident + '.html'))}
     for view in (edition, timeline):
         config.check_view_against(config.check('view', view), [doc])
     return [('view', edition), ('view', timeline), ('run', config.check('run', run))]

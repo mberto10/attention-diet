@@ -33,7 +33,7 @@ def download(url, opener=None):
 
 def days(window_hours, now):
     today = datetime.fromtimestamp(now, timezone.utc).date()
-    count = max(1, -(-window_hours // 24))
+    count = max(1, -(-window_hours // 24)) + 1  # a window of 24 hours reaches into yesterday
     return [today - timedelta(days=n) for n in range(count)]
 
 

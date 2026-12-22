@@ -33,7 +33,7 @@ def blank(contract_id):
     return base
 
 
-def prepare(payload, contract_id, new=False, expected_digest=None, only_views=None, section_labels=None):
+def prepare(payload, contract_id, new=False, expected_digest=None, only_views=None, section_labels=None, restore=False):
     require(isinstance(payload, dict) and set(payload) == {'reason', 'patch'} and nonempty(payload.get('reason')),
             'Supply reason (the user correction) and patch only')
     require(contract_id, '--id is required')
@@ -54,13 +54,13 @@ def prepare(payload, contract_id, new=False, expected_digest=None, only_views=No
     changes = [c for c in contract_api.differences(base, document) if c['path'] != '/revision'] if new else contract_api.diff(base, document)
     require(changes, 'No contract change to prepare')
     view_sync = ({'updates': [], 'omissions': [], 'conflicts': []} if new
-                 else views_of.plan_view_sync(base, document, only_views=only_views, section_labels=section_labels))
+                 else views_of.plan_view_sync(base, document, only_views=only_views, section_labels=section_labels, restore=restore))
     proposal_id = uuid.uuid4().hex
     write_json(proposal_path(proposal_id), {'contract': document, 'base_digest': None if new else digest(base),
                                             'document_digest': digest(document), 'reason': payload['reason'],
                                             'changes': changes, 'view_sync': view_sync,
                                             'only_views': list(only_views) if only_views is not None else None,
-                                            'section_labels': section_labels or None})
+                                            'section_labels': section_labels or None, 'restore': restore})
     result = {'proposal': proposal_id, 'id': document['id'], 'revision': document['revision'],
               'changes': changes, 'installed': False}
     if any(view_sync.values()):
@@ -106,7 +106,7 @@ def apply_proposal(proposal_id, approve_conflicts=False):
             fresh_sync = views_of.plan_view_sync(
                 current, document,
                 only_views=proposal.get('only_views'),
-                section_labels=proposal.get('section_labels'),
+                section_labels=proposal.get('section_labels'), restore=proposal.get('restore', False),
             )
             hard = [c for c in fresh_sync['conflicts'] if not c.get('resolvable')]
             require(not hard, '; '.join(c['reason'] for c in hard))
@@ -427,6 +427,23 @@ def patch_from_diff(old, new, path=''):
     return [{'op': 'replace', 'path': path, 'value': copy.deepcopy(new)}]
 
 
+def in_old_order(before, restored):
+    """Operations that put streams an undo brought back in their old place: of two streams that find one item, the
+    first in the contract takes it."""
+    ops = []
+    for thread_id, thread in restored['coverage_threads'].items():
+        old = list((before['coverage_threads'].get(thread_id) or {}).get('lists') or {})
+        now = list(thread['lists'])
+        back = [n for n in now if n in old]
+        if back == [n for n in old if n in now]:
+            continue
+        order = sorted(back, key=old.index)
+        merged = [order.pop(0) if n in old else n for n in now]
+        ops.append({'op': 'replace', 'path': f'/coverage_threads/{contract_api.pointer_part(thread_id)}/lists',
+                    'value': {n: thread['lists'][n] for n in merged}})
+    return ops
+
+
 def plan_undo(contract_id, revision, only_views=None, section_labels=None):
     """Inspect a conflict-safe reversal of `revision` without mutating any file or creating a proposal."""
     current = contract_api.load('contract', contract_id)
@@ -440,6 +457,7 @@ def plan_undo(contract_id, revision, only_views=None, section_labels=None):
                 'current_revision': current['revision'], 'digest': digest(current),
                 'conflicts': conflicts, 'changes': []}
     patch = patch_from_diff(current, merged)
+    patch += in_old_order(before_doc, contract_api.apply_patch(current, patch))
     require(patch, f'Revision {revision} has no remaining changes to undo')
     candidate = contract_api.apply_patch(current, patch)
     candidate['revision'] = current['revision'] + 1
@@ -454,7 +472,8 @@ def plan_undo(contract_id, revision, only_views=None, section_labels=None):
             'changes': [],
         }
     changes = contract_api.diff(current, candidate)
-    view_sync = views_of.plan_view_sync(current, candidate, only_views=only_views, section_labels=section_labels)
+    view_sync = views_of.plan_view_sync(current, candidate, only_views=only_views, section_labels=section_labels,
+                                        restore=True)
     out = {'can_undo': True, 'id': contract_id, 'revision': revision,
            'current_revision': current['revision'], 'next_revision': candidate['revision'],
            'digest': digest(current), 'conflicts': [], 'changes': changes, 'patch': patch}
@@ -474,6 +493,6 @@ def prepare_undo(contract_id, revision, expected_digest, reason=None, only_views
         raise UndoConflictError(f'Cannot undo revision {revision} cleanly: {reasons}', plan['conflicts'])
     label = (reason or f'Undo revision {revision}').strip()
     proposal = prepare({'reason': label, 'patch': plan['patch']}, contract_id, new=False,
-                       expected_digest=expected_digest, only_views=only_views, section_labels=section_labels)
+                       expected_digest=expected_digest, only_views=only_views, section_labels=section_labels, restore=True)
     proposal['undoes_revision'] = revision
     return proposal

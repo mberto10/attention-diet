@@ -183,8 +183,8 @@ def value_sets(kind, template, value, read_elsewhere=()):
         return [{'account': a.lstrip('@').removeprefix('r/')} for a in as_list(value)]  # @handle, r/subreddit
     if per == 'group':
         accounts = following(value) if 'resolve' in template else as_list(value)
-        skip = {a.lower() for a in read_elsewhere}
-        accounts = [a for a in accounts if a.lower() not in skip]
+        skip = {a.lstrip('@').lower() for a in read_elsewhere}
+        accounts = [a.lstrip('@') for a in accounts if a.lstrip('@').lower() not in skip]
         size = template.get('group_size', 10)
         groups = [accounts[i:i + size] for i in range(0, len(accounts), size)]
         return [{'from_accounts': '(' + ' OR '.join('from:' + a for a in g) + ')'} for g in groups]

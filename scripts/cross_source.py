@@ -312,14 +312,16 @@ def _matches(a, b, threshold):
 def cluster_stories(records, threshold=0.55):
     """Collapse overlapping coverage across sources and dates (matched against each cluster's primary
     representative to prevent transitive chaining), preferring primary evidence and preserving useful
-    alternative links and newer material updates/contradictions."""
+    alternative links and newer material updates/contradictions. `threshold` is a number, or a function of a record
+    where contracts differ; then two records merge only when both contracts agree."""
+    limit = threshold if callable(threshold) else lambda record: threshold
     clusters = []
     # Deterministic order: highest originality & relevance first so cluster[0] is the strongest anchor
     for record in sorted(records, key=lambda r: (-(r['_orig']), -(r['_rel']), ranking.tie(r))):
         placed = False
         headline = _Headline(record)
         for anchor, cluster in clusters:
-            if _matches(headline, anchor, threshold):
+            if _matches(headline, anchor, max(limit(record), limit(anchor.record))):
                 cluster.append(record)
                 placed = True
                 break
@@ -486,15 +488,17 @@ def rank(posts, now, own):
         prepared.append(record)
 
     # Bound cross-source candidate pool while NEVER dropping explicit must-show obligations
-    pool_limit = min(m['candidate_pool'] for m in own.values())
-    if len(prepared) > pool_limit:
-        must = sorted((r for r in prepared if r.get('must_show')), key=lambda r: (-r['_prelim'], ranking.tie(r)))
-        rest = sorted((r for r in prepared if not r.get('must_show')), key=lambda r: (-r['_prelim'], ranking.tie(r)))
-        prepared = must + rest[:max(0, pool_limit - len(must))]
+    # Each contract's limits hold for its own records only.
+    for cid, mine in own.items():
+        theirs = [r for r in prepared if r['list'].split('.')[0] == cid]
+        if len(theirs) > mine['candidate_pool']:
+            must = [r for r in theirs if r.get('must_show')]
+            rest = sorted((r for r in theirs if not r.get('must_show')), key=lambda r: (-r['_prelim'], ranking.tie(r)))
+            out = {id(r) for r in rest[max(0, mine['candidate_pool'] - len(must)):]}
+            prepared = [r for r in prepared if id(r) not in out]
 
     # Collapse overlapping coverage across sources and dates
-    threshold = min(m['cluster_threshold'] for m in own.values())
-    remaining = cluster_stories(prepared, threshold=threshold)
+    remaining = cluster_stories(prepared, threshold=lambda r: own[r['list'].split('.')[0]]['cluster_threshold'])
 
     # Refresh freshness for developing stories that received a newer material update/correction
     for rec in remaining:
@@ -567,18 +571,11 @@ def rank(posts, now, own):
         selected.append(chosen)
 
     # Apply optional max_items final cut while preserving explicit must-shows
-    limits = [m['max_items'] for m in own.values() if m.get('max_items') is not None]
-    if limits:
-        cap = min(limits)
-        if len(selected) > cap:
-            top_slice = selected[:cap]
-            top_keys = {r['key'] for r in top_slice}
-            extras = [r for r in selected[cap:] if r.get('must_show') and r['key'] not in top_keys]
-            if extras:
-                keep_non_must = [r for r in top_slice if not r.get('must_show')]
-                drop_n = min(len(extras), len(keep_non_must))
-                drop_keys = {r['key'] for r in keep_non_must[-drop_n:]} if drop_n else set()
-                selected = [r for r in top_slice if r['key'] not in drop_keys] + extras
-            else:
-                selected = top_slice
-    return selected
+    dropped = set()
+    for cid, mine in own.items():
+        cap, theirs = mine.get('max_items'), [r for r in selected if r['list'].split('.')[0] == cid]
+        if cap is not None and len(theirs) > cap:
+            must = sum(1 for r in theirs if r.get('must_show'))
+            rest = [r for r in theirs if not r.get('must_show')]
+            dropped |= {id(r) for r in rest[max(0, cap - must):]}
+    return [r for r in selected if id(r) not in dropped]

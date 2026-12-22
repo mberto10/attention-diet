@@ -195,8 +195,12 @@ main.in{animation:in .2s ease}
   }
   function rate(item, kind) {
     if (busy) return;
-    var clear = item.label === kind, text = item.comment || null;
-    saving(post("/labels", { key: item.key, list: item.list, run: item.run, label: clear ? "clear" : kind, comment: clear ? null : text }), function () {
+    var clear = item.label === kind, typed = document.getElementById("comment"), text = typed ? typed.value.trim() || null : item.comment || null;
+    // After a reason still on its way: one click can send both, and the mark must arrive last.
+    saving((item.saving || Promise.resolve()).then(function () {
+      return post("/labels", { key: item.key, list: item.list, run: item.run, label: clear ? "clear" : kind, comment: clear ? null : text });
+    }), function () {
+      item.comment = text;
       item.label = clear ? null : kind; if (clear) { item.comment = null; tell("Mark removed."); show(0); return; }
       move(1);
       tell(kind === "like" ? "Saved: more like this." : "Saved: less like this.", button("Say why", function () { move(-1); var c = document.getElementById("comment"); if (c) c.focus(); }, "", "plain"));
@@ -205,7 +209,7 @@ main.in{animation:in .2s ease}
   function comment(item, value) {
     var text = value.trim() || null;
     if (text === (item.comment || null)) return Promise.resolve(true);
-    return post("/labels", { key: item.key, list: item.list, run: item.run, label: item.label, comment: text }).then(function () {
+    return item.saving = post("/labels", { key: item.key, list: item.list, run: item.run, label: item.label, comment: text }).then(function () {
       item.comment = text; tell("Reason saved."); return true;
     }, function () { tell("Couldn’t save the reason. Go back to try again."); return false; });
   }

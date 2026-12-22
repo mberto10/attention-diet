@@ -1,5 +1,7 @@
 # Attention Diet: working on the plugin
 
+**Purpose.** More agency over your attention: the reader's own, deliberate rules stand between them and the sources that pull on them. Test a change against it: does the reader decide, can they see why something was shown or left out, does it end, and do the rules change only when they agree? Prefer less checking over more. Do not promise what the plugin does not do: it does not mute other apps, and without a filter a stream shows every new item.
+
 Reference docs the skills read live next to them in `skills/*/references/`. The README is the user-facing doc. The scripts use only the standard library and run on Python 3.9 or later; keep it that way, because users install nothing. Run the tests with `python3 -m unittest discover -s tests`. `tests/test_validation.py` also compares the schema checks with `jsonschema`, and skips that part without it (`pip install -r requirements-dev.txt` in an environment of your own); run it for any change to `schemas/` or `scripts/validation.py`. `tests/test_browser.py` drives the feed page in Chromium and is skipped without Playwright (`pip install playwright && playwright install chromium` in that environment); run it for any change to `interfaces/feed/template.html` or its `parts/`, and keep the `data-part` and `data-control` names it checks stable, because shared themes rely on them. Bump the version in both `.claude-plugin/plugin.json` and `.codex-plugin/plugin.json` for each release.
 
 ## Architecture
@@ -79,7 +81,7 @@ A run checks its dollar and time budget before each stream, at agent handoff and
 
 ### What is not here
 
-No scheduler (a scheduled task in Claude Code or Codex calls the run skill), no learning from clicks (explore reads marks and comments only), no account actions, no source-specific code beyond the adapters and the X link normalization in `item_identity.py`.
+No background scheduler (automatic Refresh runs only while the feed server is up and never asks an agent; full checks need a scheduled task in Claude Code or Codex that calls the run skill), no learning from clicks (explore reads marks and comments only), no account actions, no source-specific code beyond the adapters and the X link normalization in `item_identity.py`.
 
 ## Commands
 

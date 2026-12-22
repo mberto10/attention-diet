@@ -23,7 +23,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # sibling helpers, also when loaded by path
 import adapters  # noqa: E402
 import classify  # noqa: E402
-from common import read_json, require  # noqa: E402
+from common import digest, read_json, require  # noqa: E402
 import contract as contract_api  # noqa: E402
 import proposals  # noqa: E402
 import traces  # noqa: E402
@@ -35,15 +35,18 @@ MIN_HOLDOUT_LABELS = 2  # labels a split sets aside to confirm a change on
 
 
 def judged_rows(contract, list_key):
-    """Traces the decision model decided; items a sort rule decided are not the model's to answer for."""
-    return [r for r in traces.load(contract, list_key) if not r.get('sorted')]
+    """Traces the decision model decided; an item a sort rule decided, or held as a story already shown, is not the
+    model's to answer for."""
+    return [r for r in traces.load(contract, list_key) if not r.get('sorted') and r.get('held') != 'Shown before']
 
 
 def list_spec(contract, list_key):
     contract_id, thread, name = list_key.split('.')
     require(contract_id == contract['id'] and thread in contract['coverage_threads']
             and name in contract['coverage_threads'][thread]['lists'], f'No list {list_key} in {contract["id"]}')
-    return contract['coverage_threads'][thread]['lists'][name]
+    spec = contract['coverage_threads'][thread]['lists'][name]
+    require('keep' in spec, f'{list_key} is a watch stream: its search answers the questions, so there is no keep rule to measure')
+    return spec
 
 
 def rescore(row, versions, exclude_at=None):
@@ -297,16 +300,7 @@ def rejudge(contract, list_key, proposed=None, all_items=False, limit=100, http=
             'errors': errors[:5], 'charged_usd': round(charged / 1_000_000, 6)}
 
 
-def label_time(value):
-    if not value:
-        return 0.0
-    try:
-        dt = datetime.fromisoformat(str(value).replace('Z', '+00:00'))
-        if dt.tzinfo is None:
-            dt = dt.replace(tzinfo=timezone.utc)
-        return dt.timestamp()
-    except ValueError:
-        return 0.0
+label_time = traces.label_time
 
 
 def split_labels(matched, holdout_share=0.3):
@@ -353,7 +347,12 @@ def proposed_contract(args):
     if args.file:
         return contract_api.check('contract', read_json(args.file))
     if args.proposal:
-        return read_json(proposals.proposal_path(args.proposal))['contract']
+        proposal = read_json(proposals.proposal_path(args.proposal))
+        document = proposal['contract']
+        if proposal['base_digest'] is not None:  # an older one would also take back what changed since
+            require(proposal['base_digest'] == digest(contract_api.load('contract', document['id'])),
+                    'The contract changed since this proposal was prepared; prepare it again')
+        return document
     return None
 
 
@@ -377,7 +376,9 @@ def main():
         contract = contract_api.load('contract', args.contract)
         require(traces.enabled(contract) or traces.load(contract), f'{args.contract} saves no traces; set memory.traces to true')
         if args.command == 'report':
-            lists = [args.list] if args.list else sorted({r['list'] for r in traces.load(contract)})
+            measured = {f'{contract["id"]}.{t}.{n}' for t, thread in contract['coverage_threads'].items()
+                        for n, spec in thread['lists'].items() if 'keep' in spec}  # not a removed stream's old traces
+            lists = [args.list] if args.list else sorted({r['list'] for r in traces.load(contract)} & measured)
             result = [report(contract, key) for key in lists]
         else:
             require(args.list, '--list is required')

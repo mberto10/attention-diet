@@ -40,7 +40,7 @@ def _append(path, rows):
 def _read_lines(path):
     if not path.is_file():
         return []
-    return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+    return [json.loads(line) for line in path.read_text().split('\n') if line.strip()]
 
 
 def write(contract, sources, run_id, records, offered=(), now=None):
@@ -83,28 +83,60 @@ def classifier_versions(contract):
 
 def add_labels(contract, labels, now=None):
     """Append labels that refer to traced items; each needs key, label and, when ambiguous, run or list."""
+    return append_labels(contract, match_labels(contract, labels, now))
+
+
+def append_labels(contract, rows):
+    if rows:
+        _append(folder(contract) / 'labels.jsonl', rows)
+    return {'path': str(folder(contract) / 'labels.jsonl'), 'added': len(rows)}
+
+
+def match_labels(contract, labels, now=None, rejected=None):
+    """The rows for these labels, each matched to its trace; writes nothing. A label that matches none is an error,
+    or is added to `rejected` when that list is given."""
     require(isinstance(labels, list) and labels, 'Supply a nonempty list of labels')
     traced = load(contract)
     stamp = (now or datetime.now(timezone.utc)).isoformat(timespec='seconds')
     rows = []
     for label in labels:
+        if rejected is not None and not (isinstance(label, dict) and label.get('label') in LABELS):
+            rejected.append('A label is not like, dislike or clear')
+            continue
         require(isinstance(label, dict) and label.get('label') in LABELS, 'Each label needs label: like, dislike or clear')
         matches = [t for t in traced if t['key'] == label.get('key')
                    and (not label.get('run') or t['run'] == label['run'])
                    and (not label.get('list') or t['list'] == label['list'])]
+        if not matches and rejected is not None:
+            rejected.append(f'No trace of {label.get("key")} in {contract["id"]}')
+            continue
         require(matches, f'No trace of {label.get("key")} in {contract["id"]}; is memory.traces on?')
         trace = matches[-1]
         comment = ' '.join(str(label.get('comment') or '').split())[:COMMENT_LIMIT] or None
         rows.append({'at': label.get('at') or stamp, 'key': trace['key'], 'list': trace['list'], 'run': trace['run'],
                      'label': label['label'], 'comment': comment})
-    _append(folder(contract) / 'labels.jsonl', rows)
-    return {'path': str(folder(contract) / 'labels.jsonl'), 'added': len(rows)}
+    return rows
+
+
+def label_time(value):
+    """Seconds of a label's `at`; 0 for none or an unreadable one."""
+    if not value:
+        return 0.0
+    try:
+        dt = datetime.fromisoformat(str(value).replace('Z', '+00:00'))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.timestamp()
+    except (ValueError, OverflowError):
+        return 0.0
 
 
 def labels(contract, list_key=None):
-    """The latest label per (list, key); an item whose latest label is clear has none."""
+    """The latest label by its time, not by its place in the file, since an old export can arrive late, per (list, key); an item whose latest label is clear has none."""
     latest = {}
     for row in _read_lines(folder(contract) / 'labels.jsonl'):
         if list_key is None or row['list'] == list_key:
-            latest[(row['list'], row['key'])] = row
+            place = (row['list'], row['key'])
+            if place not in latest or label_time(row.get('at')) >= label_time(latest[place].get('at')):
+                latest[place] = row
     return {k: v for k, v in latest.items() if v['label'] != 'clear'}

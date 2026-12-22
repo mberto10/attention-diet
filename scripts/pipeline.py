@@ -10,13 +10,14 @@
   render  Settle the pooled lists, render the view, save what was shown (kept and below the cut) to memory and, with
           memory.traces, every judged item to the traces.
   published  Remember the Artifact url a view was published to.
-  refresh A Refresh of an installed run, as the feed starts it: only the lists Python reads, judged and
-          traced, with no page and nothing remembered as shown.
+  refresh A Refresh of an installed run: only the lists Python reads, judged and traced,
+          with no page and nothing remembered as shown.
 
 State lives in one run folder (~/.local/state/attention-diet/runs/<run>), printed by start.
 """
 import argparse
 from concurrent.futures import Future, ThreadPoolExecutor
+from contextlib import nullcontext
 from datetime import datetime, timezone
 import json
 from pathlib import Path
@@ -75,7 +76,7 @@ def new_state(run=None, contract_ids=(), view_id=None, test=False, only=None, no
             view = test_view(contracts, only)  # a test previews its lists on a page; the feed never shows a test
     sources = {t['source']: adapters.load(t['source']) for c in contracts for t in c['coverage_threads'].values()}
     name = f'{history.stamp(now)}-{run["id"] if run else ("test" if test else view_id)}' + ('-refresh' if refresh else '')
-    folder = history.runs_dir() / name
+    folder = history.claim(name)
     if test:
         out = folder / 'test.html'
     elif view.get('target') == 'server':
@@ -148,6 +149,8 @@ def repeats(state, key, entries):
                  'text': '', 'shown': 'in this run'}
                 for other, entry in state['lists'].items() if other != key
                 for r in entry['records'] if r.get('kept') and r.get('title')]
+    if state['sources'][thread_of(state, key)['source']]['content'] == 'private_communication':
+        return [None] * len(entries)  # two mails with one subject are two mails
     anchors = [cross_source._Headline(row) for row in earlier]
     found = []
     for item in entries:
@@ -156,8 +159,9 @@ def repeats(state, key, entries):
             own = identity.count_key(item['identifier'])
             headline = cross_source._Headline({'title': item['title'], 'url': item.get('url'), 'url_group': own,
                                                'list': key, 'text': ''})
-            match = next((a.record for a in anchors if a.record['key'] != own
-                          and cross_source._matches(headline, a, STORY_THRESHOLD)), None)
+            # An "Update:" or "Correction:" is news about a story, not the story again.
+            match = None if headline.follow_up else next((a.record for a in anchors if a.record['key'] != own
+                                                          and cross_source._matches(headline, a, STORY_THRESHOLD)), None)
         found.append(match)
     return found
 
@@ -165,10 +169,14 @@ def repeats(state, key, entries):
 STORY_THRESHOLD = 0.55  # cross_source's own default
 
 
-def over_budget(state, now=None, pending_micro=0):
+def over_budget(state, now=None, pending_micro=0, free=False):
+    """Why the run may not go on, or None. `free` is for a step that charges nothing: a run with a budget of 0
+    still reads its free sources."""
     elapsed = (time.time() if now is None else now) - state['started']
     if elapsed >= state['budget']['minutes'] * 60:
         return 'the time budget was spent'
+    if free and not state['budget']['usd']:
+        return None
     if state['charged_micro'] + pending_micro >= state['budget']['usd'] * 1_000_000:
         return 'the cost budget was spent'
     return None
@@ -264,8 +272,9 @@ def read_python_list(state, key, runner=None, opener=None, http=None, now=None, 
         got, taken = ahead.result() if ahead else None, claimed(state)
         if got is None or any(identity.count_key(e['identifier']) in taken for e in got['entries']):
             got = fetch_list(state, key, taken, runner, opener, http, now)
-    except (ValueError, OSError) as error:
-        entry.update(status='unavailable', reason=str(error))
+    except Exception as error:  # noqa: BLE001  one source's odd answer never ends the run
+        error = str(error) or type(error).__name__
+        entry.update(status='unavailable', reason=error)
         state['notices'].append(f'{key} was not read: {error}')
         return
     state['charged_micro'] += got['charged_micro']
@@ -334,7 +343,7 @@ def settle_pools(state, http=None, now=None):
                 if not r['kept'] and pooled(spec, r) and r['key'] not in kept and r['key'] not in keys:
                     keys.add(r['key'])
                     pool.append({k: r.get(k) for k in ITEM_FIELDS})
-        reason = over_budget(state, now)
+        reason = over_budget(state, now, free=True)
         if reason:
             entry.update(status='skipped', reason=reason)
             state['notices'].append(f'{key} was not judged: {reason}')
@@ -345,7 +354,7 @@ def settle_pools(state, http=None, now=None):
 
 def skip_expired_tasks(state, now=None):
     """Withdraw pending connector and browser reads as soon as the run spends its budget."""
-    reason = over_budget(state, now)
+    reason = over_budget(state, now, free=True)
     if not reason:
         return
     for key, entry in state['lists'].items():
@@ -358,15 +367,15 @@ def collect(state, runner=None, opener=None, http=None, now=None, progress=lambd
     """Free sources are read side by side while the lists are judged one after another, in the contract's order."""
     waiting = [key for key, e in state['lists'].items() if e['reads_by'] == 'python' and e['status'] == 'pending']
     with ThreadPoolExecutor(max_workers=SOURCES_AT_ONCE) as pool:
-        ahead = {} if over_budget(state, now) else read_ahead(state, pool, runner, opener, http, now)
+        ahead = {} if over_budget(state, now, free=True) else read_ahead(state, pool, runner, opener, http, now)
         for number, key in enumerate(waiting, 1):
             entry = state['lists'][key]
-            reason = over_budget(state, now)
+            source = state['sources'][thread_of(state, key)['source']]
+            reason = over_budget(state, now, free=source['access']['type'] in FREE_READS)
             if reason:
                 entry.update(status='skipped', reason=reason)
                 state['notices'].append(f'{key} was not read: {reason}')
                 continue
-            source = state['sources'][thread_of(state, key)['source']]
             name = adapters.display(source) or (source.get('display') or {}).get('name') or 'web feeds'
             progress(f'Checking {name}, {number} of {len(waiting)}')
             read_python_list(state, key, runner, opener, http, now, ahead.get(key))
@@ -579,9 +588,6 @@ def refresh(run, now=None, runner=None, opener=None, http=None, connected=None, 
     fixed_time = now
     now = time.time() if now is None else now
     state = new_state(run, now=now, refresh=True, connected=connected is not None)
-    # A second click inside one second must not overwrite the populated first run.
-    if Path(state['dir']).exists():
-        state['dir'] += '-' + str(time.time_ns())
     path = refreshed_path(run['id'])
     cutoff = now - REFRESH_MEMORY_DAYS * 86400
     before = refreshed_keys(run['id'], cutoff)
@@ -648,24 +654,26 @@ def main():
                     result['labels'] = exported
         else:
             require(args.dir, '--dir is required')
-            state = load_state(args.dir)
-            if state.get('refresh_handoff'):
-                require(args.command in ('tasks', 'ingest'), 'The feed server finishes this refresh')
-            if args.command == 'tasks':
-                skip_expired_tasks(state)
-                result = summary(state)
-            elif args.command == 'ingest':
-                require(args.list, '--list is required')
-                ingest(state, args.list, read_input(args.input) if args.input else None, args.unavailable)
-                save(state)
-                result = summary(state)
-            elif args.command == 'kept':
-                result = {'items': [{'key': r['key'], 'list': r['list'], 'title': r.get('title'), 'url': r.get('url'),
-                                     'text': (r.get('text') or '')[:400], 'reason': r['reason']} for r in kept_records(state)]}
-            else:
-                lines = read_input(args.input).get('lines') if args.input else None
-                result = render(state, lines)
-                save(state)
+            document = read_input(args.input) if args.input else None
+            with history.locked(args.dir) if args.command in ('ingest', 'render') else nullcontext():
+                state = load_state(args.dir)
+                if state.get('refresh_handoff'):
+                    require(args.command in ('tasks', 'ingest'), 'The feed server finishes this refresh')
+                if args.command == 'tasks':
+                    skip_expired_tasks(state)
+                    result = summary(state)
+                elif args.command == 'ingest':
+                    require(args.list, '--list is required')
+                    ingest(state, args.list, document, args.unavailable)
+                    save(state)
+                    result = summary(state)
+                elif args.command == 'kept':
+                    result = {'items': [{'key': r['key'], 'list': r['list'], 'title': r.get('title'), 'url': r.get('url'),
+                                         'text': (r.get('text') or '')[:400], 'reason': r['reason']} for r in kept_records(state)]}
+                else:
+                    lines = document.get('lines') if document else None
+                    result = render(state, lines)
+                    save(state)
         print(json.dumps(result, ensure_ascii=False, indent=2))
     except (ValueError, OSError, KeyError, TypeError) as error:
         print(json.dumps({'error': str(error)}), file=sys.stderr)
