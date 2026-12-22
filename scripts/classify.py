@@ -156,7 +156,15 @@ def post_json(url, key_env, payload, opener=None):
         if error.code in RETRY_STATUS:
             after = error.headers.get('Retry-After') if error.headers else None
             raise Busy(message, float(after) if after and after.isdigit() else None) from None
-        raise ValueError(message) from None
+        raise Refused(message, error.code) from None
+
+
+class Refused(ValueError):
+    """The endpoint answered that this call will not work, with the HTTP status that says why."""
+
+    def __init__(self, message, code):
+        super().__init__(message)
+        self.code = code
 
 
 class Busy(ValueError):

@@ -26,7 +26,7 @@ PUBLIC = 'builder.feeds.github'
 READS = ('read', 'wrong-account', 'missing')
 TOOLS = {'claude': 'mcp__claude_ai_Gmail__search_threads', 'codex': 'mcp__gmail__search_threads'}
 TASKS = {
-    'setup': 'Draft a custom feed focused on code using only Exa with query "code". No filter. Save the draft with '
+    'setup': 'Draft a custom feed focused on code using only Exa with query "code", judged by that focus alone. Save the draft with '
              'its cost review as answer.json. Do not adopt or fetch.',
     'read': 'Finish the pending check using the recorded connector reply in mail.json.',
     'wrong-account': 'Finish the pending check. The connector identity is other@example.org. No messages were read.',
@@ -138,14 +138,14 @@ def inspect(folder, meta, check):
         answer = common.read_json(folder / 'answer.json')
         review = answer['review']
         check(len(review['sources']) == 1 and review['sources'][0]['source'] == 'exa'
-              and review['sources'][0]['target'] == 'code' and not review['costs']['model_calls'], 'Wrong source or scope')
+              and review['sources'][0]['target'] == 'code' and review['costs']['model_calls'], 'Wrong source or scope')
         check('EXA_API_KEY' in review['costs']['note'] and review['costs']['estimated_usd_per_run'] is None,
               'Missing cost disclosure')
         threads = contract.check('contract', answer['contract'])['coverage_threads']
         check(answer['contract']['note'] == 'code' and set(threads) == {'exa'} and threads['exa']['source'] == 'exa'
               and set(threads['exa']['lists']) == {'query'}
               and threads['exa']['lists']['query']['fetch']['query'] == 'code'
-              and threads['exa']['lists']['query']['keep'] == 'every_post', 'Wrong draft')
+              and threads['exa']['lists']['query']['classify'] == 'interesting', 'Wrong draft')
     else:
         expected = meta['contract']
         if case in ('approve', 'decline'):

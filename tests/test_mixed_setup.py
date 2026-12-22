@@ -4,7 +4,7 @@ import json
 import unittest
 from unittest.mock import patch
 
-from helpers import Homes, NOW, ROOT, common, contract_api, pipeline
+from helpers import Homes, NOW, ROOT, common, contract_api, decider, pipeline
 from test_presets import FixtureFeeds
 import feed_server
 import presets
@@ -23,6 +23,8 @@ def gmail_items(account='reader@example.com'):
             'text': 'Can you approve the renewal terms by Thursday?',
         }],
     }
+
+JUDGED = decider({'': 0.9})  # everything fits: these tests are about setup, not judging
 
 
 class MixedSetupTests(Homes):
@@ -117,7 +119,7 @@ class MixedSetupTests(Homes):
             '--focus', 'Engineering write-ups and decisions waiting on me',
             '--yes', '--no-serve',
         ]), patch('presets.pipeline.refresh', side_effect=lambda r: real_refresh(r, now=NOW, opener=FixtureFeeds())), \
-                patch('sys.stdout', buf):
+                patch('sys.stdout', buf), patch('presets.keys.require_working'), patch('classify.post_json', JUDGED):
             presets.main()
         adopted = json.loads(buf.getvalue())
         self.assertEqual(adopted['run'], 'daily-mix')
@@ -136,19 +138,19 @@ class MixedSetupTests(Homes):
         # Full agent check reads BOTH public feed and Gmail with proof
         run = contract_api.load('run', 'daily-mix')
         state = pipeline.new_state(run, now=NOW + 60)
-        pipeline.collect(state, opener=FixtureFeeds(), now=NOW + 60)
+        pipeline.collect(state, opener=FixtureFeeds(), http=JUDGED, now=NOW + 60)
         tasks = pipeline.summary(state)['agent_tasks']
         self.assertEqual([t['connector'] for t in tasks], ['Gmail'])
-        pipeline.ingest(state, 'daily-mix.email.inbox', gmail_items('reader@example.com'), now=NOW + 60)
+        pipeline.ingest(state, 'daily-mix.email.inbox', gmail_items('reader@example.com'), http=JUDGED, now=NOW + 60)
         pipeline.render(state, now=NOW + 60)
         pipeline.save(state)
 
-        # Reopen shows linked items from BOTH sources; an unfiltered inbox is not claimed to need the reader
+        # Reopen shows linked items from BOTH sources, and judged mail as needing the reader
         reopened = feed_server.Feed('daily-mix', 'daily-mix-feed', clock=lambda: NOW + 120).data()
         self.assertNotIn('last_run_kind', reopened['host'])
         services = {item['service'] for item in reopened['feed']}
         self.assertEqual(services, {'feed', 'gmail'})
-        self.assertFalse(any(item['needs_you'] for item in reopened['feed']))
+        self.assertEqual({item['service'] for item in reopened['feed'] if item['needs_you']}, {'gmail'})
         mail = next(item for item in reopened['feed'] if item['service'] == 'gmail')
         self.assertIn('authuser=reader@example.com', mail['url'])
         cov_full = {row['source']: row for row in reopened['host']['coverage']}
