@@ -24,14 +24,17 @@ A **tester** is a fresh Claude session that writes a persona, then plays that pe
 | 1 | 2.68.0 | Rosalind, funeral celebrant, Scottish Borders | 7:33, pass | 8 / 2, pass | pass | pass | pass | pass |
 | 1 | 2.68.0 | Terrence, bus dispatcher, Duluth | 5:39, pass | 9 / 2, pass | pass | **fail**: undo moved two other stories, and the host reported a story gone that was not | pass | pass |
 | 1 | 2.68.0 | Moira, picture framer, Dundee | 6:55, pass | 7 / 0, **fail** | pass | **fail**: preview and undo did not match what happened | pass | **fail**: the host's test presses were saved as her ratings |
+| 2 | 2.70.0 | Delphine, registrar, Hereford | 6:10, pass | 8 / 3, **fail** | pass, but no New mark to see | pass | pass | pass |
+| 2 | 2.70.0 | Odalys, court reporter, Duluth | 5:10, pass | 10 / 0, pass | pass, but no New mark to see | pass | pass | pass |
+| 2 | 2.70.0 | Farida, dry cleaner, Halifax | 6:06, pass | 8 / 4, **fail** | pass, but no New mark to see | pass | pass | pass |
 
 Every note, final answer and judgment, persona by persona, is in [results.json](results.json). Its stories are real headlines of the day.
 
 <!-- rounds -->
 
-Round 1 missed the bar. The pilot ran on a local copy to try the method and does not count as a round.
+Round 1 missed the bar. So did round 2: two feeds dropped too many stories their readers wanted, and all three testers were told that new stories were marked New and could not see it. The pilot ran on a local copy to try the method and does not count as a round.
 
-Times are the whole stage, the tester's own reading included. One host session set up, checked and designed for about $2.60 to $3.60 of Claude usage by the API's list prices, a tester for about $1, a judge for $0.21. OpenRouter charged about a cent per tester.
+Times are the whole stage, the tester's own reading included. One host session set up, checked and designed for about $2.60 to $4.30 of Claude usage by the API's list prices, a tester for about $1, a judge for $0.21. OpenRouter charged about a cent per tester.
 
 ## What testers said, and what was done
 
@@ -63,6 +66,25 @@ Times are the whole stage, the tester's own reading included. One host session s
 | The same story from two sources under different headlines | Pilot | **Left.** The headline match is deliberately strict; loosening it merged different events before |
 | The contract page is hard to read | Pilot | **Left.** Testers changed rules in the chat and did well there |
 
+| New stories said to be marked New, no mark on the page | All of round 2 | Fixed in 2.71.0: a second look within two minutes swallowed it |
+| Old stories arrive as new (17 from one site, 3 to 5 days old) | Odalys, Farida; Rosalind before | Fixed in 2.71.0: a feed read before goes on from its newest seen story |
+| The agent's sentence stands where the headline belongs | Odalys, Delphine | Fixed in 2.71.0: the source's headline, the agent's line under it and marked |
+| "HTTP 415": two sites could not be read | Delphine | Fixed in 2.71.0: a missing `Accept` value |
+| "news.google.com" and search words instead of the paper; a reason cut off mid-phrase; the headline repeated underneath | Delphine | Fixed in 2.71.0 |
+| Why this order? It looks jumbled | Odalys, Farida | Said at setup and at the end of the feed (2.71.0). The order stays: new first, then best match |
+| Good stories dropped by a cap of one per site, and by "no teaser headlines" | Farida, by the judge | Fixed in 2.72.0: setup sets no cap and excludes kinds of stories, not styles of headline |
+| Bigger letters and the serif reach only the headline | All, hosts in six of six themes | Fixed in 2.72.0: `type.everywhere` |
+| "The feed may ask you to confirm because of custom styling" | Rosalind, Delphine, Odalys | Fixed in 2.72.0: seldom needed now, and explained |
+| "2d" instead of a date | Farida | Fixed in 2.72.0: `arrange.dates` |
+| The host offered to edit the plugin's code | Farida (declined) | The guide now forbids it (2.72.0) |
+| An interface loses Why, New and the contract without saying so | Odalys, Delphine | The guide keeps the first two and names the rest before the switch; `interface check` notes them (2.72.0) |
+| Undated and reference pages from web searches | Farida | The run skill leaves them out (2.71.0) |
+| Stories leave after three days, learned late | Farida | Said at setup (2.72.0). Keeping one for longer: **left**, an own interface can cross off, not keep |
+| The same match reported by three papers | Farida | **Left**, as above: the headline match is deliberately strict |
+| Undo leaves stories that arrived meanwhile | Farida | **Left.** The rules and the stories they took came back exactly; stories found since are new, not part of the change |
+| Preview named two stories, but others seemed to come and go | Delphine | Not the plugin: the records show only those two moved. The harness cut long pages short, and the text it passed ended elsewhere each time. Fixed in the harness |
+| A headline opens an error page | Delphine, Odalys | Not the plugin: the testers' browser had no way out to other sites |
+
 ## The filter
 
 Before round 1, five invented readers and 667 live stories, labelled by a model, were used to compare wordings and decision models at the default cut of 0.6. Of 57 fitting stories:
@@ -74,6 +96,8 @@ Before round 1, five invented readers and 667 live stories, labelled by a model,
 | "Would someone who follows this want it?" | 68 | 29 |
 
 Five other decision models were no better than the default (0.51 to 0.73 of kept stories fitting, against 0.82). So short subjects became the advice, and the model and the cut stayed. This is a comparison, not a calibration: the labels are a model's.
+
+The judges' answers of the pilot and rounds 1 and 2, 210 stories in all, agree with the cut. Of stories the model scored 0.9 or more, 62 of 76 fitted; of those between 0.3 and 0.6, 5 of 13; of those under 0.1, 5 of 80.
 
 ## What this does not prove
 
@@ -87,4 +111,4 @@ Five other decision models were no better than the default (0.51 to 0.73 of kept
 
 ## Harness faults
 
-Not the plugin's, but they shaped the numbers. The pilot's `wait` blocked while the host was idle, which adds about two minutes to its setup. A question box could get lost when a tester's call was cut off: it ended the pilot in its last stage and cost Moira two minutes in stage 3. Both are fixed for round 2. One persona of round 1 was a near copy of another and was replaced before the plugin was installed for it.
+Not the plugin's, but they shaped the numbers. The pilot's `wait` blocked while the host was idle, which adds about two minutes to its setup. A question box could get lost when a tester's call was cut off: it ended the pilot in its last stage and cost Moira two minutes in stage 3. Both were fixed for round 2. In round 2 the VM stopped all three testers at once, early in the theme stage. Their conversations were resumed where they stood, with the same personas; to them the laptop had gone to sleep. One persona of round 1 was a near copy of another and was replaced before the plugin was installed for it.

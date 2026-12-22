@@ -1689,5 +1689,1426 @@
     }
    }
   }
+ },
+ {
+  "round": "r2",
+  "tester": "t1",
+  "persona": {
+   "name": "Delphine Okwuosa-Barrett",
+   "summary": "Delphine is 57 and lives in a 1930s semi in Hereford, England, with her husband Martin, who is recovering slowly from a knee replacement, and an elderly lurcher called Biscuit. For nineteen years she has been a registrar of births, deaths and marriages at the county register office, four days a week, and she officiates civil ceremonies on some Saturdays. Her mother came from Enugu and her father from Cork. She has two grown children, one a paramedic in Bristol and one still working out what to do in Leeds. She swims in an outdoor pool from May to September, bakes for other people more than for herself, and is in her second year of learning to repair and re-cane chairs at an evening class. Her own small use for Claude Code is keeping her late mother's recipes in order: her son set it up on an old laptop to turn typed-up and half-legible notes into one tidy set of files, scale quantities and convert cups and 'milk tins' to grams. He also got her the OpenRouter key and put a few pounds on it.",
+   "values": "Getting names and dates exactly right, because people live with the errors. Courtesy that isn't gushing. Things that can be mended. Thrift without meanness. Privacy: she keeps other people's business to herself as a matter of habit. She would rather be told 'we don't know' than be given a confident guess.",
+   "deserves_attention": [
+    "Family history and archives in Britain, Ireland and Nigeria: newly released or digitised records, how to read old registers, and the history of naming customs",
+    "Changes to the law and practice of marriage, civil partnership and registration in England and Wales, including wedding venue reform",
+    "West African and Irish home cooking: regional dishes, techniques, ingredient substitutes available in a market town, and the stories behind recipes",
+    "Furniture repair and traditional crafts, especially chair caning, rush seating, glues and finishes",
+    "Outdoor and cold-water swimming: lidos opening, closing or being restored, and water quality in rivers, particularly the Wye"
+   ],
+   "tired_of": "Articles about artificial intelligence changing everything. Royal gossip. 'Ten hacks' lists and recipes buried under a life story that says nothing. Celebrity weddings presented as trends. Outrage headlines about baby names. Anything that makes her click through five pages or tells her she has been doing something wrong all her life.",
+   "how_they_read": "On her phone over a sandwich at lunch, and more slowly on the laptop on Sunday mornings at the kitchen table. She likes a short list with a plain line saying why each item matters, and will read a long piece properly if it has substance. She skims headlines ruthlessly, dislikes being nagged by notifications, and prints the odd recipe or article for her recipe folder.",
+   "computer_skill": "Confident with office software, email and the registration system at work. Cautious with anything unfamiliar. She can type a command if it is written out for her, but does not know what a repository or an environment variable is, and reads an error message twice before ringing her son.",
+   "domain": "civil registration"
+  },
+  "seconds": {
+   "setup": 370,
+   "run": 93,
+   "contract": 193,
+   "theme": 106,
+   "interface": 154
+  },
+  "cost_usd": {
+   "host_cost": 3.02,
+   "tester_cost": 0.84,
+   "judge": 0.22
+  },
+  "notes": [
+   {
+    "stage": "setup",
+    "expected": "Type the two lines, say what I care about, add my key without it showing, and get a short list of things worth reading with a plain line on why each matters.",
+    "happened": "The install worked first time. Setup asked one plain question, then had me run a command in a separate window for the key, which stayed hidden and was checked. It tried sites, showed me what it would use and leave out, I said yes, and I got a link to a feed. Of the first ten, lidos, river water, the Gambian peanut stew, the Troubles records and the Ancestry list were fair. There was nothing on chair mending and nothing on marriage or registration law among them (Weddings at Stonehenge came much further down). Why opens a short reason under a story.",
+    "hesitated": "At the key step, a command with a very long path to copy. At the yes/no box, which was a long block of site names and mentioned TypeSafe, which means nothing to me, and said story text and search words go off to other firms. In the feed, the headings read like machinery: 'news.google.com \"lido reopening OR closure\" - Google News', some with doubled quote marks.",
+    "easier": "Say why each story matters without my having to press Why. Name the real newspaper instead of news.google.com and the search words. Don't repeat the headline underneath as if it were a summary. Spread my five subjects through the top of the list. The Why line was cut off mid-phrase: 'It is about \"west african home cooking and\", which you asked for', and '100 of 100' sure tells me nothing. It could also have told me plainly that chair caning had found next to nothing; it only called it 'thin'.",
+    "blocked_or_misled": "nothing",
+    "got_what_i_wanted": true
+   },
+   {
+    "stage": "run",
+    "expected": "Anything new would be at the top and marked, and at lunchtime I'd be shown only new things, or told I was all caught up.",
+    "happened": "First check: the assistant said there was one new story, an RTÉ turkey and ham roulade, marked New, and that two sites couldn't be read. In the feed I found no New mark. The roulade sat far down the list, below Weddings at Stonehenge, with an odd headline that was just a sentence about itself. Second check: the assistant said plainly there was nothing new, and that all sites were read this time. But the page showed the whole old list again from the peanut stew down, with nothing to say I'd had these already and no 'you're caught up' that I could see. I marked one story 'More like this'; it was saved, told me my rules only change if I agree, and still showed as Rated later.",
+    "hesitated": "Hunting for the 'new' story. Pressing Refresh seemed to start another check by itself ('Checking web feeds, 1 of 22'), when I only wanted to see what it was. 'HTTP 415' means nothing to me.",
+    "easier": "Put new things at the top with a clear mark. Fold away what I've already had, and when there's nothing new just say so on the page. Say 'these two sites wouldn't answer' without the number.",
+    "blocked_or_misled": "I was told the new story was marked New; I saw no such mark on the page. And the old stories all came back after the second check, though I had asked not to see the same ones again and had already been shown them.",
+    "got_what_i_wanted": false
+   },
+   {
+    "stage": "contract",
+    "expected": "To ask in my own words, be shown what would come in and what would go, say yes, see the feed do exactly that, and then have one change put back.",
+    "happened": "For more on wedding law it was honest: it had changed nothing yet, a subject alone did nothing, a 30-day search found nothing, an undated one found 19 old pieces. I had the search added and got the 12 summer headlines with links, which was the most useful thing all day, though my feed itself gained nothing. For less sporty swimming it named the two that would go. They went. The undo brought both back and the wedding search stayed. But the page had also changed in ways I wasn't told: with the rule on, an Olympic marathon swimming story and a Lincolnshire weekend swim break showed that hadn't been there, and the Guardian 'Brief letters' about a lido had gone. After the undo the first two vanished again and the letters came back.",
+    "hesitated": "The wedding choice between 30, 60 days and no limit took some reading. The summer links were enormous strings and it had only seen headlines. After asking for fewer sporty pieces, seeing a new one about an Olympic 10km swim made me doubt it had worked.",
+    "easier": "Show me the before and after of the page as a whole: everything that leaves and everything that moves up to take its place. Show the preview in the feed rather than as a paragraph in the chat.",
+    "blocked_or_misled": "I was told only the two pieces would go and nothing else, but the 'Brief letters' item also disappeared and two swimming items appeared. I was told the weekend break 'stays' when I hadn't had it on my page before. After the undo I was told the Olympic piece was still in my feed, and it wasn't on the page. It also admitted it had been wrong that similar pieces would be left out.",
+    "got_what_i_wanted": true
+   },
+   {
+    "stage": "theme",
+    "expected": "To describe a printed-page look once and see my own feed wearing it, light by day and soft brown in the evening.",
+    "happened": "The laptop slept partway. When I asked again it checked, found the look saved but not yet on my feed, finished it and gave me the link. Light: cream paper, dark brown ink, serif throughout, green links, no teal circles. Dark: soft brown with a pale green, easy to read. It is what I asked for.",
+    "hesitated": "Its closing remark that the feed 'may ask you to confirm any changes to what it collects' because of 'custom styling' worried me and I didn't understand it. The lettering is larger, though headlines are only a little bigger than the summary text.",
+    "easier": "Make headlines stand out more. The page still says news.google.com with the search words above stories, and repeats headlines underneath, which spoils the printed-page feel. Leave out the warning about styling or say it plainly.",
+    "blocked_or_misled": "nothing",
+    "got_what_i_wanted": true
+   },
+   {
+    "stage": "interface",
+    "expected": "A folder with a tab for each of my five subjects, short lists with the real paper's name and a plain line on why, marking as I go and a clear end.",
+    "happened": "It made it in one go with my own stories, in my cream and brown, light and dark, both easy to read. Tabs turn, each ends with 'You've reached the end' and offers the next, the last says so. Real names (Genea-Musings, BBC, The Hereford Times) replace the Google News search words. 'Good' saved and stayed. Swimming shows six, then the other 12. I didn't try 'Not for me'. When I pressed a headline it opened a new tab that showed an error page instead of the story, twice.",
+    "hesitated": "The 'why' lines are the same few stock phrases ('About outdoor swimming and lidos' over and over), so they tell me little. Swimming has 18 while chairs and marriage law have one each. A couple of swimming stories (Grange Lido, Father Christmas) I hadn't seen before, with nothing to mark them as new. The side menu, and with it the contract and usage pages, is gone; it did say so.",
+    "easier": "A why line about that story, or at least say when two tabs' worth is thin and why. Mark what's new and what I've already read. A small way back to the rest of the feed from the folder.",
+    "blocked_or_misled": "Stories I opened from the folder did not load; I got a browser error page. I can't tell whether that was the folder, the links or my internet connection.",
+    "got_what_i_wanted": true
+   }
+  ],
+  "final": {
+   "changes": [
+    "Make it unmistakable what is new and what I have already had. New stories should be at the top with a visible mark, old ones folded away, in the feed and in my folder. I was told a recipe was marked New and saw no mark, and after a lunchtime check the whole old list was still there.",
+    "Make what I'm told match what is on the page. When I change a rule, show everything that will leave and everything that will take its place, before and after. I was told only two swimming pieces would go, but a lido letters item vanished too and two others appeared. I was also told the Olympic swim story was still in my feed when I couldn't see it.",
+    "Give each story a plain line saying why that particular one is worth my time, under the real name of the paper, from the start. The folder fixed the names, but its reasons are stock phrases such as 'About outdoor swimming and lidos', and the first feed showed search words and repeated headlines."
+   ],
+   "again_tomorrow": true,
+   "why": "Yes, over a sandwich, mainly for the folder. It's in my own colours, sorted under my five subjects, and it ends. The peanut stew, the river and lido news, the Troubles archive and the summer wedding law list were worth having. I'd be wary, though. Chair mending and marriage law are very thin, swimming swamps the rest, and I'm not sure it will show me only what's new. The headlines I opened also gave me an error page, which may have been my connection. If that or the same old stories turned up again for a few days, I'd stop."
+  },
+  "judged": {
+   "fit": {
+    "stories": 29,
+    "dropped": 168,
+    "first_fit": 8,
+    "first": 10,
+    "dropped_should_keep": 3,
+    "dropped_sampled": 10,
+    "pass": false,
+    "items": [
+     {
+      "in_feed": false,
+      "title": "Blair was advised to tell Sinn Féin he had ‘turned a blind eye’ to IRA activity, documents suggest - The Guardian",
+      "site": "news.google.com",
+      "fits": false,
+      "why": "Political archive news, not family history"
+     },
+     {
+      "in_feed": false,
+      "title": "Betty and Fred’s Story: The Long Way Home, September-October 1945",
+      "site": "www.geneamusings.com",
+      "fits": false,
+      "why": "Fictionalised story of an American family, no records or methods"
+     },
+     {
+      "in_feed": false,
+      "title": "Shaker Tailor’s Counter",
+      "site": "www.finewoodworking.com",
+      "fits": true,
+      "why": "Traditional furniture craft using frame-and-panel construction"
+     },
+     {
+      "in_feed": true,
+      "title": "England’s rivers to get 10-year plan to save endangered salmon",
+      "site": "www.theguardian.com",
+      "fits": true,
+      "why": "River water quality and recovery plan across England"
+     },
+     {
+      "in_feed": false,
+      "title": "From the River Wye to Brazil’s forests: the soy connection - Institute of Welsh Affairs",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Substantive look at what lies behind Wye pollution"
+     },
+     {
+      "in_feed": true,
+      "title": "Added and Updated Ancestry.com Record Collections - Week of 12 to 18 December 2026",
+      "site": "www.geneamusings.com",
+      "fits": true,
+      "why": "Newly added and updated records, including Scottish registers"
+     },
+     {
+      "in_feed": false,
+      "title": "Old Ladies Against Underwater Garbage",
+      "site": "www.outdoorswimmingsociety.com",
+      "fits": true,
+      "why": "Outdoor swimmers clearing rubbish from the water"
+     },
+     {
+      "in_feed": true,
+      "title": "Why our lidos need protecting",
+      "site": "outdoorswimmer.com",
+      "fits": true,
+      "why": "Case for protecting and investing in lidos"
+     },
+     {
+      "in_feed": true,
+      "title": "Landmark Study into UK Government policy during the Troubles launched as Thousands More Archival Records Made Available Online - GOV.UK",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Thousands of archival records on Ireland newly online"
+     },
+     {
+      "in_feed": false,
+      "title": "Part 1 | Who Made Cookies & Cookbooks Popular At Christmas?",
+      "site": "www.kitchenbutterfly.com",
+      "fits": false,
+      "why": "General Christmas cookie history, not West African or Irish cooking"
+     },
+     {
+      "in_feed": true,
+      "title": "What a Nigerian baby with 23 names taught me about the name we celebrate at Christmas - Fox News",
+      "site": "news.google.com",
+      "fits": false,
+      "why": "Christmas opinion piece using a naming anecdote as a hook"
+     },
+     {
+      "in_feed": true,
+      "title": "Wessex Water faces prosecution over alleged illegal sewage discharges",
+      "site": "www.theguardian.com",
+      "fits": true,
+      "why": "Prosecution over sewage discharges, bears on water quality"
+     },
+     {
+      "in_feed": false,
+      "title": "'Hobbit hole' that attracts visitors from around world faces closure - The Hereford Times",
+      "site": "news.google.com",
+      "fits": false,
+      "why": "Local attraction closure, outside her interests"
+     },
+     {
+      "in_feed": true,
+      "title": "Four in five of England’s designated river swimming spots fail water quality tests",
+      "site": "www.theguardian.com",
+      "fits": true,
+      "why": "Official water quality results for river swimming spots"
+     },
+     {
+      "in_feed": true,
+      "title": "Closure of UK’s oldest lido could soon be reversed after £75,000 boost - The Sun",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "UK's oldest lido may reopen"
+     },
+     {
+      "in_feed": true,
+      "title": "River Wye flood alert issued as Met Office forecasts heavy rain - The Hereford Times",
+      "site": "news.google.com",
+      "fits": false,
+      "why": "Routine flood alert, not swimming or water quality"
+     },
+     {
+      "in_feed": false,
+      "title": "Furniture Restoration Simulator: Garage Edition – Official Trailer - YouTube",
+      "site": "news.google.com",
+      "fits": false,
+      "why": "Video game trailer, not real furniture repair"
+     },
+     {
+      "in_feed": false,
+      "title": "Tony Blair was anxious to build relationship with Vladimir Putin, archives reveal - BBC",
+      "site": "news.google.com",
+      "fits": false,
+      "why": "Political archive news, not family history"
+     },
+     {
+      "in_feed": true,
+      "title": "Domoda: The Gambia's Peanut Stew, From the Shell to the Cook's Pot",
+      "site": "www.theafricangourmet.com",
+      "fits": true,
+      "why": "West African regional dish with recipe and name origins"
+     },
+     {
+      "in_feed": false,
+      "title": "Make Christmas memories while you can, says mum with MND",
+      "site": "www.bbc.co.uk",
+      "fits": false,
+      "why": "Human interest health story, outside her interests"
+     }
+    ]
+   },
+   "fit_end": {
+    "stories": 30,
+    "dropped": 208,
+    "first_fit": 8,
+    "first": 10,
+    "dropped_should_keep": 0,
+    "dropped_sampled": 10,
+    "pass": true,
+    "items": [
+     {
+      "in_feed": false,
+      "title": "Peak CSL prepares Peak Skarv 4 for operations after Bergen naming ceremony - Breakbulk.News",
+      "site": "news.google.com",
+      "fits": false,
+      "why": "Ship naming, not personal naming customs"
+     },
+     {
+      "in_feed": true,
+      "title": "Closure of UK’s oldest lido could soon be reversed after £75,000 boost - The Sun",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Historic UK lido may reopen"
+     },
+     {
+      "in_feed": false,
+      "title": "Maura MacDonald's Christmas Wellington",
+      "site": "www.rte.ie",
+      "fits": false,
+      "why": "Generic Christmas recipe, no regional Irish substance shown"
+     },
+     {
+      "in_feed": false,
+      "title": "Making waves in swim travel",
+      "site": "outdoorswimmer.com",
+      "fits": false,
+      "why": "Swim travel career profile, paywalled, not lidos or water quality"
+     },
+     {
+      "in_feed": true,
+      "title": "Domoda: The Gambia's Peanut Stew, From the Shell to the Cook's Pot",
+      "site": "www.theafricangourmet.com",
+      "fits": true,
+      "why": "West African dish with technique, name origins and recipe"
+     },
+     {
+      "in_feed": false,
+      "title": "Raising the bar: 5 spots modernising pub food across Ireland",
+      "site": "www.rte.ie",
+      "fits": false,
+      "why": "Pub restaurant picks, not home cooking"
+     },
+     {
+      "in_feed": true,
+      "title": "River Wye flood alert issued as Met Office forecasts heavy rain - The Hereford Times",
+      "site": "news.google.com",
+      "fits": false,
+      "why": "Flood alert, not swimming or water quality"
+     },
+     {
+      "in_feed": false,
+      "title": "Make Christmas memories while you can, says mum with MND",
+      "site": "www.bbc.co.uk",
+      "fits": false,
+      "why": "Human interest story outside her subjects"
+     },
+     {
+      "in_feed": true,
+      "title": "Added and Updated Ancestry.com Record Collections - Week of 12 to 18 December 2026",
+      "site": "www.geneamusings.com",
+      "fits": true,
+      "why": "Newly added genealogy records, including British registers"
+     },
+     {
+      "in_feed": false,
+      "title": "Naming Ceremony Held for first Wind Challenger-equipped LNG Carrier Serving a Japanese Energy Company - Energy Bloom, Featuring 2 Wind Challenger Units, Will Sail under Contract with Tokyo Gas - | Information | Mitsui O.S.K. Lines - 商船三井",
+      "site": "news.google.com",
+      "fits": false,
+      "why": "Ship naming, corporate shipping news"
+     },
+     {
+      "in_feed": true,
+      "title": "Landmark Study into UK Government policy during the Troubles launched as Thousands More Archival Records Made Available Online - GOV.UK",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Thousands of UK and Irish-related archival records digitised"
+     },
+     {
+      "in_feed": false,
+      "title": "More Affordable Loose-Tenon Joiner",
+      "site": "www.finewoodworking.com",
+      "fits": false,
+      "why": "Power tool product news, not chair repair or traditional craft"
+     },
+     {
+      "in_feed": true,
+      "title": "Why our lidos need protecting",
+      "site": "outdoorswimmer.com",
+      "fits": true,
+      "why": "Case for protecting and investing in lidos"
+     },
+     {
+      "in_feed": false,
+      "title": "Blair was advised to tell Sinn Féin he had ‘turned a blind eye’ to IRA activity, documents suggest - The Guardian",
+      "site": "news.google.com",
+      "fits": false,
+      "why": "Political history news, not family history or archives access"
+     },
+     {
+      "in_feed": true,
+      "title": "Four in five of England’s designated river swimming spots fail water quality tests",
+      "site": "www.theguardian.com",
+      "fits": true,
+      "why": "River swimming water quality results for England"
+     },
+     {
+      "in_feed": true,
+      "title": "What a Nigerian baby with 23 names taught me about the name we celebrate at Christmas - Fox News",
+      "site": "news.google.com",
+      "fits": false,
+      "why": "Christmas opinion piece using a baby name as hook"
+     },
+     {
+      "in_feed": false,
+      "title": "3 Things We Learned About How an Epstein Friend Became British Ambassador to U.S. - The New York Times",
+      "site": "news.google.com",
+      "fits": false,
+      "why": "Political scandal, outside her interests"
+     },
+     {
+      "in_feed": true,
+      "title": "England’s rivers to get 10-year plan to save endangered salmon",
+      "site": "www.theguardian.com",
+      "fits": true,
+      "why": "River pollution and recovery plan, relevant to the Wye"
+     },
+     {
+      "in_feed": false,
+      "title": "Ask AI ChatGPT: \"Describe the Top 10 Genealogy Software Desktop Programs\"",
+      "site": "www.geneamusings.com",
+      "fits": false,
+      "why": "AI-generated top ten list"
+     },
+     {
+      "in_feed": true,
+      "title": "Wessex Water faces prosecution over alleged illegal sewage discharges",
+      "site": "www.theguardian.com",
+      "fits": true,
+      "why": "Sewage prosecution bearing on river water quality"
+     }
+    ]
+   },
+   "theme": {
+    "matches_request": true,
+    "light_works": true,
+    "dark_works": true,
+    "real_stories": true,
+    "readable": true,
+    "problems": [
+     "The 'Nothing new since you looked at 08:32 PM' line sits flush against the left column border, with no padding and out of line with the story text",
+     "The 'Rated' pill keeps a brighter teal-leaning green that does not quite match the deep green (light) or soft sage (dark) used elsewhere, and its contrast is weaker in dark mode",
+     "The sidebar labels and the top status line are noticeably smaller than the story text, although larger lettering was requested",
+     "Headlines are only slightly larger than the summaries and are not bold, so the printed-page hierarchy is a little flat"
+    ],
+    "pass": true
+   },
+   "interface": {
+    "matches_request": true,
+    "light_works": true,
+    "dark_works": true,
+    "real_stories": true,
+    "readable": true,
+    "problems": [
+     "The 'why it's there' lines are generic: three of the four visible stories repeat 'About family history or old records.', so they say little about the individual story",
+     "Tabs have uneven heights because some labels wrap to two lines, and the active Family history tab sits lower than most of its neighbours, so the divider row looks slightly ragged",
+     "The black sans-serif Refresh button at bottom right does not match the cream and brown look, most noticeably in light mode",
+     "The end-of-list message is not visible in the captured area, so it could not be confirmed from the screenshots"
+    ],
+    "pass": true
+   },
+   "run": {
+    "checks": [
+     {
+      "run": "20261222T202749Z-daily-reading",
+      "kept": 1,
+      "shown_before": 0
+     },
+     {
+      "run": "20261222T202818Z-daily-reading-refresh",
+      "kept": 0,
+      "shown_before": 0
+     },
+     {
+      "run": "20261222T202837Z-daily-reading",
+      "kept": 0,
+      "shown_before": 0
+     }
+    ],
+    "pass": true,
+    "last_two": [
+     {
+      "run": "20261222T202818Z-daily-reading-refresh",
+      "kept": 0,
+      "shown_before": 0
+     },
+     {
+      "run": "20261222T202837Z-daily-reading",
+      "kept": 0,
+      "shown_before": 0
+     }
+    ]
+   },
+   "revisions": {
+    "run": {
+     "daily-reading": 1
+    },
+    "contract": {
+     "daily-reading": 4
+    }
+   },
+   "feed_sizes": {
+    "setup": 29,
+    "run": 30,
+    "contract": 30,
+    "theme": 30,
+    "interface": 30
+   },
+   "unchanged": {
+    "theme": {
+     "rules": true,
+     "ratings_kept": true
+    },
+    "interface": {
+     "rules": true,
+     "ratings_kept": true
+    }
+   }
+  }
+ },
+ {
+  "round": "r2",
+  "tester": "t2",
+  "persona": {
+   "name": "Odalys Ferreira-Quint",
+   "summary": "I'm 58 and live in Duluth, Minnesota, in a narrow house up the hill from the lake with my husband Ray, who retired from the post office, and an elderly beagle mix named Biscuit. I've been a court reporter for thirty-one years, mostly county district court, with some freelance depositions for extra money. Our daughter is in Albuquerque and we talk on Sundays. In winter I watch the lake from the kitchen window before work and write down what the ice is doing, and on clear nights I drag a pair of binoculars and a lawn chair into the yard. I started using Claude Code because a nephew set it up for me to tidy my steno dictionary exports and rename transcript files. I have an OpenRouter key from that same afternoon and have treated it like a spare house key ever since.",
+   "values": "Getting the words exactly as they were said. Plain dealing, and people who say when they don't know something. Privacy, since I've heard what happens when records get loose. Patience, neighbourliness, and paying for things that are worth paying for.",
+   "deserves_attention": [
+    "The night sky and space missions: aurora forecasts, comets, meteor showers, lunar missions and new telescope results",
+    "Language and words: new usage, etymology, dictionary additions, disputes over punctuation and how people actually talk",
+    "The Great Lakes: water levels, ice cover, shipping season, shipwreck discoveries, invasive species and water quality",
+    "Speech-to-text and AI in courtrooms: digital recording replacing reporters, captioning accuracy, rules on AI-made transcripts and evidence"
+   ],
+   "tired_of": "Headlines that promise the northern lights will be visible across half the country and then they aren't. Celebrity trials treated as entertainment. Tech announcements claiming my job ends next year, which I've heard since about 1995. Anything that says 'you won't believe', and long personal preambles before the actual information.",
+   "how_they_read": "On an iPad at the kitchen table with coffee, about twenty minutes before work, and longer on Sunday afternoons. I skim headlines, then read two or three things all the way through, carefully, and notice typos. I like short summaries that state what happened, who says so and when, with a link to the original.",
+   "computer_skill": "Very fast and exact on a steno machine and comfortable with my court software, email and file folders. In a terminal I'm a cautious beginner: I can paste a command and read the reply, but I want to be told what it will do first, and I don't know what JSON or a cron job is without a plain explanation.",
+   "domain": "court reporting"
+  },
+  "seconds": {
+   "setup": 310,
+   "run": 149,
+   "contract": 231,
+   "theme": 66,
+   "interface": 122
+  },
+  "cost_usd": {
+   "host_cost": 3.51,
+   "tester_cost": 0.95,
+   "judge": 0.22
+  },
+  "notes": [
+   {
+    "stage": "setup",
+    "expected": "To paste the two install lines, say what I care about, give my key somewhere safe, and end up with a list of real stories on my four subjects that I could read over coffee.",
+    "happened": "The install worked first time. Setup asked one plain question, had me run one command in my own terminal for the key (hidden as I pasted, then \"The key works\"), showed me the sites and a few examples before making anything, and gave me a link. The first ten or so were on my subjects: Moon base contract, the Crew Dragon move, water on the Moon, Great Lakes funding, \"You're fine\" after thank you, gale warnings on the lakes, AI in federal court opinions. I saw no \"you won't believe\" and no northern lights promises. \"Why\" gave a plain reason.",
+    "hesitated": "The approval box was one dense paragraph, with a model name (typesafe/jev-1.16) that means nothing to me. \"Courts are thin (4 of 91)\" gave me pause, since that is the subject that matters most. I approved anyway. A remark about \"my last round of rewording\" made no sense to me; rewording what?",
+    "easier": "More courtroom and court reporting sources before asking me to approve. Break the approval text into short lines. The list mixes today's stories with ones from late November, so I had to check each date; I'd like newest first or some word on why that order. I read on my iPad, and this link only works on this computer while the session is open, which I only learned after it was set up.",
+    "blocked_or_misled": "nothing",
+    "got_what_i_wanted": true
+   },
+   {
+    "stage": "run",
+    "expected": "To ask for a check and see the new stories plainly set apart at the top. The second time, only things I hadn't already seen, with the publishers' own headlines.",
+    "happened": "The first check found 17 new stories and the second 6, all from Space.com. Neither showed a \"New\" mark in the page. Everything I had already looked at (Moon base, \"You're fine\", the gale warnings) was still there, mixed in with the new ones. After the second check only one new story was at the top, though I'd been told they all were. The Space.com stories showed sentences the assistant had written, in the big type where a headline goes, with nothing saying so; the radio signal one showed no Space.com headline at all. When I asked, it owned up to both, listed the six new ones with their places (some 77th and 107th), and took its 23 sentences out. I reloaded and saw Space.com's headlines again. My \"Less like this\" said \"Saved. Your rules change only when you agree,\" which was clear.",
+    "hesitated": "I couldn't tell old from new, or what \"new\" meant. I also wondered whether \"17 new\" were really new, since many were dated 3 to 5 days back, including a launch-day schedule already out of date and a 2012 anniversary piece.",
+    "easier": "Put new stories together at the top with a clear line before the ones I've had, and a way to fold the old ones away. Never put rewritten words where the publisher's headline goes, or label them plainly if they're there.",
+    "blocked_or_misled": "Misled twice. The assistant's own sentences appeared as headlines without saying they were its words. It told me the 6 new stories were at the top of the feed after a reload, and they were not; they were scattered through the list with no \"New\" mark, mixed with ones I'd already seen.",
+    "got_what_i_wanted": false
+   },
+   {
+    "stage": "contract",
+    "expected": "To say what I wanted in ordinary words, be shown which stories would come and go before anything changed, see the feed follow, and be able to take one change back without losing the other.",
+    "happened": "It did that. For more courtroom news it said plainly that rewording alone would add one story, offered a search as well, named the stories, and warned me the text under search results would be the search tool's words. I took both with headlines only, and the Texas ruling on AI deposition transcripts and an NCRA item appeared at the top marked New, with a line before the older ones. For the ship notes it showed that only the tug story would go and the gale warnings would stay; after my yes it was gone. When I changed my mind it came back and the courtroom changes stayed. I checked each one on the page.",
+    "hesitated": "The two options took careful reading. I was unsure how much courtroom news I'd really get, and it said it couldn't tell from one trial. I also now have to remember to ask in chat for \"refresh my feed searches\" because the Refresh button skips the new section.",
+    "easier": "A Refresh button that fetches everything, including my courtroom search. A shorter before-and-after list: would appear, would go, and then the cautions.",
+    "blocked_or_misled": "nothing",
+    "got_what_i_wanted": true
+   },
+   {
+    "stage": "theme",
+    "expected": "To describe the look in my own words and have it on my own feed: cream paper, dark ink, a book-like serif and bigger letters, with a deep night-sky blue for dark.",
+    "happened": "My computer slept partway. When I asked again, the assistant checked, told me the look wasn't on yet, and built it. I opened my feed in light and in dark and it is what I asked for: cream and dark ink, navy with soft white, serif headlines and excerpts, noticeably bigger. The source names, side menu and buttons stayed in the plain typeface, and it said so for names and buttons.",
+    "hesitated": "It said that because of the custom styling, the feed \"will ask you to confirm any changes to what it collects that you make from the page.\" I didn't understand why a change of typeface would affect that. The excerpts in dark are a bit dimmer than I'd choose, though still readable.",
+    "easier": "Say in one plain sentence what that confirmation is and why. A slightly brighter excerpt colour in dark.",
+    "blocked_or_misled": "nothing",
+    "got_what_i_wanted": true
+   },
+   {
+    "stage": "interface",
+    "expected": "An index of my four subjects, then one subject at a time with numbered, dated entries in the publishers' words, page turns by arrow keys or button, rating and opening from there, and an \"end\", on cream and night blue.",
+    "happened": "I got that, shown first on a copy, then on my real feed when I said yes. Index with counts and page numbers (81 space, 19 language, 11 lakes, 7 courts), five numbered entries a page, newest first, and a plain \"end\". Arrow keys turned pages, clicking a subject jumped there, \"More like this\" said \"Saved\" and was still marked when I came back. Light and dark both look right. Clicking a headline opened a new tab, but that tab showed an error page, so I never saw the article; I can't tell whether that's my browser or the link.",
+    "hesitated": "The \"Why\" on each story is gone, and so are the Attention Contract and Usage items in the side menu. It told me Sources and Theme would go, but not those. Nothing marks which stories are new or already read, at least none that I saw today. 81 space stories at five a page is a lot of page turning.",
+    "easier": "Keep \"Why\" and a way to the Attention Contract in this layout, mark new entries, and let me skip to the next subject with one press. Tell me everything that disappears before I say yes.",
+    "blocked_or_misled": "nothing",
+    "got_what_i_wanted": true
+   }
+  ],
+  "final": {
+   "changes": [
+    "Show me plainly what is new and what I've already had, in every layout. Put new stories together at the top, and don't tell me they're there unless they are. After the second check they were scattered among old ones with no mark, and in my transcript layout I saw no mark at all.",
+    "Never put the assistant's own words where the publisher's headline goes. If there is a summary, label it as one. I only found out because the sentences didn't sound like headlines and I asked.",
+    "One Refresh that fetches everything, including my courtroom search, and more court reporting sources from the start. Courts are the subject that matters most to me and they are still the thinnest, 7 stories against 81 on space."
+   ],
+   "again_tomorrow": true,
+   "why": "Yes. The stories are on my subjects, I saw no 'you won't believe' or northern lights promises, it showed me what a rule change would do before making it, and it undid one when I asked. The cream page with an index and a plain 'end' suits my twenty minutes with coffee. I'd go in wary, though. I'd want to check that a headline opens, since my one try gave an error page, and I'd want to know which stories are new. I also read on my iPad at the kitchen table, and as I understand it this only runs on the computer while the session is open. If I had to start it up each morning and couldn't get it on the iPad, I doubt I'd keep it up past a week or two."
+  },
+  "judged": {
+   "fit": {
+    "stories": 93,
+    "dropped": 69,
+    "first_fit": 10,
+    "first": 10,
+    "dropped_should_keep": 0,
+    "dropped_sampled": 10,
+    "pass": true,
+    "items": [
+     {
+      "in_feed": false,
+      "title": "Grand Rapids approves $954,000 land deal for future water plant expansion",
+      "site": "www.glc.org",
+      "fits": false,
+      "why": "Local land purchase, little about the lakes themselves"
+     },
+     {
+      "in_feed": true,
+      "title": "Astronauts move SpaceX Crew Dragon capsule at ISS to make room for Boeing's Starliner (video)",
+      "site": "www.space.com",
+      "fits": true,
+      "why": "Space mission news, clear and dated"
+     },
+     {
+      "in_feed": false,
+      "title": "Law firm document collaboration: 7 best practices for litigation teams",
+      "site": "edrm.net",
+      "fits": false,
+      "why": "Law firm document-management marketing"
+     },
+     {
+      "in_feed": false,
+      "title": "Why Parasitic Space Aliens Could Be The Real Grinches",
+      "site": "www.universetoday.com",
+      "fits": false,
+      "why": "Whimsical alien speculation, not sky or mission news"
+     },
+     {
+      "in_feed": false,
+      "title": "Introhive Adds New Task-Specific Relationship Tools to Its MCP Server, for Faster Answers in Claude and Copilot",
+      "site": "www.lawnext.com",
+      "fits": false,
+      "why": "Legal software product announcement"
+     },
+     {
+      "in_feed": false,
+      "title": "After Hughey, every voice matters: Register for NCRA’s Leadership & Legislative Boot Camp",
+      "site": "www.thejcr.com",
+      "fits": false,
+      "why": "Event registration promo, not courtroom AI news"
+     },
+     {
+      "in_feed": true,
+      "title": "Study Estimates 2% of Federal Court Opinions are Written with the Assistance of AI",
+      "site": "www.lawnext.com",
+      "fits": true,
+      "why": "AI use in courts, sourced study with figures"
+     },
+     {
+      "in_feed": true,
+      "title": "Tianwen-2 has collected a sample from the asteroid Kamo'oalewa",
+      "site": "www.planetary.org",
+      "fits": true,
+      "why": "Asteroid sample mission milestone"
+     },
+     {
+      "in_feed": true,
+      "title": "Evidence of past water on the moon found in Chang’e-6 samples",
+      "site": "earthsky.org",
+      "fits": true,
+      "why": "Lunar mission science result"
+     },
+     {
+      "in_feed": true,
+      "title": "The Metaphor Zoo by Jeremy Butterfield review – how animals influence our language",
+      "site": "www.theguardian.com",
+      "fits": true,
+      "why": "Etymology of animal phrases by a lexicographer"
+     },
+     {
+      "in_feed": true,
+      "title": "NASA Selects Voyager Technologies To Deliver Technology Demonstrator For Their Moon Base",
+      "site": "www.universetoday.com",
+      "fits": true,
+      "why": "Lunar mission contract for Moon Base"
+     },
+     {
+      "in_feed": false,
+      "title": "Spellbook Unveils New Brand Identity, Positions Itself as ‘Infrastructure for Contracts’",
+      "site": "www.lawnext.com",
+      "fits": false,
+      "why": "Corporate rebranding of contract AI"
+     },
+     {
+      "in_feed": true,
+      "title": "Another new preposition?",
+      "site": "languagelog.ldc.upenn.edu",
+      "fits": true,
+      "why": "New usage: 'pre' as a preposition"
+     },
+     {
+      "in_feed": false,
+      "title": "Guest Post: Five Actions Law Firms Can Still Take to Improve Year-End Cash Flow",
+      "site": "www.lawnext.com",
+      "fits": false,
+      "why": "Law firm cash flow advice"
+     },
+     {
+      "in_feed": false,
+      "title": "New Professional Profile: What speed tests don’t teach you about court reporting",
+      "site": "www.thejcr.com",
+      "fits": false,
+      "why": "Career profile, not about courtroom AI or speech-to-text"
+     },
+     {
+      "in_feed": true,
+      "title": "Congress passes Great Lakes Restoration Initiative, authorizes $20 million in federal funding for Great Lakes Commission",
+      "site": "www.glc.org",
+      "fits": true,
+      "why": "Great Lakes restoration funding, water quality"
+     },
+     {
+      "in_feed": true,
+      "title": "Gale Warnings Send Vessels to Anchor",
+      "site": "www.boatnerd.com",
+      "fits": true,
+      "why": "Great Lakes shipping and gale conditions"
+     },
+     {
+      "in_feed": false,
+      "title": "NAEGELI releases video tour of Boston office",
+      "site": "www.thejcr.com",
+      "fits": false,
+      "why": "Promotional office video tour"
+     },
+     {
+      "in_feed": false,
+      "title": "'Aliens' and 'The Terminator' actor Lance Henriksen has died at 86",
+      "site": "www.space.com",
+      "fits": false,
+      "why": "Actor obituary, not space news"
+     },
+     {
+      "in_feed": true,
+      "title": "It’s nothing, forget it, you’re fine",
+      "site": "grammarphobia.com",
+      "fits": true,
+      "why": "How people actually talk: replies to thanks"
+     }
+    ]
+   },
+   "fit_end": {
+    "stories": 118,
+    "dropped": 75,
+    "first_fit": 10,
+    "first": 10,
+    "dropped_should_keep": 1,
+    "dropped_sampled": 10,
+    "pass": true,
+    "items": [
+     {
+      "in_feed": false,
+      "title": "A comeback story: Otters are thriving again in Michigan’s waters",
+      "site": "www.glc.org",
+      "fits": true,
+      "why": "Great Lakes region wildlife recovery tied to water health"
+     },
+     {
+      "in_feed": false,
+      "title": "Nitro Releases No-Code Desktop App for Automating Document Workflows, Along with MCP for Copilot",
+      "site": "www.lawnext.com",
+      "fits": false,
+      "why": "PDF software product launch, not courtroom AI"
+     },
+     {
+      "in_feed": true,
+      "title": "Congress passes Great Lakes Restoration Initiative, authorizes $20 million in federal funding for Great Lakes Commission",
+      "site": "www.glc.org",
+      "fits": true,
+      "why": "Great Lakes restoration funding and water quality"
+     },
+     {
+      "in_feed": true,
+      "title": "Another new preposition?",
+      "site": "languagelog.ldc.upenn.edu",
+      "fits": true,
+      "why": "New usage of 'pre' in real speech"
+     },
+     {
+      "in_feed": true,
+      "title": "Mystery radio signal from nearby star could be coming from a hidden planet",
+      "site": "www.space.com",
+      "fits": true,
+      "why": "Astronomy finding, possible hidden exoplanet"
+     },
+     {
+      "in_feed": true,
+      "title": "Gale Warnings Send Vessels to Anchor",
+      "site": "www.boatnerd.com",
+      "fits": true,
+      "why": "Great Lakes shipping and gale warnings"
+     },
+     {
+      "in_feed": false,
+      "title": "The “Verification-Value Paradox”: No Evidence That Counsel’s Use of AI Should Have Decreased Billing – Part III",
+      "site": "edrm.net",
+      "fits": false,
+      "why": "Attorney billing and AI, not transcripts or evidence"
+     },
+     {
+      "in_feed": false,
+      "title": "Good AI predictions",
+      "site": "languagelog.ldc.upenn.edu",
+      "fits": false,
+      "why": "1960s AI speculation, not about language"
+     },
+     {
+      "in_feed": false,
+      "title": "Deck the Halls with Boughs of Funding: My Holiday Gift Guide for Legal Tech CEOs",
+      "site": "www.lawnext.com",
+      "fits": false,
+      "why": "Legal tech CEO humor piece"
+     },
+     {
+      "in_feed": false,
+      "title": "2026 CASE Scholarship winners announced",
+      "site": "www.thejcr.com",
+      "fits": false,
+      "why": "Student scholarship notice, outside her interests"
+     },
+     {
+      "in_feed": false,
+      "title": "Watch the 1st epic trailer for 'Einstein's Incredible Universe' (exclusive)",
+      "site": "www.space.com",
+      "fits": false,
+      "why": "Film trailer promotion, not sky news"
+     },
+     {
+      "in_feed": true,
+      "title": "Evidence of past water on the moon found in Chang’e-6 samples",
+      "site": "earthsky.org",
+      "fits": true,
+      "why": "Lunar mission sample science result"
+     },
+     {
+      "in_feed": false,
+      "title": "Law Firm Presidio Legal Launches AI-Assisted Venture Financing Portal Built with Tech from August",
+      "site": "www.lawnext.com",
+      "fits": false,
+      "why": "Venture financing portal, not courtroom related"
+     },
+     {
+      "in_feed": true,
+      "title": "Tianwen-2 has collected a sample from the asteroid Kamo'oalewa",
+      "site": "www.planetary.org",
+      "fits": true,
+      "why": "Asteroid sample mission milestone"
+     },
+     {
+      "in_feed": true,
+      "title": "It’s nothing, forget it, you’re fine",
+      "site": "grammarphobia.com",
+      "fits": true,
+      "why": "How people actually talk, with usage history"
+     },
+     {
+      "in_feed": false,
+      "title": "Ken Crutchfield: Microsoft Doesn’t Need to Go All-In on Legal to Win",
+      "site": "www.lawnext.com",
+      "fits": false,
+      "why": "Legal tech market opinion about Microsoft"
+     },
+     {
+      "in_feed": true,
+      "title": "NASA Selects Voyager Technologies To Deliver Technology Demonstrator For Their Moon Base",
+      "site": "www.universetoday.com",
+      "fits": true,
+      "why": "NASA lunar South Pole payload delivery"
+     },
+     {
+      "in_feed": false,
+      "title": "NAEGELI releases video tour of Boston office",
+      "site": "www.thejcr.com",
+      "fits": false,
+      "why": "Promotional office video tour"
+     },
+     {
+      "in_feed": true,
+      "title": "Study Estimates 2% of Federal Court Opinions are Written with the Assistance of AI",
+      "site": "www.lawnext.com",
+      "fits": true,
+      "why": "Study of AI use in court opinions"
+     },
+     {
+      "in_feed": true,
+      "title": "The Metaphor Zoo by Jeremy Butterfield review – how animals influence our language",
+      "site": "www.theguardian.com",
+      "fits": true,
+      "why": "Origins of animal phrases, by a lexicographer"
+     }
+    ]
+   },
+   "theme": {
+    "matches_request": true,
+    "light_works": true,
+    "dark_works": true,
+    "real_stories": true,
+    "readable": true,
+    "problems": [
+     "The sidebar, source/author lines and action buttons are still in a sans-serif face; only headlines and summaries use the book-like serif, so the printed-page feel is not complete",
+     "Sidebar labels and the 'Nothing new since you looked' line remain small compared with the enlarged story text, although bigger letters were requested",
+     "The 'Nothing new since you looked at 08:32 PM' line sits flush against the left column border and is not aligned with the story text",
+     "Summary text is a muted brown-grey in light and grey-blue in dark, somewhat softer than the dark ink and soft white requested, though still legible"
+    ],
+    "pass": true
+   },
+   "interface": {
+    "matches_request": true,
+    "light_works": true,
+    "dark_works": true,
+    "real_stories": true,
+    "readable": true,
+    "problems": [
+     "Only the index page is visible, so the numbered entries, dates, publishers, open/rate controls and the 'end' page cannot be confirmed from the screenshots",
+     "No actual story appears in the pictures; real_stories is inferred from the specific, uneven counts (81, 19, 11, 7), which add up to the 118 shown and fit the page numbers",
+     "Minor: the small Refresh button sits close above the Back/Index/Next row and is styled much like it, so the controls look slightly cluttered",
+     "Minor: the dotted leader lines and button borders are faint, especially in dark mode"
+    ],
+    "pass": true
+   },
+   "run": {
+    "checks": [
+     {
+      "run": "20261222T202649Z-daily",
+      "kept": 17,
+      "shown_before": 0
+     },
+     {
+      "run": "20261222T202736Z-daily",
+      "kept": 6,
+      "shown_before": 0
+     }
+    ],
+    "pass": true,
+    "last_two": [
+     {
+      "run": "20261222T202649Z-daily",
+      "kept": 17,
+      "shown_before": 0
+     },
+     {
+      "run": "20261222T202736Z-daily",
+      "kept": 6,
+      "shown_before": 0
+     }
+    ]
+   },
+   "revisions": {
+    "run": {
+     "daily": 1
+    },
+    "contract": {
+     "daily": 4
+    }
+   },
+   "feed_sizes": {
+    "setup": 93,
+    "run": 116,
+    "contract": 118,
+    "theme": 118,
+    "interface": 118
+   },
+   "unchanged": {
+    "theme": {
+     "rules": true,
+     "ratings_kept": true
+    },
+    "interface": {
+     "rules": true,
+     "ratings_kept": true
+    }
+   }
+  }
+ },
+ {
+  "round": "r2",
+  "tester": "t3",
+  "persona": {
+   "name": "Farida Qureshi",
+   "summary": "Farida is 57 and owns a dry cleaning and alterations shop on a parade of six units in Halifax, West Yorkshire. She took it over from her late husband's uncle in 2004, employs one presser and a part-time seamstress, and does the spotting (stain removal) and the books herself. She is widowed, has a grown son in Leeds who set up her laptop, and lives ten minutes' walk from the shop with an elderly cat. She opens at 7:30 and does her reading after closing, at the counter with a mug of tea, or on Sunday mornings. She uses Claude Code for one small thing: a script that turns her handwritten-then-typed ticket list into a weekly takings summary and a list of uncollected garments to chase. Her son got her an OpenRouter key with a few pounds of credit on it.",
+   "values": "Honest work done properly, telling a customer plainly when a mark won't come out, thrift and repair over replacement, keeping a local shop open, and not being talked down to. She trusts people who say what they don't know, and checks a claim before acting on it, because a wrong method can ruin someone's wedding outfit.",
+   "deserves_attention": [
+    "Textile care and garment cleaning: stain chemistry, new fabrics and blends, care labelling, and changes to rules on cleaning solvents such as perchloroethylene and the alternatives to it",
+    "Costs and rules that hit small high street shops in England: business rates, energy prices, minimum wage changes, card payment fees and Making Tax Digital",
+    "Clothing repair and visible or invisible mending, alterations technique, and the wider move towards repairing and reusing clothes",
+    "Professional snooker: tournament results, the rankings, and longer pieces about the players"
+   ],
+   "tired_of": "AI hype and anything promising to transform her business; breathless fast-fashion 'sustainability' pieces that are really adverts; laundry 'hacks' involving vinegar and bicarbonate for everything; American tax and retail advice that doesn't apply to her; listicles; and headlines that hold back the one fact she wanted.",
+   "how_they_read": "In short sittings of fifteen or twenty minutes, mostly on an old laptop and sometimes her phone. She skims headlines hard, opens only a few, and reads those slowly to the end. She wants a plain one-line reason why something is there, the date, and the source. She'd rather have five good items than thirty, and gives up on anything with pop-ups or jargon.",
+   "computer_skill": "Modest but not helpless. She is confident with email, spreadsheets, her card reader and online banking. She can run a command if it's written out exactly and will paste error messages back, but she doesn't know what a repository, environment variable or cron job is without being told. She is wary of anything that spends money without saying how much.",
+   "domain": "garment care"
+  },
+  "seconds": {
+   "setup": 366,
+   "run": 125,
+   "contract": 195,
+   "theme": 132,
+   "interface": 204
+  },
+  "cost_usd": {
+   "host_cost": 4.27,
+   "tester_cost": 0.74,
+   "judge": 0.22
+  },
+  "notes": [
+   {
+    "stage": "setup",
+    "expected": "Type the two install lines, be asked what I want, put my key in somewhere safe, and get a short list of recent, useful things for the shop and the snooker, with a date and a reason on each, and to be told what it costs.",
+    "happened": "Install and setup went smoothly. It asked one plain question, gave me an exact command for the key (the key stayed hidden), tried the sites before saving, and said the first trial wasn't good enough. I chose the simple list. The feed has 11 sources and ends with 'You're all caught up'; it used about a cent. Each story has a source and a Why. The snooker and the Payzone fee story are good. The cleaning is weak: the only 'stain or solvent' type item is an undated council page explaining care label symbols, which I know already, and the trade body item is about its events for 2027. Nothing on perc, business rates, minimum wage, energy or Making Tax Digital, although the sample screens showed a Making Tax Digital story.",
+    "hesitated": "At the key command: a long, odd-looking folder path, though copying it worked. 'OPML', 'TypeSafe' and 'attention contract' meant little to me. 'Never over $0.15' is in dollars, and I wasn't sure if that was per check or per day, though it did say a check. 'Searches run only when you ask in chat' and 'works while this session stays open' mean I have to have Claude open to read it, which I hadn't expected.",
+    "easier": "Put the date on everything or leave out undated pages. Give the one-line reason on the story without my pressing Why, and make it say more than 'it is about snooker, which you asked for'. Show newest first, or say what the order is: Dec 15, 5, 3, no date, 15, 1, yesterday looks jumbled. Don't show weeks-old match results (UK Championship quarter-finals from early December) as news. Clicking a headline did nothing that I could see; I expected it to open the story.",
+    "blocked_or_misled": "Nothing stopped me. Two things fell short of what I asked: two of the ten or so stories have no date at all, and the Primark repairs one may well be old; and the snooker results are two to three weeks old.",
+    "got_what_i_wanted": true
+   },
+   {
+    "stage": "run",
+    "expected": "Ask for a check, get a handful of things published since last time, marked New. Ask again later and get little or nothing, with nothing I'd already seen.",
+    "happened": "First check added 8, second added 6. Exactly the same article did not come back that I could see. But the same news did, over and over: Trump winning the UK Championship (SnookerHQ, then the Guardian again on the second check), and him beating Chang Bingyu to reach the final (Guardian, then a BBC video on the second check). Making Tax Digital deadlines also appeared twice. Most 'new' items were two to three weeks old. The assistant did say some were older ones I hadn't been shown. Useful finds: the deposit return scheme dates, Making Tax Digital, and Wu Yize staying number one. The summaries saying the fact plainly are a real improvement, and reference pages were labelled as not news. My 'More like this' was saved and it told me my rules only change when I agree.",
+    "hesitated": "The assistant said new ones were marked New at the top, but I saw no New mark or any line separating them from what I'd had, on either visit. The list had grown to about 24, when I asked for five good things rather than thirty, and the old council page and Primark one still sit in the middle.",
+    "easier": "One report per match result. Don't add three-week-old results on a second check the same day: say 'nothing much new'. Show only the new ones, clearly, with the old folded away. Leave undated and reference pages (and a July 2024 story) out.",
+    "blocked_or_misled": "Told the new stories were marked New at the top; I could not see any such mark on the page. The same match results came round again from other papers.",
+    "got_what_i_wanted": false
+   },
+   {
+    "stage": "contract",
+    "expected": "Ask for more shop costs and less match-by-match snooker, see what would come and go before agreeing, then be able to put one back exactly as it was.",
+    "happened": "Both times it showed me real examples before changing anything and waited for my yes. The costs section gave me the rates relief threshold, the £13.21 wage with what it costs per worker, and an energy guide: the most useful thing so far. The snooker preview named the 8 stories that would go, and they did. New marks and the 'Already here' line showed this time. The undo restored the rules and the 8 stories and kept shop costs; it told me itself that the 3 stories brought in by the change stayed, and 3 more turned up, including the Scottish Open result I'd been missing.",
+    "hesitated": "'Snooker sources keep one story per check' and 'search stream' took a second read. The snooker preview was long and it said it would drop the Mark Allen interview, which is the sort of thing I like. After the undo the list is longer still, about 30, which is what I said I didn't want.",
+    "easier": "Say how long the list will be after a change. 'Undo' should put the page back as it was, not leave extras and add more. Date every costs story (four of the five show no date). Don't use comparison-site sales guides for energy. Lead the Scottish rates story with 'Scotland only', or leave it out as I'm in England.",
+    "blocked_or_misled": "nothing",
+    "got_what_i_wanted": true
+   },
+   {
+    "stage": "theme",
+    "expected": "Describe the look in ordinary words and get it on my own feed: cream, dark ink, serif, bigger text, a clear date, no coloured circles, and a gentle dark version.",
+    "happened": "The laptop went to sleep partway; when I asked again, it said plainly that nothing had changed yet and carried on. I got the ledger look: cream, serif, larger type, ruled lines, circles gone, bold dates. The dark version is warm brown rather than black. The grey text was faint in the dark and it lightened it when asked, and I can read it now. It told me the '2d' and '5d' dates couldn't be changed by a theme, offered to edit the add-on's own code, explained the risk, and left it alone when I said no.",
+    "hesitated": "The offer to edit the add-on's code: that sounded like a way to break something. The side menu is still in the other typeface, which I can live with.",
+    "easier": "Always show a real date ('21 Dec'), and put today's date at the top. 'No date' stories look odd now the dates stand out. Holding the mouse over '2d' is no use on my phone.",
+    "blocked_or_misled": "nothing",
+    "got_what_i_wanted": true
+   },
+   {
+    "stage": "interface",
+    "expected": "A page like my ticket book: four headings, five lines at most, date on the left, press a line to open it, a tick to cross it off that stays, in my cream and dark colours.",
+    "happened": "It built it as a second page and left the old feed alone. It looks right in light and dark, with today's date at the top. I opened the dyeing story, marked it 'More like this' (it said Saved), ticked the John Lewis line, and the tick was still there when I reopened it. When I asked, it put rates, wage and energy first and the £18,000 rates relief line appeared. This is the best way of reading so far.",
+    "hesitated": "Being told stories only stay about three days, ticked or not, so the rates relief one will drop off. I hadn't been told that before, and it matters for something I want to act on. There are now two addresses to remember, and both need Claude open. Under the opened mending story, 'why it is here' says it's about cleaning and textile care, not mending.",
+    "easier": "Let me keep a story I need. Date the lines: most of Shop costs and Cleaning say 'no date'. Don't cut headlines off where the figure or date is. Don't repeat '28 Oct' in the headline next to the date. Cleaning is still mostly reference pages, one a sales-comparison guide sits under costs, and a July 2024 item under mending. Snooker's five are mostly early-December results.",
+    "blocked_or_misled": "nothing",
+    "got_what_i_wanted": true
+   }
+  ],
+  "final": {
+   "changes": [
+    "Show me only what's new and worth acting on: proper cleaning news (stains, fabrics, solvent rules), one report per event, and no weeks-old results, reference pages or a 2024 story filling the gaps. 'Nothing new on cleaning today' would be better than padding.",
+    "Put a real date on every story, on the page and on the phone. Too many say 'no date', especially the costs ones I might act on, and others say '2d', so I can't tell what's current without checking.",
+    "Let me keep a story until I've dealt with it, and open my reading page without having Claude running and two addresses to remember. I only learned late on that stories drop off after about three days."
+   ],
+   "again_tomorrow": true,
+   "why": "Yes, mainly for the ticket book and the shop costs: the £18,000 rates relief line and the £13.21 wage are things I'd check and use, and it cost about a cent to set up. I'd check them against gov.uk first. I wouldn't come every day for cleaning or mending yet, as that's the heart of my trade and it was the weakest part. If it keeps showing me the same council pages and old snooker results, I'd drop to Sundays."
+  },
+  "judged": {
+   "fit": {
+    "stories": 10,
+    "dropped": 91,
+    "first_fit": 8,
+    "first": 10,
+    "dropped_should_keep": 4,
+    "dropped_sampled": 10,
+    "pass": false,
+    "items": [
+     {
+      "in_feed": false,
+      "title": "Trump overcomes O'Sullivan to reach UK semi-finals",
+      "site": "www.bbc.co.uk",
+      "fits": true,
+      "why": "UK Championship snooker result, stated plainly"
+     },
+     {
+      "in_feed": true,
+      "title": "Trump sinks 'incredible' back-to-back shots to beat O'Connor",
+      "site": "www.bbc.co.uk",
+      "fits": true,
+      "why": "UK Championship snooker result, though a short clip"
+     },
+     {
+      "in_feed": false,
+      "title": "Wu holds off Holt as Ding stuns Carter at UK Championship",
+      "site": "www.bbc.co.uk",
+      "fits": true,
+      "why": "UK Championship last-32 snooker results"
+     },
+     {
+      "in_feed": true,
+      "title": "The Art of the Colour Change: Dyeing Clothes, Shoes and Bags",
+      "site": "www.theseam.uk",
+      "fits": true,
+      "why": "Dyeing stained or faded clothes: what works, what doesn't, cost"
+     },
+     {
+      "in_feed": false,
+      "title": "Is networking worth it?",
+      "site": "startups.co.uk",
+      "fits": false,
+      "why": "Generic networking column, not costs or rules"
+     },
+     {
+      "in_feed": false,
+      "title": "4 of the best business ideas for 2027",
+      "site": "smallbusiness.co.uk",
+      "fits": false,
+      "why": "Listicle for people starting new businesses"
+     },
+     {
+      "in_feed": true,
+      "title": "Trump edges out O’Sullivan and three Chinese players make UK Championship last four",
+      "site": "www.theguardian.com",
+      "fits": true,
+      "why": "Full UK Championship quarter-final snooker report"
+     },
+     {
+      "in_feed": true,
+      "title": "Christmas business expenses – what can you claim?",
+      "site": "smallbusiness.co.uk",
+      "fits": true,
+      "why": "UK tax rules on expenses for a small employer doing own books"
+     },
+     {
+      "in_feed": true,
+      "title": "Mark Allen: ‘I am enjoying being around the tournaments again’",
+      "site": "snookerhq.com",
+      "fits": true,
+      "why": "Snooker result and player's comeback"
+     },
+     {
+      "in_feed": true,
+      "title": "EXCLUSIVE: Most Payzone partnered stores to face weekly fee increase of at least 60%",
+      "site": "www.betterretailing.com",
+      "fits": true,
+      "why": "Payment service fee rises hitting small UK shops"
+     },
+     {
+      "in_feed": false,
+      "title": "The £55 empty table: How to stop festive no-shows without losing bookings",
+      "site": "startups.co.uk",
+      "fits": false,
+      "why": "Restaurant booking no-shows, not her trade"
+     },
+     {
+      "in_feed": true,
+      "title": "The Textile Services Association gets ready for a busy 2027",
+      "site": "tsa-uk.org",
+      "fits": false,
+      "why": "Trade body promotion of events and member services, little substance"
+     },
+     {
+      "in_feed": false,
+      "title": "Many high-caffeine coffee or tea RTDs exempted from April energy drinks age restrictions",
+      "site": "www.betterretailing.com",
+      "fits": false,
+      "why": "Energy drink sales rules, irrelevant to dry cleaning"
+     },
+     {
+      "in_feed": false,
+      "title": "Trump defeats Wu to claim third UK title",
+      "site": "www.bbc.co.uk",
+      "fits": true,
+      "why": "UK Championship snooker final result"
+     },
+     {
+      "in_feed": false,
+      "title": "Takeback Tuesday: How to handle January returns without unwrapping your Christmas margin",
+      "site": "startups.co.uk",
+      "fits": false,
+      "why": "Retail returns advice, she doesn't sell goods"
+     },
+     {
+      "in_feed": true,
+      "title": "Primark expands affordable clothing repairs service with The Seam",
+      "site": "corporate.primark.com",
+      "fits": true,
+      "why": "High street clothing repair expansion, relevant to her alterations trade"
+     },
+     {
+      "in_feed": false,
+      "title": "2026 Snooker Shoot Out: Last 32 draw with Mark Williams facing Bai Yulu",
+      "site": "snookerhq.com",
+      "fits": true,
+      "why": "Snooker Shoot Out draw and results"
+     },
+     {
+      "in_feed": true,
+      "title": "“Where’s my parcel?” What the experts say you owe customers when Christmas orders arrive late",
+      "site": "startups.co.uk",
+      "fits": false,
+      "why": "Online parcel delivery, not her business"
+     },
+     {
+      "in_feed": true,
+      "title": "Dry cleaning",
+      "site": "cms.pembrokeshire.gov.uk",
+      "fits": true,
+      "why": "Care labelling symbols for dry and wet cleaning"
+     },
+     {
+      "in_feed": false,
+      "title": "Shifting the consequences of late payments",
+      "site": "startups.co.uk",
+      "fits": false,
+      "why": "Late invoice payment by clients, not a counter-trade shop issue"
+     }
+    ]
+   },
+   "fit_end": {
+    "stories": 39,
+    "dropped": 106,
+    "first_fit": 8,
+    "first": 10,
+    "dropped_should_keep": 3,
+    "dropped_sampled": 10,
+    "pass": false,
+    "items": [
+     {
+      "in_feed": false,
+      "title": "NewstrAid raises more than £6,000 in Christmas raffles",
+      "site": "www.betterretailing.com",
+      "fits": false,
+      "why": "Newsagent charity raffle, not her trade or interests"
+     },
+     {
+      "in_feed": false,
+      "title": "Isle of Anglesey County Council",
+      "site": "www.anglesey.gov.wales",
+      "fits": true,
+      "why": "UK rules on fibre and care labelling"
+     },
+     {
+      "in_feed": false,
+      "title": "EXCLUSIVE: Booker toughens Spend & Save requirements for multi-site retailers",
+      "site": "www.betterretailing.com",
+      "fits": false,
+      "why": "Grocery wholesaler rebates, irrelevant to dry cleaning"
+     },
+     {
+      "in_feed": false,
+      "title": "Unitas offers retailers up to 30% off reverse vending machines",
+      "site": "www.betterretailing.com",
+      "fits": false,
+      "why": "Reverse vending machines are for drinks retailers"
+     },
+     {
+      "in_feed": true,
+      "title": "Christmas business expenses – what can you claim?",
+      "site": "smallbusiness.co.uk",
+      "fits": true,
+      "why": "UK tax advice on expenses for small businesses, useful for her books"
+     },
+     {
+      "in_feed": true,
+      "title": "Judd Trump holds off Wu Yize charge to clinch UK Championship snooker title",
+      "site": "www.theguardian.com",
+      "fits": true,
+      "why": "UK Championship final result with new world No 1"
+     },
+     {
+      "in_feed": true,
+      "title": "Wu Yize thrashes Zhou Yuelong to win Scottish Open title",
+      "site": "snookerhq.com",
+      "fits": true,
+      "why": "Scottish Open final result, stated plainly"
+     },
+     {
+      "in_feed": false,
+      "title": "2026 snooker review: This year’s lows",
+      "site": "snookerhq.com",
+      "fits": true,
+      "why": "Longer review of the snooker season"
+     },
+     {
+      "in_feed": true,
+      "title": "'This is where I belong' - Allen after winning return to UK Championships",
+      "site": "www.bbc.co.uk",
+      "fits": true,
+      "why": "UK Championship result and Mark Allen's return"
+     },
+     {
+      "in_feed": true,
+      "title": "The Art of the Colour Change: Dyeing Clothes, Shoes and Bags",
+      "site": "www.theseam.uk",
+      "fits": true,
+      "why": "Dyeing stained or faded items, with limits and costs"
+     },
+     {
+      "in_feed": false,
+      "title": "What Bai Yulu said after winning battle of world number ones with Wu Yize",
+      "site": "snookerhq.com",
+      "fits": false,
+      "why": "Headline withholds the point; thin post-match quotes"
+     },
+     {
+      "in_feed": true,
+      "title": "Unaware, unprepared, or unbothered? 1 in 4 small firms don’t know the new employment laws",
+      "site": "startups.co.uk",
+      "fits": true,
+      "why": "Employment law changes affect her as a small employer"
+     },
+     {
+      "in_feed": false,
+      "title": "Tactics or gamesmanship - the debate on snooker's pace of play",
+      "site": "www.bbc.co.uk",
+      "fits": true,
+      "why": "Longer piece on slow play in professional snooker"
+     },
+     {
+      "in_feed": false,
+      "title": "Trump hits two incredible flukes in snooker final",
+      "site": "www.bbc.co.uk",
+      "fits": false,
+      "why": "Brief clip of flukes, not a result or a longer piece"
+     },
+     {
+      "in_feed": true,
+      "title": "EXCLUSIVE: Most Payzone partnered stores to face weekly fee increase of at least 60%",
+      "site": "www.betterretailing.com",
+      "fits": false,
+      "why": "Payzone fees for convenience stores, not card payment costs"
+     },
+     {
+      "in_feed": true,
+      "title": "Dry cleaning",
+      "site": "cms.pembrokeshire.gov.uk",
+      "fits": true,
+      "why": "Explains dry and wet cleaning care symbols"
+     },
+     {
+      "in_feed": true,
+      "title": "Primark expands affordable clothing repairs service with The Seam",
+      "site": "corporate.primark.com",
+      "fits": false,
+      "why": "Fast-fashion corporate press release promoting its sustainability"
+     },
+     {
+      "in_feed": false,
+      "title": "DRS grant criteria revealed: Which retailers will qualify for £6,000?",
+      "site": "www.betterretailing.com",
+      "fits": false,
+      "why": "Deposit return grants concern drinks sellers"
+     },
+     {
+      "in_feed": true,
+      "title": "LPC recommendations take the National Living Wage to £13.21",
+      "site": "www.gov.uk",
+      "fits": true,
+      "why": "Exact April 2027 wage rates affecting her staff costs"
+     },
+     {
+      "in_feed": false,
+      "title": "C-Store Collective partners with DoubleCool on chillers",
+      "site": "www.betterretailing.com",
+      "fits": false,
+      "why": "Fridge door supplier promotion for convenience stores"
+     }
+    ]
+   },
+   "theme": {
+    "matches_request": true,
+    "light_works": true,
+    "dark_works": true,
+    "real_stories": true,
+    "readable": true,
+    "problems": [
+     "The 'Nothing new since you looked at 08:32 PM' line sits flush against the left column rule, with no padding, so it is out of line with the story text below it",
+     "The side menu is still in a small sans-serif typeface, which does not match the serif, bigger-text look of the rest of the page",
+     "Headlines and body text appear to use two different serif typefaces, and the headlines are regular weight, so they stand out less than they would in a newspaper",
+     "The first story still shows '2d' instead of a date, though the person said they can live with this"
+    ],
+    "pass": true
+   },
+   "interface": {
+    "matches_request": true,
+    "light_works": true,
+    "dark_works": true,
+    "real_stories": true,
+    "readable": true,
+    "problems": [
+     "Most visible lines (8 of 11) say 'no date' where the person asked for the proper date on the left; this may be honest if the sources give none, but it weakens the ticket-book layout",
+     "The small business rates relief story, the one they most need, now shows but only third under Shop costs, and its headline is cut off at 'rateable valu…'",
+     "Four headlines are cut off with an ellipsis, three of them under Shop costs",
+     "The first line repeats its date: '28 Oct' in the date column and '28 Oct:' again in the headline",
+     "Some Cleaning entries are weak as stories: one is titled only 'Dry cleaning', and two are labelled as reference rather than news",
+     "The Snooker heading is below the bottom of the screenshot, so its presence could not be confirmed"
+    ],
+    "pass": true
+   },
+   "run": {
+    "checks": [
+     {
+      "run": "20261222T202749Z-shop",
+      "kept": 8,
+      "shown_before": 0
+     },
+     {
+      "run": "20261222T202859Z-shop",
+      "kept": 6,
+      "shown_before": 0
+     }
+    ],
+    "pass": true,
+    "last_two": [
+     {
+      "run": "20261222T202749Z-shop",
+      "kept": 8,
+      "shown_before": 0
+     },
+     {
+      "run": "20261222T202859Z-shop",
+      "kept": 6,
+      "shown_before": 0
+     }
+    ]
+   },
+   "revisions": {
+    "run": {
+     "shop": 1
+    },
+    "contract": {
+     "shop": 4
+    }
+   },
+   "feed_sizes": {
+    "setup": 10,
+    "run": 24,
+    "contract": 39,
+    "theme": 39,
+    "interface": 39
+   },
+   "unchanged": {
+    "theme": {
+     "rules": true,
+     "ratings_kept": true
+    },
+    "interface": {
+     "rules": true,
+     "ratings_kept": true
+    }
+   }
+  }
  }
 ]
