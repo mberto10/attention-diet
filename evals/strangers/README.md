@@ -33,16 +33,30 @@ A **tester** is a fresh Claude session that writes a persona, then plays that pe
 | 3 | 2.73.0 | Marisol, warehouse night shift, Stockton | 6:56, pass | 7 / 4, **fail** | pass | pass | pass | pass |
 | 3 | 2.73.0 | Gurdev, locksmith, Winnipeg | 6:33, pass | 7 / 1, **fail** | pass | pass | pass | pass |
 | 3 | 2.73.0 | Bev, theme park fan, Doncaster | 5:52, pass | 7 / 2, **fail** | pass | pass | pass | pass; one line per story became two |
+| Practice | 2.75.0, local copy | Marisol, warehouse, again | 6:34, pass | 9 / 1, pass | – | – | – | – |
+| Practice | 2.75.0, local copy | Gurdev, locksmith, again | 8:03, pass | 7 / 1, **fail** | – | – | – | – |
+| Practice | 2.75.0, local copy | Bev, theme park fan, again | 7:13, pass | 10 / 1, pass | – | – | – | – |
+| 4 | 2.75.0 | Marisol Q., tile setter, Tucson | 9:00, pass | 10 / 0, pass | pass | pass | pass | pass |
+| 4 | 2.75.0 | Marisol T., medical coder, Hobart | 7:08, pass | 10 / 3, **fail** | pass | pass, but **misled**: a new section brought a story that was not in the preview | pass | pass |
+| 4 | 2.75.0 | Mojca, customs declarant, Koper | 6:42, pass | 8 / 0, pass | pass, but **misled** about a site's address | pass | pass | pass |
 
 Every note, final answer and judgment, persona by persona, is in [results.json](results.json). Its stories are real headlines of the day.
 
-**The bar was not met in three rounds.** In round 3 everything passed except fit, for all three. Round 1 missed it too, and so did round 2: two feeds dropped too many stories their readers wanted, and all three testers were told that new stories were marked New and could not see it. The pilot ran on a local copy to try the method and does not count as a round. Neither does the practice before round 3: three testers, only the first two stages, to see whether the fixes to fit held on merged code.
+**The bar was not met in four rounds.** Round 4 missed it by one story: 3 of 10 sampled stories left out of one feed should have been in it, and 2 are allowed. Everything else passed for all three testers, and the first ten stories went from 7, 7 and 7 to 10, 10 and 8.
 
-Fit is judged on the feed right after setup, and again at the end. Of the 12 first feeds since the pilot, 6 passed: at that rate, three in one round pass about one time in eight. The best-of-ten figure lies between 7 and 10 throughout.
+In round 3 everything passed except fit, for all three. Round 1 missed it too, and so did round 2: two feeds dropped too many stories their readers wanted, and all three testers were told that new stories were marked New and could not see it. The pilot ran on a local copy to try the method and does not count as a round. Neither does the practice before round 3: three testers, only the first two stages, to see whether the fixes to fit held on merged code. The practice before round 4 does not either: the three readers of round 3, setup only, from a local copy, to compare the new setup with the old on the same people. A first try at that practice is not in the table: the harness blocked the plugin's own folder, and no feed came about.
 
-**Why stories that do not fit get in.** In round 3 the filter was sure of every one of them (0.95 or more), so another cut would not help. They were on the subject and missed a condition the reader had set: San Francisco's rules for somebody in Stockton, a Volvo for the owner of a Corolla, a US military bill for a locksmith in Manitoba, a gushing review for somebody tired of those. Setup asks for short subjects, because long ones find almost nothing, and so the condition got lost. In stage 3 the same testers named such a condition, and an exclusion took out exactly the stories the preview had listed (9, 3 and 1), and nothing else. Setup does not do that yet by itself.
+Fit is judged on the feed right after setup, and again at the end. Of the 15 first feeds since the pilot, 8 passed, without the practice before round 4: at that rate, three in one round pass about one time in seven. The first-ten figure lies between 7 and 10 throughout. The dropped figure is ten stories drawn from about a hundred, so one story more or less is chance as much as quality.
 
-Times are the whole stage, the tester's own reading included. One host session set up, checked and designed for about $2.60 to $4.30 of Claude usage by the API's list prices, a tester for about $1, a judge for $0.21. All sessions that finished came to about $45. OpenRouter charged $0.61 in all, own trials included, of which a few cents per tester.
+**Why stories that do not fit get in.** In round 3 the filter was sure of every one of them (0.95 or more), so another cut would not help. They were on the subject and missed a condition the reader had set: San Francisco's rules for somebody in Stockton, a Volvo for the owner of a Corolla, a US military bill for a locksmith in Manitoba, a gushing review for somebody tired of those. Setup asks for short subjects, because long ones find almost nothing, and so the condition got lost. In stage 3 the same testers named such a condition, and an exclusion took out exactly the stories the preview had listed (9, 3 and 1), and nothing else. Since 2.75.0 setup does this itself: it writes down each condition, turns it into an exclusion, tries it on the day's stories and goes on until nine of the first ten fit. In round 4, 28 of 30 first stories fitted.
+
+**Why a good story stays out.** In round 4, one tester asked for "space missions and the night sky", and setup made "space missions" and "planets, the moon and eclipses" of it. Meteor showers and the galaxy fell between the two (0.01). A subject cut up finer than the reader's own words loses what lies between. Open.
+
+**What the practice before round 4 taught.** An exclusion that depends on what a story leaves out ("crime reports that do not explain how it was done") let nearly all of them through: the model sees a headline and the first lines. And the host recommended going ahead while saying that 4 of 10 fitted. Both are fixed in 2.75.0.
+
+The judging script marks one more failure, in the run stage of the tile setter. It is not counted: their two checks repeated nothing. The third entry it lists is a refresh after a rule change they agreed to, which writes the feed's stories down again.
+
+Times are the whole stage, the tester's own reading included. One host session set up, checked and designed for about $2.60 to $4.30 of Claude usage by the API's list prices, a tester for about $1, a judge for $0.21. All sessions that finished came to about $67, of which round 4 $12.70. OpenRouter charged $0.86 in all, own trials included, of which one cent or less per tester in round 4.
 
 ## What testers said, and what was done
 
@@ -104,9 +118,22 @@ Times are the whole stage, the tester's own reading included. One host session s
 | Perfume reviews held back as promotions, by a rule nobody had asked for | Bev; Darnell, Rosalind the farrier | Fixed in 2.74.0: a new feed excludes only what the reader names |
 | Menu names stay small in a look with bigger letters; one icon squeezed to a speck | Marisol, Gurdev | Fixed in 2.74.0 |
 | No dates, no New in an own interface | Marisol, Gurdev | Open. The check notes a missing New (2.73.0), and the host left it at that. Dates are not checked |
-| Two addresses after an own interface was made | Gurdev, Bev, Farida | Open. The host chose a second page to leave the feed alone |
-| Conditions such as a place or a model are lost at setup | All of round 3, by the judge | **Open**, see above |
-| Read it on a phone | All of round 3, first on every list; most before | **Left**, as above. It is what the testers ask for most |
+| Two addresses after an own interface was made | Gurdev, Bev, Farida | Open. The host chose a second page to leave the feed alone. It did not happen in round 4 |
+| Conditions such as a place or a model are lost at setup | All of round 3, by the judge | Fixed in 2.75.0, see above |
+| The same event many times over: five freeze warnings, seven meteor showers, eight openings of one berth | Tile setter and Mojca, first or second on their lists; Farida, pilot | **Open, and the next thing to do.** The headline match is strict, and these headlines share few words. Mojca's own interface folds them |
+| Good stories left out because a subject was cut too fine | Medical coder, by the judge | **Open**, see above |
+| "Links are in the list above", and no list to be seen | Tile setter, **misled** | Fixed in 2.76.0: a question holds its links |
+| Picked examples for a stream that would then stay empty, because such write-ups are years old | Tile setter | Fixed in 2.76.0: said before the reader picks |
+| A new section brought a general Christmas guide the preview had not shown | Medical coder, **misled** | Changed in 2.76.0: the approval lists every story the trial kept, and later ones that were not in it are named. A web search can still find others the next minute |
+| "Its address is a web page, not a feed", and a minute later it read fine | Mojca, **misled** | Fixed in 2.76.0: it says the site did not answer with its feed this time |
+| "Nothing new", yet "a refresh kept 50 stories a minute ago" | Medical coder, Mojca | Fixed in 2.76.0: one plain sentence |
+| A black Refresh box over the own interface | Tile setter, medical coder; all of rounds 3 and 4 by the judge | Fixed in 2.76.0: it takes the page's colours, and the guide says to give it a place |
+| The order of an own interface put old pieces above the day's report, seen only on the real feed | Mojca, **misled** | Changed in 2.76.0: later changes go to the copy first |
+| Words beside Rate, Why, Open and Copy became signs without a word about it | Mojca | Changed in 2.76.0: said before |
+| An eye video filed under "Translation" | Medical coder, **misled** | **Left.** The model's mistake in one story; a mark corrects it in time. The host put it right on the page |
+| A story asked for sank to 41st once it counted as seen | Tile setter | **Left.** Seen stories go by match, as the feed says at its end |
+| Little or nothing on what they wanted most: old tile floors, night train bookings, Etna | Tile setter, Mojca | Partly: setup names thin subjects. Some hardly appear on sites that can be read for free |
+| Read it on a phone or tablet | All of rounds 3 and 4, first or second on most lists; most before | **Left**, as above. It is what the testers ask for most |
 | Preview named two stories, but others seemed to come and go | Delphine | Not the plugin: the records show only those two moved. The harness cut long pages short, and the text it passed ended elsewhere each time. Fixed in the harness |
 | A headline opens an error page | Delphine, Odalys | Not the plugin: the testers' browser had no way out to other sites |
 
