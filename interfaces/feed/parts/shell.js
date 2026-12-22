@@ -424,7 +424,10 @@
       time.title = String(it.published || it.found || "").slice(0, 16).replace("T", " ");
       add(head, el("span", "sep", "·"), time);
     }
-    if (it.fresh) add(head, el("span", "fresh", "New"));
+    if (it.fresh) {  // an older story is new to the reader, not new in the world
+      var older = it.published && Date.now() - new Date(it.published) > 3 * 86400000;
+      add(head, el("span", "fresh", older ? "New to you" : "New"));
+    }
     var body = add(el("div", "body"), head, el("p", "text", it.title));
     if (it.excerpt) {
       var under = add(body, el("p", "title", it.excerpt)).lastChild;
@@ -530,11 +533,16 @@
     var line = el("div", "since"), fold = el("button", "", "Hide them");
     line.dataset.part = "since";
     fold.type = "button";
-    fold.setAttribute("aria-expanded", "true");
-    fold.addEventListener("click", function () {
-      var off = ranked.classList.toggle("only-new");
+    function set(off) {
+      ranked.classList.toggle("only-new", off);
       fold.textContent = off ? "Show them" : "Hide them";
       fold.setAttribute("aria-expanded", String(!off));
+    }
+    set(!!host.fold);
+    fold.addEventListener("click", function () {  // the choice stays for the next visit
+      set(!ranked.classList.contains("only-new"));
+      if (host.labels === "server") fetch("/prefs", { method: "POST", headers: { "Content-Type": "application/json", "X-Attention-Token": host.token },
+        body: JSON.stringify({ fold: ranked.classList.contains("only-new") ? "on" : "off" }) }).catch(function () {});
     });
     return add(line, el("span", "", (firstOld ? "Already here when you looked at " : "Nothing new since you looked at ") + when), fold);
   }

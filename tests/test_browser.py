@@ -67,7 +67,7 @@ class BrowserTests(FeedbackRun):
         page.on('pageerror', lambda error: self.errors.append(str(error)))
         page.on('console', lambda message: self.errors.append(message.text) if message.type == 'error' else None)
         page.goto(self.url)
-        page.wait_for_selector('[data-part="story"]')
+        page.wait_for_selector('[data-part="story"]', state='attached')
         return page
 
     def eventually(self, read, expected):
@@ -212,6 +212,9 @@ class BrowserTests(FeedbackRun):
         for css in ('.act', '.head', '[data-control="theme"]'):
             self.assertIn('Georgia', look(css)[0])
         self.assertGreater(look('.act')[1], plain[1])
+        self.assertGreater(page.eval_on_selector('[data-control="theme"]', 'n => parseFloat(getComputedStyle(n, "::after").fontSize)'), 17)
+        self.assertEqual(page.evaluate('''() => [...document.querySelectorAll('.rail button')].filter(b => b.offsetWidth)
+            .filter(b => b.scrollWidth > b.clientWidth + 1 || b.querySelector('.ic').getBoundingClientRect().width < 18).map(b => b.dataset.name)'''), [])
         page.locator('#ranked .body').first.evaluate('n => n.append(Object.assign(document.createElement("p"), { className: "title" }))')
         self.assertGreaterEqual(look('.title')[1], 20)
         for css, least in (('.head', 18), ('.src', 15)):  # folio's small capitals have sizes of their own
@@ -306,6 +309,9 @@ class BrowserTests(FeedbackRun):
         shown = page.locator('#ranked .post:visible').count()
         self.assertGreater(shown, 0)
         page.get_by_role('button', name='Hide them').click()
+        self.assertEqual(page.locator('#ranked .post:visible').count(), 0)
+        self.eventually(lambda: self.server.feed.prefs().get('fold'), 'on')
+        page = self.open()  # and stays that way
         self.assertEqual(page.locator('#ranked .post:visible').count(), 0)
         page.get_by_role('button', name='Show them').click()
         self.assertEqual(page.locator('#ranked .post:visible').count(), shown)

@@ -15,7 +15,7 @@ from common import again, require, tls_context  # noqa: E402
 import item_identity as identity  # noqa: E402
 
 API = 'https://huggingface.co/api/daily_papers?date={date}&limit=100'
-USER_AGENT = 'AttentionDiet/2 (+https://github.com/mberto10/mberto-compound)'
+USER_AGENT = 'AttentionDiet/2 (+https://github.com/mberto10/attention-diet)'
 TEXT_LIMIT = 1000
 MAX_BYTES = 5 * 1024 * 1024
 

@@ -300,6 +300,7 @@ def add_filter(doc, judge):
             name, keep = 'interesting', {'threshold': 0.6}
             classifier = doc['classifiers'][name]
             classifier['interests'] = interests_of(focus)
+            classifier.pop('exclude', None)  # only what the reader said they are tired of
         if exclude:
             classifier['exclude'] = [*classifier.get('exclude', []), *exclude]
         used[name] = classifier
