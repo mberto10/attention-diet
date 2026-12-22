@@ -1,0 +1,391 @@
+<!-- Museum: a building cut open, walked from left to right. A source is a room with its own wall and its own kind of picture,
+     rank is the size of the picture, and the lamp above it is lit until the reader has stopped there. Yellow is only ever what needs them. -->
+<style>
+@font-face{font-family:News;font-weight:200 800;src:url(plugin:newspaper/fonts/newsreader-roman.woff2)}
+@font-face{font-family:News;font-style:italic;font-weight:200 800;src:url(plugin:newspaper/fonts/newsreader-italic.woff2)}
+@font-face{font-family:Plex;font-weight:100 700;src:url(plugin:newspaper/fonts/plex-sans.woff2)}
+:root{color-scheme:light;--cut:#1B1A1D;--paper:#FAFAF6;--print:#1B1A1D;--faint:#5B5A5E;--slip:#FFC93C;--floor:150px;--roof:34px;
+--board:#A9774A;--board2:#6E4526;--night:0%;--glow:#FFF3CFb8;--brass:#D9B25F}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--cut:#060607;--paper:#E4E0D4;--board:#4A3020;--board2:#1E130D;--night:62%;--glow:#FFDf9a70}.hall,.out{--night:74%}}
+body{display:block;height:100dvh;min-height:560px;overflow:hidden auto;background:var(--cut);font-family:Plex,sans-serif;color:var(--print)}
+#page{height:100%;position:relative}
+.walk{height:100%;display:flex;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;outline-offset:-4px}
+.walk::-webkit-scrollbar{display:none}
+
+/* a room: roof, wall, floor. The lintel between two rooms is the cut wall; under it you walk through */
+.room{--w:color-mix(in oklab,var(--wall),#08080c var(--night));flex:none;position:relative;display:flex;align-items:center;gap:clamp(44px,5vw,84px);height:100%;
+padding:var(--roof) clamp(48px,6vw,100px) var(--floor);background:linear-gradient(#0003,#0000 130px) 0 var(--roof)/100% 130px no-repeat,var(--w);color:var(--vinyl)}
+.room::before{content:"";position:absolute;inset:auto 0 0;height:var(--floor);border-top:10px solid color-mix(in oklab,var(--w),#fff 16%);
+background:linear-gradient(#0005,#0000 22px),linear-gradient(var(--board2),#0000 1px) 0 14px/100% 100% no-repeat,linear-gradient(var(--board2),#0000 1px) 0 32px/100% 100% no-repeat,linear-gradient(var(--board2),#0000 1px) 0 56px/100% 100% no-repeat,linear-gradient(var(--board2),#0000 2px) 0 88px/100% 100% no-repeat,linear-gradient(color-mix(in oklab,var(--board),var(--board2) 45%),var(--board))}
+.walk>:only-child{flex:1 0 auto}
+.room+.room::after{content:"";position:absolute;z-index:2;left:-17px;top:0;width:34px;height:calc(var(--roof) + 13vh);background:var(--cut);box-shadow:0 14px 22px -8px #0006}
+.roof{position:absolute;inset:0 0 auto;height:var(--roof);background:var(--cut)}
+.jamb{position:absolute;left:0;top:calc(var(--roof) + 13vh);bottom:var(--floor);width:17px;background:color-mix(in oklab,var(--w),#000 26%);box-shadow:-17px 0 0 color-mix(in oklab,var(--w),#fff 13%)}
+.name{position:relative;flex:none;width:min-content;min-width:170px;max-width:330px;align-self:flex-start;padding-top:calc(13vh + 6px)}
+.name h2{margin:0;font:300 clamp(40px,4.3vw,66px)/.96 News,serif;letter-spacing:-.025em;overflow-wrap:break-word}
+.name p{margin:14px 0 0;font-size:16px;font-weight:500}
+
+/* a work and its label */
+.pair{flex:none;display:grid;gap:clamp(26px,5vh,48px)}
+.work{position:relative;flex:none;display:flex;align-items:flex-end;gap:22px;margin:0}
+.frame{position:relative;flex:none;width:calc(var(--tall)*var(--ratio));height:var(--tall);padding:var(--edge);background:var(--frame);box-shadow:inset 0 0 0 1px #0005,inset 0 0 0 calc(var(--edge) - 2px) #fff1,0 2px 3px #0006,0 16px 26px -6px #0008}
+.frame .art{display:block;width:100%;height:100%;object-fit:cover;box-shadow:0 0 0 2px #0007}
+.light{position:relative;flex:none}
+.light::before{content:"";position:absolute;z-index:-1;inset:-34% -42% -30%;pointer-events:none;background:radial-gradient(closest-side,var(--glow),#0000);opacity:1;transition:opacity .8s}
+.frame::after{content:"";position:absolute;left:50%;top:-17px;width:min(46%,130px);height:7px;translate:-50% 0;border-radius:4px 4px 1px 1px;background:linear-gradient(var(--brass) 55%,#FFF7DC 0);box-shadow:0 3px 9px #ffeeb8}
+.room,.hang{isolation:isolate}
+.seen .light::before{opacity:0}
+.seen .frame::after{background:#3a3733;box-shadow:none}
+.seen .frame .art{filter:brightness(.72) saturate(.75)}
+.label{flex:none;width:var(--card);padding:14px 16px 15px;background:var(--paper);color:var(--print);box-shadow:0 1px 1px #0004,0 5px 9px -3px #0006}
+.label h3{margin:0;font:italic 500 var(--type)/1.12 News,serif;letter-spacing:-.01em;overflow-wrap:anywhere;text-wrap:balance}
+.label p{margin:9px 0 0;font-size:15px;line-height:1.42;display:-webkit-box;-webkit-line-clamp:var(--lines);-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.label .by{margin:0 0 7px;font-size:14px;line-height:1.3;color:var(--faint);display:block}
+.open{all:unset;cursor:pointer;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+.open::after{content:"";position:absolute;inset:0}
+.work:hover .open{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.14em}
+.work:has(.open:focus-visible){outline:3px solid var(--vinyl);outline-offset:14px}
+.a{--tall:min(56vh,600px);--edge:17px;--card:300px;--type:36px;--lines:6}
+.b{--tall:min(38vh,400px);--edge:12px;--card:236px;--type:24px;--lines:4}
+.c{--tall:min(20vh,200px);--edge:8px;--card:220px;--type:18px;--lines:2}
+.c .open{-webkit-line-clamp:4}
+.pair .work{align-items:center}
+
+/* the hall and its desk */
+.hall{padding-right:clamp(48px,6vw,90px);gap:clamp(40px,5vw,72px)}
+.hall .name{align-self:center;padding:0;width:350px;max-width:none}
+.hall h1{margin:0;font:300 clamp(58px,7vw,104px)/.88 News,serif;letter-spacing:-.035em;overflow-wrap:anywhere}
+.hall .name p{font-weight:400;font-size:17px;line-height:1.45;margin-top:24px}
+.desk{position:relative;align-self:flex-end;display:flex;align-items:flex-end;gap:18px;padding:0 26px 108px;margin-bottom:-34px;flex:none}
+.desk::before{content:"";position:absolute;inset:auto 0 0;height:108px;background:linear-gradient(#0000 0 12px,#0004 12px,#0000 26px),color-mix(in oklab,#3E4C50,#08080c var(--night));border-top:0;box-shadow:0 18px 20px -10px #0008}
+.desk::after{content:"";position:absolute;inset:auto -10px 96px;height:12px;background:color-mix(in oklab,#6C7C80,#08080c var(--night))}
+.slip{position:relative;width:310px;padding:18px 18px 20px;background:var(--slip);color:#1B1A1D;box-shadow:0 -1px 0 #fff6 inset,0 6px 12px -4px #0007}
+.slip:nth-child(even){rotate:-.8deg}.slip:nth-child(odd){rotate:.6deg}
+.slip span{font-size:14px;font-weight:600}
+.slip h3{margin:5px 0 0;font:500 27px/1.08 News,serif;letter-spacing:-.015em;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.slip p{margin:9px 0 0;font-size:15px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.slip.settled h3{text-decoration:line-through;text-decoration-thickness:1px}
+.slip.settled{background:color-mix(in oklab,var(--slip),#cfcac0 72%)}
+.keys{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.keys :is(button,a),.way button{all:unset;box-sizing:border-box;cursor:pointer;min-height:44px;padding:10px 14px;font:600 15px/22px Plex,sans-serif;color:inherit;border:1.5px solid currentColor}
+.keys [hidden]{display:none}
+.keys :is(button,a):hover,.way button:hover{text-decoration:underline;text-underline-offset:.2em}
+.keys button[aria-pressed=true]{background:#1B1A1D;color:#FAFAF6;border-color:#1B1A1D}
+.keys :is(button,a):focus-visible,.way button:focus-visible{outline:3px solid var(--ring,#1B1A1D);outline-offset:3px}
+@media (min-width:761px) and (min-height:740px){.hall{flex-direction:column;align-items:flex-start;justify-content:space-between;gap:16px;padding-inline:clamp(36px,3.6vw,64px)}
+.hall .name{align-self:flex-start;width:380px;padding-top:clamp(20px,4vh,60px)}.hall h1{font-size:clamp(56px,5.4vw,76px)}.hall .name p{margin-top:18px}
+.desk{align-self:flex-start;margin-left:-10px}.slip{width:318px}}
+.bench{position:absolute;z-index:1;bottom:calc(var(--floor) - 58px);right:16%;width:230px;height:15px;background:#26211d;box-shadow:0 -3px 0 #4b423a,0 46px 16px -8px #0007}
+.bench::before,.bench::after{content:"";position:absolute;top:15px;width:9px;height:32px;background:#161311;left:20px}.bench::after{left:auto;right:20px}
+.out{min-width:min(100vw,620px)}
+.bare .hall{flex-direction:row;justify-content:flex-start;align-items:center;gap:clamp(40px,8vw,140px)}
+.bare .hall .name{align-self:center;padding:0}
+.nothing{--ratio:1.3;--tall:min(50vh,calc(74vw/1.3));--edge:17px}.nothing .art{background:color-mix(in oklab,var(--w),#000 9%);box-shadow:inset 0 6px 18px #0006,0 0 0 2px #0007}
+@media (max-width:760px){.bare .hall{flex-direction:column;align-items:flex-start;justify-content:space-evenly}.bare .hall .name{align-self:flex-start}}
+.out .name{align-self:center;padding:0;width:400px;max-width:none}
+.out .name p{font-size:17px;font-weight:400}
+.way{--ring:currentColor;margin-top:26px}
+
+/* the plan: where you are, and which lamps are still lit */
+.foot{position:absolute;z-index:5;left:16px;right:16px;bottom:16px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;pointer-events:none}
+.foot>*{pointer-events:auto}
+.plan{position:relative;display:flex;max-width:100%;overflow-x:auto;scrollbar-width:none;background:var(--paper);padding:9px;box-shadow:0 4px 14px #0007}
+.plan button{all:unset;box-sizing:border-box;cursor:pointer;position:relative;flex:none;min-width:46px;height:52px;padding:5px 8px;border:2px solid var(--print);margin-left:-2px;color:var(--print);font:600 13px/1 Plex,sans-serif;display:flex;flex-direction:column;justify-content:space-between;gap:4px}
+.plan button+button::before{content:"";position:absolute;left:-2px;bottom:9px;width:2px;height:13px;background:var(--paper)}
+.plan button:hover{background:#0001}
+.plan button:focus-visible{outline:3px solid #B9741A;outline-offset:-5px}
+.plan button[aria-current]{background:color-mix(in oklab,var(--wall),#08080c var(--night));color:var(--vinyl)}
+.dots{display:grid;grid-template-rows:repeat(2,7px);grid-auto-flow:column;grid-auto-columns:7px;gap:4px;align-content:end;min-height:18px}
+.dots i{border-radius:50%;border:1.5px solid currentColor;background:none}
+.dots i.lit{background:currentColor}
+.dots i.ask{border-radius:0;background:var(--slip);border-color:#1B1A1D}
+.dots i.ask.off{background:none;border-color:currentColor}
+.foot [data-part=tools] button{min-height:44px;padding:8px 16px;border:0;border-radius:0;background:var(--paper);color:var(--print);font:600 15px/22px Plex,sans-serif;box-shadow:0 4px 14px #0007}
+.foot [data-part=tools] button.main{background:#1B1A1D;color:#FAFAF6}
+body[data-bare] [data-part=bar]{inset:calc(var(--roof) + 12px) 16px auto auto;border-radius:0}
+
+/* stepping up to one work */
+.closer{border:0;padding:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:color-mix(in oklab,var(--wall),#08080c var(--night));color:var(--print);overflow:hidden}
+.closer[open]{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(380px,1fr)}
+.closer::backdrop{background:var(--cut)}
+.hang{display:grid;place-items:center;min-width:0;--edge:24px;--tall:min(74vh,calc(46vw/var(--ratio)))}
+.hang .light::before{inset:-22% -26%}
+.full{align-self:center;max-height:calc(100dvh - 64px);overflow-y:auto;margin:32px clamp(20px,4vw,64px) 32px 0;background:var(--paper);padding:clamp(22px,2.6vw,40px);box-shadow:0 2px 2px #0004,0 14px 26px -8px #0008}
+.full h2{margin:10px 0 0;font:italic 500 clamp(32px,3.3vw,52px)/1.04 News,serif;letter-spacing:-.02em;overflow-wrap:anywhere;text-wrap:balance}
+.full h2.long{font-size:clamp(26px,2.3vw,34px);line-height:1.12}
+.full p{margin:18px 0 0;font:400 19px/1.5 News,serif;max-width:36em;overflow-wrap:anywhere}
+.full .meta{margin:0;font:400 15px/1.4 Plex,sans-serif;color:var(--faint)}
+.full .meta b{color:var(--print);font-weight:600}
+.full .why{font:400 15px/1.45 Plex,sans-serif;color:var(--faint)}
+.full input{width:100%;margin-top:12px;min-height:44px;padding:10px 0;border:0;border-bottom:1.5px solid var(--print);border-radius:0;background:none;color:var(--print);font:400 17px Plex,sans-serif}
+.full input::placeholder{color:var(--faint);opacity:1}
+.full .go{background:#1B1A1D;color:#FAFAF6;border-color:#1B1A1D}
+.steps{justify-content:space-between;margin-top:20px;}
+.steps button{border:0!important;padding-inline:0!important}
+.steps button:disabled{opacity:.35;cursor:default;text-decoration:none}
+::view-transition-group(*){animation-duration:.55s;animation-timing-function:cubic-bezier(.3,.7,.1,1)}
+
+@media (max-width:760px){
+:root{--floor:128px;--roof:20px}
+.room{gap:34px;padding-inline:34px}
+.name{align-self:flex-start;min-width:0;max-width:210px;padding-top:calc(8vh + 24px)}
+.name h2{font-size:40px}
+.room+.room::after,.jamb{--d:8vh}.room+.room::after{height:calc(var(--roof) + 8vh)}.jamb{top:calc(var(--roof) + 8vh)}
+.a,.b{flex-direction:column;align-items:flex-start;gap:16px}
+.a{--tall:min(36vh,calc(300px/var(--ratio)));--card:300px;--type:27px;--lines:3;--edge:13px}
+.b{--tall:min(30vh,calc(250px/var(--ratio)));--card:250px;--type:21px;--lines:3;--edge:10px}
+.c{--tall:min(17vh,calc(130px/var(--ratio)));--card:178px;--type:17px;--lines:2;gap:14px}
+.c .label{padding:10px 12px 11px}.c .by{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hall{flex-direction:column;align-items:flex-start;justify-content:space-between;gap:12px}
+.hall .name{align-self:flex-start;width:calc(100vw - 68px);padding-top:26px}
+.hall h1{font-size:54px}.hall .name p{margin-top:12px;font-size:15px}
+.desk{align-self:flex-start;padding:0 14px 58px;margin:0 0 -26px -14px;gap:12px}.desk::before{height:58px}.desk::after{bottom:48px;height:10px}
+.slip{width:calc(100vw - 80px);max-width:320px;padding:14px 16px 16px}.slip h3{font-size:23px;-webkit-line-clamp:4}.slip p{-webkit-line-clamp:2}.keys{margin-top:12px}
+.out .name{width:calc(100vw - 68px)}
+.bench{display:none}
+.foot{left:10px;right:10px;bottom:10px}.plan{padding:7px}.plan button{min-width:44px;padding:5px 6px}
+.closer[open]{grid-template-columns:1fr;grid-template-rows:36dvh minmax(0,1fr)}
+.hang{--edge:13px;--tall:min(26dvh,calc(74vw/var(--ratio)))}
+.full{align-self:start;max-height:calc(100% - 12px);margin:0 12px 12px;padding:20px}
+.full h2{font-size:30px}.full h2.long{font-size:23px}.full p{font-size:17px;margin-top:14px}
+}
+</style>
+<script>
+Attention.interface((feed, page) => {
+  const { el, bind, ago, seen, keys, group, on, tools } = Attention;
+  // wall, lettering on it, frame, and the colours its painter works with
+  const ROOMS = [
+    { wall: "#24503F", vinyl: "#F3EBD3", frame: "linear-gradient(135deg,#E7C678,#A47A2E 45%,#D9B25F 60%,#8A6322)", tones: ["#F0D9A8", "#E08A4C", "#7E9C86", "#3E6B62", "#1E3A3C", "#C8452F"] },
+    { wall: "#D9A63A", vinyl: "#2A1C08", frame: "linear-gradient(135deg,#2B2320,#120E0D)", tones: ["#E9E2D2", "#B9C4BE", "#6F8D94", "#C96F4A", "#33424A", "#F3F0E6"] },
+    { wall: "#29456B", vinyl: "#F1ECDD", frame: "linear-gradient(135deg,#C9CCD0,#7D8289 50%,#B8BCC2)", tones: ["#F2C9A0", "#D9776B", "#6C6F9C", "#2F3B66", "#151C38", "#FFF0CC"] },
+    { wall: "#D8A49A", vinyl: "#3A1518", frame: "linear-gradient(135deg,#B98553,#7A4F2A)", tones: ["#F5EFDF", "#4E7350", "#26463A", "#D0503A", "#E9B44C", "#8FA880"] },
+    { wall: "#7A2430", vinyl: "#F8E3CF", frame: "linear-gradient(135deg,#E7C678,#A47A2E 45%,#D9B25F 60%,#8A6322)", tones: ["#D9D3C6", "#A9A79E", "#6E7473", "#8C5B3C", "#2E3335", "#FBF3DA"] },
+    { wall: "#C5CCC8", vinyl: "#1C2624", frame: "linear-gradient(135deg,#211F22,#0E0D0F)", tones: ["#F3EEE2", "#D7372A", "#1B1B1F", "#2358A6", "#F0B429", "#8FA9A6"] }];
+  const HALL = { wall: "#D9E0DE", vinyl: "#1B1A1D" };
+  const still = matchMedia("(prefers-reduced-motion:reduce)").matches;
+
+  function dice(text) {  // the same story always hangs as the same picture
+    let h = 2166136261;
+    for (const c of text) h = Math.imul(h ^ c.codePointAt(0), 16777619);
+    return () => { h = Math.imul(h ^ (h >>> 15), 2246822519); h = Math.imul(h ^ (h >>> 13), 3266489917); return ((h ^= h >>> 16) >>> 0) / 4294967296; };
+  }
+  const n = v => v.toFixed(2);
+  const box = (x, y, w, h, f, more = "") => '<rect x="' + n(x) + '" y="' + n(y) + '" width="' + n(w) + '" height="' + n(h) + '" fill="' + f + '" ' + more + "/>";
+  const disc = (x, y, r, f, more = "") => '<circle cx="' + n(x) + '" cy="' + n(y) + '" r="' + n(r) + '" fill="' + f + '" ' + more + "/>";
+  const path = (d, f, more = "") => '<path d="' + d + '" fill="' + f + '" ' + more + "/>";
+  // Each painter gets chance, colours, width and height; the height is always 100.
+  const PAINT = [
+    function hills(r, t, w) {
+      let out = box(0, 0, w, 100, t[0]) + box(0, 30 + r() * 8, w, 70, t[1], 'opacity=".45"') + disc(w * (.2 + r() * .6), 24 + r() * 14, 8 + r() * 5, t[5]);
+      [t[2], t[3], t[4]].forEach((c, k) => {
+        const base = 48 + k * 17, a = 5 + r() * 8, p = r() * 6, q = 1.2 + r() * 1.6, y = x => base + Math.sin(p + x / w * q * 4) * a + Math.sin(p * 2 + x / w * 9) * a * .25;
+        let d = "M0 100";
+        for (let x = 0; x <= w + 4; x += 4) d += "L" + x + " " + n(y(x));
+        out += path(d + "L" + n(w + 4) + " 100Z", c);
+        if (k) for (let i = 0, m = 2 + Math.floor(r() * 4), x0 = w * (.1 + r() * .6); i < m; i++) {
+          const x = x0 + i * (5 + r() * 3), h = 10 + r() * 9 + k * 4;
+          out += path("M" + n(x) + " " + n(y(x) + 2) + "q" + n(-3.4 - k) + " " + n(-h * .4) + " 0 " + n(-h) + "q" + n(3.4 + k) + " " + n(h * .6) + " 0 " + n(h) + "z", k === 1 ? t[4] : "#0F2224");
+        }
+      });
+      return out;
+    },
+    function vessels(r, t, w, id) {
+      const edge = 64 + r() * 6;
+      let out = box(0, 0, w, 100, t[1]) + box(0, edge, w, 100, t[0]);
+      const count = Math.max(3, Math.min(6, Math.round(w / 24))), step = w * .8 / count, colours = [t[5], t[3], t[2], t[4], t[5], t[3]], turn = Math.floor(r() * 5);
+      for (let i = 0; i < count; i++) {
+        const cx = w * .1 + step * (i + .5), foot = 80 + (i % 2) * 6, h = 24 + r() * 34, b = step * (.36 + r() * .16), neck = b * (.2 + r() * .45), sh = foot - h * (.45 + r() * .3), top = foot - h, c = colours[(i + turn) % 6];
+        const d = "M" + n(cx - b * .7) + " " + n(foot) + "C" + n(cx - b * 1.15) + " " + n(foot - h * .25) + " " + n(cx - b * 1.05) + " " + n(sh) + " " + n(cx - neck) + " " + n(sh - h * .12) + "L" + n(cx - neck * 1.15) + " " + n(top) + "H" + n(cx + neck * 1.15) + "L" + n(cx + neck) + " " + n(sh - h * .12) + "C" + n(cx + b * 1.05) + " " + n(sh) + " " + n(cx + b * 1.15) + " " + n(foot - h * .25) + " " + n(cx + b * .7) + " " + n(foot) + "Z";
+        out += path("M" + n(cx - b * .6) + " " + n(foot) + "l" + n(b * 3.2) + " 5h" + n(-b * 2) + "z", "#0003") + path(d, c)
+          + '<clipPath id="' + id + i + '"><path d="' + d + '"/></clipPath><g clip-path="url(#' + id + i + ')">' + box(cx + b * .25, top, b * 2, h, "#0000002e") + box(cx - b * .75, top, b * .18, h, "#ffffff50") + "</g>"
+          + '<ellipse cx="' + n(cx) + '" cy="' + n(top) + '" rx="' + n(neck * 1.15) + '" ry="1.3" fill="#00000070"/>';
+      }
+      return out;
+    },
+    function sea(r, t, w) {
+      const line = 46 + r() * 10, mx = w * (.25 + r() * .5), my = 16 + r() * 14;
+      let out = box(0, 0, w, 100, t[3]) + box(0, line * .45, w, 60, t[2]) + box(0, line * .74, w, 60, t[1]) + box(0, line * .91, w, 60, t[0]) + disc(mx, my, 6 + r() * 4, t[5]) + box(0, line, w, 60, t[4]);
+      for (let i = 0, y = line + 3; y < 99; i++, y += 3.4 + i * .28) {
+        const half = 3 + r() * 5 + i * 1.1;
+        out += box(mx - half + (r() - .5) * 6, y, half * 2, 1 + i * .09, t[5], 'opacity="' + n(.95 - i * .055) + '"') + box(r() * w, y + 1, 8 + r() * 18, .7, t[2]);
+      }
+      for (let i = 0, m = 1 + Math.floor(r() * 2.4); i < m; i++) {
+        const x = (mx + w * (.28 + i * .24)) % (w * .9) + w * .05, s = 9 + r() * 7;
+        out += path("M" + n(x) + " " + n(line + 2) + "v" + n(-s) + "l" + n(s * .55) + " " + n(s * .85) + "z", t[5]) + path("M" + n(x - s * .4) + " " + n(line + 2) + "h" + n(s) + "l-2 2.6h" + n(-s * .7) + "z", "#0A0E1D");
+      }
+      return out;
+    },
+    function plant(r, t, w) {
+      const cx = w / 2, lean = (r() - .5) * w * .3, kind = Math.floor(r() * 3), leaves = 4 + Math.floor(r() * 4), at = k => [cx + lean * k * k, 93 - k * 68];
+      let out = box(0, 0, w, 100, t[0]) + '<path d="M' + n(cx) + " 95Q" + n(cx) + " 58 " + n(cx + lean) + ' 25" fill="none" stroke="' + t[2] + '" stroke-width="1.5"/>';
+      for (let i = 0; i < leaves; i++) for (const side of [-1, 1]) {
+        const k = .14 + i / leaves * .72 + (side > 0 ? .05 : 0), [x, y] = at(k), len = (20 - k * 9) * Math.min(1, w / 80), fat = kind === 1 ? 2.6 : 5.5;
+        out += '<g transform="translate(' + n(x) + " " + n(y) + ") rotate(" + n(side * (48 - k * 12 + r() * 12)) + ')">' + path("M0 0C" + -fat + " " + n(-len * .35) + " " + n(-fat * .8) + " " + n(-len * .8) + " 0 " + n(-len) + "C" + n(fat * .8) + " " + n(-len * .8) + " " + fat + " " + n(-len * .35) + " 0 0", (i + (side > 0)) % 3 ? t[1] : t[5]) + '<path d="M0 0V' + n(-len * .85) + '" stroke="' + t[0] + '" stroke-width=".5"/></g>';
+      }
+      const x = cx + lean, y = 24, petals = [8, 13, 5][kind], c = r() < .6 ? t[3] : t[4];
+      for (let i = 0; i < petals; i++) out += '<ellipse cx="' + n(x) + '" cy="' + n(y - 7.5) + '" rx="' + [3.2, 1.7, 5][kind] + '" ry="7.5" fill="' + c + '" transform="rotate(' + n(i * 360 / petals) + " " + n(x) + " " + y + ')"' + (i % 2 ? ' opacity=".82"' : "") + "/>";
+      return out + disc(x, y, 3.6, c === t[3] ? t[4] : t[2]);
+    },
+    function interior(r, t, w) {
+      const floor = 70 + r() * 5, left = r() < .5, wx = left ? w * .14 : w * .58, ww = w * .28, wy = 13, wh = 37, sx = left ? 1 : -1;
+      let out = box(0, 0, w, 100, t[1]) + box(0, floor, w, 40, t[3]) + box(0, floor - 4, w, 4, t[0]);
+      out += box(wx - 2.5, wy - 2.5, ww + 5, wh + 5, t[0]) + box(wx, wy, ww, wh, t[5]) + box(wx + ww / 2 - .7, wy, 1.4, wh, t[0]) + box(wx, wy + wh * .45, ww, 1.4, t[0]);
+      const px = wx + sx * w * .16;
+      out += path("M" + n(px) + " " + n(floor + 3) + "h" + n(ww * .46) + "l" + n(sx * 13) + " 21h" + n(-ww * .52) + "z", t[5], 'opacity=".72"') + path("M" + n(px + ww * .53) + " " + n(floor + 3) + "h" + n(ww * .46) + "l" + n(sx * 15) + " 21h" + n(-ww * .52) + "z", t[5], 'opacity=".72"');
+      const dx = left ? w * .62 : w * .12, dw = w * .23;
+      if (r() < .6) out += box(dx - 2, 16, dw + 4, floor - 16, t[0]) + box(dx, 18, dw, floor - 18, t[4]) + path("M" + n(dx) + " 18l" + n(dw * .42) + " 5V" + n(floor + 5) + "L" + n(dx) + " " + n(floor) + "z", t[2]);
+      else out += box(dx, 45, dw, 2.6, t[4]) + box(dx + 1, 47, 1.8, floor - 41, t[4]) + box(dx + dw - 3, 47, 1.8, floor - 41, t[4]) + disc(dx + dw * .5, 38, 5, t[0]) + box(dx + dw * .5 - 2.4, 36, 4.8, 9, t[0]) + disc(dx + dw * .5 - 3, 25, 3.4, t[3]) + disc(dx + dw * .5 + 3.4, 23, 4, t[2]) + box(dx + dw * .5 - .4, 26, .8, 11, t[4]);
+      return out;
+    },
+    function shapes(r, t, w) {
+      const tilt = -34 + r() * 24, cx = w * (.34 + r() * .3), cy = 40 + r() * 16, big = 19 + r() * 9;
+      let out = box(0, 0, w, 100, t[0]) + disc(cx, cy, big, t[1]) + '<g transform="rotate(' + n(tilt) + " " + n(w / 2) + ' 50)">';
+      out += box(-10, 58 + r() * 8, w * .95, 7, t[2]) + box(w * .3, 72 + r() * 6, w * .6, 3, t[3]) + box(w * (.55 + r() * .1), 8, 4.5, 66, t[2]) + box(w * .1, 28 + r() * 8, w * .34, 10, t[4]);
+      for (let i = 0; i < 5; i++) out += box(w * .68 + i * 4.2, 22, 1.5, 24 - i * 3, t[2]);
+      return out + "</g>" + path("M" + n(w * .7) + " 92a" + n(big * .7) + " " + n(big * .7) + " 0 0 1 " + n(big * 1.4) + " 0z", t[3]) + disc(cx + big * .5, cy - big * .4, big * .32, t[0]);
+    }];
+  const MOODS = [  // the same painter on other days, so sixty pictures are not one
+    [ROOMS[0].tones, ["#C9DADB", "#F1C1A0", "#8E9FA8", "#55707D", "#233C4B", "#F7EBC8"], ["#EFC35E", "#E27A3F", "#A9683C", "#6E4A35", "#33291F", "#FBF0D0"], ["#DDE5D3", "#F0E3A6", "#A5B682", "#5E8256", "#28493A", "#EE9A3A"]],
+    [ROOMS[1].tones, ["#D8C9B0", "#7C4A3E", "#D9A77A", "#EFE4CE", "#2C2A33", "#93A79B"], ["#C9D0D2", "#E9D9BC", "#4B6A5A", "#8E3B32", "#2B3440", "#F6F1E4"]],
+    [ROOMS[2].tones, ["#DDE7E4", "#A9C6C9", "#6E9FAB", "#4B7F92", "#1F5468", "#FBF6E2"], ["#FFD27A", "#F08A3E", "#C2473C", "#6B2743", "#2A1430", "#FFE9B0"]],
+    [ROOMS[3].tones, ["#E3E8E2", "#5D7F6E", "#2F4A3E", "#3F5FA8", "#F0C75A", "#9DB7A5"], ["#26352E", "#8FB08C", "#C6D3B0", "#F2EBDC", "#E8A33C", "#5F8468"]],
+    [ROOMS[4].tones, ["#E6DFCF", "#8FA39A", "#53665F", "#6B5444", "#2A2A2C", "#FFF4CF"], ["#EDE3D0", "#C79A6B", "#7E5638", "#4C3A33", "#231F22", "#DCE8EA"]],
+    [ROOMS[5].tones, ["#1D1E22", "#F0B429", "#F3EEE2", "#D7372A", "#5E8FC9", "#8FA9A6"], ["#E8D9B8", "#1F5A4E", "#26201C", "#E2703A", "#C9A227", "#8FA9A6"]]];
+  const RATIO = [[1.42, 1.25, 1.6], [1.18, 1.36, 1], [1.5, 1.3, 1.12], [.72, .8, .76], [.9, 1.12, 1], [.8, 1, 1.2]];
+
+  const rooms = group(feed.stories, "section"), stories = rooms.flatMap(r => r.items), info = new Map(), rank = new Map(feed.stories.map((s, i) => [s, i]));
+  rooms.forEach((room, r) => room.items.forEach((item, i) => {
+    const kind = rooms.length === 1 ? i % 6 : r % 6;  // one source alone would fill the museum with one painter
+    info.set(item, { look: ROOMS[r % 6], tones: MOODS[kind][i % MOODS[kind].length], paint: PAINT[kind], ratio: RATIO[kind][Math.floor(dice(item.key + "shape")() * 3)], room: r });
+  }));
+  let ids = 0;
+  function framed(item) {
+    const its = info.get(item), node = el("div", { class: "frame", "aria-hidden": "true", style: "--ratio:" + its.ratio + ";--frame:" + its.look.frame });
+    const draw = () => {
+      const w = its.ratio * 100, holder = document.createElement("div");
+      holder.innerHTML = '<svg class="art" viewBox="0 0 ' + n(w) + ' 100" preserveAspectRatio="xMidYMid slice">' + its.paint(dice(item.key + item.title), its.tones, w, "v" + ids++ + "-") + "</svg>";
+      return holder.firstChild;
+    };
+    if (/^https:/.test(item.image || "")) node.append(el("img", { class: "art", src: item.image, alt: "", loading: "lazy", referrerpolicy: "no-referrer", onerror: e => e.target.replaceWith(draw()) }));
+    else node.append(draw());
+    return el("div", { class: "light" }, node);
+  }
+  const act = (item, text, action) => bind(el("button", { type: "button" }, text), item, action);
+  const count = (k, one, many) => k + " " + (k === 1 ? one : many);
+  const paint = look => "--wall:" + look.wall + ";--vinyl:" + "light-dark(" + look.vinyl + ",#EFE7D6)";
+  const byline = item => [item.author !== item.section && item.author, item.published && ago(item.published)].filter(Boolean).join(", ");
+  const link = (item, text, cls) => /^https:/.test(item.url || "") && el("a", { class: cls, href: item.url, target: "_blank", rel: "noopener noreferrer" }, text);
+
+  // ---- the building
+  const walk = el("div", { class: "walk", tabindex: -1 }), works = new Map(), dots = new Map(), stops = [], doors = [];
+  const plan = el("nav", { class: "plan", "aria-label": "Floor plan" });
+  const go = (node, where) => walk.scrollTo({ left: node.offsetLeft - (where === "middle" ? (walk.clientWidth - node.offsetWidth) / 2 : 0), behavior: still ? "auto" : "smooth" });
+  const within = node => { let x = 0; for (let at = node; at && at !== walk; at = at.offsetParent) x += at.offsetLeft; return { offsetLeft: x, offsetWidth: node.offsetWidth }; };
+  function door(node, look, text, name, marks) {
+    const button = el("button", { type: "button", style: paint(look), "aria-label": name, title: name, onclick: () => go(within(node)) }, el("span", {}, text), marks && el("span", { class: "dots" }, marks));
+    doors.push([node, button]); plan.append(button); walk.append(node);
+  }
+
+  const lit = () => stories.filter(s => !s.seen).length, left = el("p", {});
+  const hall = el("section", { class: "room hall", style: paint(HALL) }, el("div", { class: "roof" }),
+    el("div", { class: "name" }, el("h1", {}, feed.title),
+      stories.length ? el("p", {}, count(stories.length, "picture", "pictures") + " in " + (rooms.length > 1 ? rooms.length + " rooms, one for each source" : "one room") + ". The larger the picture, the more it matters today. Its lamp goes out once you have been there.")
+        : el("p", { "data-part": "caught" }, "You’re all caught up. New pictures are hung after the next check.")));
+  if (feed.requests.length) hall.append(el("div", { class: "desk" }, feed.requests.map(item => {
+    const mark = el("i", { class: "ask" }), node = el("article", { class: "slip", "data-part": "story" }, el("span", {}, "Left at the desk for you"), el("h3", {}, item.title), item.text && el("p", {}, item.text),
+      el("div", { class: "keys" }, link(item, "Open"), act(item, "Done", "done"), act(item, "Tomorrow", "snoozed"), act(item, "Dismiss", "dismissed")));
+    const show = () => { const off = !!item.state && item.state !== "new"; node.classList.toggle("settled", off); mark.classList.toggle("off", off); };
+    on(which => { if (which === item) show(); }); dots.set(item, mark); show(); stops.push(node);
+    return node;
+  })));
+  door(hall, HALL, "Hall", "Hall", feed.requests.map(item => dots.get(item)));
+
+  function dim(item) {
+    works.get(item).classList.toggle("seen", !!item.seen); dots.get(item).className = item.seen ? "" : "lit";
+    const k = lit(); left.textContent = k ? (k === 1 ? "One lamp is still lit." : k + " lamps are still lit.") : "Every lamp is out. You have seen it all.";
+  }
+  const visited = item => { seen(item); dim(item); };
+  rooms.forEach((room, r) => {
+    const look = info.get(room.items[0]).look, node = el("section", { class: "room", style: paint(look), "aria-label": room.name }, el("div", { class: "roof" }), el("div", { class: "jamb" }),
+      el("div", { class: "name" }, el("h2", {}, room.name), el("p", {}, "Room " + (r + 1))));
+    let pair = null;
+    room.items.forEach(item => {
+      const at = rank.get(item), size = at === 0 ? "a" : at < 7 ? "b" : "c", by = byline(item);
+      const work = el("article", { class: "work " + size, "data-part": "story", style: "--ratio:" + info.get(item).ratio }, framed(item), el("div", { class: "label" }, by && el("span", { class: "by" }, by),
+        el("h3", {}, el("button", { type: "button", class: "open", "data-open": true, onclick: () => step(item, work) }, item.title)), item.text && el("p", {}, item.text)));
+      works.set(item, work); dots.set(item, el("i", {})); stops.push(work);
+      if (size !== "c") node.append(work);
+      else { if (!pair || pair.children.length === 2) node.append(pair = el("div", { class: "pair" })); pair.append(work); }
+    });
+    if (room.items.length > 2) node.append(el("div", { class: "bench" }));
+    door(node, look, String(r + 1), "Room " + (r + 1) + ", " + room.name, room.items.map(item => dots.get(item)));
+  });
+  if (stories.length) {
+    const out = el("section", { class: "room out", style: paint(HALL) }, el("div", { class: "roof" }), el("div", { class: "jamb" }), el("div", { class: "name" }, el("h2", {}, "Way out"), left,
+      el("div", { class: "way" }, el("button", { type: "button", onclick: () => go({ offsetLeft: 0 }) }, "Back to the hall"))));
+    door(out, HALL, "Out", "Way out"); stories.forEach(dim);
+  } else if (!feed.requests.length) hall.append(el("div", { class: "nothing", style: "--frame:" + ROOMS[0].frame }, el("div", { class: "light" }, el("div", { class: "frame" }, el("div", { class: "art" })))));
+
+  on(item => { if (works.has(item)) dim(item); });  // also when "seen" could not be saved: the lamp comes back on
+
+  // ---- stepping up to a picture
+  const closer = el("dialog", { class: "closer", "aria-label": "One picture" });
+  let now = null;
+  const swap = change => { if (!document.startViewTransition || still) change(); else document.startViewTransition(change); };
+  function fill(item) {
+    now = item; visited(item);
+    const i = stories.indexOf(item), its = info.get(item), beside = (d, text) => el("button", { type: "button", disabled: !stories[i + d], onclick: () => fill(stories[i + d]) }, text);
+    closer.style.cssText = paint(its.look) + ";--ratio:" + its.ratio;
+    const light = framed(item); light.firstChild.style.viewTransitionName = "picture";
+    closer.replaceChildren(el("div", { class: "hang" }, light), el("div", { class: "full" },
+      el("p", { class: "meta" }, el("b", {}, item.section), byline(item) && ", " + byline(item)),
+      el("h2", { class: item.title.length > 90 && "long" }, item.title), item.text && el("p", {}, item.text),
+      item.reason && el("p", { class: "why" }, "Why it hangs here: " + item.reason),
+      el("div", { class: "keys" }, link(item, "Read it", "go"), act(item, "More like this", "like"), act(item, "Less like this", "dislike")),
+      bind(el("input", { placeholder: "Why? (optional)" }), item, "comment"),
+      el("div", { class: "keys steps" }, beside(-1, "Previous"), el("button", { type: "button", onclick: back }, "Step back"), beside(1, "Next"))));
+  }
+  function step(item, work) {
+    const frame = work.querySelector(".frame"); frame.style.viewTransitionName = "picture";
+    swap(() => { frame.style.viewTransitionName = ""; fill(item); closer.showModal(); });
+  }
+  function back() {
+    const work = works.get(now), frame = work.querySelector(".frame"), spot = within(work);
+    swap(() => {
+      closer.close(); closer.replaceChildren(); frame.style.viewTransitionName = "picture";
+      if (spot.offsetLeft < walk.scrollLeft || spot.offsetLeft + spot.offsetWidth > walk.scrollLeft + walk.clientWidth) walk.scrollLeft = spot.offsetLeft - (walk.clientWidth - spot.offsetWidth) / 2;
+      work.querySelector(".open").focus({ preventScroll: true });
+    });
+    setTimeout(() => { frame.style.viewTransitionName = ""; }, 700);
+  }
+  closer.addEventListener("cancel", e => { e.preventDefault(); back(); });
+
+  // ---- walking
+  walk.addEventListener("wheel", e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && !e.ctrlKey) { e.preventDefault(); walk.scrollLeft += e.deltaY * (e.deltaMode ? 30 : 1); } }, { passive: false });
+  function where() {
+    const middle = walk.scrollLeft + walk.clientWidth * (walk.scrollLeft < 40 ? .1 : .5);
+    let here = doors[0]; const end = walk.scrollLeft > 40 && walk.scrollLeft + walk.clientWidth > walk.scrollWidth - 4;
+    doors.forEach(d => { if (end || d[0].offsetLeft <= middle) here = d; });
+    doors.forEach(([, button]) => button.toggleAttribute("aria-current", button === here[1]));
+    const b = here[1]; if (plan.scrollWidth > plan.clientWidth) plan.scrollLeft = b.offsetLeft - plan.clientWidth / 2;
+  }
+  walk.addEventListener("scroll", where, { passive: true });
+  const since = new Map(), item = new Map([...works].map(([s, node]) => [node, s]));
+  const eye = new IntersectionObserver(list => list.forEach(e => {  // stood in view for a moment, then walked past
+    if (e.isIntersecting) since.set(e.target, Date.now());
+    else if (since.has(e.target) && !closer.open && e.boundingClientRect.right <= 40 && Date.now() - since.get(e.target) > 1500) visited(item.get(e.target));
+  }), { root: walk, threshold: 0 });
+  works.forEach(node => eye.observe(node));
+  function next(d) {
+    if (closer.open) { const to = stories[stories.indexOf(now) + d]; if (to) fill(to); return; }
+    const middle = walk.scrollLeft + walk.clientWidth / 2, focus = stops.findIndex(s => s.contains(document.activeElement));
+    let to = focus >= 0 ? stops[focus + d] : d > 0 ? stops.find(s => { const w = within(s); return w.offsetLeft + w.offsetWidth / 2 > middle + 8; }) : stops.findLast(s => { const w = within(s); return w.offsetLeft + w.offsetWidth / 2 < middle - 8; });
+    if (!to) return go({ offsetLeft: d > 0 ? walk.scrollWidth : 0 });
+    (to.querySelector(".open") || to.querySelector("a,button")).focus({ preventScroll: true }); go(within(to), "middle");
+  }
+  keys({ ArrowRight: () => next(1), ArrowLeft: () => next(-1), Home: () => go({ offsetLeft: 0 }), End: () => go({ offsetLeft: walk.scrollWidth }) });
+  walk.classList.toggle("bare", !stories.length && !feed.requests.length);
+  page.append(walk, el("div", { class: "foot" }, plan, tools), closer);
+  where();
+}, { bare: true, empty: true });
+</script>

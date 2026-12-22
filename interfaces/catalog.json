@@ -30,6 +30,14 @@
       {"target": "server", "template": "plugin:running"}
     ]
   },
+  "museum": {
+    "name": "Museum",
+    "description": "A museum you walk through sideways: every source is a room, a larger picture ranks higher, and its lamp goes out once you have been there.",
+    "themes": false,
+    "pages": [
+      {"target": "server", "template": "plugin:museum"}
+    ]
+  },
   "newspaper": {
     "name": "Newspaper",
     "description": "A full edition: a front page with a lead story, a section index, columns and briefs.",
