@@ -191,8 +191,8 @@ class Feed:
         if looked:
             host['looked'] = iso(looked)
         block = views.feed_block(view, feed, marks, host, datetime.fromtimestamp(now, timezone.utc), looked,
-                                 {i['id']: i['focus'] for c in contracts.values() for k in c['classifiers'].values()
-                                  for i in k.get('interests', []) if i.get('focus')})
+                                 {(c['id'], name): {i['id']: i['focus'] for i in k.get('interests', []) if i.get('focus')}
+                                  for c in contracts.values() for name, k in c['classifiers'].items()})
         return self.sample(block) if self.preview and self.sample else block
 
     def page(self):

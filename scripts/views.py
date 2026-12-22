@@ -405,7 +405,7 @@ def feed_block(view, feed, marks, host, now, looked=None, subjects=None):
         out_item = {k: entry[k] for k in FEED_KEYS}
         if record.get('line'):
             out_item['written'] = True  # by the reader's agent, so the page says whose words they are
-        out_item['reason'] = plainly(entry['reason'], subjects)
+        out_item['reason'] = plainly(entry['reason'], (subjects or {}).get((record['list'].split('.')[0], record.get('classifier'))))
         if new(record) and not record['needs_you']:
             out_item['fresh'] = True
         if record.get('why_factors'):

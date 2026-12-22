@@ -196,6 +196,7 @@ class FirstFeedTests(Homes):
         common.write_json(folder / 'state.json', {**saved, 'lines': {record['key']: 'What the agent wrote'}})
         pipeline.history.CACHE.clear() if hasattr(pipeline.history, 'CACHE') else None
         story = next(i for i in feed_server.Feed('mine', 'mine-feed', clock=lambda: NOW + 60).data()['feed'] if i['key'] == record['key'])
+        self.assertIn('“Repeatable methods”', story['reason'])  # the reader's words, not the interest's id
         self.assertEqual((story['title'], story['excerpt'], story['written']), (record['title'], 'What the agent wrote', True))
 
     def test_a_design_is_tried_on_the_readers_own_stories_without_touching_their_marks(self):
