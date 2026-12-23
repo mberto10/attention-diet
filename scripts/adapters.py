@@ -191,7 +191,7 @@ def value_sets(kind, template, value, read_elsewhere=()):
     return [{'query': q} for q in as_list(value)]
 
 
-def fetch(source, spec, seen=(), read_elsewhere=(), runner=None, opener=None, now=None, http=None):
+def fetch(source, spec, seen=(), read_elsewhere=(), runner=None, opener=None, now=None, http=None, read_before=True):
     """Read one list. Returns entries (unseen, inside the window, at most the list's max), coverage and charge.
     A watch list returns no entries but its search's pages and Exa's answers."""
     require(reads_by(source) == 'python', f'{source["id"]} is read by the agent; hand its items over with ingest')
@@ -200,14 +200,14 @@ def fetch(source, spec, seen=(), read_elsewhere=(), runner=None, opener=None, no
     template = source['fetch'][kind]
     got = READERS[source['access']['type']](Read(
         source, spec, kind, value, template, window_hours(source, spec), max_items(spec), seen, read_elsewhere,
-        source['access'].get('retry', 1), runner, opener, now, http))
+        source['access'].get('retry', 1), runner, opener, now, http, read_before))
     for entry in got['entries'] + got.get('pages', []):
         entry['via'] = template.get('catalog_id') or source['access']['type']
     return got
 
 
 # One read of one list, as every reader gets it: what to read, how much of it, and the test doubles.
-Read = namedtuple('Read', 'source spec kind value template hours limit seen read_elsewhere retries runner opener now http')
+Read = namedtuple('Read', 'source spec kind value template hours limit seen read_elsewhere retries runner opener now http read_before')
 
 
 def read_treg(r):
@@ -231,7 +231,7 @@ def read_exa(r):
 
 def read_feed(r):
     windowed = any(r.spec['fetch'].get(k) or r.source.get(k) for k in ('window_hours', 'window_days'))
-    return read_feeds(r.template, r.value, r.limit, r.seen, r.hours if windowed else None, r.opener, r.now)
+    return read_feeds(r.template, r.value, r.limit, r.seen, r.hours if windowed else None, r.opener, r.now, r.read_before)
 
 
 # The sources Python reads, by access type. A new one is a module with a fetch, a function above and a line here.
@@ -247,7 +247,7 @@ def feed_url(template, value, limit, opener=None):
     return value
 
 
-def read_feeds(template, value, limit, seen, hours, opener=None, now=None):
+def read_feeds(template, value, limit, seen, hours, opener=None, now=None, read_before=True):
     """Every feed of a list; one that fails is reported in coverage and the others still count."""
     got = {'entries': [], 'charged_micro': 0, 'coverage': {'calls': 0, 'identified': 0, 'outside_window': 0,
                                                             'unidentified': 0, 'more_available': False, 'failed': []}}
@@ -258,7 +258,8 @@ def read_feeds(template, value, limit, seen, hours, opener=None, now=None):
         if number and template.get('pause_seconds'):
             sleep(template['pause_seconds'])  # arXiv asks for a pause between calls
         try:
-            return feed.fetch_url(feed_url(template, one_value, limit, opener), limit, seen, hours, now, opener)
+            return feed.fetch_url(feed_url(template, one_value, limit, opener), limit, seen, hours, now, opener,
+                                  read_before)
         except (ValueError, OSError) as error:
             return error
 

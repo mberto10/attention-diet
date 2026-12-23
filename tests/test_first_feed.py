@@ -126,6 +126,19 @@ class FirstFeedTests(Homes):
         pipeline.refresh(run, now=NOW + 300, opener=FixtureFeeds(), http=self.unasked)  # an undo needs no new answers
         self.assertEqual(sorted(self.feed(NOW + 400)), sorted(before))
 
+    def test_a_stream_counts_as_read_only_from_the_place_it_was_read(self):
+        run = self.start(second({'': 0.9}))
+        contract = contract_api.load('contract', 'mine')
+        (thread, spec), = contract['coverage_threads'].items()
+        first = next(iter(spec['lists']))
+        path = f'/coverage_threads/{thread}/lists'
+        keys = {f'mine.{thread}.{name}' for name in spec['lists']}
+        self.assertEqual(set(pipeline.new_state(run, now=NOW + 60)['read_before']), keys)
+        self.change([{'op': 'add', 'path': f'{path}/another', 'value': spec['lists'][first]}])
+        self.assertEqual(set(pipeline.new_state(run, now=NOW + 61)['read_before']), keys)  # new, whatever others read
+        self.change([{'op': 'replace', 'path': f'{path}/{first}/fetch/url', 'value': 'https://elsewhere.example/feed'}])
+        self.assertEqual(set(pipeline.new_state(run, now=NOW + 62)['read_before']), keys - {f'mine.{thread}.{first}'})
+
     def unasked(self, *_args, **_kwargs):
         raise AssertionError('No model call expected')
 

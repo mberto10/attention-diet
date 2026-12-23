@@ -29,6 +29,29 @@ class FeedParseTests(unittest.TestCase):
         self.assertEqual(read(old, {'https://a.example/3'}), [])
         self.assertEqual(read([item(4, '16')] + old, {'https://a.example/3'}), [('Story 4', 'The Paper')])
 
+    def test_a_new_stream_shows_older_stories_though_another_stream_showed_one_of_them(self):
+        def item(n, day):
+            return f'<item><guid>https://a.example/{n}</guid><title>Story {n}</title><pubDate>{day} Jan 2027 08:00:00 GMT</pubDate></item>'
+        body = ('<rss><channel><title>T</title>' + item(3, '15') + item(2, '12') + item(1, '10') + '</channel></rss>').encode()
+
+        def read(read_before):
+            with patch.object(feed, 'download', return_value=body):
+                got = feed.fetch_url('https://a.example/feed', 5, {'https://a.example/3'}, read_before=read_before)
+            return [e['title'] for e in got['entries']]
+        self.assertEqual(read(False), ['Story 2', 'Story 1'])
+        self.assertEqual(read(True), [])
+
+    def test_a_feed_without_dates_does_not_bring_its_next_page_each_time(self):
+        def read(numbers, seen):
+            body = '<rss><channel><title>T</title>' + ''.join(f'<item><guid>https://a.example/{n}</guid><title>{n}</title></item>'
+                                                               for n in numbers) + '</channel></rss>'
+            with patch.object(feed, 'download', return_value=body.encode()):
+                return [e['title'] for e in feed.fetch_url('https://a.example/feed', 2, {f'https://a.example/{n}' for n in seen})['entries']]
+        self.assertEqual(read([6, 5, 4, 3, 2], []), ['6', '5'])
+        self.assertEqual(read([6, 5, 4, 3, 2], [6, 5]), [])
+        self.assertEqual(read([7, 6, 5, 4, 3], [6, 5]), ['7'])
+        self.assertEqual(read([1, 2], [1]), ['2'])  # a feed that puts the newest last, and was read to its end
+
     def test_entity_declarations_are_refused(self):
         with self.assertRaisesRegex(ValueError, 'DOCTYPE or entities'):
             feed.parse(b'<?xml version="1.0"?><!DOCTYPE x [<!ENTITY a "b">]><rss></rss>')

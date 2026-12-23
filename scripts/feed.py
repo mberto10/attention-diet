@@ -255,19 +255,26 @@ def discover(url, opener=None):
 BACKLOG_SECONDS = 86400
 
 
-def fetch_url(url, max_items, seen=(), window_hours=None, now=None, opener=None):
+def fetch_url(url, max_items, seen=(), window_hours=None, now=None, opener=None, read_before=True):
     """One bounded read of one feed: at most max_items unseen entries, in the order the feed lists them. A feed read
     before goes on from there: what it listed a day or more before its newest seen entry was passed over then, and
-    is not brought back as new."""
+    is not brought back as new. Without dates, that is what stands below its last seen entry, once it had more than one
+    read takes. A stream read for the first time (`read_before` false) only leaves out the seen entries: another
+    stream may have shown one of them."""
     require(type(max_items) is int and max_items >= 0, 'max_items must be a nonnegative integer')
     parsed = parse(download(url, opener))
     keys, unseen, outside = set(seen), [], 0
     cutoff = (now or datetime.now(timezone.utc).timestamp()) - window_hours * 3600 if window_hours else None
-    read = [e['published'] for e in parsed['entries'] if e['published'] and identity.count_key(e['identifier']) in keys]
+    known = [n for n, e in enumerate(parsed['entries']) if read_before and identity.count_key(e['identifier']) in keys]
+    read = [parsed['entries'][n]['published'] for n in known if parsed['entries'][n]['published']]
+    below = known[-1] if known and len(known) >= max_items else None
     since = max(datetime.fromisoformat(p).timestamp() for p in read) - BACKLOG_SECONDS if read else None
     cutoff = max(filter(None, (cutoff, since)), default=None)
-    for item in parsed['entries']:  # a feed that lists one entry twice still counts it once
+    for place, item in enumerate(parsed['entries']):  # a feed that lists one entry twice still counts it once
         if cutoff and item['published'] and datetime.fromisoformat(item['published']).timestamp() < cutoff:
+            outside += 1
+            continue
+        if not item['published'] and below is not None and place > below:
             outside += 1
             continue
         key = identity.count_key(item['identifier'])
