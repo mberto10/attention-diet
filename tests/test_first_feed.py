@@ -63,6 +63,15 @@ class FirstFeedTests(Homes):
         with self.assertRaisesRegex(ValueError, 'reads public sites'):
             presets.try_out(dict(SPEC, sources=[]), judge=JUDGE)
 
+    def test_a_trial_shows_what_no_subject_asked_about(self):
+        run = lambda: presets.try_out(SPEC, judge=JUDGE, refresh=lambda run: pipeline.refresh(
+            run, now=NOW, opener=FixtureFeeds(), http=decider({'repeatable': 0.9})))  # noqa: E731
+        with patch.object(presets, 'NEAR_MISSES', 0):
+            tried = run()
+        self.assertEqual(tried['just_missed'], [])
+        self.assertTrue(tried['passed_over'])
+        self.assertEqual(run()['passed_over'], [])  # the near misses show them all
+
     def test_a_trial_shows_the_first_ten_closely_and_what_each_exclusion_costs(self):
         def tried(scores, exclude=()):
             return presets.try_out(SPEC, judge={**JUDGE, 'exclude': list(exclude)}, refresh=lambda run: pipeline.refresh(

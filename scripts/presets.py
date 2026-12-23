@@ -2,6 +2,7 @@
 import argparse
 from contextlib import contextmanager
 from datetime import datetime, timezone
+from itertools import zip_longest
 import json
 import os
 from pathlib import Path
@@ -324,6 +325,8 @@ WORDING = [  # said with the draft, where the reader's words are turned into que
     'A focus names one subject plainly, in two to seven words: "vegetable gardening", "medicine shortages", "running agents '
     'in production". A long sentence, a list joined with "or", or a condition ("that would help me at work") finds almost '
     'nothing, because an item must match all of it. "Interesting things" matches anything.',
+    'Keep the reader\'s widest word: "the night sky, especially planets" is "the night sky". A list of its parts loses what lies '
+    'between them (a meteor shower). Parts may come beside the wide word, never instead of it.',
     'An exclusion names a kind of item to leave out ("launch announcements without a result"), not a quality ("boring").',
     'A condition the reader set (a place, a model, an age, "not ...") is lost in a short focus. Carry it in an exclusion that '
     'names the misfit in full: "repair guides for a car that is not a Toyota", "rent rules of a single city other than Leeds". '
@@ -502,6 +505,8 @@ def finish(docs):
     return docs[-1][1]
 
 
+NEAR_MISSES = 12
+PASSED_OVER = 24  # stories no subject kept, shown with a trial
 ENOUGH = 15  # stories a first feed should hold; with fewer it looks broken, and there is nothing to rate
 
 
@@ -540,7 +545,13 @@ def try_out(spec, custom_urls=None, judge=None, imported=None, refresh=None):
             if record['scores']['relevance'] >= rule.get('threshold', rule.get('min', 0)):
                 for text in record['scores']['excluded_by']:
                     caught.setdefault(text, []).append(row(record)['title'])
-    near = sorted((r for r in records if r.get('held') == 'Weak match'), key=lambda r: -r['scores']['relevance'])[:12]
+    near = sorted((r for r in records if r.get('held') == 'Weak match'), key=lambda r: -r['scores']['relevance'])[:NEAR_MISSES]
+    # The near misses hide what no subject asked about, which scores close to nothing: a few of those from every site.
+    seen, by_site = {r['key'] for r in near}, {}
+    for record in records:
+        if record.get('held') == 'Weak match' and record['key'] not in seen:
+            by_site.setdefault(record['list'], []).append(record)
+    passed = [r for turn in zip_longest(*by_site.values()) for r in turn if r][:PASSED_OVER]
     empty = [i for i, n in kept_for.items() if not n]
     notes = []
     if len(ranked) < ENOUGH:
@@ -552,6 +563,7 @@ def try_out(spec, custom_urls=None, judge=None, imported=None, refresh=None):
                                              **({'failed': e.get('reason') or 'could not be read'} if e['status'] in ('unavailable', 'failed') else {})}
                            for k, e in state['lists'].items()},
             'first_ten': [opened(r) for r in ranked[:10]], 'would_show': [row(r) for r in ranked[10:40]], 'just_missed': [row(r) for r in near],
+            'passed_over': [{'title': row(r)['title'], 'from': row(r)['from']} for r in passed],
             'left_out': [{**row(r), 'why': r['reason']} for r in records if r.get('held') == 'Excluded'][:8],
             'per_exclusion': {text: {'stories': len(titles), 'such_as': titles[:5]} for text, titles in caught.items()},
             'notes': notes + state['notices']}
