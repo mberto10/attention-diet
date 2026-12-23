@@ -8,7 +8,7 @@ Reference docs the skills read live next to them in `skills/*/references/`. The 
 
 Diagrams: [docs/architecture.drawio](docs/architecture.drawio), three pages (Architecture, How a run works, Attention contract). Open the file in draw.io or with the drawio tools' `load_diagram`, and save changes back to it.
 
-One pipeline, small modules, each with one job. The agent does only what Python cannot: call connectors, read a browser, and write one line per kept item.
+One pipeline, small modules, each with one job. The agent does only what Python cannot: call connectors, read a browser, and, for a page a run writes, one line per kept item.
 
 | Module | Job |
 |---|---|
@@ -78,7 +78,7 @@ adapter.fetch or the agent's items ─► drop shown and already taken ─► ho
 - **One event, one story.** After judging, a run or Refresh whose view is the feed asks the decision model about each newly kept story and the stories closest in wording (`same_event.apply`, two questions, both at least 0.7). A match is recorded as `same_as`; `ranking.rank` shows the first report with the others as `alternatives` (“3 more on this”). Nothing is held back, `every_post` streams are never sent, and a layout that does not list the others gets every story by itself (`views.shows_others`). The `cross_source` order keeps its own rules.
 - `classify.judge` tries a call again after a pause when the failure passes (timeout, 429, 5xx), asks the classifier's `fallback_model` about items its model left unanswered (without one, a Jev model falls back to the same model at TypeSafe when `TYPESAFE_API_KEY` is set: `classify.fallback_of`), and leaves a model alone for the rest of a stream after three failed items in a row. An unanswered item is held as "No answer" and is not remembered, by a run or by a Refresh, so it is asked again.
 - **Changed rules** count for the feed as it is: a check or Refresh asks them about the stories the feed judged in its window (`rules_changed.apply`): those they no longer keep are recorded as `withdrawn`, which `ranking.kept` takes out, and held ones they keep now appear. A story rated up stays. A question already put to the same model about the same item is not put again (`rules_changed.remembering`, from the finished runs and `feed/answers.json`): only changed wording is asked, so the preview is what happens and an undo puts back exactly what was there. What a Refresh judged is not fetched again by the next, nor by a check whose view is the feed.
-- A record keeps the item, the classifier, the model that answered, the scores, `kept` and the reason. The view reads kept records only. The live feed shows the source's headline with the agent's line under it, marked as the agent's (`written`).
+- A record keeps the item, the classifier, the model that answered, the scores, `kept` and the reason. The view reads kept records only. The live feed shows the source's own headline and the start of its own text, never the agent's line.
 
 ### What the agent does
 

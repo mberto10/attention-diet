@@ -227,7 +227,7 @@ class FirstFeedTests(Homes):
             feed.look({})
             clock[0] += 5
 
-    def test_the_agents_line_goes_under_the_sources_headline_and_says_whose_it_is(self):
+    def test_the_feed_shows_the_sources_own_words_not_the_agents_line(self):
         self.start(decider({'': 0.9}))
         state = pipeline.history.run_states('mine')[0]
         record = next(r for e in state['lists'].values() for r in e['records'] if r['kept'])
@@ -237,7 +237,8 @@ class FirstFeedTests(Homes):
         pipeline.history.CACHE.clear() if hasattr(pipeline.history, 'CACHE') else None
         story = next(i for i in feed_server.Feed('mine', 'mine-feed', clock=lambda: NOW + 60).data()['feed'] if i['key'] == record['key'])
         self.assertIn('“Repeatable methods”', story['reason'])  # the reader's words, not the interest's id
-        self.assertEqual((story['title'], story['excerpt'], story['written']), (record['title'], 'What the agent wrote', True))
+        self.assertEqual(story['title'], record['title'])
+        self.assertNotIn('What the agent wrote', str(story))
 
     def test_a_design_is_tried_on_the_readers_own_stories_without_touching_their_marks(self):
         self.start(decider({'': 0.9}))

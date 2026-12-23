@@ -444,8 +444,7 @@
     }
     var body = add(el("div", "body"), head, el("p", "text", it.title));
     if (it.excerpt) {
-      var under = add(body, el("p", "title", it.excerpt)).lastChild;
-      if (it.written) under.insertBefore(el("span", "by-agent", "Your agent: "), under.firstChild);
+      add(body, el("p", "title", it.excerpt));
     }
     add(body, media(it), others(it), it.needs_you ? figures(it) : null);
     if (it.needs_you) {
