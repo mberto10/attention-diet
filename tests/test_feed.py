@@ -42,15 +42,16 @@ class FeedParseTests(unittest.TestCase):
         self.assertEqual(read(True), [])
 
     def test_a_feed_without_dates_does_not_bring_its_next_page_each_time(self):
-        def read(numbers, seen):
+        def read(numbers, seen, backlog=True):
             body = '<rss><channel><title>T</title>' + ''.join(f'<item><guid>https://a.example/{n}</guid><title>{n}</title></item>'
                                                                for n in numbers) + '</channel></rss>'
             with patch.object(feed, 'download', return_value=body.encode()):
-                return [e['title'] for e in feed.fetch_url('https://a.example/feed', 2, {f'https://a.example/{n}' for n in seen})['entries']]
+                return [e['title'] for e in feed.fetch_url('https://a.example/feed', 2, {f'https://a.example/{n}' for n in seen},
+                                                                backlog=backlog)['entries']]
         self.assertEqual(read([6, 5, 4, 3, 2], []), ['6', '5'])
         self.assertEqual(read([6, 5, 4, 3, 2], [6, 5]), [])
         self.assertEqual(read([7, 6, 5, 4, 3], [6, 5]), ['7'])
-        self.assertEqual(read([1, 2], [1]), ['2'])  # a feed that puts the newest last, and was read to its end
+        self.assertEqual(read([1, 2, 3], [1, 2], backlog=False), ['3'])  # the newest last, and read to its end before
 
     def test_entity_declarations_are_refused(self):
         with self.assertRaisesRegex(ValueError, 'DOCTYPE or entities'):

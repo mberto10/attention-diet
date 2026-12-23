@@ -59,21 +59,22 @@ def test_view(contracts, only=None):
 
 
 def read_before(contracts, run, stories):
-    """The streams an earlier run read from the same place. The seen items are the whole contract's, so they cannot
-    tell: a new stream may list a story that another one showed."""
+    """{stream: whether a read left entries over} for the streams an earlier run read from the same place.
+    The seen items are the whole contract's, so they cannot tell: a new stream may list a story another one showed."""
     def places(contracts):
         return {f'{c["id"]}.{thread_id}.{name}': {k: v for k, v in (spec.get('fetch') or {}).items() if k != 'max'}
                 for c in contracts for thread_id, thread in c['coverage_threads'].items()
                 for name, spec in thread['lists'].items()}
 
     if not run:
-        return sorted({row['list'] for row in stories})
-    now, found = places(contracts), set()
+        return {row['list']: False for row in stories}
+    now, found = places(contracts), {}
     for earlier in history.run_states(run['id']):
         then = places(earlier['contracts'].values())
-        found |= {key for key, entry in earlier['lists'].items()
-                  if entry.get('status') == 'done' and key in now and then.get(key) == now[key]}
-    return sorted(found)
+        for key, entry in earlier['lists'].items():
+            if entry.get('status') == 'done' and key in now and then.get(key) == now[key]:
+                found[key] = found.get(key, False) or bool((entry.get('coverage') or {}).get('more_available'))
+    return found
 
 
 def new_state(run=None, contract_ids=(), view_id=None, test=False, only=None, now=None, view_file=None, refresh=False,
@@ -263,7 +264,8 @@ def fetch_list(state, key, seen, runner=None, opener=None, http=None, now=None):
     spec, source = spec_of(state, key), state['sources'][thread_of(state, key)['source']]
     elsewhere = [a for name, other in thread_of(state, key)['lists'].items() if name != state['lists'][key]['list']
                  for a in adapters.as_list((other.get('fetch') or {}).get('accounts'))]
-    return adapters.fetch(source, spec, seen, elsewhere, runner, opener, now, http, key in state['read_before'])
+    return adapters.fetch(source, spec, seen, elsewhere, runner, opener, now, http, key in state['read_before'],
+                          state['read_before'].get(key, False))
 
 
 def read_ahead(state, pool, runner=None, opener=None, http=None, now=None):

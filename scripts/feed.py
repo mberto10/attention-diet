@@ -255,11 +255,11 @@ def discover(url, opener=None):
 BACKLOG_SECONDS = 86400
 
 
-def fetch_url(url, max_items, seen=(), window_hours=None, now=None, opener=None, read_before=True):
+def fetch_url(url, max_items, seen=(), window_hours=None, now=None, opener=None, read_before=True, backlog=False):
     """One bounded read of one feed: at most max_items unseen entries, in the order the feed lists them. A feed read
     before goes on from there: what it listed a day or more before its newest seen entry was passed over then, and
-    is not brought back as new. Without dates, that is what stands below its last seen entry, once it had more than one
-    read takes. A stream read for the first time (`read_before` false) only leaves out the seen entries: another
+    is not brought back as new. Without dates, that is what stands below its last seen entry, if an earlier read
+    left entries over (`backlog`). A stream read for the first time (`read_before` false) only leaves out the seen entries: another
     stream may have shown one of them."""
     require(type(max_items) is int and max_items >= 0, 'max_items must be a nonnegative integer')
     parsed = parse(download(url, opener))
@@ -267,7 +267,7 @@ def fetch_url(url, max_items, seen=(), window_hours=None, now=None, opener=None,
     cutoff = (now or datetime.now(timezone.utc).timestamp()) - window_hours * 3600 if window_hours else None
     known = [n for n, e in enumerate(parsed['entries']) if read_before and identity.count_key(e['identifier']) in keys]
     read = [parsed['entries'][n]['published'] for n in known if parsed['entries'][n]['published']]
-    below = known[-1] if known and len(known) >= max_items else None
+    below = known[-1] if known and backlog else None
     since = max(datetime.fromisoformat(p).timestamp() for p in read) - BACKLOG_SECONDS if read else None
     cutoff = max(filter(None, (cutoff, since)), default=None)
     for place, item in enumerate(parsed['entries']):  # a feed that lists one entry twice still counts it once
