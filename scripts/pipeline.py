@@ -58,6 +58,25 @@ def test_view(contracts, only=None):
             'sections': sections, 'empty_section': 'show', 'item': {'line': 'text', 'reasons': 'toggle'}}
 
 
+def read_before(contracts, run, stories):
+    """{stream: whether a read left entries over} for the streams an earlier run read from the same place.
+    The seen items are the whole contract's, so they cannot tell: a new stream may list a story another one showed."""
+    def places(contracts):
+        return {f'{c["id"]}.{thread_id}.{name}': {k: v for k, v in (spec.get('fetch') or {}).items() if k != 'max'}
+                for c in contracts for thread_id, thread in c['coverage_threads'].items()
+                for name, spec in thread['lists'].items()}
+
+    if not run:
+        return {row['list']: False for row in stories}
+    now, found = places(contracts), {}
+    for earlier in history.run_states(run['id']):
+        then = places(earlier['contracts'].values())
+        for key, entry in earlier['lists'].items():
+            if entry.get('status') == 'done' and key in now and then.get(key) == now[key]:
+                found[key] = found.get(key, False) or bool((entry.get('coverage') or {}).get('more_available'))
+    return found
+
+
 def new_state(run=None, contract_ids=(), view_id=None, test=False, only=None, now=None, view_file=None, refresh=False,
               drafts=None, connected=False, agent=False):
     """`agent` keeps only the lists the agent reads, and the pools drawn from them. `drafts` maps a contract id to
@@ -112,7 +131,7 @@ def new_state(run=None, contract_ids=(), view_id=None, test=False, only=None, no
     return {'dir': str(folder), 'run': run, 'test': test, 'view': view, 'out': str(out) if out else None, 'started': now,
             'budget': (run or {}).get('budget') or {'usd': 1.0, 'minutes': 10}, 'charged_micro': 0,
             'contracts': {c['id']: c for c in contracts}, 'sources': sources, 'shown': sorted(shown),
-            'shown_stories': stories, 'lists': lists, 'notices': [], 'lines': {}}
+            'shown_stories': stories, 'read_before': read_before(contracts, run, stories), 'lists': lists, 'notices': [], 'lines': {}}
 
 
 def save(state):
@@ -245,7 +264,8 @@ def fetch_list(state, key, seen, runner=None, opener=None, http=None, now=None):
     spec, source = spec_of(state, key), state['sources'][thread_of(state, key)['source']]
     elsewhere = [a for name, other in thread_of(state, key)['lists'].items() if name != state['lists'][key]['list']
                  for a in adapters.as_list((other.get('fetch') or {}).get('accounts'))]
-    return adapters.fetch(source, spec, seen, elsewhere, runner, opener, now, http)
+    return adapters.fetch(source, spec, seen, elsewhere, runner, opener, now, http, key in state['read_before'],
+                          state['read_before'].get(key, False))
 
 
 def read_ahead(state, pool, runner=None, opener=None, http=None, now=None):
@@ -549,6 +569,7 @@ def render(state, lines=None, http=None, now=None):
     if folded:
         result['folded'] = folded  # further reports of an event, listed under its story
     if view.get('target') == 'server':  # a feed run: the feed server shows it, so no page is written
+        result['new'] = [rules_changed.named(r) for r in records if not r.get('same_as')][:60]
         result['feed'] = {'run': state['run']['id'], 'view': view['id'],
                           'serve': f'feed_server.py serve --run {state["run"]["id"]}',
                           'open': f'start.py open {state["run"]["id"]}'}
