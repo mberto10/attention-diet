@@ -163,6 +163,17 @@ def image_of(record):
     return url if parts.scheme == 'https' and parts.hostname in IMAGE_HOSTS and not parts.username else None
 
 
+def after_headline(title, text):
+    """The text past a headline it opens with and a separator. A sentence that only starts like the headline stays."""
+    if not title or not text.startswith(title):
+        return text
+    rest = text[len(title):]
+    if not rest:
+        return ''
+    cut = re.match(r'(?:\s*[—–|·:]|\s+-|\.)\s+', rest)
+    return rest[cut.end():] if cut else text
+
+
 def item(record, line_mode, run, n):
     scores = record.get('scores') or {}
     engagement = record.get('engagement') or {}
@@ -396,10 +407,11 @@ def feed_block(view, feed, marks, host, now, looked=None, subjects=None):
             entry['url'] = None
         mark = marks.get((record['list'], record['key'])) or {}
         found = datetime.fromtimestamp(record['first_found'], timezone.utc).isoformat(timespec='seconds')
-        excerpt = None  # the start of the story's own text, unless that only repeats the headline
-        repeats = entry['text'].startswith(entry['title'].rstrip('…')) and len(entry['text']) - len(entry['title']) < 40
-        if entry['text'] and not repeats:
-            excerpt = entry['text'] if len(entry['text']) <= 160 else entry['text'][:160].rsplit(' ', 1)[0] + '…'
+        excerpt = None  # the start of the story's own text, past the headline when it opens with it
+        body = after_headline(' '.join(str(record.get('title') or '').split()), entry['text'])
+        repeats = body.startswith(entry['title'].rstrip('…')) and len(body) - len(entry['title']) < 40
+        if body and not repeats:
+            excerpt = body if len(body) <= 160 else body[:160].rsplit(' ', 1)[0] + '…'
         entry.update(excerpt=excerpt, section=record['section'], needs_you=record['needs_you'], state='new', found=found,
                      labels=not record.get('watch'), label=mark.get('label'), comment=mark.get('comment'))
         out_item = {k: entry[k] for k in FEED_KEYS}

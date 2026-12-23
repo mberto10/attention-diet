@@ -14,6 +14,14 @@ def record(list_key, n, rank=0.5, **extra):
 
 
 class ViewTests(unittest.TestCase):
+    def test_an_excerpt_starts_past_the_headline_it_opens_with(self):
+        self.assertEqual(views.after_headline('A tool', 'A tool — It does things.'), 'It does things.')
+        self.assertEqual(views.after_headline('Why now?', 'Why now? — Because.'), 'Because.')
+        self.assertEqual(views.after_headline('A tool', 'A tool'), '')
+        for text in ('A tool that does things.', 'A tool-like thing.', 'Something else.'):
+            self.assertEqual(views.after_headline('A tool', text), text)
+        self.assertEqual(views.after_headline('', 'Text'), 'Text')
+
     def test_sections_follow_the_view_and_rank_inside(self):
         records = [record('morning_attention.x.people', 1, 0.2), record('morning_attention.email.inbox', 2),
                    record('morning_attention.x.people', 3, 0.9)]
