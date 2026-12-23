@@ -113,7 +113,7 @@ class ConnectedRefreshTests(Homes):
         self.assertEqual(self.cli('render', '--dir', folder)[0], 1)  # finished once
         feed = feed_server.Feed('builder', 'builder-feed')
         data = feed.data()
-        self.assertEqual([i['excerpt'] for i in data['feed'] if i['key'] == 'msg-101'], ['A line'])
+        self.assertEqual([i['excerpt'] for i in data['feed'] if i['key'] == 'msg-101'], ['Can you approve the renewal terms by Thursday?'])
         self.assertIn('--run builder --agent', data['host']['chat_refresh'])
         rows = {row['source']: (row['status'], row['current']) for row in data['host']['coverage']}
         self.assertEqual(rows['gmail'], ('checked', True))
