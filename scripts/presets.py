@@ -529,7 +529,8 @@ def try_out(spec, custom_urls=None, judge=None, imported=None, refresh=None):
                 'for': (record.get('scores') or {}).get('best_interest'), 'published': (record.get('published') or '')[:10]}
 
     def opened(record):  # a headline alone hides which car, which country, whose review
-        return {**row(record), 'starts': ' '.join((record.get('text') or '').split())[:200]}
+        more = len(record.get('alternatives') or [])
+        return {**row(record), 'starts': ' '.join((record.get('text') or '').split())[:200], **({'more_on_this': more} if more else {})}
 
     caught = {}  # what each exclusion costs: only stories a subject would otherwise have kept
     for record in records:

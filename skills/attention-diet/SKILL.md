@@ -50,7 +50,7 @@ JSON
 
 After `start --agent`, `render` finishes a Refresh: no page, nothing remembered as shown, and an open feed shows the stories behind “N new” within a minute.
 
-If `render` returns `feed` (the run's view is the feed): no page was written. The kept items appear at the top of the local feed, marked New. Run `python3 SCRIPTS/start.py open RUN` as a session-bound background command and give the address it prints. When the feed is open already it says so and ends: a reload shows the new stories.
+If `render` returns `feed` (the run's view is the feed): no page was written. The kept items appear at the top of the local feed, marked New; `kept` counts them, and `folded` the further reports of the same event, which sit under it as "3 more on this". Run `python3 SCRIPTS/start.py open RUN` as a session-bound background command and give the address it prints. When the feed is open already it says so and ends: a reload shows the new stories.
 
 If `render` returns `mirror` files, save them as [Supermemory](references/supermemory.md) describes.
 

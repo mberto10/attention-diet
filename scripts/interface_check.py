@@ -79,6 +79,9 @@ def check(ident, shots=None):
         notes.append('Nothing marks a new story. Show item.fresh, for example as a small "New".')
     if not re.search(r'\breason\b|["\']why["\']', text):
         notes.append('Nothing says why a story is here: show item.reason, at least once it is open.')
+    if not re.search(r'\balso\(|\balternatives\b', text):
+        notes.append('The other reports of one event are not listed, so each comes as a story of its own. Put Attention.also(item) '
+                     'where a story is open, and they fold under it.')
     interfaces.template_text(layout)  # names a font or picture that is missing
     result = {'interface': ident, 'problems': problems, 'notes': notes, 'effort': {}, 'pictures': []}
     if problems:

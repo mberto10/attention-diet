@@ -91,6 +91,7 @@ A control the host does not offer (Usage in a preview) stays out whatever the th
 | `[data-part="column"]`, `[data-part="feed"]`, `[data-part="needs"]` | The reading column, the stories, the pinned requests |
 | `[data-part="story"]`, with `[data-service="github"]` | One story, and its source's service (`gmail`, `github`, `reddit`, `youtube`, `feed`, `huggingface`, `web`, `x`) |
 | `[data-part="source"]`, `"title"`, `"detail"`, `"media"`, `"figures"`, `"actions"`, `"panel"` | The parts of a story; `[data-a="rate"]` and the other actions inside the row |
+| `[data-part="others"]` | "3 more on this": the other reports of the same event |
 | `[data-part="usage"]`, `"contract"` | The views beside the feed |
 | `[data-part="menu"]`, `"picker"`, `"toast"`, `"end"` | The control menus, the theme picker, the confirmation, the end of the feed |
 | `:root[data-theme="dark"]`, `[data-sidebar="top"]`, `body[data-view="usage"]` | The colour mode, the arrangement, the open view |

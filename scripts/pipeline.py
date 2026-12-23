@@ -534,15 +534,20 @@ def settle(state, lines=None, http=None, now=None):
 
 def render(state, lines=None, http=None, now=None):
     settle(state, lines, http, now)
+    folded = 0
     if state.get('run') and not state['test'] and state['view'].get('target') == 'server':
         import rules_changed  # noqa: E402
+        import same_event  # noqa: E402
         rules_changed.apply(state, http=http, now=now)
+        folded = same_event.apply(state, state['view'], http, now)
     records = kept_records(state)
     view = state['view']
     run_id = Path(state['dir']).name
     feedback = (view.get('feedback') or {}).get('enabled', False)
     borderline = borderline_records(state, (view.get('feedback') or {}).get('held_per_list', 2)) if feedback else []
-    result = {'out': state['out'], 'kept': len(records), 'notices': state['notices']}
+    result = {'out': state['out'], 'kept': len(records) - folded, 'notices': state['notices']}
+    if folded:
+        result['folded'] = folded  # further reports of an event, listed under its story
     if view.get('target') == 'server':  # a feed run: the feed server shows it, so no page is written
         result['feed'] = {'run': state['run']['id'], 'view': view['id'],
                           'serve': f'feed_server.py serve --run {state["run"]["id"]}',
@@ -638,14 +643,17 @@ def skip_refreshed(state):
 def finish_refresh(state, now, http=None):
     """Trace the judged items, remember them for the next Refresh and hand the kept ones to the feed."""
     import rules_changed  # noqa: E402
+    import same_event  # noqa: E402
     feed_view = contract_api.path_for('view', state['run']['id'] + '-feed')
-    rules_changed.apply(state, contract_api.load('view', state['run']['id'] + '-feed')
-                        if state['view'].get('target') != 'server' and feed_view.is_file() else None, http, now)
+    view = (contract_api.load('view', state['run']['id'] + '-feed')
+            if state['view'].get('target') != 'server' and feed_view.is_file() else state['view'])
+    rules_changed.apply(state, view, http, now)
+    folded = same_event.apply(state, view, http, now)
     run_id = Path(state['dir']).name
     kept = kept_records(state)
-    result = {'dir': state['dir'], 'kept': len(kept), 'lists': summary(state)['lists'],
+    result = {'dir': state['dir'], 'kept': len(kept) - folded, 'folded': folded, 'lists': summary(state)['lists'],
               'charged_usd': round(state['charged_micro'] / 1_000_000, 6), 'notices': state['notices'],
-              'left_feed': state.get('left_feed', []), 'came': [rules_changed.named(r) for r in kept][:60]}
+              'left_feed': state.get('left_feed', []), 'came': [rules_changed.named(r) for r in kept if not r.get('same_as')][:60]}
     for contract_id, contract in state['contracts'].items():
         if traces.enabled(contract):
             judged = [r for e in state['lists'].values() if e['contract'] == contract_id for r in e['records']]
