@@ -39,24 +39,32 @@ A **tester** is a fresh Claude session that writes a persona, then plays that pe
 | 4 | 2.75.0 | Marisol Q., tile setter, Tucson | 9:00, pass | 10 / 0, pass | pass | pass | pass | pass |
 | 4 | 2.75.0 | Marisol T., medical coder, Hobart | 7:08, pass | 10 / 3, **fail** | pass | pass, but **misled**: a new section brought a story that was not in the preview | pass | pass |
 | 4 | 2.75.0 | Mojca, customs declarant, Koper | 6:42, pass | 8 / 0, pass | pass, but **misled** about a site's address | pass | pass | pass |
+| Practice | 2.78.0, local copy | Marisol Q., tile setter, again | 6:13, pass | 9 / 3, **fail** | – | – | – | – |
+| Practice | 2.78.0, local copy | Marisol T., medical coder, again | 7:38, pass | 9 / 6, **fail** | – | – | – | – |
+| Practice | 2.78.0, local copy | Mojca, customs declarant, again | 7:18, pass | 8 / 2, pass | – | – | – | – |
+| 5 | 2.78.0 | Aurelio, beekeeper, Las Cruces | 7:13, pass | 10 / 2, pass | pass | **fail**, **misled**: two promised almond stories never came | pass | pass |
+| 5 | 2.78.0 | Priyantha, dental technician, Wollongong | 6:08, pass | 10 / 2, pass | pass | pass, but **misled**: 5 articles the preview had ruled out, and 22 extra after the undo | pass | pass |
+| 5 | 2.78.0 | Raymond, post office clerk, Ipoh | 4:46, pass | 9 / 2, pass; at the end 8 / 3, **fail** | pass, but **misled**: the chat called a folded story new | pass, but no more koi to be had | pass | pass |
 
 Every note, final answer and judgment, persona by persona, is in [results.json](results.json). Its stories are real headlines of the day.
 
-**The bar was not met in four rounds.** Round 4 missed it by one story: 3 of 10 sampled stories left out of one feed should have been in it, and 2 are allowed. Everything else passed for all three testers, and the first ten stories went from 7, 7 and 7 to 10, 10 and 8.
+**The bar was not met in five rounds.** Round 5 is the first in which all three first feeds fit (10, 10 and 9 of the first ten; 2 of 10 left-out stories should have been in, each time the most allowed). It misses in two places. The post office clerk's feed at the end of the round left out 3 of 10. And the beekeeper asked for more on almond pollination, was shown two stories, agreed, and got an empty section. That was a fault of the plugin, fixed in 2.79.0 and checked on a copy of that profile, but not by new testers. Round 4 missed by one story: 3 of 10 left out where 2 are allowed.
 
 In round 3 everything passed except fit, for all three. Round 1 missed it too, and so did round 2: two feeds dropped too many stories their readers wanted, and all three testers were told that new stories were marked New and could not see it. The pilot ran on a local copy to try the method and does not count as a round. Neither does the practice before round 3: three testers, only the first two stages, to see whether the fixes to fit held on merged code. The practice before round 4 does not either: the three readers of round 3, setup only, from a local copy, to compare the new setup with the old on the same people. A first try at that practice is not in the table: the harness blocked the plugin's own folder, and no feed came about.
 
-Fit is judged on the feed right after setup, and again at the end. Of the 15 first feeds since the pilot, 8 passed, without the practice before round 4: at that rate, three in one round pass about one time in seven. The first-ten figure lies between 7 and 10 throughout. The dropped figure is ten stories drawn from about a hundred, so one story more or less is chance as much as quality.
+Fit is judged on the feed right after setup, which is what the table shows, and again at the end. Of the 15 feeds at the end of a round, 10 passed: Moira (7 / 1), Farida (8 / 3), Marisol of round 3 (7 / 0), Bev (6 / 1) and Raymond (8 / 3) did not. Of the 18 first feeds since the pilot, without the practices before rounds 4 and 5, 11 passed. At that rate, three in one round pass about one time in four. The first-ten figure lies between 7 and 10 throughout. The dropped figure is ten stories drawn from about a hundred, so one story more or less is chance as much as quality.
 
 **Why stories that do not fit get in.** In round 3 the filter was sure of every one of them (0.95 or more), so another cut would not help. They were on the subject and missed a condition the reader had set: San Francisco's rules for somebody in Stockton, a Volvo for the owner of a Corolla, a US military bill for a locksmith in Manitoba, a gushing review for somebody tired of those. Setup asks for short subjects, because long ones find almost nothing, and so the condition got lost. In stage 3 the same testers named such a condition, and an exclusion took out exactly the stories the preview had listed (9, 3 and 1), and nothing else. Since 2.75.0 setup does this itself: it writes down each condition, turns it into an exclusion, tries it on the day's stories and goes on until nine of the first ten fit. In round 4, 28 of 30 first stories fitted.
 
-**Why a good story stays out.** In round 4, one tester asked for "space missions and the night sky", and setup made "space missions" and "planets, the moon and eclipses" of it. Meteor showers and the galaxy fell between the two (0.01). A subject cut up finer than the reader's own words loses what lies between. Open.
+**Why a good story stays out.** In round 4, one tester asked for "space missions and the night sky", and setup made "space missions" and "planets, the moon and eclipses" of it. Meteor showers and the galaxy fell between the two (0.01). A subject cut up finer than the reader's own words loses what lies between. Since 2.78.0 setup keeps the widest word and gives each thing the reader named under it a subject beside it. The practice before round 5 showed that both are needed: with the wide word alone, magnifiers, audiobooks and translation were lost (6 of 10).
+
+**How strict the cut is.** Over 12 feeds, a judge read left-out stories at every score. Of those between 0.4 and 0.6, 40 of 86 fitted; between 0.1 and 0.4, 55 of 175; under 0.1, 8 of 84. So a lower cut would bring good stories and as many poor ones. The cut stayed at 0.6.
 
 **What the practice before round 4 taught.** An exclusion that depends on what a story leaves out ("crime reports that do not explain how it was done") let nearly all of them through: the model sees a headline and the first lines. And the host recommended going ahead while saying that 4 of 10 fitted. Both are fixed in 2.75.0.
 
 The judging script marks one more failure, in the run stage of the tile setter. It is not counted: their two checks repeated nothing. The third entry it lists is a refresh after a rule change they agreed to, which writes the feed's stories down again.
 
-Times are the whole stage, the tester's own reading included. One host session set up, checked and designed for about $2.60 to $4.30 of Claude usage by the API's list prices, a tester for about $1, a judge for $0.21. All sessions that finished came to about $67, of which round 4 $12.70. OpenRouter charged $0.86 in all, own trials included, of which one cent or less per tester in round 4.
+Times are the whole stage, the tester's own reading included. One host session set up, checked and designed for about $2.60 to $5.00 of Claude usage by the API's list prices, a tester for about $1, a judge for $0.21. All sessions that finished came to about $91, of which round 4 $12.70 and round 5 $16.50. OpenRouter charged $1.17 in all, own trials included, of which one cent or less per tester in round 4.
 
 ## What testers said, and what was done
 
@@ -120,8 +128,8 @@ Times are the whole stage, the tester's own reading included. One host session s
 | No dates, no New in an own interface | Marisol, Gurdev | Open. The check notes a missing New (2.73.0), and the host left it at that. Dates are not checked |
 | Two addresses after an own interface was made | Gurdev, Bev, Farida | Open. The host chose a second page to leave the feed alone. It did not happen in round 4 |
 | Conditions such as a place or a model are lost at setup | All of round 3, by the judge | Fixed in 2.75.0, see above |
-| The same event many times over: five freeze warnings, seven meteor showers, eight openings of one berth | Tile setter and Mojca, first or second on their lists; Farida, pilot | **Open, and the next thing to do.** The headline match is strict, and these headlines share few words. Mojca's own interface folds them |
-| Good stories left out because a subject was cut too fine | Medical coder, by the judge | **Open**, see above |
+| The same event many times over: five freeze warnings, seven meteor showers, eight openings of one berth | Tile setter and Mojca, first or second on their lists; Farida, pilot | Fixed in 2.77.0: the decision model says which kept stories report one event, and the first shows with the others under it. In round 5 that folded 18 stories in one first feed |
+| Good stories left out because a subject was cut too fine | Medical coder, by the judge | Fixed in 2.78.0, see above |
 | "Links are in the list above", and no list to be seen | Tile setter, **misled** | Fixed in 2.76.0: a question holds its links |
 | Picked examples for a stream that would then stay empty, because such write-ups are years old | Tile setter | Fixed in 2.76.0: said before the reader picks |
 | A new section brought a general Christmas guide the preview had not shown | Medical coder, **misled** | Changed in 2.76.0: the approval lists every story the trial kept, and later ones that were not in it are named. A web search can still find others the next minute |
@@ -136,6 +144,17 @@ Times are the whole stage, the tester's own reading included. One host session s
 | Read it on a phone or tablet | All of rounds 3 and 4, first or second on most lists; most before | **Left**, as above. It is what the testers ask for most |
 | Preview named two stories, but others seemed to come and go | Delphine | Not the plugin: the records show only those two moved. The harness cut long pages short, and the text it passed ended elsewhere each time. Fixed in the harness |
 | A headline opens an error page | Delphine, Odalys | Not the plugin: the testers' browser had no way out to other sites |
+| Two stories shown before the change never came | Aurelio, **misled** | Fixed in 2.79.0: a new stream was taken as read before, because another stream had shown one of its stories, and so skipped the older ones |
+| Old journal articles, 20 more at every refresh; "nothing new would come in", then 5 did | Priyantha, **misled** | Fixed in 2.79.0: a feed without dates goes on from its last seen entry when a read left some over. On their own feeds, 19 old articles were read again before and none after. The skill no longer promises what a refresh will not bring |
+| The chat named a story as new that sat folded under an older one | Raymond, **misled** | Fixed in 2.79.0: `render` returns the stories that are marked New, and only those are named |
+| "Your agent" says the headline again | Priyantha, Raymond | Changed in 2.79.0: no line where the source gives only a headline |
+| Google News items are a bare headline | All of round 5 | **Left.** That feed holds nothing more, and reading each page is another step per story |
+| No more koi news to be found | Raymond | Partly: the host said so before any change. Few public sites write about it |
+| Sponsored videos and a press release got through | Priyantha; Aurelio had an exclusion for them | **Left.** The host excluded sales, discounts and buying guides, which a sponsored video is not. Worth watching |
+| Far-off news: La Poste, Maryland, Queensland | Aurelio, Raymond | **Left.** They can say so in one sentence; setup does not guess a place |
+| The mark on a rated story is pink on brown | Aurelio | **Left.** Readable, and a theme can set it |
+| An own interface without New, or without the earlier rating | Priyantha, Raymond, Aurelio in part | Open, as above |
+| Read it on a phone | All of round 5 | **Left**, as above. It is first on two of three lists |
 
 ## The filter
 
@@ -163,4 +182,4 @@ The judges' answers of the pilot and rounds 1 and 2, 210 stories in all, agree w
 
 ## Harness faults
 
-Not the plugin's, but they shaped the numbers. The pilot's `wait` blocked while the host was idle, which adds about two minutes to its setup. A question box could get lost when a tester's call was cut off: it ended the pilot in its last stage and cost Moira two minutes in stage 3. Both were fixed for round 2. In round 2 the VM stopped all three testers at once, early in the theme stage. Their conversations were resumed where they stood, with the same personas; to them the laptop had gone to sleep. One persona of round 1 was a near copy of another and was replaced before the plugin was installed for it.
+Not the plugin's, but they shaped the numbers. The pilot's `wait` blocked while the host was idle, which adds about two minutes to its setup. A question box could get lost when a tester's call was cut off: it ended the pilot in its last stage and cost Moira two minutes in stage 3. Both were fixed for round 2. In round 2 the VM stopped all three testers at once, early in the theme stage. Their conversations were resumed where they stood, with the same personas; to them the laptop had gone to sleep. One persona of round 1 was a near copy of another and was replaced before the plugin was installed for it. In round 5 all three sessions ended at once: one host closed its preview with `pkill -f "start.py preview"`, and that pattern also matched the testers' command lines, which held the README. They were resumed in the same way, each now with its own processes. Aurelio's was cut off twice, because the pattern still matched their own tester. A stranger's machine has no such process, but a host that closes programs by pattern is careless; nothing in the skills asks for it.

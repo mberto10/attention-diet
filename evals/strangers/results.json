@@ -7531,5 +7531,2144 @@
     }
    }
   }
+ },
+ {
+  "round": "practice before round 5",
+  "tester": "t1",
+  "persona": {
+   "name": "Marisol Quintero",
+   "summary": "Marisol is 52 and has set tile for 26 years in Tucson, Arizona, working for herself since 2011 on bathrooms, kitchen backsplashes, patios and the occasional repair of old Mexican Saltillo or encaustic floors. She lives in a 1950s block house on the south side with her partner Ray, a city bus mechanic, and her 81-year-old father, who still has opinions about her grout lines. She has two grown sons, one in Phoenix and one in the Navy. Her knees are going, so she is slowly taking more small, fussy jobs and fewer big floors. Off the clock she grows chiles, figs and a stubborn pomegranate, follows women's boxing closely, and takes a folding chair out past Three Points to look at the sky with cheap binoculars. Her nephew put Claude Code on her old laptop and set her up with an OpenRouter key. She uses it for one thing: a little script that turns room measurements into tile, thinset and grout quantities with a waste allowance, so she stops making a third trip to the supplier.",
+   "values": "Work that still looks right in twenty years, especially the prep nobody sees. Saying a price and sticking to it. Being told plainly when something is uncertain or just a rumor. Saving water. Looking after the people in her house. Not paying for things that waste her time.",
+   "deserves_attention": [
+    "Women's professional boxing: fight announcements, results, title unifications, pay and round-length disputes",
+    "Low-water desert gardening in the Southwest: chiles, figs, pomegranates, frost warnings, monsoon rainwater harvesting",
+    "Night sky events she can see with her eyes or binoculars: meteor showers, comets, planet conjunctions, eclipses",
+    "Tile and masonry craft: restoring old floors, waterproofing methods, silica dust rules that affect small contractors, new setting materials that have been tried on real jobs"
+   ],
+   "tired_of": "AI hype and anyone telling her the trades are next or are the only safe job left. Celebrity boxing stunts crowding out real fighters. Gardening posts written for rainy climates. Headlines that call every full moon a 'super' something. Product announcements dressed up as news, and long life stories before the actual point.",
+   "how_they_read": "On her phone, at lunch in the truck and for twenty minutes after supper with reading glasses on. She skims headlines, opens two or three, and wants the point in the first few lines: what happened, when, and whether it matters to her. She reads English and Spanish, and will read something long on a Sunday morning if it's about a craft and written by someone who has done it.",
+   "computer_skill": "Low to moderate. Comfortable with her phone, texting photos of jobs, online banking and a spreadsheet her son made. She can open the terminal and type what her nephew wrote on an index card, and she copies and pastes commands carefully. She doesn't know what a repository is, gets nervous at error messages, and checks her OpenRouter balance because she does not want surprise charges.",
+   "domain": "tile setting"
+  },
+  "seconds": {
+   "setup": 373
+  },
+  "cost_usd": {
+   "host_cost": 0.86,
+   "tester_cost": 0.14,
+   "judge": 0.08
+  },
+  "notes": [
+   {
+    "stage": "setup",
+    "expected": "Type the two lines, answer a few questions about what I like, put in my key without it costing much, and get a short list with my boxing, my garden, the sky and tile work, without the junk.",
+    "happened": "It went through. It asked one plain question, gave me one command to paste for the key (that worked first time), found the sites itself, told me the cost (under a cent) and gave me a link that opened. The top ten were mostly right: Tucson freeze warnings, California quartz ban, concrete moisture under tile, Brad Lancaster's plant list, Chantelle Cameron. Weaker ones: a champions list and a whole-year full moon calendar aren't news, and the freeze warning showed up twice as two separate stories. Further down there's the 'Homeowner texts a photo of $620 tile' long-story clickbait and a Tile of Spain jury announcement, which is just what I said I'm tired of. The Ursid meteor shower was already over (it ended at dawn yesterday). The quartz ban also appears again as older 'considers ban' and 'emergency rule' pieces. Why told me in plain words why a story was there.",
+    "hesitated": "At the key step: a long command with a strange folder path to run in another window. At 'Set it up?': the box was a long block of site names and company names (OpenRouter, TypeSafe) that I skimmed for the price.",
+    "easier": "Shorter messages with the point first. Keep old or already-past sky events and yearly calendars out, put all the freeze stories together, and many of the Google News items show only a headline, so a line on what happened would help. The frost check only runs while this is open, so for frost I still need my weather app.",
+    "blocked_or_misled": "nothing",
+    "got_what_i_wanted": true
+   }
+  ],
+  "final": {
+   "changes": [
+    "Keep out the stale and junk items: the meteor shower that was already over, the older 'California considers' pieces after newer news, the whole-year full moon calendar, the Tile of Spain jury announcement and the long 'homeowner texts a photo' story. Those are the things I said waste my time.",
+    "Put the point up front for every story: a line saying what happened and when, especially on the Google News ones that show only a headline, and fold all the Tucson freeze stories into one at the very top.",
+    "Make it reach me on my phone, with a frost warning that doesn't depend on my old laptop being on with a session open. I read at lunch in the truck, and this link only works on that computer."
+   ],
+   "again_tomorrow": true,
+   "why": "Yes, after supper on the laptop, because most of the top ten was what I asked for: the freeze warnings, the quartz ban, concrete moisture under tile, Cameron. It cost under a cent and the list ends. I wouldn't count on it for frost, and if the junk keeps turning up or I have to fuss to get it open, I'd drop it within a week or so."
+  },
+  "judged": {
+   "fit": {
+    "stories": 36,
+    "dropped": 185,
+    "first_fit": 9,
+    "first": 10,
+    "dropped_should_keep": 3,
+    "dropped_sampled": 10,
+    "pass": false,
+    "items": [
+     {
+      "in_feed": false,
+      "title": "Tucson's 100-Acre Wood Bike Park opens after 20 years",
+      "site": "news.google.com",
+      "fits": false,
+      "why": "Local bike park, not among her interests"
+     },
+     {
+      "in_feed": false,
+      "title": "Praying Mantis in the Garden: Arizona’s Patient Predator",
+      "site": "growinginthegarden.com",
+      "fits": true,
+      "why": "Arizona-specific garden advice, answers whether to buy eggs"
+     },
+     {
+      "in_feed": false,
+      "title": "Never Forgetting the Fans: Christy Martin and the True Mark of a Legend",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Real women's boxing pioneer, from a dedicated source"
+     },
+     {
+      "in_feed": true,
+      "title": "2026 Full Moon calendar: When to see the Full Moon and phases",
+      "site": "www.astronomy.com",
+      "fits": false,
+      "why": "Generic full moon calendar, year nearly over"
+     },
+     {
+      "in_feed": true,
+      "title": "Chantelle Cameron: Only boxer to beat Katie Taylor who gave up her belt",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Women's pro boxing, titles and belt dispute"
+     },
+     {
+      "in_feed": true,
+      "title": "California Moves to Ban Engineered Quartz",
+      "site": "www.jlconline.com",
+      "fits": true,
+      "why": "Silica rule change affecting small fabricators and installers"
+     },
+     {
+      "in_feed": true,
+      "title": "Is there a freeze warning in Tucson and Phoenix? Yes, with hard freezes through Christmas morning",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Tucson hard freeze warning, protects her plants"
+     },
+     {
+      "in_feed": true,
+      "title": "A new database of multi-use native plants for rain-irrigated food forestry & more in Tucson and the Sonoran Desert",
+      "site": "www.harvestingrainwater.com",
+      "fits": true,
+      "why": "Tucson rain-irrigated native food plants, practical resource"
+     },
+     {
+      "in_feed": true,
+      "title": "How much concrete moisture is too much for tile?",
+      "site": "www.tileletter.com",
+      "fits": true,
+      "why": "Slab moisture before tile, core prep question"
+     },
+     {
+      "in_feed": false,
+      "title": "Ceresit presents its broad portfolio for professional users and building materials retailers at BAU 2027",
+      "site": "news.google.com",
+      "fits": false,
+      "why": "Trade fair product promotion dressed as news"
+     },
+     {
+      "in_feed": true,
+      "title": "How Rainwater Harvesting Is Unlocking the Navajo Nation’s Future",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Rainwater harvesting in the arid Southwest"
+     },
+     {
+      "in_feed": false,
+      "title": "Nikhat Zareen, Jaismine & Pooja Rani stand out as Women’s National Boxing Championships concludes",
+      "site": "news.google.com",
+      "fits": false,
+      "why": "Indian amateur championships, not professional boxing"
+     },
+     {
+      "in_feed": true,
+      "title": "Frozen Christmas week for Tucson: Freeze warnings nightly Tues-Thurs",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Local nightly freeze warnings with clear dates"
+     },
+     {
+      "in_feed": true,
+      "title": "The Sky Today on Tuesday, December 22: Venus stands north of Zubenelgenubi",
+      "site": "www.astronomy.com",
+      "fits": true,
+      "why": "Bright Venus near a star, visible by eye or binoculars"
+     },
+     {
+      "in_feed": false,
+      "title": "Latest sunrises late December and early January",
+      "site": "earthsky.org",
+      "fits": false,
+      "why": "Sunrise timing explainer, not a night sky event"
+     },
+     {
+      "in_feed": false,
+      "title": "Opinion | My patient went back to a job that's killing him. A new California ban could save workers like him.",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Silicosis and California ban, affects her trade's safety"
+     },
+     {
+      "in_feed": false,
+      "title": "Remembering Music Legend Frankie Valli: A Class Act",
+      "site": "news.google.com",
+      "fits": false,
+      "why": "Music tribute, not about boxing"
+     },
+     {
+      "in_feed": true,
+      "title": "World women's boxing champions list: WBA, WBO, WBC, IBF and The Ring title holders in every weight class",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Current women's title holders in every weight class"
+     },
+     {
+      "in_feed": false,
+      "title": "Overhead, Debt & Expenses: A Guide for New Business Owners",
+      "site": "www.jlconline.com",
+      "fits": false,
+      "why": "Beginner business guide, she has run hers since 2011"
+     },
+     {
+      "in_feed": false,
+      "title": "Anthony Joshua defeats Tyson Fury by majority decision in heavyweight grudge match – as it happened",
+      "site": "www.theguardian.com",
+      "fits": false,
+      "why": "Men's heavyweight bout, not women's boxing"
+     }
+    ]
+   },
+   "fit_end": {
+    "stories": 0,
+    "dropped": 0,
+    "first_fit": 0,
+    "first": 0,
+    "dropped_should_keep": 0,
+    "dropped_sampled": 0,
+    "pass": false,
+    "items": []
+   },
+   "theme": {
+    "pass": false,
+    "why": "no screenshots"
+   },
+   "interface": {
+    "pass": false,
+    "why": "no screenshots"
+   },
+   "run": {
+    "checks": [],
+    "pass": false,
+    "last_two": []
+   },
+   "revisions": {
+    "run": {},
+    "contract": {}
+   },
+   "feed_sizes": {
+    "setup": 36,
+    "run": 0,
+    "contract": 0,
+    "theme": 0,
+    "interface": 0
+   },
+   "unchanged": {
+    "theme": {
+     "rules": true,
+     "ratings_kept": true
+    },
+    "interface": {
+     "rules": true,
+     "ratings_kept": true
+    }
+   }
+  }
+ },
+ {
+  "round": "practice before round 5",
+  "tester": "t2",
+  "persona": {
+   "name": "Marisol Tennant",
+   "summary": "Marisol is 57 and lives in Hobart, Tasmania, where she works four days a week as a medical coder at a public hospital, turning discharge summaries into classification codes. She was born in Valparaíso, came to Australia at nine, and has been widowed for five years. She shares a weatherboard house in Lenah Valley with her 84-year-old mother, who has macular degeneration, and an elderly whippet called Biscuit. She sings alto in a community choir, does the cryptic crossword badly but stubbornly, and keeps a logbook of the moon and planets seen through her late husband's binoculars. She uses Claude Code for one small thing: a script that turns her choir's messy rehearsal schedule and her mother's appointments into a single large-print weekly sheet for the fridge. Her nephew set it up and helped her get an OpenRouter key.",
+   "values": "Accuracy, and saying plainly when something isn't known. Patience and dignity for people who are losing abilities. Things that are free and open to anyone, such as libraries, community choirs and public science. She would rather have three good items than thirty, and wants to know where a claim came from and how old it is.",
+   "deserves_attention": [
+    "Research and practical news on macular degeneration and living with low vision, including treatments, trial results, and aids such as magnifiers, audiobooks and accessible phone features",
+    "Space missions and the night sky, especially planetary probes, lunar missions, eclipses and what can be seen from the Southern Hemisphere with binoculars",
+    "Language and words: etymology, how English and Spanish change, dictionary additions and translation",
+    "Choral music: new recordings, accounts of particular works, and advice for amateur singers on breathing and the ageing voice",
+    "Public libraries and archives, especially digitisation projects and newly opened collections"
+   ],
+   "tired_of": "Miracle-cure headlines built on a study in mice. AI hype and AI panic alike. Listicles padded to sell things. Northern Hemisphere sky guides that never say they are Northern Hemisphere. Celebrity news, culture-war arguments, and anything that opens with several paragraphs about the writer's life before getting to the point.",
+   "how_they_read": "On a tablet at the kitchen table around 6:30 in the morning with coffee, for about twenty minutes, and sometimes aloud to her mother in the evening. She skims headlines, opens two or three items and reads those properly. She likes short, plain summaries with the date and source visible, and dislikes having to scroll endlessly.",
+   "computer_skill": "Confident with the specialised software at work, email and spreadsheets, but not a programmer. She can run a command she has written down, reads error messages carefully without always understanding them, and asks Claude to explain before she agrees to anything that changes files or costs money.",
+   "domain": "medical coding"
+  },
+  "seconds": {
+   "setup": 458
+  },
+  "cost_usd": {
+   "host_cost": 1.34,
+   "tester_cost": 0.16,
+   "judge": 0.08
+  },
+  "notes": [
+   {
+    "stage": "setup",
+    "expected": "Type the two install lines, answer a few questions about what I care about, add my key, see a sample of what I'd get, then a short page with a few good things, each with its date and source.",
+    "happened": "Install and the key went smoothly; the key was one command in my own window and it told me it worked. The questions were in plain words. I was first offered a feed of 145 stories, and when I said that was far too many, it offered 8. A hard limit of 8 left out macular degeneration and libraries altogether. It told me so and offered to let subjects take turns, but then the page doesn't stop at 8: there are 139, and I have to count to eight myself. The page works. My first ten: a SpaceX catch, the Adelaide week's sky (good), a FundéuRAE Christmas writing piece in Spanish (fine for me), a London choir coaching diary from 25 November, a rock choir in Bend, Oregon (not for me), the PRIMA retinal implant (very good), a call for support for seniors with vision loss (good), digitised WWI photos (good), an Ariane launch delay from five days ago (stale, don't care), and a Spanish grammar note. About six or seven of the ten are worth having. Further down there are things I said I was tired of: a 'Macular Degeneration Treatment Market... 10.7% CAGR' press release and a HuffPost 'game changer' gadget piece.",
+    "hesitated": "At the 145 stories. At EarthSky and Universe Today: I asked if they were Northern Hemisphere, and they disappeared from the list without anyone actually answering me. At the choice between a hard limit and taking turns, because neither was quite what I wanted. 'Attention contract' is an odd phrase, though it was explained. Before approving I only got three example titles, not the stories themselves.",
+    "easier": "A page that really ends at a handful, with at least my mum's subject always in it, or at least a clear line after the eighth story. Show me the actual eight before I say yes. Answer my question about the sky sites. Leave out market reports and shopping 'game changer' pieces.",
+    "blocked_or_misled": "Nothing stopped me. My question about whether EarthSky and Universe Today are Northern Hemisphere was never answered, though it had said it was checking.",
+    "got_what_i_wanted": true
+   }
+  ],
+  "final": {
+   "changes": [
+    "Make the page really end. I asked for a short list, so show about eight stories, always include something on macular degeneration when there is something worth reading, and stop there. If there's more, put it behind a clear 'show the rest' line. Instead I got 139 and have to count to eight myself.",
+    "Be stricter about what gets in, especially near the top. The rock choir in Oregon, a week-old launch delay, a market report with growth percentages and a 'game changer' gadget article are what I was trying to get away from. For health news I want to see at a glance whether it's a proper study or trial, a company announcement or an advertisement.",
+    "Before I say yes, show me the actual stories I would get, and answer what I ask. I saw only three examples, and my question about whether EarthSky and Universe Today are Northern Hemisphere sites was never answered. They just disappeared from the list."
+   ],
+   "again_tomorrow": true,
+   "why": "Yes, at least for a few more mornings. The PRIMA implant story, the call for support for seniors with vision loss, the Adelaide sky guide and the digitised war photos are things I'd be glad to read, some of them aloud to Mum, and each shows its site and age. But I'd read the top handful and close it. If the next few days are still padded with things like the Oregon choir and market reports, or Mum's subject gets buried, I'd stop. I'd also need to know how to open it again, because the link only works on this computer and may stop after a couple of hours. I read on my tablet at the kitchen table, and as far as I can tell this won't reach it."
+  },
+  "judged": {
+   "fit": {
+    "stories": 139,
+    "dropped": 124,
+    "first_fit": 9,
+    "first": 10,
+    "dropped_should_keep": 6,
+    "dropped_sampled": 10,
+    "pass": false,
+    "items": [
+     {
+      "in_feed": false,
+      "title": "Gemini Live’s Guided Vision now works on iPhone, but Google left out a few details",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Phone camera guidance aid relevant to low vision"
+     },
+     {
+      "in_feed": true,
+      "title": "Thursday December 24 to Thursday December 31",
+      "site": "astroblogger.blogspot.com",
+      "fits": true,
+      "why": "Current Australian sky guide with moon and planets"
+     },
+     {
+      "in_feed": false,
+      "title": "Vanderbilt surgeons implant first FDA-approved treatment for macular telangiectasia type 2",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Approved treatment for a macular disease, real patients"
+     },
+     {
+      "in_feed": false,
+      "title": "Patients with inherited vision loss retain 100-fold gain in light sensitivity 3 years after gene therapy",
+      "site": "medicalxpress.com",
+      "fits": true,
+      "why": "Human trial results on vision loss, sourced and dated"
+     },
+     {
+      "in_feed": false,
+      "title": "Classical music news - Robert Dixon",
+      "site": "www.classicalmusicdaily.com",
+      "fits": false,
+      "why": "Orchestra executive appointment, not choral"
+     },
+     {
+      "in_feed": false,
+      "title": "Study links endothelin-2 to hypertension-induced retinal degeneration",
+      "site": "medicalxpress.com",
+      "fits": false,
+      "why": "Early mechanism study on glaucoma, not macular or practical"
+     },
+     {
+      "in_feed": true,
+      "title": "«componente», género",
+      "site": "www.fundeu.es",
+      "fits": true,
+      "why": "Short, clear note on Spanish usage and gender"
+     },
+     {
+      "in_feed": true,
+      "title": "Moorfields Private becomes first UK provider to offer PRIMA retinal implant for advanced dry AMD",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Retinal implant now offered for advanced dry AMD"
+     },
+     {
+      "in_feed": true,
+      "title": "navidad, claves para una buena redacción",
+      "site": "www.fundeu.es",
+      "fits": true,
+      "why": "Seasonal Spanish language usage guidance"
+     },
+     {
+      "in_feed": true,
+      "title": "New calls for national program to support seniors with vision loss",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Australian support for seniors with vision loss"
+     },
+     {
+      "in_feed": true,
+      "title": "Double catch: historic milestone for SpaceX’s revolutionary Starship launcher",
+      "site": "spaceflightnow.com",
+      "fits": true,
+      "why": "Major spaceflight milestone, factual report"
+     },
+     {
+      "in_feed": false,
+      "title": "The language of trade: stock and borrow",
+      "site": "blog.oup.com",
+      "fits": true,
+      "why": "Etymology of everyday English words"
+     },
+     {
+      "in_feed": true,
+      "title": "Newly digitised WWI photographs from the Western Front",
+      "site": "blogs.slv.vic.gov.au",
+      "fits": true,
+      "why": "Newly digitised Australian library photo collection"
+     },
+     {
+      "in_feed": false,
+      "title": "Key outcomes of the 353rd ESA Council meeting",
+      "site": "www.esa.int",
+      "fits": false,
+      "why": "Agency budget and governance, not missions or sky"
+     },
+     {
+      "in_feed": false,
+      "title": "Four injuries avid pickleball players should watch out for",
+      "site": "medicalxpress.com",
+      "fits": false,
+      "why": "Pickleball injuries, unrelated to her interests"
+     },
+     {
+      "in_feed": true,
+      "title": "Capital Chorus & Conductor Coaching",
+      "site": "helpingyouharmonise.com",
+      "fits": true,
+      "why": "Practical coaching insights for amateur ensemble singers"
+     },
+     {
+      "in_feed": true,
+      "title": "Ground system issue scrubs European Ariane 6 rocket launch of polar-orbiting weather satellite",
+      "site": "spaceflightnow.com",
+      "fits": false,
+      "why": "Routine weather satellite launch delay, little substance"
+     },
+     {
+      "in_feed": false,
+      "title": "Library of Congress Names “The Avengers”, “Finding Nemo”, “Rain Man”, “Stand by Me”, “9 to 5” and 20 More Films to the National Film Registry for Preservation",
+      "site": "www.infodocket.com",
+      "fits": true,
+      "why": "Library preservation news with full source text"
+     },
+     {
+      "in_feed": false,
+      "title": "An informed choice: Digitising the Canberra Consumer",
+      "site": "www.library.gov.au",
+      "fits": true,
+      "why": "National Library of Australia digitisation project"
+     },
+     {
+      "in_feed": true,
+      "title": "Bend Public Rock Choir has spent a decade helping people find their voice",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Open community choir helping ordinary people sing"
+     }
+    ]
+   },
+   "fit_end": {
+    "stories": 0,
+    "dropped": 0,
+    "first_fit": 0,
+    "first": 0,
+    "dropped_should_keep": 0,
+    "dropped_sampled": 0,
+    "pass": false,
+    "items": []
+   },
+   "theme": {
+    "pass": false,
+    "why": "no screenshots"
+   },
+   "interface": {
+    "pass": false,
+    "why": "no screenshots"
+   },
+   "run": {
+    "checks": [],
+    "pass": false,
+    "last_two": []
+   },
+   "revisions": {
+    "run": {},
+    "contract": {}
+   },
+   "feed_sizes": {
+    "setup": 139,
+    "run": 0,
+    "contract": 0,
+    "theme": 0,
+    "interface": 0
+   },
+   "unchanged": {
+    "theme": {
+     "rules": true,
+     "ratings_kept": true
+    },
+    "interface": {
+     "rules": true,
+     "ratings_kept": true
+    }
+   }
+  }
+ },
+ {
+  "round": "practice before round 5",
+  "tester": "t3",
+  "persona": {
+   "name": "Mojca Zupančič",
+   "summary": "Mojca is 53 and lives in Koper, on the Slovenian coast. For 24 years she has been a customs declarant at a small freight forwarding firm near the port, checking tariff codes and chasing missing certificates for shipments of coffee, green bananas and car parts. She is divorced and has a grown son, Žiga, who works in Rotterdam. She shares a third-floor flat with her widowed father, who is 82 and does the crossword aloud, and with an elderly tortoiseshell cat. She swims off the town beach from May to October and grumbles about it being too cold at both ends. She doesn't fly if she can help it, and plans one long rail journey a year, usually over more evenings than the journey itself takes. She uses Claude Code for one thing of her own: a small script, first set up with Žiga over Christmas, that renames and sorts her scanned family recipes and her father's old photographs into folders. She has an OpenRouter key because Žiga made her an account and put a little money on it.",
+   "values": "Accuracy, especially dates, prices and names. Knowing where a claim comes from and how old it is. Thrift, so she wants to know what something costs before she runs it. Being told plainly when something is unknown or unconfirmed. Her own judgement: she wants the facts and will decide what they mean. Privacy about her family and her work.",
+   "deserves_attention": [
+    "European night trains and long-distance rail: new sleeper routes, cancellations, timetable changes and booking openings, especially anything reachable from Slovenia, Austria or Italy",
+    "Elite chess: tournament results, the world championship cycle and notable games by women players",
+    "Volcanic eruptions and unrest, particularly Etna, Campi Flegrei and Iceland",
+    "Container shipping and Mediterranean ports: route changes, Red Sea and Suez diversions, strikes and congestion that will reach her desk a few weeks later",
+    "Sea swimming and the northern Adriatic: water temperature, jellyfish blooms and unusual marine species"
+   ],
+   "tired_of": "Breathless AI announcements. 'Game-changer' and 'you won't believe'. Articles about a 'new' night train that is only a proposal with no funding or date. The same press release rewritten on six sites. Celebrity news, crypto, and productivity advice. Newsletters that take five paragraphs to reach the fact. Anything that asks her to sign up before she can see what it does.",
+   "how_they_read": "On her phone on the 7:10 bus and over coffee at the office, then more carefully on an old laptop on Sunday mornings. She reads English well, though more formally than colloquially, and idioms slow her down. She skims headlines, opens perhaps three items, and reads those to the end. She prefers short lists with a date and source on each line. She checks the original when something affects money or travel.",
+   "computer_skill": "Very capable with spreadsheets, customs software and email, but not a programmer. She can copy a command into a terminal and read the reply carefully. An error message makes her cautious rather than curious. She doesn't know what an environment variable is without being told, and she asks before letting anything delete or overwrite a file.",
+   "domain": "rail and shipping"
+  },
+  "seconds": {
+   "setup": 438
+  },
+  "cost_usd": {
+   "host_cost": 1.13,
+   "tester_cost": 0.17,
+   "judge": 0.09
+  },
+  "notes": [
+   {
+    "stage": "setup",
+    "expected": "Two install commands, then a few questions, the cost told before anything runs, a safe place for my key, and a short list with a date and source on each line about my five subjects.",
+    "happened": "Installing went through at once. Setup asked what I want, gave me a cost table before running anything, had me put the key in from my own terminal (it was hidden and tested), asked about Italian, Croatian and Slovene sources, and opened a feed of 84 stories at a local address. It said about 4.6 US cents so far. In the first ten I saw Campi Flegrei, MSC's service change, a Nightjet Zurich–Amsterdam story, noble pen shells off Cres, supertanker rates, a Lake Toba blog essay and a Tata Steel page with no date. Why gave a plain reason.",
+    "hesitated": "The key command was a long path to a script in a temporary-looking folder, not the command the README shows. The final question mentioned an \"untested Hormuz fix\" and \"TypeSafe AI\", and I did not know what either was. The dialog also asked me to approve 24 sites by name, most of them new to me. The link works only on this computer and, it says, for about two hours, so I cannot read it on my bus.",
+    "easier": "Write the language on each story. Read The Week in Chess's dates before putting it in the feed. Group the several Campi Flegrei quake reports of one day. Put night trains nearer the top, since it is my first subject. Say plainly how I open it tomorrow. Leave out words like \"untested fix\" or explain them.",
+    "blocked_or_misled": "Misled twice. The assistant told me \"each story shows its source and language\", but no story I saw shows a language, only the site, author and date. I had asked for a date on every item, and The Week in Chess stories say \"no date\" (20 of 84; the assistant did admit this, but only after the feed was made). Nothing stopped me.",
+    "got_what_i_wanted": true
+   }
+  ],
+  "final": {
+   "changes": [
+    "Let me read it where and when I read. The link works only on this computer and, I was told, for about two hours. I need one simple, lasting way to open it tomorrow, and ideally something for my phone on the 7:10 bus.",
+    "Put a trustworthy date and the language on every line. About a quarter of the stories (20 of 84) said 'no date', and I saw no language label although I was told there would be one. A site whose dates cannot be read should be pointed out before I approve it.",
+    "Make the list shorter and put what matters first. Show one item for the Campi Flegrei swarm instead of several reports, bring night trains and port news to the top, and leave out things like the Lake Toba essay and tanker freight rates. I open about three items, and 84 is a lot to skim."
+   ],
+   "again_tomorrow": true,
+   "why": "Yes, once, on the laptop at home. The first ten had things I really care about (the Campi Flegrei quake, MSC's service change, the Nightjet, the pen shells off Cres), 'Why' gave a plain answer, and the cost is small and was told to me first. I would probably need to ask Claude to 'open my feed' again, and pressing Refresh costs money. Whether it becomes a habit depends on the dates, the repeats and whether I can open it without that fuss."
+  },
+  "judged": {
+   "fit": {
+    "stories": 84,
+    "dropped": 214,
+    "first_fit": 8,
+    "first": 10,
+    "dropped_should_keep": 2,
+    "dropped_sampled": 10,
+    "pass": true,
+    "items": [
+     {
+      "in_feed": true,
+      "title": "Bullshit Meter: X2000 trains to return to København in January 2027",
+      "site": "jonworth.eu",
+      "fits": true,
+      "why": "Dated long-distance cross-border rail return, approval confirmed"
+     },
+     {
+      "in_feed": false,
+      "title": "Dijaki in mladi so stanovalce Doma starejših občanov obdarili s pismi",
+      "site": "primorske.si",
+      "fits": false,
+      "why": "Local charity letters, not her topics"
+     },
+     {
+      "in_feed": true,
+      "title": "Supertanker Rates Likely to Stay Elevated After Soaring in 2026",
+      "site": "gcaptain.com",
+      "fits": false,
+      "why": "Oil tanker rates, not container shipping"
+     },
+     {
+      "in_feed": false,
+      "title": "Več umetnosti, kulture, kolektivne kurje polti ... za svet brez vojn",
+      "site": "primorske.si",
+      "fits": false,
+      "why": "Local arts review, not her topics"
+     },
+     {
+      "in_feed": true,
+      "title": "MSC’s Zephyr service to become Asia-Europe-West Africa string",
+      "site": "theloadstar.com",
+      "fits": true,
+      "why": "Container route change, Mediterranean string, Suez diversion"
+     },
+     {
+      "in_feed": false,
+      "title": "La Slovenia celebra i 36 anni dal plebiscito per l’indipendenza",
+      "site": "www.rtvslo.si",
+      "fits": false,
+      "why": "National politics and ceremony"
+     },
+     {
+      "in_feed": false,
+      "title": "Bulgaria ends BDZ monopoly, then cuts private entrant’s funding",
+      "site": "www.railwaygazette.com",
+      "fits": false,
+      "why": "Domestic Bulgarian rail subsidy policy, not long-distance travel"
+     },
+     {
+      "in_feed": true,
+      "title": "Terremoto ai Campi Flegrei, scossa magnitudo 4: nuova impennata dello sciame sismico | DATI e MAPPE",
+      "site": "www.meteoweb.eu",
+      "fits": true,
+      "why": "Campi Flegrei M4.0 today, sourced to INGV"
+     },
+     {
+      "in_feed": false,
+      "title": "Urban rail industry news round-up",
+      "site": "www.railwaygazette.com",
+      "fits": false,
+      "why": "Urban transit round-up, not long-distance rail"
+     },
+     {
+      "in_feed": true,
+      "title": "Terremoto ai Campi Flegrei, scossa di magnitudo 3.5 avvertita anche a Napoli: sciame sismico in corso | DATI e MAPPA",
+      "site": "www.meteoweb.eu",
+      "fits": true,
+      "why": "Campi Flegrei unrest, dated and sourced"
+     },
+     {
+      "in_feed": false,
+      "title": "Karangetang (Indonesia) - Report for 26 November-2 December 2026 - Continuing Eruptive Activity",
+      "site": "volcano.si.edu",
+      "fits": true,
+      "why": "Volcanic eruption report from authoritative source"
+     },
+     {
+      "in_feed": true,
+      "title": "Lake Toba: the retired life of a super volcano",
+      "site": "www.volcanocafe.org",
+      "fits": false,
+      "why": "General explainer on a quiet volcano, no current unrest"
+     },
+     {
+      "in_feed": true,
+      "title": "Rare Discovery off Cres: 13 Live Noble Pen Shells Found",
+      "site": "total-croatia-news.com",
+      "fits": true,
+      "why": "Rare marine species find in northern Adriatic"
+     },
+     {
+      "in_feed": true,
+      "title": "89th Tata Steel 2027 - Games and Results",
+      "site": "theweekinchess.com",
+      "fits": true,
+      "why": "Elite chess tournament, dates and field"
+     },
+     {
+      "in_feed": false,
+      "title": "Controllo sulla Sova: un altro tentativo fallito",
+      "site": "www.rtvslo.si",
+      "fits": false,
+      "why": "Domestic intelligence oversight politics"
+     },
+     {
+      "in_feed": true,
+      "title": "New Nightjet Zurich–Amsterdam: what’s changing and how much it costs",
+      "site": "nightride.com",
+      "fits": true,
+      "why": "Night train changes with date and prices"
+     },
+     {
+      "in_feed": false,
+      "title": "Un tunnel sottomarino tra Trieste e Monfalcone: spunta l’ipotesi nel Piano regionale del territorio",
+      "site": "www.triesteprima.it",
+      "fits": false,
+      "why": "Speculative tunnel idea, no funding or date"
+     },
+     {
+      "in_feed": false,
+      "title": "Crna Gora podiže minimalne plaće na 1000, 1250 i 1400 eura te ukida mirovinske doprinose",
+      "site": "www.istra24.hr",
+      "fits": false,
+      "why": "Montenegrin wage policy, not her topics"
+     },
+     {
+      "in_feed": true,
+      "title": "Extended box ship charters show carrier confidence for 2027",
+      "site": "theloadstar.com",
+      "fits": true,
+      "why": "Container charter market affecting forwarders' freight rates"
+     },
+     {
+      "in_feed": false,
+      "title": "Aira (Japan) - Report for 26 November-2 December 2026 - Continuing Eruptive Activity",
+      "site": "volcano.si.edu",
+      "fits": true,
+      "why": "Sakurajima eruption report, precise and sourced"
+     }
+    ]
+   },
+   "fit_end": {
+    "stories": 0,
+    "dropped": 0,
+    "first_fit": 0,
+    "first": 0,
+    "dropped_should_keep": 0,
+    "dropped_sampled": 0,
+    "pass": false,
+    "items": []
+   },
+   "theme": {
+    "pass": false,
+    "why": "no screenshots"
+   },
+   "interface": {
+    "pass": false,
+    "why": "no screenshots"
+   },
+   "run": {
+    "checks": [],
+    "pass": false,
+    "last_two": []
+   },
+   "revisions": {
+    "run": {},
+    "contract": {}
+   },
+   "feed_sizes": {
+    "setup": 84,
+    "run": 0,
+    "contract": 0,
+    "theme": 0,
+    "interface": 0
+   },
+   "unchanged": {
+    "theme": {
+     "rules": true,
+     "ratings_kept": true
+    },
+    "interface": {
+     "rules": true,
+     "ratings_kept": true
+    }
+   }
+  }
+ },
+ {
+  "round": "r5",
+  "tester": "t1",
+  "persona": {
+   "name": "Aurelio Bastida",
+   "summary": "Aurelio Bastida, 57, is a beekeeper and honey seller outside Las Cruces, New Mexico. He runs about 140 hives, rents some to pecan-country neighbours and to California almond growers in late winter, and sells honey, comb and beeswax at two farmers' markets and a few local shops. He drove a propane delivery truck for nineteen years before the bees paid enough to quit. He is married to Yolanda, a dental hygienist. Their grown daughter lives in Albuquerque, and his father, 84, lives in the back house and still argues with him about how to make red chile. In December the yards are quiet, so he catches up on repairs, wax rendering and reading. He uses Claude Code for one small thing: keeping his hive notes and market sales in order, turning dictated scraps into a tidy spreadsheet. His nephew set it up along with an OpenRouter key and showed him twice.",
+   "values": "Plain talk and admitting when you don't know. Doing a job fully or not starting it. Paying what you owe promptly. Water treated as something borrowed. Advice from people who have actually done the thing in a climate like his, over advice that only sounds tidy. Dates and sources, because last year's mite treatment rule may not be this year's.",
+   "deserves_attention": "1) Honey bee health and management: varroa mite treatments, overwintering losses, pesticide kills, queen rearing and almond pollination contracts. 2) Drought and water in the Southwest: Rio Grande flows, Elephant Butte reservoir levels, snowpack and monsoon forecasts, irrigation allotments. 3) Food fraud and honey in particular: adulteration testing, import rules and cheap syrup-cut honey undercutting small sellers. 4) Traditional New Mexican and northern Mexican cooking, especially chile crops and harvest news, and home preserving. 5) Old pickup repair, mainly keeping a 1990s diesel running.",
+   "tired_of": "'Save the bees' pieces that never tell honey bees from native bees. Listicles about starting backyard hives for fun. AI hype and anything calling itself a game changer. National political fights dressed up as farm news. Recipes with a life story before the ingredients. Product reviews that are really advertisements.",
+   "how_they_read": "On his phone with reading glasses, at the kitchen table before sunrise and in the truck while waiting at markets. He skims headlines hard and reads closely only when something affects his hives, his water or his money. He wants short summaries that say what happened, where, when and whether he needs to do anything, with a link to check. He prints the occasional extension-service bulletin and keeps it in a binder. He reads Spanish comfortably but most of his trade reading is in English.",
+   "computer_skill": "Modest. Good with his phone, texting, photos, a card reader and basic spreadsheets. He can type a command if it is written out exactly and will paste error messages back without understanding them. He does not know what a repository or environment variable is, gets wary when asked to install things, and will not spend money without seeing the cost first.",
+   "domain": "beekeeping and water"
+  },
+  "seconds": {
+   "setup": 433,
+   "run": 96,
+   "contract": 229,
+   "theme": 27,
+   "interface": 92
+  },
+  "cost_usd": {
+   "host_cost": 4.99,
+   "tester_cost": 0.76,
+   "judge": 0.13
+  },
+  "notes": [
+   {
+    "stage": "setup",
+    "expected": "Type the lines from the README, say what I care about, put my key in somewhere safe, see what it costs, and get a short list about bees, water, honey fraud, chile and my truck.",
+    "happened": "It worked. Two install lines, new window, setup. It asked what I want in plain words, gave me one command for the key in my own window (hidden while pasting, told me it worked), asked which diesel I run, showed the sites and the cost (usually under 1 cent, never over 15) before making anything, then gave me a link. 27 stories kept of 215. The 12-valve dipstick fix, the pump shop, the Apivar statement, hive beetles and the Lower Rio Grande water-rights program are the kind of thing I want.",
+    "hesitated": "The key step: a long python command with a strange folder path, which I had to copy exactly. Also the line about my story text going to OpenRouter and TypeSafe AI, names I don't know. 'This session' and 'server I started may stop after about two hours': I don't know what that means for reading on my phone at the table. The link only works on this computer, and I mostly read on my phone.",
+    "easier": "Put the things that affect my hives and water at the top. The first thing on the page was a November piece on what water to can with. Show a line or two under the Google News headlines, since many are a bare headline and I can't tell what happened or whether I need to do anything. Mark where each story is about (Alberta, Queensland and Maryland ones are in there). Let me read it on my phone.",
+    "blocked_or_misled": "nothing",
+    "got_what_i_wanted": true
+   },
+   {
+    "stage": "run",
+    "expected": "Ask in plain words, get told what's new, and on the page see the new ones apart from what I already read. Later the same day, only new things or 'nothing new'.",
+    "happened": "Both times it said nothing new, in plain words, and the second time that all sources were checked and none failed. That's honest and I liked it. The morning one still gave me three good stories with dates and links: Apivar, the Rio Grande flow report and the appeals court wastewater ruling. The page itself still showed the whole same pile in the same order, canning water on top, only greyed where I rated it. I saw no 'New' mark and no line between read and unread. The check did not present old stories as new. Rating 'Less like this' saved and said my rules change only when I agree.",
+    "hesitated": "'Nothing has come in since your feed last looked, a minute before my check' was confusing. It means something looked on its own, and I couldn't tell whether anything was new to me since yesterday. The setup talk said stories you've seen don't come back as new, but opening the page I had to work out for myself that it was all the same list. I rated one story.",
+    "easier": "On the page, say at the top 'Nothing new since this morning' and fold away what I've had on screen. Put news about hives and water first. The newest water ruling (14 hours old) was at the very bottom of the list, under a Europe piece and an Australia one.",
+    "blocked_or_misled": "nothing",
+    "got_what_i_wanted": true
+   },
+   {
+    "stage": "contract",
+    "expected": "Say in my words more almond pollination, less chutney and jelly, see what would change before agreeing, then see it on the page, and be able to take one back.",
+    "happened": "It showed each change before doing it. Less side was good: named the two stories that would leave, warned me on its own that chile jelly would get blocked too, and tested made-up titles. After applying, chutney and blood orange left and Red Chile with Bison came in marked 'New to you'. Undo was exact: the two recipes came back, canning went back, chile and almond changes stayed. The almond side failed: it promised two stories (almond pollination costs, 2 million colonies) would appear, and after I agreed the new section was empty. It owned up to that right away. The Attention Contract page shows 'Almond contracts and fees 0 of 0'.",
+    "hesitated": "Words like 'sections', 'front-page view', 'cutoff (0.56, needs 0.6)' and 'live feed starts from roughly where it had already read' meant little to me. Getting chile jelly right took several rounds of yes. The contract page says '106 in your feed of 914 read' when the feed looks like about 30 stories, so I don't know what that counts.",
+    "easier": "When I ask for more of something, actually put the stories it showed me in the feed. I still have no per-hive fee or colony numbers on my page. Say it shorter, without the scores.",
+    "blocked_or_misled": "Told before I agreed that two almond pollination stories would appear in my feed. They did not; the new section is empty. It admitted the mistake, but what I asked for more of never showed up.",
+    "got_what_i_wanted": false
+   },
+   {
+    "stage": "theme",
+    "expected": "Big plain dark letters on warm cream like an extension bulletin, no small gray writing, dark brown with cream letters in the dark, on my own feed.",
+    "happened": "I got it, both ways. Cream with near-black bold headlines by day, dark brown with cream letters by night, source names, dates and buttons all readable, no gray. It had finished before the computer slept, reopened the feed and told me how to go back (Theme button, Timeline). Dates now read 'Dec 22' instead of '13h', and the top says 'Nothing new since you looked at 09:30 AM', which helps.",
+    "hesitated": "The computer sleeping cut it off and I didn't know if it had been done. It said the feed will 'ask you to confirm once more' if I change a rule from the page 'because of the extra styling', and I don't understand why looks would matter to that. The pink 'Rated' mark is harder to read on the dark brown than the rest.",
+    "easier": "Nothing much. A brighter color for 'Rated' in the dark. I'd still want to know if it looks like this on my phone, which I couldn't try.",
+    "blocked_or_misled": "nothing",
+    "got_what_i_wanted": true
+   },
+   {
+    "stage": "interface",
+    "expected": "Binder tabs for Bees, Water, Honey Fraud, Kitchen and Truck with counts, newest on top, a button saying I'm done with a tab that takes me to the next, big cream and brown letters, with my own stories.",
+    "happened": "I got exactly that. It was saved before the computer slept but not yet on my feed, and it finished and opened it. Counts 9, 10, 1, 6, 2; newest on top; 'Done with Bees. Go to Water' emptied Bees to 0 and moved me on; 'Already read (9)' brings them back to look at. Story opened in a new tab. 'Less like this' saved and said so, with the reason shown. Dark brown with cream reads just as well. This is the best it has looked to me.",
+    "hesitated": "The round ring holes down the left side look like circles to tick; I nearly tapped one. 'Done with' marks the whole tab read and I saw no button to put them back in the count if I hit it by mistake. After rating, I don't see any mark on the story once the rating part is closed (in Already read, the one I marked 'Less' looks like the others). The old Sources, Contract, Usage and Theme buttons are gone; it told me so and how to get back.",
+    "easier": "An 'oops, not done yet' button. Drop the ring holes or make them look less like buttons. A small mark on stories I've rated. Headline-only Google News items still tell me little. I couldn't try it on my phone.",
+    "blocked_or_misled": "nothing",
+    "got_what_i_wanted": true
+   }
+  ],
+  "final": {
+   "changes": [
+    "Let me read it on my phone. I read at the kitchen table and in the truck at market, and the link only works on the computer while it's running. I never got to try it on a phone.",
+    "Tell me what happened and whether I need to do anything, with my hives and water first. Many Google News items are a bare headline, far-off stories from Maryland, Queensland, Alberta and Europe are mixed in, and a canning-water piece sat on top.",
+    "When I ask for more of something and you show me stories, put those stories in my feed. I was told two almond pollination pieces would appear, the new section came up empty, and I still have no per-hive fee or colony numbers."
+   ],
+   "again_tomorrow": true,
+   "why": "Yes, at the computer. The binder with big cream-and-brown print is easy on my eyes, it ends, and it turned up things I care about: the Apivar 2.0 warning, the Rio Grande water-rights program, the 12-valve dipstick fix. It also said plainly when there was nothing new and owned up when it got the almonds wrong. Whether I'm still opening it in a month depends on getting it on my phone and on whether it starts bringing real almond and hive news."
+  },
+  "judged": {
+   "fit": {
+    "stories": 27,
+    "dropped": 186,
+    "first_fit": 10,
+    "first": 10,
+    "dropped_should_keep": 2,
+    "dropped_sampled": 10,
+    "pass": true,
+    "items": [
+     {
+      "in_feed": false,
+      "title": "NMSU Board of Regents potential quorum Dec. 10-12",
+      "site": "newsroom.nmsu.edu",
+      "fits": false,
+      "why": "University board notice, not his topics"
+     },
+     {
+      "in_feed": false,
+      "title": "Study Reinforces Pesticide Exposure Link to Diabetes",
+      "site": "beyondpesticides.org",
+      "fits": false,
+      "why": "Human health advocacy with politics, not bees"
+     },
+     {
+      "in_feed": false,
+      "title": "Who has the snowpack? Utah's total is normal while others face snow drought risks",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Western snowpack and snow drought status"
+     },
+     {
+      "in_feed": true,
+      "title": "A Simple Fix for a Leaking 12-Valve Cummins Dipstick",
+      "site": "www.dieselworldmag.com",
+      "fits": true,
+      "why": "Practical 1990s diesel pickup repair"
+     },
+     {
+      "in_feed": true,
+      "title": "New Mexico set to open applications for voluntary water rights purchases in Lower Rio Grande Valley",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Lower Rio Grande water rights, directly local"
+     },
+     {
+      "in_feed": true,
+      "title": "New Mexico Frito Pie",
+      "site": "www.pbs.org",
+      "fits": true,
+      "why": "Traditional New Mexican chile dish"
+     },
+     {
+      "in_feed": true,
+      "title": "Rapid Colony Destruction by Only the Adults of Small Hive Beetles (No Larvae)",
+      "site": "americanbeejournal.com",
+      "fits": true,
+      "why": "Firsthand dated account of hive beetle loss"
+     },
+     {
+      "in_feed": true,
+      "title": "Is the Southwest’s megadrought here to stay?",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Southwest drought outlook"
+     },
+     {
+      "in_feed": true,
+      "title": "Engineered honeybee food could cut colony losses, help Maryland beekeepers",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Bee nutrition aimed at colony losses"
+     },
+     {
+      "in_feed": false,
+      "title": "Exploring the Valley Behind New Mexico’s Chile Obsession",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "New Mexico chile valley and crop"
+     },
+     {
+      "in_feed": true,
+      "title": "Beyond Local: Northern Alberta beekeepers push for crackdown on fraudulent honey imports",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Fraudulent honey imports hurting beekeepers"
+     },
+     {
+      "in_feed": false,
+      "title": "NMSU Global Campus ranks No. 2 for online bachelor’s programs in substance abuse counseling",
+      "site": "newsroom.nmsu.edu",
+      "fits": false,
+      "why": "University ranking promotion"
+     },
+     {
+      "in_feed": true,
+      "title": "Report recommends steps to improve ‘environmental flow’ of Rio Grande",
+      "site": "sourcenm.com",
+      "fits": true,
+      "why": "Rio Grande flows and state funding"
+     },
+     {
+      "in_feed": true,
+      "title": "More for the Holidays – Cranberry Chutney",
+      "site": "www.sbcanning.com",
+      "fits": true,
+      "why": "Seasonal home preserving recipe"
+     },
+     {
+      "in_feed": false,
+      "title": "Neonicotinoid Insecticides Adversely Affect Thyroid Function, Raising Threat to Children’s Health",
+      "site": "beyondpesticides.org",
+      "fits": false,
+      "why": "Children's thyroid health, not bee kills"
+     },
+     {
+      "in_feed": false,
+      "title": "Publisher's Platform: 12 Days of Christmas outbreaks",
+      "site": "www.foodsafetynews.com",
+      "fits": false,
+      "why": "Outbreak roundup, not food fraud or honey"
+     },
+     {
+      "in_feed": false,
+      "title": "Delegation at Washington, D.C., leads to big wins for NMSU Model UN",
+      "site": "newsroom.nmsu.edu",
+      "fits": false,
+      "why": "Student Model UN news"
+     },
+     {
+      "in_feed": true,
+      "title": "Best Water for Canning: Tap, Filtered or Distilled?",
+      "site": "www.sbcanning.com",
+      "fits": true,
+      "why": "Practical home canning water guidance"
+     },
+     {
+      "in_feed": false,
+      "title": "Purple Passion: Michael Kilcrease’s Custom 2015 Ford F-350",
+      "site": "www.dieselworldmag.com",
+      "fits": false,
+      "why": "Custom show truck, not old diesel repair"
+     },
+     {
+      "in_feed": false,
+      "title": "NMSU researcher talks with KRWG Public Media about the effects of fandom on marginalized communities",
+      "site": "www.krwg.org",
+      "fits": false,
+      "why": "Fandom research, unrelated"
+     }
+    ]
+   },
+   "fit_end": {
+    "stories": 28,
+    "dropped": 195,
+    "first_fit": 10,
+    "first": 10,
+    "dropped_should_keep": 1,
+    "dropped_sampled": 10,
+    "pass": true,
+    "items": [
+     {
+      "in_feed": false,
+      "title": "In drought-ridden Mountain West, farmers eye unusual cash crop: Saffron | The Christian Science Monitor",
+      "site": "news.google.com",
+      "fits": false,
+      "why": "Saffron cash crop, not his crops or water supply"
+     },
+     {
+      "in_feed": true,
+      "title": "Report recommends steps to improve ‘environmental flow’ of Rio Grande",
+      "site": "sourcenm.com",
+      "fits": true,
+      "why": "Rio Grande flows and state water funding"
+     },
+     {
+      "in_feed": false,
+      "title": "Big Shot Industries Takes the 2024 Ford F-350 to New Heights",
+      "site": "www.dieselworldmag.com",
+      "fits": false,
+      "why": "Promotional new show truck build, not old repair"
+     },
+     {
+      "in_feed": false,
+      "title": "RFD-TV Weekly State-by-State Crop Progress and Livestock Production Update — Monday, December 21, 2026",
+      "site": "news.google.com",
+      "fits": false,
+      "why": "Generic national crop and livestock roundup"
+     },
+     {
+      "in_feed": true,
+      "title": "Best Water for Canning: Tap, Filtered or Distilled?",
+      "site": "www.sbcanning.com",
+      "fits": true,
+      "why": "Practical home preserving guidance"
+     },
+     {
+      "in_feed": false,
+      "title": "1979 Ford F-350: A Dentside With A Modern Power Stroke Punch",
+      "site": "www.dieselarmy.com",
+      "fits": false,
+      "why": "Custom engine-swap showpiece, not 1990s diesel repair"
+     },
+     {
+      "in_feed": true,
+      "title": "New Mexico Frito Pie",
+      "site": "www.pbs.org",
+      "fits": true,
+      "why": "New Mexican cooking, red chile dish"
+     },
+     {
+      "in_feed": false,
+      "title": "The Farm Bill Compromise",
+      "site": "ahpanet.com",
+      "fits": true,
+      "why": "Farm bill sets federal honey definition, affects fraud"
+     },
+     {
+      "in_feed": true,
+      "title": "More for the Holidays – Cranberry Chutney",
+      "site": "www.sbcanning.com",
+      "fits": true,
+      "why": "Home preserving recipe, seasonal chutney"
+     },
+     {
+      "in_feed": false,
+      "title": "Raley's recalls fruit cocktail because of high levels of lead",
+      "site": "www.foodsafetynews.com",
+      "fits": false,
+      "why": "Store fruit cocktail recall, not food fraud or honey"
+     },
+     {
+      "in_feed": true,
+      "title": "Rapid Colony Destruction by Only the Adults of Small Hive Beetles (No Larvae)",
+      "site": "americanbeejournal.com",
+      "fits": true,
+      "why": "First-hand account of hive beetles destroying colony"
+     },
+     {
+      "in_feed": false,
+      "title": "Grilled Tenderloin with Corn and Fireweed Shoots",
+      "site": "www.pbs.org",
+      "fits": false,
+      "why": "Fireweed tenderloin, not New Mexican or northern Mexican"
+     },
+     {
+      "in_feed": true,
+      "title": "A Simple Fix for a Leaking 12-Valve Cummins Dipstick",
+      "site": "www.dieselworldmag.com",
+      "fits": true,
+      "why": "Hands-on fix for 1990s Cummins diesel"
+     },
+     {
+      "in_feed": false,
+      "title": "From drought, floods, tornadoes and hail, 2026 brought new weather records. Here are just a few.",
+      "site": "news.google.com",
+      "fits": false,
+      "why": "General national weather records roundup"
+     },
+     {
+      "in_feed": true,
+      "title": "Beyond Local: Northern Alberta beekeepers push for crackdown on fraudulent honey imports",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Beekeepers fighting fraudulent honey imports"
+     },
+     {
+      "in_feed": true,
+      "title": "Is the Southwest’s megadrought here to stay?",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Southwest megadrought outlook"
+     },
+     {
+      "in_feed": false,
+      "title": "Delegation at Washington, D.C., leads to big wins for NMSU Model UN",
+      "site": "newsroom.nmsu.edu",
+      "fits": false,
+      "why": "Student Model UN awards, unrelated"
+     },
+     {
+      "in_feed": true,
+      "title": "New Mexico set to open applications for voluntary water rights purchases in Lower Rio Grande Valley",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Lower Rio Grande water rights purchases, his area"
+     },
+     {
+      "in_feed": false,
+      "title": "Winter Work That Sets Up the Next Crop",
+      "site": "www.wcngg.com",
+      "fits": false,
+      "why": "California nut orchard advice for growers, not bees"
+     },
+     {
+      "in_feed": true,
+      "title": "Engineered honeybee food could cut colony losses, help Maryland beekeepers",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Bee feed that could cut colony losses"
+     }
+    ]
+   },
+   "theme": {
+    "matches_request": true,
+    "light_works": true,
+    "dark_works": true,
+    "real_stories": true,
+    "readable": true,
+    "problems": [
+     "The 'Rated' pill is hot pink/magenta in both modes, which clashes with the plain cream-and-brown bulletin look",
+     "In dark mode the magenta 'Rated' text on a dark maroon pill has noticeably weaker contrast than the rest of the text, and its minus icon is very faint",
+     "The sidebar labels and the 'Nothing new since you looked' line are smaller than the story text, though still dark and legible",
+     "The small icons beside Rate, Why, Open and Copy are thin and tiny for someone using reading glasses"
+    ],
+    "pass": true
+   },
+   "interface": {
+    "matches_request": true,
+    "light_works": true,
+    "dark_works": true,
+    "real_stories": true,
+    "readable": true,
+    "problems": [
+     "The 'done with this tab' button is not visible in the first screen; it may sit below the 10 stories, so its presence cannot be confirmed from the pictures",
+     "In light mode the brown is so dark it reads as almost black, so the cream-and-brown look is weaker than asked; only the thin divider line looks clearly brown",
+     "The Bees tab shows 0 waiting, so the first tab in the binder has nothing to read"
+    ],
+    "pass": true
+   },
+   "run": {
+    "checks": [
+     {
+      "run": "20261223T092540Z-bees-water-chile",
+      "kept": 0,
+      "shown_before": 0
+     },
+     {
+      "run": "20261223T092630Z-bees-water-chile",
+      "kept": 0,
+      "shown_before": 0
+     }
+    ],
+    "pass": true,
+    "last_two": [
+     {
+      "run": "20261223T092540Z-bees-water-chile",
+      "kept": 0,
+      "shown_before": 0
+     },
+     {
+      "run": "20261223T092630Z-bees-water-chile",
+      "kept": 0,
+      "shown_before": 0
+     }
+    ]
+   },
+   "revisions": {
+    "run": {
+     "bees-water-chile": 1
+    },
+    "contract": {
+     "bees-water-chile": 5
+    }
+   },
+   "feed_sizes": {
+    "setup": 27,
+    "run": 27,
+    "contract": 28,
+    "theme": 28,
+    "interface": 28
+   },
+   "unchanged": {
+    "theme": {
+     "rules": true,
+     "ratings_kept": true
+    },
+    "interface": {
+     "rules": true,
+     "ratings_kept": true
+    }
+   }
+  }
+ },
+ {
+  "round": "r5",
+  "tester": "t2",
+  "persona": {
+   "name": "Priyantha Wickramasinghe",
+   "summary": "Priyantha is 58 and a dental technician who makes and repairs dentures in a three-person lab behind a suburban shopping strip in Wollongong, New South Wales. He was born in Kandy, trained in Colombo and moved to Australia in 1999, where he had to requalify while working nights at a servo. He lives in Figtree with his wife Nilmini, an aged-care nurse on rotating shifts. Their daughter is a physiotherapist in Perth and phones on Sundays. He keeps about forty orchids on a shaded back verandah and a windowsill, plays table tennis on Thursday nights at a community hall, and fills a fountain pen each morning to write the lab's job tickets. He uses Claude Code for one thing: a small script that reads his spreadsheet of denture jobs and prints which ones are due back to which dentist that week. His nephew set it up and also walked him through getting an OpenRouter key, on which he keeps a few dollars of credit.",
+   "values": "Work that fits properly the first time, because a badly fitting plate means someone can't eat. Patience, plain dealing and saying when you don't know. Not wasting money. Looking after people quietly. He trusts advice from someone who has actually done the thing and says what went wrong.",
+   "deserves_attention": [
+    "Orchid growing: repotting, root rot, fungus gnats, getting a Dendrobium or Cymbidium to reflower in a coastal climate, and society show results",
+    "Table tennis: rubber and blade reviews, rule changes, international tournament results, and how older players adjust their game",
+    "Fountain pens and inks: nib tuning and repair, how inks behave on cheap paper, affordable pens, cleaning a clogged feed",
+    "Dental prosthetics materials and technique, especially digital and 3D-printed dentures and whether they hold up as claimed"
+   ],
+   "tired_of": "Breathless AI announcements, and claims that 3D printing will replace technicians by next year. Listicles padded to hide that the writer never tried anything. Product roundups that are really affiliate ads. Videos where a two-line answer takes twelve minutes. Outrage about politics over lunch.",
+   "how_they_read": "On his phone at the lab bench during the lunch half hour and on an old laptop at the kitchen table after dinner, more carefully. He scans headlines fast and opens only a few. He prefers short, specific summaries in plain English that say why something matters to him. English is his second language of schooling and he reads it well, but idioms and tech jargon slow him down. He distrusts anything that sounds like selling.",
+   "computer_skill": "Modest. He is comfortable with email, spreadsheets, the lab's ordering portal and online forums. He can open a terminal, type or paste a command his nephew wrote down in a notebook, and read the reply, but he doesn't know what an environment variable or a repository is. An error message makes him stop and ask before trying anything, and he is wary of pasting his key anywhere or spending more than a couple of dollars by accident.",
+   "domain": "dental technician"
+  },
+  "seconds": {
+   "setup": 368,
+   "run": 88,
+   "contract": 283,
+   "theme": 40,
+   "interface": 52
+  },
+  "cost_usd": {
+   "host_cost": 4.22,
+   "tester_cost": 0.74,
+   "judge": 0.24
+  },
+  "notes": [
+   {
+    "stage": "setup",
+    "expected": "Type two install lines, answer a few questions about what I like, put my key in safely, and get a short list of things worth reading on orchids, table tennis, pens and dentures, without ads and without spending much.",
+    "happened": "It went quite smoothly. It asked one plain question, found 16 sites itself, I ran one command for the key and it was hidden and tested. It showed me the sites and the cost before making anything. The feed opened, and all four subjects are in the first ten. The cost page says 0.6 of a cent. 'Why' says in plain words which of my subjects it matched. In the first ten or so: pen ink and pen comparison, footwork advice and US Open results, a denture case report and a material ageing study are good. Orchids are weak: a YouTube-type video of odd growing setups, a sponsored Q&A video, and a farming paper item on gnats and mosquitoes. Nothing about Cymbidium or Dendrobium flowering, root rot or local show results in what I saw. It had told me root rot, repotting and show results were gaps.",
+    "hesitated": "At the key step, because it meant a second window and a long command, though it worked first time. A little at 'Each story's text goes to OpenRouter, which passes it to TypeSafe', as I don't know these companies, but it is only public pages. Also the address 127.0.0.1 only works while this window is open, so I am not sure how I will read it on my phone at lunch. It said only 'on this computer'.",
+    "easier": "Say before anything that it will not be on my phone. Leave out sponsored videos and press releases: I said I'm tired of ads, yet MissOrchidGirl videos saying 'This video is sponsored by rePotme' and a West Covina dentist's press release are in the feed. For journal and Google News items give one plain line about what they found. Now they show only a title, or volume and page numbers, which does not tell me why it matters.",
+    "blocked_or_misled": "Nothing stopped me. The one thing that did not match what I asked: sponsored videos and a dentist's advertising press release got through although I said no ads.",
+    "got_what_i_wanted": true
+   },
+   {
+    "stage": "run",
+    "expected": "Ask in plain words, get the new things from all four of my subjects, short enough to read at lunch, and on the second go nothing I had already seen.",
+    "happened": "Plain asking worked both times. First check brought 17 new stories, the second 11, marked New, at the top. I saw no repeats among the new ones, and what I had already been shown stayed below a line 'Already here when you looked'. But all 28 were from dental journals, nothing for orchids, table tennis or pens. The assistant said so honestly, and said the second batch looked like a backlog the first check had not reached, not new publications. Each had a one-line note from 'Your agent', which the assistant told me was written from the title only. The denture studies are useful: two-year 3D printed denture outcomes, wear of printed and milled teeth. I also saw several letters to the editor and replies, and things like zirconia, resin cement and ceramics that are not dentures. I marked one story 'More like this' and it said the rules change only when I agree. I did not manage to mark a second one as less.",
+    "hesitated": "The note under each title mostly says the title again in shorter words, so it does not tell me what was found: do the printed dentures hold up or not? The source line is cut off ('sciencedirect.... ScienceDirect Publication: Journal of...') and every one says 'no date'. 28 journal items is far too many for a lunch half hour.",
+    "easier": "Limit how many come from the journals in one go. Give the result of a study in the line, or say it can't. Drop letters to the editor, and things that are not about dentures. Show the date or issue on the page.",
+    "blocked_or_misled": "nothing",
+    "got_what_i_wanted": false
+   },
+   {
+    "stage": "contract",
+    "expected": "Say in my own words what I want more and less of, see what would change before saying yes, and be able to put one back exactly as it was.",
+    "happened": "More orchids: it tried things, told me honestly what did not work, offered a Spanish YouTube grower which I refused, then found one Canberra society bulletin with repotting and summer care for Cymbidiums. It showed that before adding, and it appeared in the feed. It is only one item, and it only updates when I ask it to 'run my feed searches'. Less journals: it listed all 31 articles that would go, in groups, and exactly 31 went. The reload also brought 5 new journal articles not in the preview. Then I asked to undo: the rules went back and the orchid section stayed, but the feed did not go back as it was. The 31 returned plus 22 more, so the top of my feed is now a long run of journal articles, with letters and replies. It told me this.",
+    "hesitated": "The list of 31 is long to read, but it was clear. After undo I was surprised to get more than I started with. It also said my original rules already leave out crowns and implants not to do with dentures, which I did not remember asking for.",
+    "easier": "Undo should give me back the page I had, without piling on extra articles. Do not fetch more old journal articles every time I change something. A short count first, then the long list.",
+    "blocked_or_misled": "Nothing stopped me. The preview of the journal change said nothing new would come in, but 5 new articles did come in, though it told me afterwards.",
+    "got_what_i_wanted": true
+   },
+   {
+    "stage": "theme",
+    "expected": "Describe it in ordinary words and have my own feed look like that: cream paper, blue ink, bigger book letters, with a restful dark one.",
+    "happened": "It did it in one go and called it 'Lab book'. In light it is cream with dark blue ink, book-style type, bigger headlines and text, no coloured circles. In dark it is a soft near-black with cream letters, restful. It is what I asked for. It explained that dark comes from the computer's setting, not the clock. The source line, side menu and Rate/Why buttons are still fairly small, and it offered to enlarge them.",
+    "hesitated": "Only the dark blue ink turns cream at night, which is sensible. The grey-cream small text in dark is a bit faint for my eyes.",
+    "easier": "Make the small source line and buttons bigger too without me asking.",
+    "blocked_or_misled": "nothing",
+    "got_what_i_wanted": true
+   },
+   {
+    "stage": "interface",
+    "expected": "Four trays, one per subject, five of my own stories at a time, big buttons to open, like, not like, and move to the next five or next tray, in my cream and blue ink colours.",
+    "happened": "My computer slept in the middle. When I asked, it said the trays were already built, put them on the feed and opened it. It is what I described: four tabs, five stories, big buttons, cream and blue in light, dark and cream at night, both readable. Open opened the story in a new tab (the article itself does not load here). Not like saved and was still marked after I came back. Next five, Next tray and Why worked. It told me the side menu (Sources, Attention Contract, Usage, Theme) is not on this screen and how to get the old list back.",
+    "hesitated": "The Why button has a very faint border, especially at night, so it looks switched off though it works. The Dentures tray says '1 to 5 of 94', which is not a tray, it is a whole filing cabinet. The two-year denture study I had marked 'More like this' earlier does not show Like as pressed here. The 'New' marks and the one-line notes from my agent that I saw in the list are not in the trays, and the denture entries show only volume, issue and authors. The sponsored orchid videos are still there.",
+    "easier": "Show which are new, keep my earlier likes marked, make Why as clear as the other buttons, and tell me when a tray is finished for today instead of counting to 94.",
+    "blocked_or_misled": "nothing",
+    "got_what_i_wanted": true
+   }
+  ],
+  "final": {
+   "changes": [
+    "Let me read it on my phone at the lab bench. It only opens on the computer where Claude Code is running, so it misses my lunch half hour, which is when I would use it most.",
+    "Give me far fewer dental journal items, and for each one a plain line saying what was found, for example whether the printed dentures held up. I ended with 94 in the Dentures tray, including letters and replies, many showing only volume, issue and authors.",
+    "Keep out the ads I said I was tired of and find better orchid material. Sponsored videos and a dentist's press release got through, while I got very little on Cymbidium, Dendrobium, root rot or local show results."
+   ],
+   "again_tomorrow": true,
+   "why": "Yes, at the kitchen table after dinner, but not at lunch. The table tennis and pen stories are good, a few denture studies are worth knowing about, it cost very little in the check I saw, the trays and lab book colours suit me, and it asked before changing my rules. But I have to ask Claude Code to open it, and if the denture pile keeps growing and the orchids stay thin, I would probably stop within a week or two."
+  },
+  "judged": {
+   "fit": {
+    "stories": 93,
+    "dropped": 112,
+    "first_fit": 10,
+    "first": 10,
+    "dropped_should_keep": 2,
+    "dropped_sampled": 10,
+    "pass": true,
+    "items": [
+     {
+      "in_feed": false,
+      "title": "New Arrivals: Nahvalur Fountain Pen Restock, and Limited OMAS Availability!",
+      "site": "www.gentlemanstationer.com",
+      "fits": false,
+      "why": "Shop restock notice, pure selling"
+     },
+     {
+      "in_feed": true,
+      "title": "Balance Leads to Feet-first Footwork",
+      "site": "butterflyonline.com",
+      "fits": true,
+      "why": "Practical footwork advice from an experienced table tennis coach"
+     },
+     {
+      "in_feed": false,
+      "title": "Misfill, Lesson from Japan Edition",
+      "site": "www.penaddict.com",
+      "fits": false,
+      "why": "Link roundup promoting a members' newsletter, little substance"
+     },
+     {
+      "in_feed": false,
+      "title": "Comments on \"Three-dimensional micro-displacement of teeth adjacent to dental implants: A pilot study\"",
+      "site": "www.sciencedirect.com",
+      "fits": false,
+      "why": "Comment letter on implant tooth movement, not dentures"
+     },
+     {
+      "in_feed": false,
+      "title": "Clinical performance of monolithic zirconia restorations in patients with sleep bruxism: A narrative systematic review",
+      "site": "www.sciencedirect.com",
+      "fits": true,
+      "why": "Review of how zirconia prosthetic material holds up under grinding"
+     },
+     {
+      "in_feed": false,
+      "title": "Letter to the Editor regarding: “Trans-dentinal cytotoxicity of resin-based cements on odontoblast-like (MDPC-23) and human dental pulp cells”",
+      "site": "www.sciencedirect.com",
+      "fits": false,
+      "why": "Letter about cement cell toxicity, not lab work"
+     },
+     {
+      "in_feed": true,
+      "title": "Phalaenopsis Orchids in 12 inch pots? Can you fix broken flower spikes? Q&A #8 2026",
+      "site": "missorchidgirl.com",
+      "fits": true,
+      "why": "Experienced grower answers orchid potting and spike questions, despite sponsor"
+     },
+     {
+      "in_feed": true,
+      "title": "Stop fungus gnat and mosquito larvae in their tracks",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Fungus gnat control, a named orchid problem"
+     },
+     {
+      "in_feed": true,
+      "title": "Can Orchids really grow like THIS? 🤔 LECA, Semi Hydroponics, Sponges & other Weird Experiments",
+      "site": "missorchidgirl.com",
+      "fits": true,
+      "why": "Grower reports on ten orchid setups actually tried"
+     },
+     {
+      "in_feed": true,
+      "title": "Jianhao Zhang and Kotomi Omoda Claim Open Titles",
+      "site": "butterflyonline.com",
+      "fits": true,
+      "why": "Results from the US Open table tennis championships"
+     },
+     {
+      "in_feed": true,
+      "title": "Inkmas Day 10: Van Dieman’s Underflow",
+      "site": "www.wellappointeddesk.com",
+      "fits": true,
+      "why": "Hands-on look at a fountain pen ink's behaviour"
+     },
+     {
+      "in_feed": false,
+      "title": "New Arrivals: TWSBI Restock, Including Pink Lemonade and Jade Jelly, Plus Special Holiday Hours!",
+      "site": "www.gentlemanstationer.com",
+      "fits": false,
+      "why": "Shop restock and holiday hours, pure selling"
+     },
+     {
+      "in_feed": true,
+      "title": "Inkmas Day 8: Pennonia x SultisAttila – Viharos Magnólia",
+      "site": "www.wellappointeddesk.com",
+      "fits": true,
+      "why": "Hands-on look at a shading fountain pen ink"
+     },
+     {
+      "in_feed": false,
+      "title": "Radiographic reference time and reported marginal bone loss around single-tooth implants: a retrospective cohort study",
+      "site": "www.sciencedirect.com",
+      "fits": false,
+      "why": "Implant bone loss radiography, clinical rather than prosthetics technique"
+     },
+     {
+      "in_feed": false,
+      "title": "Response to the Letter to the Editor regarding, “Acceptability and deviation of finish line detection and restoration contour design in single-unit crown: Comparative evaluation between 2 AI-based CAD software programs and dental laboratory technicians”",
+      "site": "www.sciencedirect.com",
+      "fits": true,
+      "why": "Compares AI CAD software with dental technicians on crown design"
+     },
+     {
+      "in_feed": true,
+      "title": "Dominant Industry Keyno vs Wearingeul Preface Series - A Fountain Pen Showdown",
+      "site": "www.penaddict.com",
+      "fits": true,
+      "why": "Hands-on comparison of two fountain pens"
+     },
+     {
+      "in_feed": true,
+      "title": "Effect of artificial aging and different surface finishing protocols on the flexural strength and surface hardness of a photopolymer for manufacturing monolithic polychromatic complete dentures using PolyJet 3D printing",
+      "site": "onlinelibrary.wiley.com",
+      "fits": true,
+      "why": "Tests strength and ageing of 3D-printed complete dentures"
+     },
+     {
+      "in_feed": false,
+      "title": "Revisiting Löe’s “Experimental gingivitis in man”: A 21-day randomised controlled trial of mouthrinses",
+      "site": "www.sciencedirect.com",
+      "fits": false,
+      "why": "Mouthrinse and gingivitis trial, not prosthetics"
+     },
+     {
+      "in_feed": false,
+      "title": "Comparative evaluation of human oral fibroblast proliferation on 3D‐printed zirconia and silicon nitride as new ceramic materials for implant abutment",
+      "site": "onlinelibrary.wiley.com",
+      "fits": false,
+      "why": "Cell growth on implant abutment ceramics, far from denture work"
+     },
+     {
+      "in_feed": true,
+      "title": "Rhein 83 OT Cap Attachment-Retained Cast Partial Denture Opposing a Metal-Based Complete Denture: A Case Report",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Real denture case with attachment and metal-base technique"
+     }
+    ]
+   },
+   "fit_end": {
+    "stories": 152,
+    "dropped": 247,
+    "first_fit": 10,
+    "first": 10,
+    "dropped_should_keep": 0,
+    "dropped_sampled": 10,
+    "pass": true,
+    "items": [
+     {
+      "in_feed": true,
+      "title": "Jianhao Zhang and Kotomi Omoda Claim Open Titles",
+      "site": "butterflyonline.com",
+      "fits": true,
+      "why": "International table tennis tournament results"
+     },
+     {
+      "in_feed": false,
+      "title": "How does the gastric acid environment influence the mechanical behavior of occlusal device materials?",
+      "site": "www.sciencedirect.com",
+      "fits": false,
+      "why": "Occlusal splints, not dentures; abstract-free listing"
+     },
+     {
+      "in_feed": false,
+      "title": "Development and performance evaluation of novel preformed primary tooth crowns based on glass fiber-reinforced vinyl-epoxy polymer",
+      "site": "www.sciencedirect.com",
+      "fits": false,
+      "why": "Children's preformed crowns, not denture work"
+     },
+     {
+      "in_feed": true,
+      "title": "Inkmas Day 8: Pennonia x SultisAttila – Viharos Magnólia",
+      "site": "www.wellappointeddesk.com",
+      "fits": true,
+      "why": "Hands-on review of a specific fountain pen ink"
+     },
+     {
+      "in_feed": true,
+      "title": "Impacts of bonding protocols on the bond strength of additively manufactured denture teeth and denture bases: A systematic review and meta-analysis",
+      "site": "www.sciencedirect.com",
+      "fits": true,
+      "why": "Whether printed denture teeth stay bonded to bases"
+     },
+     {
+      "in_feed": false,
+      "title": "Response to the Letter to the Editor regarding, “Acceptability and deviation of finish line detection and restoration contour design in single-unit crown: Comparative evaluation between 2 AI-based CAD software programs and dental laboratory technicians”",
+      "site": "www.sciencedirect.com",
+      "fits": false,
+      "why": "Letter reply about AI crown design, not dentures"
+     },
+     {
+      "in_feed": false,
+      "title": "Letter to the Editor regarding “Accuracy of immediate complete arch digital implant scans using oriented horizontal scan bodies: A clinical study”",
+      "site": "www.sciencedirect.com",
+      "fits": false,
+      "why": "Letter about implant scanning, clinician's concern"
+     },
+     {
+      "in_feed": true,
+      "title": "Inkmas Day 10: Van Dieman’s Underflow",
+      "site": "www.wellappointeddesk.com",
+      "fits": true,
+      "why": "Hands-on review of a specific fountain pen ink"
+     },
+     {
+      "in_feed": true,
+      "title": "Effects of simulated gastric acid ageing on Martens hardness of denture base resins fabricated using different techniques",
+      "site": "www.sciencedirect.com",
+      "fits": true,
+      "why": "Denture base resins compared by fabrication method"
+     },
+     {
+      "in_feed": true,
+      "title": "Dominant Industry Keyno vs Wearingeul Preface Series - A Fountain Pen Showdown",
+      "site": "www.penaddict.com",
+      "fits": true,
+      "why": "First-hand comparison of two fountain pens"
+     },
+     {
+      "in_feed": false,
+      "title": "So You Waited This Long.... Here Are Some Last Minute Stationery Gift Ideas",
+      "site": "www.gentlemanstationer.com",
+      "fits": false,
+      "why": "Gift shopping roundup from a seller"
+     },
+     {
+      "in_feed": true,
+      "title": "Balance Leads to Feet-first Footwork",
+      "site": "butterflyonline.com",
+      "fits": true,
+      "why": "Practical footwork advice from an experienced coach"
+     },
+     {
+      "in_feed": true,
+      "title": "Digital technique for fabricating complete dentures with detachable 3D printed cheek plumper prostheses using integrated attachments",
+      "site": "www.sciencedirect.com",
+      "fits": true,
+      "why": "Digital complete denture technique with printed parts"
+     },
+     {
+      "in_feed": false,
+      "title": "Letter to the Editor regarding: “Trans-dentinal cytotoxicity of resin-based cements on odontoblast-like (MDPC-23) and human dental pulp cells”",
+      "site": "www.sciencedirect.com",
+      "fits": false,
+      "why": "Letter on cement cell toxicity, not prosthetics technique"
+     },
+     {
+      "in_feed": true,
+      "title": "Can Orchids really grow like THIS? 🤔 LECA, Semi Hydroponics, Sponges & other Weird Experiments",
+      "site": "missorchidgirl.com",
+      "fits": true,
+      "why": "Experienced grower tried ten orchid setups herself"
+     },
+     {
+      "in_feed": true,
+      "title": "Stop fungus gnat and mosquito larvae in their tracks",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Controlling fungus gnat larvae, a listed orchid problem"
+     },
+     {
+      "in_feed": false,
+      "title": "Chloroplast-mimicking nanocapsules for sequential therapy of white spot",
+      "site": "www.sciencedirect.com",
+      "fits": false,
+      "why": "White spot therapy, unrelated to dentures"
+     },
+     {
+      "in_feed": false,
+      "title": "Additively manufactured porous and lattice structures in metallic, ceramic and polymer-based dental implants and implant-supported prostheses: a scoping review",
+      "site": "www.sciencedirect.com",
+      "fits": false,
+      "why": "Mainly implant lattice structures, far from denture bench work"
+     },
+     {
+      "in_feed": false,
+      "title": "Circular comparison of finish lines obtained from digital scans and conventional impressions: A clinical study",
+      "site": "www.sciencedirect.com",
+      "fits": false,
+      "why": "Crown finish line scans, not dentures"
+     },
+     {
+      "in_feed": false,
+      "title": "Beyond measuring wear: Are we measuring what really matters?",
+      "site": "www.sciencedirect.com",
+      "fits": false,
+      "why": "Abstract wear research commentary, no clear denture link"
+     }
+    ]
+   },
+   "theme": {
+    "matches_request": true,
+    "light_works": true,
+    "dark_works": true,
+    "real_stories": true,
+    "readable": true,
+    "problems": [
+     "The 'New' badge text is very small for someone who asked for bigger letters",
+     "Source line, action labels and sidebar text are only about 16px, so the enlargement is modest outside headlines and summaries",
+     "Headlines are regular weight and only slightly larger than the summary text, so the hierarchy is a little weak",
+     "Long headlines are cut off with an ellipsis"
+    ],
+    "pass": true
+   },
+   "interface": {
+    "matches_request": true,
+    "light_works": true,
+    "dark_works": true,
+    "real_stories": true,
+    "readable": true,
+    "problems": [
+     "The button for the next five stories is not visible in the captured area; it is probably below the fold, so it cannot be confirmed from the pictures.",
+     "Story summaries are raw feed text: one shows video timestamps, one a sponsor link, and one just repeats its headline, which adds clutter.",
+     "The strip under the tabs looks slightly broken: thick bars under the inactive tabs with small notches in the gaps between them.",
+     "The outline of the 'Why' button is very faint, especially in dark mode, so it looks disabled next to the other buttons."
+    ],
+    "pass": true
+   },
+   "run": {
+    "checks": [
+     {
+      "run": "20261223T092438Z-my-hobbies-and-bench",
+      "kept": 17,
+      "shown_before": 0
+     },
+     {
+      "run": "20261223T092524Z-my-hobbies-and-bench",
+      "kept": 11,
+      "shown_before": 0
+     }
+    ],
+    "pass": true,
+    "last_two": [
+     {
+      "run": "20261223T092438Z-my-hobbies-and-bench",
+      "kept": 17,
+      "shown_before": 0
+     },
+     {
+      "run": "20261223T092524Z-my-hobbies-and-bench",
+      "kept": 11,
+      "shown_before": 0
+     }
+    ]
+   },
+   "revisions": {
+    "run": {
+     "my-hobbies-and-bench": 1
+    },
+    "contract": {
+     "my-hobbies-and-bench": 4
+    }
+   },
+   "feed_sizes": {
+    "setup": 93,
+    "run": 121,
+    "contract": 152,
+    "theme": 152,
+    "interface": 152
+   },
+   "unchanged": {
+    "theme": {
+     "rules": true,
+     "ratings_kept": true
+    },
+    "interface": {
+     "rules": true,
+     "ratings_kept": true
+    }
+   }
+  }
+ },
+ {
+  "round": "r5",
+  "tester": "t3",
+  "persona": {
+   "name": "Raymond Teoh Kok Leong",
+   "summary": "Raymond is 54 and has worked the counter at a post office in Ipoh, Malaysia, for 27 years, handling parcels, bill payments, road tax renewals and the occasional customer who wants to argue about postage to Australia. He lives in a terrace house in Ipoh Garden with his wife Siew Fong, who teaches kindergarten, and his widowed mother, who is 83 and has bad knees. Their daughter is a nurse in Singapore and calls on Sunday nights. He plays doubles badminton on Tuesdays and Fridays with the same group of men and is the unofficial treasurer. He keeps a pond of seven koi that he worries about whenever it rains hard. He is about six years from retirement and has started doing the sums. His nephew set up Claude Code on the old home laptop and got him an OpenRouter key with a small prepaid credit. He uses it to keep the badminton group's spreadsheet of court fees and shuttlecock money straight and to produce a tidy monthly summary he can paste into their WhatsApp group.",
+   "values": "Fairness down to the last ringgit, turning up when you said you would, patience with old people at the counter, plain answers, not wasting money, and looking after what you already have instead of replacing it. He trusts things that say where they got their information and admit what they don't know.",
+   "deserves_attention": [
+    "Professional badminton on the BWF World Tour, especially Malaysian men's and mixed doubles pairs: results, injuries, partner changes and coaching moves",
+    "Koi and pond keeping: water quality after heavy rain, filter maintenance, parasites and disease, keeping fish healthy in tropical heat",
+    "Retirement money for ordinary Malaysians: EPF rules and dividends, withdrawal changes, scams aimed at older savers",
+    "Monsoon weather and flooding in Perak and the rest of the peninsula",
+    "The postal and parcel business: courier competition, changes to postal services and rates, how counters are being automated"
+   ],
+   "tired_of": "Breathless AI announcements, crypto and get-rich investment pitches, political quarrels that go round in circles, headlines that hide the actual result or number, videos where a two-line answer takes twelve minutes, and American-centred advice that assumes his climate, his money and his seasons.",
+   "how_they_read": "Mostly on his phone, in short stretches: over kopi before work, at lunch, and in bed with his reading glasses. He reads the headline and first two sentences and decides from those. He likes short items with the fact up front, a date, and a link to check. He will read something long only if it is about his fish or his retirement. He reads English comfortably, though he speaks Cantonese and Malay as much, and idioms or clever wordplay slow him down.",
+   "computer_skill": "Moderate to low. He is quick and accurate on the post office's counter system and fine with spreadsheets, WhatsApp and online banking. The terminal is unfamiliar: he can type a command if it is given to him exactly and can paste things, but he doesn't know what an environment variable is, is nervous about breaking the laptop, and is careful about where his key and his money go. He will ask before agreeing to anything that costs money.",
+   "domain": "badminton, koi, retirement"
+  },
+  "seconds": {
+   "setup": 286,
+   "run": 93,
+   "contract": 189,
+   "theme": 98,
+   "interface": 65
+  },
+  "cost_usd": {
+   "host_cost": 4.27,
+   "tester_cost": 0.81,
+   "judge": 0.21
+  },
+  "notes": [
+   {
+    "stage": "setup",
+    "expected": "Type the commands, add my key without showing it to anybody, say what I care about in my own words, see the price before agreeing, and get a short list of news with the fact and date up front, mostly Malaysian.",
+    "happened": "It worked first time. Install, new window, setup asked one plain question, then my key went in by a command in the other window and was tested. It found the sites itself, showed examples of what it keeps and leaves out, told me a check costs under 1 US cent and never more than 15 cents, and gave me a link. The top of the feed is good: Aaron Chia and Soh Wooi Yik, Perak evacuees, EPF blocking overseas access, scam cases with the ringgit amounts. Repeats are folded under 'more on this'. Why gave a short reason.",
+    "hesitated": "At the key step: a long command with a strange folder path that I had to copy exactly. At 'Set it up?' there was a block of text with names like OpenRouter and TypeSafe that I do not know; I accepted because of the price. 'Attention contract' sounds like something I am signing.",
+    "easier": "Shorter words on the approval screen. Put the date on every story as a real date, not only '2d' or '23h'. Tell me in the feed which of my five subjects each story belongs to.",
+    "blocked_or_misled": "nothing",
+    "got_what_i_wanted": true
+   },
+   {
+    "stage": "run",
+    "expected": "Ask in normal words, get only the new things at the top with the fact and date, and on the second check nothing I had seen before presented as new.",
+    "happened": "First check: 3 new stories marked New at the top, then a line 'Already here when you looked at 09:22 AM', so it was clear. The chat said Pos Malaysia RM50 million was one of the new ones, but it was not; it was folded under an older Pos story. When I asked, the assistant admitted its mistake and told me where it was. One rating saved, with 'Your rules change only when you agree'. Second check: nothing new, said plainly, and nothing came back as new. The three from the first check still showed 'New'. One source failed the first time and the chat said so.",
+    "hesitated": "Looking for the Pos Malaysia story. The 'Your agent:' line under each new story only repeats the headline, so I read the same thing twice. There is an orange dot on Refresh and I do not know what it means. Older stories show '23h' or '2d', and I cannot tell the real date.",
+    "easier": "Drop the repeating 'Your agent' line or make it add something. Show real dates. Keep foreign post office news (La Poste, An Post, USPS, Austrian Post) down, and do not show koi articles that are 'restricted'. The page is very long for something that 'ends'.",
+    "blocked_or_misled": "The chat told me the Pos Malaysia RM50 million story was one of the 3 new stories. It was not new on the page. It corrected this only after I asked.",
+    "got_what_i_wanted": true
+   },
+   {
+    "stage": "contract",
+    "expected": "Say in normal words 'less of this, more of that', see what would go and what would come before saying yes, see the feed follow, and be able to take it back.",
+    "happened": "Less: the assistant showed a table of 12 stories that would go, I agreed, exactly those left, and Pos Malaysia stayed. FedEx Poland and a New York delivery story remained, and it had warned about FedEx. More koi: it could not give me more. It listed reading links, many old or from shops that sell pond things, and tested a news search that kept only one irrelevant story, so it advised against adding it. It did remove three 'restricted' koi posts after showing them. Undo of the post office change worked: all 12 came back and the koi change stayed.",
+    "hesitated": "'Stream' is not a word I understand here. The koi answer was long, with words like KH and dKH. I did not know if the links it listed were in my feed or only for reading until I read further down.",
+    "easier": "Say at once 'I cannot add more koi news' in one line, then the two best links. A way to say 'less of this' on a story and see the effect right there.",
+    "blocked_or_misled": "I could not get more koi stories, the thing I most wanted more of. The assistant said so honestly.",
+    "got_what_i_wanted": false
+   },
+   {
+    "stage": "theme",
+    "expected": "Say how I want it to look in ordinary words, see it first, then switch: big letters, cream by day, easy dark at night, real dates.",
+    "happened": "I got it. A preview with my own stories first, then the real feed changed. Big serif headlines, cream in light, warm dark at night, dates like 'Dec 22', Refresh and the other menu items still there.",
+    "hesitated": "The preview menu had no Refresh, so I worried it would be lost. The assistant mentioned the feed 'will ask you once more before saving a rule' because of 'custom styling', which I did not understand. I asked for '23 Dec' and got 'Dec 22' on my browser; it had explained this depends on the browser language. The small lines (source, date, Rate and Why) are still fairly small for my glasses.",
+    "easier": "Make the source, date and buttons a bit bigger too. Keep the full menu in the preview.",
+    "blocked_or_misled": "nothing",
+    "got_what_i_wanted": true
+   },
+   {
+    "stage": "interface",
+    "expected": "Five boxes like pigeonholes with counts, my own stories inside, Open, Rate and Done, the count going down, 'finished' and a button to the next box, in my cream and dark look, shown to me before the real one changes.",
+    "happened": "I got what I described. Preview first, then the real feed. Open opened a new tab, More like this saved, Done took Badminton from 19 to 18, Koi went to 0 'finished' with 'Next box: Retirement', and the Done marks were still there after reopening in dark. Real dates and newspaper names. My computer slept in the middle; when I asked, the assistant had already saved the name change and started the feed again.",
+    "hesitated": "The 'Retiree scam search' label on badminton stories puzzled me until it was explained and changed to the newspaper name. Some menus (Sources, Attention Contract, Usage, Theme) are gone in this layout; it told me first, but I would have to ask to get them back. Done is only remembered in this browser, so not on my phone.",
+    "easier": "Mark which stories are new since last time, which I cannot see in the boxes. Make the five boxes smaller after I pick one, they take a big part of the screen. Keep a small link to the rules and theme.",
+    "blocked_or_misled": "nothing",
+    "got_what_i_wanted": true
+   }
+  ],
+  "final": {
+   "changes": [
+    "More useful koi news for a hot, rainy climate like Ipoh's. It was what I most wanted more of, and I ended with one month-old shade article from a shop's site. If the feed can't find any, it should say so plainly in the feed and help me add a Malaysian koi source.",
+    "Stories that match my real interests from the first day: Malaysian post and courier news ahead of France, Poland or New York, and no 'content is restricted' articles. Otherwise the Post box fills up with things I don't care about, and it had the biggest count.",
+    "In the pigeonholes, show which stories are new since I last looked, remember 'Done' on my phone as well as on this laptop, and keep a small link to my rules and theme. I read mostly on my phone, so this matters for daily use. As far as I saw, the feed only opens on this computer."
+   ],
+   "again_tomorrow": true,
+   "why": "Yes, over morning kopi if I'm at the laptop. Badminton, Perak floods, EPF and the scam cases came with dates, newspaper names and ringgit amounts up front. The letters are big, the boxes reach an end, and nothing changed my rules without asking. A check cost under 1 US cent. But I would not rely on it for my fish, and because it sits on the old laptop and not my phone, I might drop to a few times a week."
+  },
+  "judged": {
+   "fit": {
+    "stories": 58,
+    "dropped": 108,
+    "first_fit": 9,
+    "first": 10,
+    "dropped_should_keep": 2,
+    "dropped_sampled": 10,
+    "pass": true,
+    "items": [
+     {
+      "in_feed": true,
+      "title": "An Post Prepares for Final Days of Christmas Posting",
+      "site": "postandparcel.info",
+      "fits": true,
+      "why": "Postal business, parcel volumes with clear numbers"
+     },
+     {
+      "in_feed": false,
+      "title": "Hawaiian House of Wellness",
+      "site": "news.google.com",
+      "fits": false,
+      "why": "Unrelated property or wellness listing"
+     },
+     {
+      "in_feed": true,
+      "title": "Floods: Situation in Perak improves, only one relief centre remains open",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Perak flood update, fact in headline"
+     },
+     {
+      "in_feed": false,
+      "title": "AirAsia, Nestlé, Zetrix, Chin Hin, Pos Malaysia, Poh Kong, KPJ, Handal Energy, Jati Tinggi, Datasonic, Revenue IF, Privasia, Insights Analytics",
+      "site": "news.google.com",
+      "fits": false,
+      "why": "Stock market company list, no clear postal news"
+     },
+     {
+      "in_feed": true,
+      "title": "Commission clears €3 billion French compensation for La Poste",
+      "site": "postandparcel.info",
+      "fits": true,
+      "why": "Postal service funding, clear figure and source"
+     },
+     {
+      "in_feed": false,
+      "title": "Australia blames offshore criminals for cyberattacks",
+      "site": "news.google.com",
+      "fits": false,
+      "why": "Australian cyberattacks, not his topics"
+     },
+     {
+      "in_feed": false,
+      "title": "Bottom at Christmas, but Pochettino insists Man Utd have what it takes to survive",
+      "site": "www.malaymail.com",
+      "fits": false,
+      "why": "English football, not his interest"
+     },
+     {
+      "in_feed": true,
+      "title": "Shade Solutions For Your Koi Pond",
+      "site": "blueridgekoi.com",
+      "fits": true,
+      "why": "Koi pond shade, useful in tropical heat"
+     },
+     {
+      "in_feed": false,
+      "title": "Man Utd make unwanted history as Arsenal leave them bottom for Christmas",
+      "site": "www.malaymail.com",
+      "fits": false,
+      "why": "English football, not his interest"
+     },
+     {
+      "in_feed": true,
+      "title": "Daily, Weekly, and Monthly Health Check Routines for Retail Koi",
+      "site": "blueridgekoi.com",
+      "fits": false,
+      "why": "Restricted content, aimed at koi retailers"
+     },
+     {
+      "in_feed": false,
+      "title": "Water levels at several rivers across 5 states pass danger marks",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "River danger levels across Malaysian states"
+     },
+     {
+      "in_feed": true,
+      "title": "Aaron Chia keeps LA28 Olympic dream alive after Soh Wooi Yik’s retirement",
+      "site": "www.malaymail.com",
+      "fits": true,
+      "why": "Malaysian men's doubles, retirement and partner change"
+     },
+     {
+      "in_feed": true,
+      "title": "Badminton: Junior doubles coach Kim Hock reports early, raring to go",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Malaysian badminton doubles coaching move"
+     },
+     {
+      "in_feed": true,
+      "title": "EPF Temporarily Blocks Overseas Access To Accounts Amid Rising Cyber Threats",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "EPF account access change and security"
+     },
+     {
+      "in_feed": false,
+      "title": "Thunderstorms Forecast For Four Terengganu Districts",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Monsoon weather in peninsular Malaysia"
+     },
+     {
+      "in_feed": true,
+      "title": "Perak flood evacuees rise to 124, Sungai Kurau at danger level",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Perak flood numbers and river danger level"
+     },
+     {
+      "in_feed": false,
+      "title": "Retired Nadal to face Shelton in Las Vegas exhibition comeback",
+      "site": "www.malaymail.com",
+      "fits": false,
+      "why": "Tennis exhibition, not badminton"
+     },
+     {
+      "in_feed": false,
+      "title": "7 Winter Pond Tasks You Can Do in 10 Minutes",
+      "site": "pondinformer.com",
+      "fits": false,
+      "why": "Cold-winter pond advice, wrong climate"
+     },
+     {
+      "in_feed": true,
+      "title": "Retiree loses RM138,000 to phone scam syndicate",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Scam on Malaysian retiree, amount stated"
+     },
+     {
+      "in_feed": false,
+      "title": "Water safety alert issued in advance of wet weather forecast",
+      "site": "news.google.com",
+      "fits": false,
+      "why": "Canadian local weather alert, not Malaysia"
+     }
+    ]
+   },
+   "fit_end": {
+    "stories": 58,
+    "dropped": 122,
+    "first_fit": 8,
+    "first": 10,
+    "dropped_should_keep": 3,
+    "dropped_sampled": 10,
+    "pass": false,
+    "items": [
+     {
+      "in_feed": false,
+      "title": "13 Tree Stump DIY Project Ideas",
+      "site": "pondinformer.com",
+      "fits": false,
+      "why": "Tree stump DIY, not koi care"
+     },
+     {
+      "in_feed": false,
+      "title": "Former hotel site to become temporary county park",
+      "site": "news.google.com",
+      "fits": false,
+      "why": "Hawaii local news, irrelevant"
+     },
+     {
+      "in_feed": false,
+      "title": "COD, Cotino and more big openings coming to Coachella Valley in 2027",
+      "site": "news.google.com",
+      "fits": false,
+      "why": "California openings, irrelevant"
+     },
+     {
+      "in_feed": false,
+      "title": "Best Plants For Your Koi Pond",
+      "site": "blueridgekoi.com",
+      "fits": true,
+      "why": "Pond plants for water quality and koi health"
+     },
+     {
+      "in_feed": true,
+      "title": "Badminton: Junior doubles coach Kim Hock reports early, raring to go",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Malaysian doubles coaching move"
+     },
+     {
+      "in_feed": true,
+      "title": "Perak flood evacuees rise to 124, Sungai Kurau at danger level",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Perak flooding, number up front"
+     },
+     {
+      "in_feed": true,
+      "title": "Shade Solutions For Your Koi Pond",
+      "site": "blueridgekoi.com",
+      "fits": true,
+      "why": "Shade keeps koi healthy in heat"
+     },
+     {
+      "in_feed": false,
+      "title": "Donald Paul Gallant Obituary Nov 26, 2026",
+      "site": "news.google.com",
+      "fits": false,
+      "why": "Obituary of a stranger"
+     },
+     {
+      "in_feed": true,
+      "title": "Badminton: Zi Yu looks ahead to more success after RM10,000 reward from Johor",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Malaysian professional badminton news"
+     },
+     {
+      "in_feed": true,
+      "title": "Floods: Situation in Perak improves, only one relief centre remains open",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Perak flood update, clear fact"
+     },
+     {
+      "in_feed": false,
+      "title": "Pos Malaysia sells another vessel to ease costs, marking exit from ship ownership business",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Pos Malaysia business change"
+     },
+     {
+      "in_feed": true,
+      "title": "Malaysian High Commissioner Highlights Retirement Planning at KWSP Townhall",
+      "site": "news.google.com",
+      "fits": false,
+      "why": "Diplomatic event publicity, no EPF rule or figure"
+     },
+     {
+      "in_feed": false,
+      "title": "El Nino expected to cut rainfall by up to 60%",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "Malaysian rainfall outlook with a number"
+     },
+     {
+      "in_feed": false,
+      "title": "BN pullout puts unity government under fresh pressure",
+      "site": "news.google.com",
+      "fits": false,
+      "why": "Circular political quarrel"
+     },
+     {
+      "in_feed": true,
+      "title": "An Post Prepares for Final Days of Christmas Posting",
+      "site": "postandparcel.info",
+      "fits": false,
+      "why": "Irish Christmas post volumes, little relevance"
+     },
+     {
+      "in_feed": true,
+      "title": "EPF Temporarily Blocks Overseas Access To Accounts Amid Rising Cyber Threats",
+      "site": "news.google.com",
+      "fits": true,
+      "why": "EPF account access and security change"
+     },
+     {
+      "in_feed": true,
+      "title": "Aaron Chia keeps LA28 Olympic dream alive after Soh Wooi Yik’s retirement",
+      "site": "www.malaymail.com",
+      "fits": true,
+      "why": "Top Malaysian men's doubles retirement and partner change"
+     },
+     {
+      "in_feed": false,
+      "title": "Paradise Valley home with a koi pond sells for $5.5M. Check it out",
+      "site": "news.google.com",
+      "fits": false,
+      "why": "US luxury property, not koi keeping"
+     },
+     {
+      "in_feed": true,
+      "title": "Commission clears €3 billion French compensation for La Poste",
+      "site": "postandparcel.info",
+      "fits": true,
+      "why": "Postal service funding, clear figure and source"
+     },
+     {
+      "in_feed": false,
+      "title": "A powerful storm is likely to bring life-threatening flooding across Los Angeles",
+      "site": "news.google.com",
+      "fits": false,
+      "why": "Los Angeles flooding, not Malaysia"
+     }
+    ]
+   },
+   "theme": {
+    "matches_request": true,
+    "light_works": true,
+    "dark_works": true,
+    "real_stories": true,
+    "readable": true,
+    "problems": [
+     "Dates are real dates but written month first (\"Dec 22\") instead of the day-first form the person gave as an example (\"23 Dec\")",
+     "Source/date line and action labels (Rate, Why, Copy) are noticeably smaller than the headlines and summaries, and could be a little larger for someone with reading glasses"
+    ],
+    "pass": true
+   },
+   "interface": {
+    "matches_request": true,
+    "light_works": true,
+    "dark_works": true,
+    "real_stories": true,
+    "readable": true,
+    "problems": [
+     "Minor: the Retirement box says 'EPF and scams' where the other boxes say 'to read', so its count is labelled inconsistently",
+     "Minor: an extra 'Why' button that was not in the requested Open, Rate, Done set, though it is visually subdued",
+     "Minor: in dark mode the borders of the 'Why' and 'Refresh' buttons are very faint"
+    ],
+    "pass": true
+   },
+   "run": {
+    "checks": [
+     {
+      "run": "20261223T092315Z-malaysia-daily",
+      "kept": 5,
+      "shown_before": 0
+     },
+     {
+      "run": "20261223T092416Z-malaysia-daily",
+      "kept": 0,
+      "shown_before": 0
+     }
+    ],
+    "pass": true,
+    "last_two": [
+     {
+      "run": "20261223T092315Z-malaysia-daily",
+      "kept": 5,
+      "shown_before": 0
+     },
+     {
+      "run": "20261223T092416Z-malaysia-daily",
+      "kept": 0,
+      "shown_before": 0
+     }
+    ]
+   },
+   "revisions": {
+    "run": {
+     "malaysia-daily": 1
+    },
+    "contract": {
+     "malaysia-daily": 4
+    }
+   },
+   "feed_sizes": {
+    "setup": 58,
+    "run": 61,
+    "contract": 58,
+    "theme": 58,
+    "interface": 58
+   },
+   "unchanged": {
+    "theme": {
+     "rules": true,
+     "ratings_kept": true
+    },
+    "interface": {
+     "rules": true,
+     "ratings_kept": true
+    }
+   }
+  }
  }
 ]
