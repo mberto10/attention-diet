@@ -2,6 +2,15 @@
   var pill = byId("pill"), col = document.querySelector(".col");
   var known = {}, held = [];
   items.forEach(function (it) { known[it.key] = true; });
+  function otherReports(it) {  // another report of an event already on the page goes under its story; it is not a new one
+    var old = items.concat(held).find(function (o) { return o.key === it.key; });
+    if (!old || (old.alternatives || []).length === (it.alternatives || []).length) return;
+    old.alternatives = it.alternatives;
+    var post = Array.prototype.find.call(feed.querySelectorAll(".post"), function (node) { return node.item === old; });
+    if (!post) return;
+    var was = post.querySelector(".others"), now = others(old), before = post.querySelector(".actions");
+    if (now && was) { now.open = was.open; was.replaceWith(now); } else if (now && before) before.before(now); else if (was) was.remove();
+  }
   function forget(key) { delete known[key]; }
   function enter(post, delay) {
     var cs = getComputedStyle(post), h = post.offsetHeight;
@@ -15,7 +24,7 @@
   function take(block) {
     host = block.host || host;
     (block.feed || []).forEach(function (it) {
-      if (known[it.key]) return;
+      if (known[it.key]) { otherReports(it); return; }
       known[it.key] = true;
       held.push(it);
     });

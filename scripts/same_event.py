@@ -12,7 +12,7 @@ import math
 from pathlib import Path
 import re
 import sys
-import time
+import threading
 import unicodedata
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # sibling helpers, also when loaded by path
@@ -101,32 +101,31 @@ def apply(state, view, http=None, now=None):
         model = (state['contracts'][contract]['classifiers'].get(record['classifier']) or {}).get('model')
         if others and model:
             jobs.append((record, others, model))
-    failed, start = [], state['charged_micro']
+    failed, start, lock = [], state['charged_micro'], threading.Lock()
 
     def check():
-        reason = pipeline.over_budget(state, now)
+        with lock:
+            reason = pipeline.over_budget(state, now)
         if reason:
             raise classify.BudgetSpent(reason)
 
     def one(job):
         record, others, model = job
         if len(failed) >= classify.GIVE_UP_AFTER:
-            return None
+            return {}
         try:
-            return classify.ask_again(model, record, questions(others), http, check)
+            answers, charged = classify.ask_again(model, record, questions(others), http, check)
         except Exception as error:  # noqa: BLE001  a story that cannot be compared stays on its own
-            failed.append(getattr(error, 'charged', 0))
-            return None
+            failed.append(error)
+            answers, charged = {}, getattr(error, 'charged', 0)
+        with lock:  # at once, so that the next request sees it
+            state['charged_micro'] += charged
+        return answers
 
     with ThreadPoolExecutor(max_workers=classify.WORKERS) as workers:
-        replies = []
-        for reply in workers.map(one, jobs):
-            state['charged_micro'] += reply[1] if reply else 0
-            replies.append(reply)
-    state['charged_micro'] += sum(failed)
+        replies = list(workers.map(one, jobs))
     by_key, found = {r['key']: r for r in pool}, 0
-    for (record, others, _), reply in zip(jobs, replies):
-        answers = reply[0] if reply else {}
+    for (record, others, _), answers in zip(jobs, replies):
         sure = [(min(answers.get(f's{n}', 0), answers.get(f't{n}', 0)), -n, o) for n, o in enumerate(others)]
         for score, _, other in sorted(sure, key=lambda x: (-x[0], -x[1])):
             root = by_key.get(other.get('same_as') or other['key'])

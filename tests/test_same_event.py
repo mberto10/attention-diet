@@ -1,6 +1,7 @@
 """One story per event: what is compared, what the feed then shows, and that nothing disappears. No network."""
 from datetime import datetime, timezone
 import re
+import threading
 import unittest
 
 from helpers import NOW, Homes, common
@@ -106,6 +107,18 @@ class SameEventTests(Homes):
         state = self.run_state([story('a', 'New berth opens in Koper'), story('b', 'Koper opens a new berth')], charged_micro=2_000_000)
         self.assertEqual((same_event.apply(state, VIEW, http, NOW), http.sent), (0, []))
 
+    def test_what_a_comparison_cost_counts_before_the_next_one_starts(self):
+        answer, first, sent = answering([]), threading.Event(), []
+
+        def slow_first(url, key_env, body):
+            sent.append(1)
+            if len(sent) == 1:
+                first.wait(1)
+            return answer(url, key_env, body)
+        state = self.run_state([story(f's{n}', f'Koper opens berth number {n}') for n in range(25)], budget={'usd': 0.000015, 'minutes': 10})
+        same_event.apply(state, VIEW, slow_first, NOW)
+        self.assertLess(len(sent), 24)
+
     def test_a_page_that_does_not_list_the_others_gets_every_story(self):
         for path in SAMPLES:
             self.assertTrue(views.shows_others({'id': 'v', 'template': 'custom', 'template_path': str(path)}), path)
@@ -146,6 +159,23 @@ class SameEventBrowserTests(test_runtime.RuntimeBrowserTests):
                 self.assertIn('<b>elsewhere</b>', box.inner_text())
                 self.assertIn('No safe link', box.inner_text())
                 self.assertEqual(self.errors, [])
+
+    def test_another_report_goes_under_a_story_already_on_the_page(self):
+        shown = {}
+
+        def change(block):
+            first = next(i for i in block['feed'] if not i['needs_you'])
+            shown.update(block, feed=[dict(first, alternatives=OTHERS[:1])])
+            return dict(shown)
+        page = self.open('plugin:feed', change)
+        page.route('**/feed', lambda route: route.fulfill(json=dict(shown, feed=[dict(shown['feed'][0], alternatives=OTHERS)])))
+        page.clock.install()
+        page.reload()
+        page.locator('.others summary').click()
+        page.clock.fast_forward(61000)  # the page asks for the feed once a minute
+        page.wait_for_selector('.others[open] summary:has-text("2 more on this")')
+        self.assertEqual(page.locator('.post').count(), 1)
+        self.assertEqual(self.errors, [])
 
 
 for name in [n for n in dir(test_runtime.RuntimeBrowserTests) if n.startswith('test_')]:

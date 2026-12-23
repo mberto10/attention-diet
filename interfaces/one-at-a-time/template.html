@@ -89,7 +89,9 @@ main.in{animation:in .2s ease}
     var fresh = 0; due = 0;
     feed.forEach(function (item) {
       var queued = known[item.key];
-      if (queued) {  // a snoozed request the feed offers again is due: it needs you once more
+      if (queued) {
+        queued.alternatives = item.alternatives;  // another report of the same event: no new story
+        // a snoozed request the feed offers again is due: it needs you once more
         if (queued.needs_you && queued.state === "snoozed" && item.state === "new") { queued.state = "new"; due += 1; }
         return;
       }

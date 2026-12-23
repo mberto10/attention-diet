@@ -239,6 +239,7 @@ var Attention = (function () {
       items.forEach(function (item) { known[item.key] = item; });
       var next = latest.feed.map(function (item) {
         var old = known[item.key];
+        if (old) old.alternatives = item.alternatives;  // another report of its event: listed when the story is opened, not a new story
         if (old && !(old.state === "snoozed" && item.state === "new" && !old.saving)) return old;
         count += 1; return item;
       });
