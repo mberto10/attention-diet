@@ -414,6 +414,7 @@ def feed_block(view, feed, marks, host, now, looked=None, subjects=None):
             out_item['alternatives'] = [
                 {
                     **{k: alt.get(k) for k in ('title', 'section', 'author', 'published', 'update')},
+                    **({'fresh': True} if looked is not None and (alt.get('first_found') or 0) > looked else {}),
                     'url': alt.get('url') if isinstance(alt.get('url'), str) and alt.get('url', '').startswith('https://') else None,
                 }
                 for alt in record['alternatives']
@@ -450,6 +451,12 @@ def feed_page(view, block, now):
 def shows_feed(view):
     """Whether the view uses the plugin's Feed page, which has the theme picker."""
     return interfaces.wired(view).get('template_path') == 'plugin:feed'
+
+
+def shows_others(view):
+    """Whether the page lists the other reports of a story's event. One that does not gets every story by itself."""
+    path = interfaces.wired(view).get('template_path')
+    return shows_feed(view) or bool(re.search(r'\balternatives\b|\balso\(', Path(template_path(view)).read_text()))
 
 
 def takes_theme(view):

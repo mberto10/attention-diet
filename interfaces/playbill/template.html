@@ -209,7 +209,7 @@ Attention.interface((feed, page) => {
     now = item; seen(item); if (before) mark(before); mark(item);
     bill.replaceChildren(el("div", { class: "top" }, el("span", {}, [item.fresh && "New", item.section, who(item) !== item.section && who(item), item.published && ago(item.published)].filter(Boolean).join(", ")),
       el("span", { class: "keys" }, el("button", { type: "button", onclick: close }, "Close"))));
-    [picture(item), el("h2", { class: item.title.length > 80 && "long" }, item.title), text && el("p", {}, text), item.reason && el("p", { class: "why" }, "Why it is on the bill: " + item.reason),
+    [picture(item), el("h2", { class: item.title.length > 80 && "long" }, item.title), text && el("p", {}, text), item.reason && el("p", { class: "why" }, "Why it is on the bill: " + item.reason), Attention.also(item),
       el("div", { class: "keys" }, link(item, "Read it", "go"), act(item, "More like this", "like"), act(item, "Less like this", "dislike")),
       bind(el("input", { placeholder: "Why? (optional)" }), item, "comment"),
       el("div", { class: "keys steps" }, step(-1, "Previous"), step(1, "Next"))].forEach(node => { if (node) bill.append(node); });

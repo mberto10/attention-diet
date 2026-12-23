@@ -162,7 +162,7 @@ class Feed:
         contracts = self.contracts()
         view = self._current_view()
         past = history.run_states(self.run['id'])
-        feed = ranking.order(self.run['id'], view, now, contracts, states=past)
+        feed = ranking.order(self.run['id'], view, now, contracts, states=past, fold=views.shows_others(view))
         states = self.states()
         feed['pinned'] = [r for r in feed['pinned'] if not self.hidden(states.get(r['key']), now)]
         marks = {key: row for contract in contracts.values() for key, row in traces.labels(contract).items()}

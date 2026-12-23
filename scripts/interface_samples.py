@@ -55,9 +55,12 @@ def asks(block, count):
 
 
 def many(block):
-    """Sixty stories from six sources, and three requests."""
+    """Sixty stories from six sources, two of them with other reports of the same event, and three requests."""
     names = ('Field Notes', 'The Slow Web', 'City Desk', 'Workshop', 'Harbour Review', 'Small Print')
-    return dict(block, feed=asks(block, 3) + items(block, [story(n, names[n * 5 % 6 if n % 3 else 0]) for n in range(60)]))
+    more = [{'title': HEADLINES[n], 'section': names[n - 2], 'author': None, 'url': f'https://example.com/other/{n}', 'published': None, 'update': False}
+            for n in (3, 4, 5)]
+    rows = [story(n, names[n * 5 % 6 if n % 3 else 0], **({'alternatives': more[:3 - n]} if n < 2 else {})) for n in range(60)]
+    return dict(block, feed=asks(block, 3) + items(block, rows))
 
 
 def one_source(block):

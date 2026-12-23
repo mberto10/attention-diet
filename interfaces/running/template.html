@@ -45,7 +45,7 @@ Attention.interface((feed, page) => {
     const item = all[i], act = (text, action) => bind(el("button", { type: "button" }, text), item, action);
     open = i; seen(item); flow.classList.add("reading"); heads[i].setAttribute("aria-expanded", "true");
     panel = el("div", { class: "more" },
-      el("div", {}, el("p", {}, detail(item) || item.reason)),
+      el("div", {}, el("p", {}, detail(item) || item.reason), Attention.also(item)),
       el("div", { class: "side" },
         el("p", {}, [item.fresh && "New", who(item), item.published && ago(item.published)].filter(Boolean).join(", ")),
         item.url && el("a", { href: item.url, target: "_blank", rel: "noopener noreferrer" }, "Read the original"),

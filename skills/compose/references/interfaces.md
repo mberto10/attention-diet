@@ -62,13 +62,14 @@ A story has `title`, `text`, `url`, `reason`, `section`, `source`, `service`, `a
 | `ago(time)` | "3 h ago" |
 | `who(item)` | The author as a reader names them: no mail address, and a long list of names cut to the first |
 | `detail(item)` | The text without what the title already said, or "". Use it beside a title: the title of a post is the start of its text |
+| `also(item)` | A closed list, "3 more on this", of the other reports of the same event, or null. Put it where a story is open and style `[data-part=others]`. The feed folds them under the first report only in a layout that uses `also` or `item.alternatives`; in any other, each comes as a story of its own |
 | `seen(item)` | Call it when the reader opened a story, or left one behind they had time to read: not for what merely scrolled by. `item.seen` says so, also next time |
 | `picture(item)` | The story's own picture as an `<img>` that removes itself when it fails, or null. Few stories have one, so a design cannot depend on it |
 | `keys({ArrowRight: run})` | Shortcuts that stay quiet while the reader types |
 | `on(item => …)` | After a mark, a state or `seen` changed: repaint that story here |
 | `rate(item, label, comment)`, `settle(item, state)`, `refresh()` | The same actions without an element |
 | `tools` | The "3 new" and Refresh buttons: append it where you want them. Refresh is absent in a preview, except with `--stories new`: with `bare`, give it a place of its own, or it covers a story in the corner and nobody sees that before it is their feed |
-| `story(item, ["title", "actions"])` | A ready-made story, from `source`, `title`, `detail`, `media`, `why`, `actions`. Plain on purpose: for a quick tool, not for a design |
+| `story(item, ["title", "actions"])` | A ready-made story, from `source`, `title`, `detail`, `media`, `also`, `why`, `actions`. Plain on purpose: for a quick tool, not for a design |
 
 What every interface keeps:
 

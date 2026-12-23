@@ -410,6 +410,20 @@
     handOff(lines.join("\n"), "Copied. Paste it into any agent to pick this story up.");
   }
 
+  function others(it) {  // the other reports of the same event, folded under this one
+    var list = it.alternatives || [], fresh = list.filter(function (o) { return o.fresh; }).length;
+    if (!list.length) return null;
+    var box = el("details", "others"), rows = el("ul", "");
+    add(box, el("summary", "", list.length + " more on this" + (fresh && !it.fresh ? " · " + fresh + " new" : "")), rows);
+    list.forEach(function (o) {
+      var url = String(o.url || "").indexOf("https://") === 0 ? o.url : null;
+      add(rows, add(el("li", ""), url ? link(el("a", "", o.title), url) : el("span", "", o.title),
+        el("small", "", [o.update && "Update", o.section || o.author, (o.published || o.found) && age(o)].filter(Boolean).join(" · "))));
+    });
+    box.dataset.part = "others";
+    return box;
+  }
+
   function render(it) {
     var s = source(it), post = el("article", "post" + (it.needs_you ? " needs" : ""));
     var avatar = el("div", "avatar " + s.cls, s.text);
@@ -433,7 +447,7 @@
       var under = add(body, el("p", "title", it.excerpt)).lastChild;
       if (it.written) under.insertBefore(el("span", "by-agent", "Your agent: "), under.firstChild);
     }
-    add(body, media(it), it.needs_you ? figures(it) : null);
+    add(body, media(it), others(it), it.needs_you ? figures(it) : null);
     if (it.needs_you) {
       var btns = add(el("div", "btns"), link(el("a", "btn primary", "Open"), it.url));
       if (host.states) {
@@ -474,16 +488,6 @@
               ? link(el("a", "", label), u.url) : el("span", "", label));
             because.appendChild(row);
           });
-        }
-        if (it.alternatives && it.alternatives.length) {
-          var altRow = el("small", "", "Also covered by: ");
-          it.alternatives.forEach(function (alt, idx) {
-            if (idx) altRow.appendChild(document.createTextNode(" · "));
-            var lbl = (alt.section || alt.author || "Source") + (alt.update ? " (update)" : "");
-            altRow.appendChild(alt.url && String(alt.url).indexOf("https://") === 0
-              ? link(el("a", "", lbl), alt.url) : el("span", "", lbl));
-          });
-          because.appendChild(altRow);
         }
         var reason = reveal("why", because);
       }

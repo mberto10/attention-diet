@@ -104,7 +104,7 @@ Attention.interface((feed, page) => {
     sheet.replaceChildren(art(item), el("div", { class: "read" },
       el("div", { class: "src" }, el("span", {}, [item.fresh && "New", item.section, who(item) !== item.section && who(item), item.published && ago(item.published)].filter(Boolean).join(", ")),
         el("span", { class: "keys" }, el("button", { type: "button", onclick: close }, "Close"))),
-      el("h2", {}, item.title), detail(item) && el("p", {}, detail(item)),
+      el("h2", {}, item.title), detail(item) && el("p", {}, detail(item)), Attention.also(item),
       el("div", { class: "keys" }, item.url && el("a", { href: item.url, target: "_blank", rel: "noopener noreferrer" }, "Read it"),
         act(item, "More like this", "like"), act(item, "Less like this", "dislike")),
       bind(el("input", { placeholder: "Why? (optional)" }), item, "comment")));

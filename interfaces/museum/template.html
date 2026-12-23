@@ -367,7 +367,7 @@ Attention.interface((feed, page) => {
     closer.replaceChildren(el("div", { class: "hang" }, light), el("div", { class: "full" },
       el("p", { class: "meta" }, el("b", {}, item.section), byline(item) && ", " + byline(item)),
       el("h2", { class: item.title.length > 90 && "long" }, item.title), detail(item) && el("p", {}, detail(item)),
-      item.reason && el("p", { class: "why" }, "Why it hangs here: " + item.reason),
+      item.reason && el("p", { class: "why" }, "Why it hangs here: " + item.reason), Attention.also(item),
       el("div", { class: "keys" }, link(item, "Read it", "go"), act(item, "More like this", "like"), act(item, "Less like this", "dislike")),
       bind(el("input", { placeholder: "Why? (optional)" }), item, "comment"),
       el("div", { class: "keys steps" }, beside(-1, "Previous"), el("button", { type: "button", onclick: back }, "Step back"), beside(1, "Next"))));

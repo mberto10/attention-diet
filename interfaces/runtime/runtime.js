@@ -40,6 +40,16 @@ var Attention = (function () {
     if (cut) return text.length > head.length + 1 ? "…" + text.slice(/\s/.test(text[head.length]) ? head.length + 1 : head.lastIndexOf(" ") + 1) : "";
     return /[\p{L}\p{N}]/u.test(text.slice(head.length)) ? text : "";
   }
+  function also(item) {  // the other reports of the same event, or null: a closed list the reader can open
+    var list = item.alternatives || [], fresh = list.filter(function (o) { return o.fresh; }).length;
+    if (!list.length) return null;
+    return el("details", { "data-part": "others" }, el("summary", {}, list.length + " more on this" + (fresh && !item.fresh ? " · " + fresh + " new" : "")),
+      el("ul", {}, list.map(function (o) {
+        var url = safe(o.url);
+        return el("li", {}, url ? el("a", { href: url, target: "_blank", rel: "noopener noreferrer" }, o.title) : o.title,
+          el("small", {}, [" " + (o.section || o.author || ""), o.published && ago(o.published)].filter(Boolean).join(" · ")));
+      })));
+  }
   function safe(url) { return /^https:\/\//.test(url || "") ? url : null; }
 
   // ---- saving: a mark or a state is shown only once the server has it
@@ -142,12 +152,13 @@ var Attention = (function () {
     media: function (item) {
       return safe(item.image) ? el("img", { "data-part": "media", src: item.image, alt: "", loading: "lazy", referrerpolicy: "no-referrer", onerror: function (e) { e.target.remove(); } }) : null;
     },
+    also: also,
     why: function (item) { return item.reason ? el("p", { "data-part": "why" }, "Why it is here: " + item.reason) : null; },
     actions: actions
   };
   function story(item, pieces) {  // one story from the pieces you name, in that order
     var node = el("article", { "data-part": "story", "data-key": item.key, "data-service": item.service, "data-state": item.state, "data-label": item.label },
-      (pieces || ["source", "title", "detail", "media", "actions"]).map(function (name) {
+      (pieces || ["source", "title", "detail", "media", "also", "actions"]).map(function (name) {
         if (!PIECES[name]) throw new Error("There is no piece called " + name + ". Use: " + Object.keys(PIECES).join(", "));
         return PIECES[name](item);
       }));
@@ -272,6 +283,6 @@ var Attention = (function () {
 
   return { interface: function (run, wants) {  // bare: the whole window is yours; empty: draw is also called without stories
       drawn = run; options = wants || {}; if (options.bare) bare(); draw(); },
-    tools: tools, bind: bind, el: el, story: story, picture: PIECES.media, group: group, keys: keys, ago: ago, who: who, detail: detail,
+    tools: tools, bind: bind, el: el, story: story, picture: PIECES.media, group: group, keys: keys, ago: ago, who: who, detail: detail, also: also,
     rate: rate, settle: settle, seen: seen, refresh: refresh, on: function (listen) { bound.push(listen); } };
 })();

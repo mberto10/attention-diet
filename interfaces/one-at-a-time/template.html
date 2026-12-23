@@ -27,6 +27,7 @@ h2 a:hover{text-decoration:underline;text-decoration-thickness:2px;text-underlin
 .text{margin:16px 0 0;font-size:18px;line-height:1.55;overflow-wrap:anywhere}
 .picture{display:block;max-width:100%;max-height:36vh;margin:20px 0 0;border-radius:6px;background:var(--card)}
 .why{margin:18px 0 0;font-size:14px;color:var(--muted)}
+.others{margin:18px 0 0;font-size:14px;overflow-wrap:anywhere}.others summary{width:fit-content;cursor:pointer}.others ul{margin:6px 0 0;padding-left:18px}.others a{color:inherit}
 .comment{display:block;margin-top:20px;font-size:14px;color:var(--muted)}
 input{display:block;width:100%;min-height:44px;margin-top:6px;padding:8px 12px;border:1px solid var(--muted);border-radius:8px;background:var(--bg);color:var(--ink);font:16px var(--sans)}
 button,.open{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px 16px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:500 15px/1.2 var(--sans);text-decoration:none;cursor:pointer}
@@ -131,6 +132,16 @@ main.in{animation:in .2s ease}
     if (/^https:\/\//.test(item.image || "")) {
       var picture = el("img", "picture"); picture.alt = ""; picture.referrerPolicy = "no-referrer";
       picture.addEventListener("error", function () { picture.remove(); }); picture.src = item.image; card.appendChild(picture);
+    }
+    if ((item.alternatives || []).length) {  // the other reports of the same event
+      var others = el("details", "others"), rows = el("ul");
+      others.appendChild(el("summary", "", item.alternatives.length + " more on this")); others.appendChild(rows);
+      item.alternatives.forEach(function (o) {
+        var row = el("li"), name = o.title + (o.section ? " · " + o.section : ""), to = /^https:\/\//.test(o.url || "") && el("a", "", name);
+        if (to) { to.href = o.url; to.target = "_blank"; to.rel = "noopener noreferrer"; row.appendChild(to); } else row.textContent = name;
+        rows.appendChild(row);
+      });
+      card.appendChild(others);
     }
     if (item.reason) card.appendChild(el("p", "why", "Why it is here: " + item.reason));
     if (item.label) {

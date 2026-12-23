@@ -149,6 +149,8 @@ def kept(states, view, since, pinned_since, cross_contracts=(), contracts=None):
                     first_found=found[record['key']],
                     must_show=_is_must_show(record),
                 )
+                if prev and prev.get('same_as'):
+                    row.setdefault('same_as', prev['same_as'])  # asked again by changed rules: still the same event
                 if rescued:
                     row['rescued'] = True
                     row['reason'] = f'Promoted into cross-source pool ({record.get("reason") or "below per-stream cut"})'
@@ -200,8 +202,9 @@ def engagement(records):
     return out
 
 
-def rank(view, records, now, contracts=None):
+def rank(view, records, now, contracts=None, fold=True):
     """{'pinned': [...], 'ranked': [...]} of records that carry section, needs_you and first_found.
+    With `fold`, several reports of one event are one record with `alternatives` (same_event.py).
     `contracts` maps a contract id to its contract; each record is scored with its own contract's feed block."""
     own = {c: settings((contracts or {}).get(c)) for c in {r['list'].split('.')[0] for r in records}}
     pinned = sorted((r for r in records if r['needs_you']), key=lambda r: (-r['first_found'], tie(r)))
@@ -220,6 +223,9 @@ def rank(view, records, now, contracts=None):
                  'engagement': places[record['key']]}
         record['parts'] = {k: round(v, 3) for k, v in parts.items()}
         record['score'] = sum(mine['weights'][k] * parts[k] for k in parts)
+    if fold:
+        import same_event  # noqa: E402  (a sibling module that reads this one)
+        posts = same_event.fold(posts)
     repeats = {}
     for record in sorted(posts, key=lambda r: (-r['score'], tie(r))):
         day = datetime.fromtimestamp(record['first_found'], timezone.utc).date()
@@ -244,12 +250,12 @@ def eligible(run_id, view, now, contracts=None, states=None):
     return records, states
 
 
-def order(run_id, view, now, contracts=None, states=None):
+def order(run_id, view, now, contracts=None, states=None, fold=True):
     """The feed at `now`: rank() over the eligible records of the run definition's window, plus
     'last_checked', the start of the newest run. Each item is its record plus run, line, section,
     needs_you, first_found and, when ranked, score and parts."""
     records, states = eligible(run_id, view, now, contracts, states=states)
-    return {**rank(view, records, now, contracts), 'last_checked': states[-1]['started'] if states else None}
+    return {**rank(view, records, now, contracts, fold), 'last_checked': states[-1]['started'] if states else None}
 
 
 def one_run(view, records, run, now, contracts=None):
