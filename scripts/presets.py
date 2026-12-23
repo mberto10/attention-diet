@@ -326,7 +326,7 @@ WORDING = [  # said with the draft, where the reader's words are turned into que
     'in production". A long sentence, a list joined with "or", or a condition ("that would help me at work") finds almost '
     'nothing, because an item must match all of it. "Interesting things" matches anything.',
     'Keep the reader\'s widest word: "the night sky, especially planets" is "the night sky". A list of its parts loses what lies '
-    'between them (a meteor shower). Parts may come beside the wide word, never instead of it.',
+    'between them (a meteor shower). Each separate thing they named under it comes beside the wide word ("low vision" and "audiobooks"), never instead of it.',
     'An exclusion names a kind of item to leave out ("launch announcements without a result"), not a quality ("boring").',
     'A condition the reader set (a place, a model, an age, "not ...") is lost in a short focus. Carry it in an exclusion that '
     'names the misfit in full: "repair guides for a car that is not a Toyota", "rent rules of a single city other than Leeds". '
