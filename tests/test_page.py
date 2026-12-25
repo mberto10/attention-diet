@@ -293,9 +293,13 @@ class Computer(PageHost):
         text = '\n'.join(json.dumps({'id': str(n), 'data': row}) for n, row in enumerate(reversed(docs)))
         self.assertEqual(page_check.assembled(page_check.documents(text)), (saved, 0))
         code = CHECK.format(scripts=str(ROOT / 'scripts'), tests=str(ROOT / 'tests'))
-        env = {k: v for k, v in os.environ.items() if k not in ('ATTENTION_DIET_HOME', 'ATTENTION_DIET_STATE')}
-        ran = subprocess.run([sys.executable, '-c', code], input=json.dumps(saved), capture_output=True, text=True, env=env, timeout=60)
-        self.assertEqual(ran.returncode, 0, ran.stderr)
+        own = self.folder / 'own'  # the profile of whoever runs the check stays out of it, however it is set
+        for names in (('XDG_CONFIG_HOME', 'XDG_STATE_HOME'), ('ATTENTION_DIET_HOME', 'ATTENTION_DIET_STATE')):
+            env = {k: v for k, v in os.environ.items() if k not in ('ATTENTION_DIET_HOME', 'ATTENTION_DIET_STATE')}
+            env.update({name: str(own / name) for name in names})
+            ran = subprocess.run([sys.executable, '-c', code], input=json.dumps(saved), capture_output=True, text=True, env=env, timeout=60)
+            self.assertEqual(ran.returncode, 0, ran.stderr)
+            self.assertFalse(own.exists())
         package, done, asked, reads = json.loads(ran.stdout)
         self.assertEqual((done['kept'], done['lists']['mine.feeds.blog']['looked_at'], done['notices'], len(reads)), (1, 2, [], 1))
         self.assertEqual((asked, package['feed']), (done['claude_calls'] + 1, 3))

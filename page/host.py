@@ -18,6 +18,8 @@ import traceback
 
 PLUGIN = Path(os.environ.get('ATTENTION_PLUGIN', '/plugin'))
 os.environ['HOME'] = os.environ.get('ATTENTION_READER', '/home/reader')
+for name in ('ATTENTION_DIET_HOME', 'ATTENTION_DIET_STATE', 'XDG_CONFIG_HOME', 'XDG_STATE_HOME'):
+    os.environ.pop(name, None)  # on a computer these would lead to the profile of whoever runs the check
 ROOTS = [Path(os.environ['HOME']) / '.config/attention-diet', Path(os.environ['HOME']) / '.local/state/attention-diet']
 for root in ROOTS:
     root.mkdir(parents=True, exist_ok=True)
