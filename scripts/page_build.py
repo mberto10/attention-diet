@@ -25,7 +25,7 @@ PYTHON = {  # as npm published them
     'python_stdlib.zip': '2bd3394a145bfbbe5bbc9d9d6ab9136abbb986c6fef6c142b3a2962227aa5c28',
     'pyodide.asm.wasm': 'e14d49ceca9b4a0e274ea918f3a898de2d3880b6e5573a6cfe1a2267ecc70329',
 }
-PAGE = ('index.html', 'app.js', 'host.py')
+PAGE = ('index.html', 'app.js', 'host.py', 'shelf.py')
 FOLDERS = ('scripts', 'schemas', 'sources', 'templates', 'interfaces/feed')
 SINGLE = ('presets/catalog.json', 'interfaces/catalog.json')
 KINDS = {'.py', '.json', '.html', '.css', '.js'}

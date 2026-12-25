@@ -29,8 +29,8 @@ LIMITS = ("default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-ev
 FILES, INBOX = 'data/users/u1/feed/files/', 'data/users/u1/feed/inbox/'
 CLAUDE = '''(() => {
   const rows = async c => ({ docs: (await __list(c + "/")).map(x => ({ id: x.id, exists: true, data: () => x.data })), metadata: { fromCache: false } });
-  const doc = p => ({ get: async () => { const d = await __get(p); return { exists: d !== null, data: () => d ?? undefined, metadata: { fromCache: false } }; }, collection: c => list(p + "/" + c), set: d => __set(p, d), delete: () => __delete(p) });
-  const list = c => ({ doc: i => doc(c + "/" + i), get: () => rows(c), onSnapshot: next => { const look = async () => next(await rows(c)); look(); const id = setInterval(look, 500); return () => clearInterval(id); } });
+  const doc = p => ({ collection: c => list(p + "/" + c), set: async d => { while (d.kind === "save" && window.hold) await new Promise(done => setTimeout(done, 50)); return __set(p, d); }, delete: () => __delete(p) });
+  const list = c => ({ where: (key, _, value) => ({ onSnapshot: next => list(c).onSnapshot(found => next({ docs: found.docs.filter(x => x.data()[key] === value) })) }), doc: i => doc(c + "/" + i), get: () => rows(c), onSnapshot: next => { const look = async () => next(await rows(c)); look(); const id = setInterval(look, 500); return () => clearInterval(id); } });
   const sample = async () => {};
   sample.json = (prompt, options) => __ask(prompt, options || {});
   const all = { db: { doc }, user: { id: async () => "u1" }, sample };
@@ -86,6 +86,8 @@ class PageTests(unittest.TestCase):
             return judged(prompt)
         if 'You set up a personal' in prompt:
             return {'say': 'Here is a draft.', 'draft': DRAFT}
+        if 'no adverts' in prompt:
+            return {'say': 'Adverts can go.', 'change': {'kind': 'rules', 'reason': 'no adverts', 'patch': [{'op': 'add', 'path': '/classifiers/mine/exclude/-', 'value': 'Adverts'}]}}
         return {'say': 'Rust can go.', 'change': {'kind': 'rules', 'reason': 'no rust', 'patch': [{'op': 'remove', 'path': '/classifiers/mine/interests/0'}]}}
 
     def write(self, path, data):
@@ -100,7 +102,6 @@ class PageTests(unittest.TestCase):
         context = self.browser.new_context(viewport={'width': width, 'height': 850})
         self.addCleanup(context.close)
         context.expose_function('__ask', self.claude)
-        context.expose_function('__get', self.store.get)
         context.expose_function('__set', self.write)
         context.expose_function('__delete', lambda path: self.store.pop(path, None))
         context.expose_function('__list', lambda start: [{'id': p[len(start):], 'data': d} for p, d in list(self.store.items()) if p.startswith(start)])
@@ -116,7 +117,7 @@ class PageTests(unittest.TestCase):
 
     def files(self):
         """What the database holds, read as a computer reads it."""
-        return page_check.assembled([d for p, d in self.store.items() if p.startswith(FILES)])
+        return page_check.assembled([d for p, d in list(self.store.items()) if p.startswith(FILES)])[0]
 
     def saved(self, name):
         return ''.join(text for path, text in self.files().items() if path.endswith(name))
@@ -137,8 +138,10 @@ class PageTests(unittest.TestCase):
         return page
 
     def rate(self, page, label):
-        page.locator('.post [data-a="rate"]').first.click()
-        page.locator(f'.post button:has-text("{label}")').first.click()
+        button = page.locator(f'.post button:has-text("{label}")').first
+        if not button.is_visible():
+            page.locator('.post [data-a="rate"]').first.click()
+        button.click()
 
     def comes_back(self, page):
         page.evaluate('document.dispatchEvent(new Event("visibilitychange"))')
@@ -198,6 +201,50 @@ class PageTests(unittest.TestCase):
         self.assertIn('"like"', self.saved('labels.jsonl'), 'the rating from the phone is still there')
         self.assertEqual(self.errors, [])
 
+    def test_saves_that_overlap_both_count(self):
+        desk = self.set_up()
+        phone = self.device(390)
+        self.stories(phone, 1)
+        phone.evaluate('window.hold = true')  # its parts arrive, the save itself only after the desk has saved
+        self.rate(phone, 'More')
+        phone.wait_for_timeout(1000)
+        self.rate(desk, 'Less')
+        self.eventually(lambda: '"dislike"' in self.saved('labels.jsonl'), 'the desk saves its rating')
+        phone.evaluate('window.hold = false')
+        both = lambda: '"like"' in self.saved('labels.jsonl') and '"dislike"' in self.saved('labels.jsonl')
+        self.eventually(both, 'both ratings are kept')
+        phone.wait_for_timeout(1500)  # each has seen the other's by now, and saves again
+        self.rate(desk, 'More')
+        self.eventually(lambda: self.saved('labels.jsonl').count('"like"') == 2, 'the next rating is saved')
+        self.assertTrue(both())
+        self.assertEqual(self.errors, [])
+
+    def test_a_change_of_the_rules_that_lost_is_told(self):
+        desk = self.set_up()
+        phone = self.device(390)
+        self.stories(phone, 1)
+        for page, message in ((desk, 'no more rust'), (phone, 'no adverts')):
+            page.click('#ask')
+            page.fill('#message', message)
+            page.click('#submit')
+            page.locator('.card button.go').wait_for(timeout=30000)
+        for page in (desk, phone):
+            page.evaluate('window.hold = true')
+            page.locator('.card button.go').click()
+        desk.wait_for_timeout(3000)  # both have changed the rules and written the parts
+        for page in (desk, phone):
+            page.evaluate('window.hold = false')
+        told = [page.locator('#alert:has-text("on another device")') for page in (desk, phone)]
+        self.eventually(lambda: any(one.is_visible() for one in told), 'one of them is told')
+        desk.wait_for_timeout(1500)
+        self.assertEqual(sum(one.is_visible() for one in told), 1)
+        loser = desk if told[0].is_visible() else phone
+        rules = self.saved('attention-diet/contracts/mine.json')
+        loser.locator('.card button:has-text("Undo")').click()
+        loser.locator('.card :text("no longer part of your rules")').wait_for(timeout=30000)
+        loser.wait_for_timeout(500)
+        self.assertEqual(self.saved('attention-diet/contracts/mine.json'), rules, "the other device's change is not undone")
+
     def test_two_devices_that_save_at_once_both_count(self):
         desk = self.set_up()
         phone = self.device(390)
@@ -226,7 +273,7 @@ class PageTests(unittest.TestCase):
     def test_a_save_that_is_cut_short_changes_nothing(self):
         page = self.set_up()
         before = self.files()
-        self.writes = 1  # the new part arrives, the index does not
+        self.writes = 1  # the new part arrives, the save does not
         self.rate(page, 'More')
         page.locator('#alert:has-text("not saved yet")').wait_for(timeout=15000)
         self.assertEqual(self.files(), before)
@@ -236,7 +283,7 @@ class PageTests(unittest.TestCase):
         self.eventually(lambda: '"like"' in self.saved('labels.jsonl'), 'it is tried again')
         page.locator('#alert').wait_for(state='hidden', timeout=15000)
 
-    def test_a_feed_saved_before_the_index_opens_and_moves_over(self):
+    def test_a_feed_from_before_there_were_saves_opens_and_moves_over(self):
         page = self.set_up()
         files = self.files()
         page.context.close()
@@ -247,7 +294,7 @@ class PageTests(unittest.TestCase):
         page = self.page = self.device()
         self.stories(page, 1)
         self.rate(page, 'More')
-        self.eventually(lambda: FILES + 'index' in self.store and '"like"' in self.saved('labels.jsonl'), 'the next save adds the index')
+        self.eventually(lambda: any(row.get('kind') == 'save' for row in self.store.values()) and '"like"' in self.saved('labels.jsonl'), 'the next save is of the new kind')
         self.assertEqual({k: v for k, v in self.files().items() if k in files and not k.endswith('labels.jsonl')}, files)
 
     def test_start_over_on_one_device_is_seen_on_the_other(self):
@@ -260,7 +307,6 @@ class PageTests(unittest.TestCase):
         phone.click('#again')
         phone.locator('#wish').wait_for(timeout=30000)
         self.assertEqual(self.files(), {})
-        self.rate(desk, 'More')
         desk.locator('#wish').wait_for(timeout=30000)
         self.assertEqual(self.files(), {})
 

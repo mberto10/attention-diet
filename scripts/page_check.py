@@ -36,22 +36,16 @@ def documents(text):
         rows = value.get('docs', [value]) if isinstance(value, dict) else value
     except ValueError:
         rows = [json.loads(line) for line in text.splitlines() if line.strip().startswith('{')]
-    return [row for row in (row.get('data', row) for row in rows) if 'stamp' in row or 'path' in row and 'text' in row]
+    return [row.get('data', row) for row in rows]
 
 
 def assembled(rows):
-    """The page's files, path -> text: of each file, the version that the index of the last save names."""
-    head = next((row['files'] for row in rows if 'stamp' in row), None)
-    parts = {} if head is None else {path: {} for path in head}
-    for row in rows:
-        if 'stamp' in row or head is not None and row.get('v', '') != head.get(row['path'], {}).get('v'):
-            continue
-        if row['i'] < row['count']:
-            parts.setdefault(row['path'], {})[row['i']] = row
-    for path, found in parts.items():
-        if 0 not in found or len(found) != found[0]['count']:
-            raise ValueError(f'Not all parts of {path} are here: list the collection again')
-    return {path: ''.join(found[i]['text'] for i in sorted(found)) for path, found in parts.items()}
+    """The feed these documents hold: its files, path -> text, and its generation."""
+    sys.path.insert(0, str(ROOT / 'page'))
+    import shelf
+    kept = shelf.Shelf()
+    kept.load(rows)
+    return kept.files, kept.gen
 
 
 def claude(prompt):
@@ -98,7 +92,7 @@ def read_once(feed):
     feed.download = once
 
 
-def check(saved, ask=claude):
+def check(saved, generation=0, ask=claude):
     """One check of the page's files `saved`: (the package, what it did)."""
     if not any(path.endswith('/runs/mine.json') for path in saved):
         raise ValueError('This page holds no feed yet: set it up there first')
@@ -124,7 +118,7 @@ def check(saved, ask=claude):
             with Pool(4) as pool:
                 for job, rows in zip(jobs, pool.map(lambda job: judge(job['prompt'], ask), jobs)):
                     host.step('answered', json.dumps({'jobs': job['jobs'], 'rows': rows}), began, today)
-        done, package = got['done'], host.pack(before)
+        done, package = got['done'], {**host.pack(before), 'feed': generation}
         last = (known or {}).get('last_rating')
         titles = {t['key']: t['title'] for t in host.traces.load(host.contract_api.load('contract', host.ID))}
         rated = [{**r, 'title': titles.get(r['key'])} for r in host.ratings() if not last or r['at'] > last]
@@ -153,7 +147,7 @@ def main():
     parser.add_argument('--out', required=True, help='a folder for the documents to write')
     args = parser.parse_args()
     try:
-        package, done = check(assembled(documents(Path(args.state).read_text(encoding='utf-8'))))
+        package, done = check(*assembled(documents(Path(args.state).read_text(encoding='utf-8'))))
         done['write'] = write(package, Path(args.out))
     except (ValueError, OSError, KeyError, TypeError) as error:
         print(json.dumps({'error': str(error)}), file=sys.stderr)

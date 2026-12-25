@@ -12,7 +12,6 @@ import json
 import os
 from pathlib import Path
 import re
-import secrets
 import sys
 import time
 import traceback
@@ -22,7 +21,7 @@ os.environ['HOME'] = os.environ.get('ATTENTION_READER', '/home/reader')
 ROOTS = [Path(os.environ['HOME']) / '.config/attention-diet', Path(os.environ['HOME']) / '.local/state/attention-diet']
 for root in ROOTS:
     root.mkdir(parents=True, exist_ok=True)
-sys.path.insert(0, str(PLUGIN / 'scripts'))
+sys.path[:0] = [str(PLUGIN / 'scripts'), str(Path(__file__).resolve().parent)]
 
 
 # ---- the host: work that the plugin hands to threads runs one after another
@@ -67,6 +66,7 @@ import history  # noqa: E402
 import pipeline  # noqa: E402
 import proposals  # noqa: E402
 import refresh as refresh_api  # noqa: E402
+import shelf  # noqa: E402
 import themes  # noqa: E402
 import traces  # noqa: E402
 import treg_source  # noqa: E402
@@ -116,49 +116,56 @@ def put_back(before):
             Path(path).write_text(text)
 
 
-# ---- the same feed on several devices
-RULES = ('contracts', 'views', 'runs', 'history')  # one change of the rules touches several of these at once
+# ---- saving: the page moves the documents, shelf.py knows what they mean
+SHELF = shelf.Shelf()
+MADE = {}  # the changes of the rules made in this page: revision -> digest
 
 
-def lines_of_both(theirs, mine):
-    """Lines are only ever added, so both sides' lines count, each once."""
-    there = theirs.splitlines()
-    new = [line for line in mine.splitlines() if line not in set(there)]
-    return ''.join(line + '\n' for line in there + new)
-
-
-def keys_of_both(was, theirs, mine):
-    old, there, new = json.loads(was or '{}'), json.loads(theirs), json.loads(mine)
-    if not all(isinstance(side, dict) for side in (old, there, new)):
-        return theirs
-    out = {k: v for k, v in there.items() if k not in old or k in new}
-    out.update({k: v for k, v in new.items() if k not in old or old[k] != v})
-    return json.dumps(out, ensure_ascii=False, indent=2) + '\n'
-
-
-def merge(was, theirs):
-    """Take over `theirs`, the files another device saved, and keep what changed here since `was`, the last files both
-    had. Two changes of the rules cannot be mixed: the saved one stays, and {'rules_lost': True} says so."""
+def use(new):
     global SERVER
-    was, theirs, mine = json.loads(was), json.loads(theirs), files()
-    changed = [path for path in {*was, *mine} if mine.get(path) != was.get(path) and mine.get(path) != theirs.get(path)]
-    both = [path for path in changed if theirs.get(path) != was.get(path)]
-    rules = tuple(f'{ROOTS[0]}/{name}/' for name in RULES)
-    lost = any(path.startswith(rules) for path in both)
-    out = dict(theirs)
-    for path in changed:
-        if path.startswith(rules) and lost:
-            continue
-        if path not in both or theirs.get(path) is None:
-            out[path] = mine.get(path)
-        elif mine.get(path) is not None:
-            if path.endswith('.jsonl'):
-                out[path] = lines_of_both(theirs[path], mine[path])
-            elif path.endswith('.json') and Path(path).name != history.FILE and path != str(mark_path()):
-                out[path] = keys_of_both(was.get(path), theirs[path], mine[path])
-    put_back({path: text for path, text in out.items() if text is not None})
+    put_back(new)
     SERVER = None
-    return json.dumps({'rules_lost': lost})
+
+
+def shelf_open(rows):
+    """The feed that the database's documents hold."""
+    SHELF.load(json.loads(rows))
+    use(SHELF.files)
+    return ready()
+
+
+def shelf_sync(rows):
+    """Take in what other devices saved; what changed here and is not saved yet stays."""
+    was, gen, heads = SHELF.files, SHELF.gen, SHELF.heads
+    SHELF.load(json.loads(rows))
+    if SHELF.gen != gen:
+        return json.dumps({'started_over': True})
+    if SHELF.heads == heads:
+        SHELF.files = was
+        return json.dumps({'new': False})
+    use(shelf.merge(was, SHELF.files, files()))
+    lost = [revision for revision, made in MADE.items() if not stands(revision, made)]
+    for revision in lost:
+        del MADE[revision]
+    return json.dumps({'new': True, 'rules_lost': bool(lost)})
+
+
+def shelf_save(over=False):
+    """The documents to write, the save itself last. `over` saves an empty feed that replaces every other."""
+    now = {p: t for p, t in SHELF.files.items() if p.endswith('/feed/helper.json')} if over else files()
+    return json.dumps([[shelf.doc_id(row), row] for row in SHELF.save(now, over=over)], ensure_ascii=False)
+
+
+def shelf_written(ident):
+    SHELF.written(ident)
+
+
+def shelf_garbage(all_old=False):
+    return json.dumps(SHELF.garbage(all_old=all_old))
+
+
+def shelf_knows(idents):
+    return set(json.loads(idents)) <= set(SHELF.saves())
 
 
 # ---- the streams Python reads itself: only a computer has the network for them
@@ -473,20 +480,10 @@ def create(draft):
     proposals.apply_proposal(done['proposal'])
     contract_api.install_document('view', view)
     contract_api.install_document('run', run)
-    common.write_json(mark_path(), {'feed': secrets.token_hex(8)})
     return {'installed': ID}
 
 
 # ---- what a computer adds
-def mark_path():
-    return common.state_home() / 'feed' / 'page.json'
-
-
-def mark():
-    """Which feed this is: a new one after every "Start over". None for a feed older than the mark."""
-    return common.read_json(mark_path())['feed'] if mark_path().is_file() else None
-
-
 def helper_path():
     return common.state_home() / 'feed' / 'helper.json'
 
@@ -525,7 +522,7 @@ def pack(before):
     left -= {str(p) for p in paths.values()} | set(runs)
     common.require(not left, 'The check changed files that belong to the page: ' + ', '.join(sorted(left)))
     rated = ratings()
-    return {'format': 1, 'feed': mark(), 'id': Path(runs[0]).parent.name, 'state': json.loads(now[runs[0]]), **out,
+    return {'format': 1, 'feed': SHELF.gen, 'id': Path(runs[0]).parent.name, 'state': json.loads(now[runs[0]]), **out,
             'helper': {'at': NOW or time.time(), 'ratings': len(rated), 'last_rating': rated[-1]['at'] if rated else None}}
 
 
@@ -534,7 +531,7 @@ def take_in(package):
     common.require(package.get('format') == 1 and re.fullmatch(r'[\w-]{1,80}', package.get('id') or ''), 'This package cannot be read')
     state, folder = package['state'], history.runs_dir() / package['id']
     common.require((state.get('run') or {}).get('id') == ID and set(state['contracts']) == {ID} and state.get('refresh') == 'done'
-                   and package.get('feed') == mark(),
+                   and package.get('feed', 0) == SHELF.gen,
                    'This package is from another feed')
     kept = sum(bool(r['kept']) for e in state['lists'].values() for r in e['records'] if not r.get('asked_again'))
     if (folder / history.FILE).is_file():
@@ -594,6 +591,13 @@ def named_theme(theme):
     return {**theme, 'schema': 'attention-theme/1', 'id': slug(theme.get('id') or theme.get('name'), taken)}
 
 
+def stands(revision, made):
+    """Whether this revision of the rules is still the one with the digest `made`: another device may have saved its own."""
+    current, kept = contract_api.load('contract', ID), contract_api.history_dir('contract', ID) / f'{revision}.json'
+    there = current if current['revision'] == revision else common.read_json(kept) if kept.is_file() else None
+    return bool(there) and common.digest(there) == made
+
+
 def make_change(change, base=None):
     """Make a change the reader agreed to. `base` names the rules it was tried on: a patch means something else on others."""
     if change['kind'] == 'look':
@@ -608,15 +612,18 @@ def make_change(change, base=None):
     done = proposals.prepare({'reason': str(change.get('reason') or 'Changed with Claude')[:500], 'patch': change['patch']}, ID,
                              expected_digest=base, section_labels=labels)
     proposals.apply_proposal(done['proposal'])
-    return {'undo': {'kind': 'rules', 'revision': done['revision']}}
+    MADE[done['revision']] = made = common.digest(contract_api.load('contract', ID))
+    return {'undo': {'kind': 'rules', 'revision': done['revision'], 'made': made}}
 
 
 def undo(what):
     if what['kind'] == 'look':
         common.require(themes.library(view_id=VIEW)['id'] == what['look'], 'Another look was chosen since. Nothing was undone.')
         return themes.select(what['was'], VIEW)
+    common.require(stands(what['revision'], what['made']), 'This change is no longer part of your rules. Nothing was undone.')
     done = proposals.prepare_undo(ID, what['revision'], common.digest(contract_api.load('contract', ID)), 'Undone in the page')
     proposals.apply_proposal(done['proposal'])
+    MADE[done['revision']] = common.digest(contract_api.load('contract', ID))
     return {'revision': done['revision']}
 
 

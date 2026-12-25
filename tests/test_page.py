@@ -13,6 +13,9 @@ import page_build
 import page_check
 from page_support import DRAFT, NOW, ROOT, Host
 
+sys.path.append(str(ROOT / 'page'))
+import shelf  # noqa: E402
+
 FOUND = [{'url': 'https://a.example.com/rust', 'title': 'Rust compiler, faster', 'published': '2027-01-14', 'text': 'How rust got faster.'},
          {'url': 'https://b.example.com/cars', 'title': 'New cars', 'published': '2027-01-14', 'text': 'Cars.'},
          {'url': 'http://user@c.example.com/', 'title': 'No link', 'published': '2027-01-14', 'text': ''},
@@ -166,7 +169,7 @@ class Packages(PageHost):
         before = page('files')
         state = good['state']
         for name, bad in {'a path as its id': {**good, 'id': '../../x'}, 'another feed': {**good, 'state': {**state, 'run': {'id': 'other'}}},
-                          'a feed set up anew': {**good, 'feed': 'other'},
+                          'a feed set up anew': {**good, 'feed': 1},
                           'no lists': {**good, 'state': {k: v for k, v in state.items() if k != 'lists'}}, 'a newer format': {**good, 'format': 2}}.items():
             self.assertIn('error', page.step('take_in', {'package': bad}), name)
             self.assertEqual(page('files'), before, name)
@@ -181,45 +184,83 @@ class Packages(PageHost):
 
 
 class Devices(PageHost):
-    def two(self):
-        """The same feed on two devices, and the files both start from."""
-        desk = self.page()
-        desk.run('check', search=FOUND)
-        phone = self.host('phone')
-        phone('restore', json.dumps(self.moved(desk('files'), 'page', 'phone')))
-        return desk, phone, desk('files')
+    def setUp(self):
+        super().setUp()
+        self.database = {}
+        self.desk = self.page()
+        self.desk.run('check', search=FOUND)
+        self.save(self.desk)
+        self.phone = self.host('phone')
+        self.assertTrue(self.phone('shelf_open', self.rows('phone')))
 
-    def merged(self, desk, phone, was):
-        """The desk takes over what the phone saved."""
-        return json.loads(desk('merge', json.dumps(was), json.dumps(self.moved(phone('files'), 'phone', 'page'))))
+    def rows(self, name):
+        return json.dumps(self.moved(list(self.database.values()), 'page', name))
+
+    def save(self, host, over=False):
+        docs = self.moved(json.loads(host('shelf_save', over)), 'phone', 'page')
+        self.database.update(dict(docs))
+        if docs:
+            host('shelf_written', docs[-1][1]['id'])
+
+    def sync(self, host):
+        return json.loads(host('shelf_sync', self.rows('phone' if host is self.phone else 'page')))
 
     def labels(self, host):
-        return [json.loads(line)['label'] for path, text in host('files').items() if path.endswith('labels.jsonl') for line in text.splitlines()]
+        return sorted(json.loads(line)['label'] for path, text in host('files').items() if path.endswith('labels.jsonl') for line in text.splitlines())
 
-    def test_ratings_and_checks_of_both_are_kept(self):
-        desk, phone, was = self.two()
-        self.rate(phone, 'like')
-        phone.run('check', now=NOW + 60, search=[{**FOUND[0], 'url': 'https://a.example.com/bread', 'title': 'Bread at altitude', 'text': 'A bread test.'}])
-        self.rate(desk, 'dislike')
-        self.change(desk)
-        rules = [text for path, text in desk('files').items() if path.endswith('contracts/mine.json')]
-        self.assertEqual(self.merged(desk, phone, was), {'rules_lost': False})
-        self.assertEqual(self.labels(desk), ['like', 'dislike'])
-        self.assertEqual([text for path, text in desk('files').items() if path.endswith('contracts/mine.json')], rules)
-        self.assertEqual(self.shown(desk), ['Bread at altitude', 'Rust compiler, faster'])
-        once = desk('files')
-        self.merged(desk, phone, was)
-        self.assertEqual(desk('files'), once, 'taking the same over again changes nothing')
+    def excluded(self, host):
+        return next(json.loads(text)['classifiers']['mine']['exclude'] for path, text in host('files').items() if path.endswith('attention-diet/contracts/mine.json'))
 
-    def test_two_changes_of_the_rules_are_not_mixed(self):
-        desk, phone, was = self.two()
-        self.change(phone, 'Rumours')
-        self.change(desk, 'Adverts')
-        self.rate(desk, 'like')
-        self.assertEqual(self.merged(desk, phone, was), {'rules_lost': True})
-        self.assertEqual(self.labels(desk), ['like'])
-        self.assertEqual({path: text for path, text in desk('files').items() if '/.config/' in path},
-                         {path: text for path, text in self.moved(phone('files'), 'phone', 'page').items() if '/.config/' in path})
+    def test_ratings_checks_and_rules_of_both_are_kept(self):
+        self.rate(self.phone, 'like')
+        self.phone.run('check', now=NOW + 60, search=[{**FOUND[0], 'url': 'https://a.example.com/bread', 'title': 'Bread at altitude', 'text': 'A bread test.'}])
+        self.rate(self.desk, 'dislike')
+        self.change(self.desk)
+        self.save(self.phone)
+        self.save(self.desk)
+        for host in (self.desk, self.phone):
+            self.assertEqual(self.sync(host), {'new': True, 'rules_lost': False})
+            self.assertEqual(self.labels(host), ['dislike', 'like'])
+            self.assertEqual(self.excluded(host), ['Shop offers', 'Rumours'])
+            self.assertEqual(self.shown(host), ['Bread at altitude', 'Rust compiler, faster'])
+            self.assertEqual(self.sync(host), {'new': False})
+        self.assertEqual(json.loads(self.desk('shelf_save')), [])
+
+    def test_a_rating_not_saved_yet_survives_what_the_other_saved(self):
+        self.rate(self.phone, 'like')
+        self.save(self.phone)
+        self.rate(self.desk, 'dislike')
+        self.sync(self.desk)
+        self.assertEqual(self.labels(self.desk), ['dislike', 'like'])
+        self.save(self.desk)
+        self.sync(self.phone)
+        self.assertEqual(self.labels(self.phone), ['dislike', 'like'])
+
+    def test_of_two_changes_of_the_rules_the_first_saved_stays_and_the_other_is_told(self):
+        self.change(self.phone, 'Rumours')
+        late = self.change(self.desk, 'Adverts')
+        self.rate(self.desk, 'like')
+        self.save(self.phone)
+        self.save(self.desk)
+        self.assertFalse(self.sync(self.phone)['rules_lost'])
+        self.rate(self.phone, 'dislike')
+        self.save(self.phone)  # the phone has already settled it when the desk looks
+        self.assertTrue(self.sync(self.desk)['rules_lost'])
+        for host in (self.desk, self.phone):
+            self.assertEqual(self.excluded(host), ['Shop offers', 'Rumours'])
+        self.assertIn('no longer part', self.desk.step('undo', {'what': late['undo']})['error'])
+        self.assertEqual(self.excluded(self.desk), ['Shop offers', 'Rumours'])
+
+    def test_starting_over_ends_the_feed_everywhere(self):
+        package = self.package(self.desk)
+        self.rate(self.phone, 'like')
+        self.save(self.desk, over=True)
+        self.save(self.phone)  # it did not know yet
+        self.assertEqual(self.sync(self.phone), {'started_over': True})
+        fresh = self.host('fresh')
+        self.assertFalse(fresh('shelf_open', self.rows('fresh')))
+        fresh.run('create', {'draft': DRAFT})
+        self.assertIn('another feed', fresh.step('take_in', {'package': self.moved(package, 'page', 'fresh')})['error'])
 
 
 CHECK = '''
@@ -238,7 +279,7 @@ def load_host(home):
     return host
 reads = []
 page_check.load_host = load_host
-package, done = page_check.check(json.load(sys.stdin), ask)
+package, done = page_check.check(json.load(sys.stdin), 3, ask)
 print(json.dumps([package, done, len(asked), reads]))
 '''
 
@@ -247,24 +288,17 @@ class Computer(PageHost):
     def test_a_whole_check_from_the_saved_documents(self):
         page = self.page()
         saved = json.loads(json.dumps(page('files')).replace(str(self.folder / 'page'), page_check.PAGE_HOME))
-        rows = [{'id': str(n), 'data': {'path': path, 'i': i, 'count': 2, 'text': part}}
-                for n, (path, text) in enumerate(saved.items()) for i, part in enumerate((text[:40], text[40:]))]
-        text = '\n'.join(json.dumps(row) for row in reversed(rows))
-        self.assertEqual(page_check.assembled(page_check.documents(text)), saved)
-        with self.assertRaisesRegex(ValueError, 'Not all parts'):
-            page_check.assembled(page_check.documents('\n'.join(json.dumps(row) for row in rows[1:])))
-        old, new = {'path': 'a', 'v': '', 'i': 0, 'count': 1, 'text': 'old'}, {'path': 'a', 'v': 'x', 'i': 0, 'count': 1, 'text': 'new'}
-        index = {'stamp': '1', 'files': {'a': {'v': 'x', 'count': 1}}, 'old': {}}
-        self.assertEqual(page_check.assembled(page_check.documents(json.dumps([old, new, {**new, 'path': 'b'}, index]))), {'a': 'new'})
-        with self.assertRaisesRegex(ValueError, 'Not all parts'):
-            page_check.assembled([old, index])
+        kept = shelf.Shelf()
+        docs = kept.save(saved)
+        text = '\n'.join(json.dumps({'id': str(n), 'data': row}) for n, row in enumerate(reversed(docs)))
+        self.assertEqual(page_check.assembled(page_check.documents(text)), (saved, 0))
         code = CHECK.format(scripts=str(ROOT / 'scripts'), tests=str(ROOT / 'tests'))
         env = {k: v for k, v in os.environ.items() if k not in ('ATTENTION_DIET_HOME', 'ATTENTION_DIET_STATE')}
         ran = subprocess.run([sys.executable, '-c', code], input=json.dumps(saved), capture_output=True, text=True, env=env, timeout=60)
         self.assertEqual(ran.returncode, 0, ran.stderr)
         package, done, asked, reads = json.loads(ran.stdout)
         self.assertEqual((done['kept'], done['lists']['mine.feeds.blog']['looked_at'], done['notices'], len(reads)), (1, 2, [], 1))
-        self.assertEqual(asked, done['claude_calls'] + 1)
+        self.assertEqual((asked, package['feed']), (done['claude_calls'] + 1, 3))
         self.assertNotIn('mine.web.web', done['lists'])
         writes = page_check.write(package, self.folder / 'out')
         parts = [json.loads(Path(w['file_path']).read_text(encoding='utf-8')) for w in writes]
