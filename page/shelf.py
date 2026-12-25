@@ -129,7 +129,7 @@ class Shelf:
     def load(self, rows):
         """Take these documents as all there are."""
         self.docs = {doc_id(row): row for row in rows if row.get('kind') == 'save' or 'path' in row and 'text' in row}
-        saves, self.known, self.done = self.saves(), {}, {}
+        saves, self.known, self.done, self.open = self.saves(), {}, {}, {}
         first = {row['path']: {'v': '', 'count': row['count']} for row in self.docs.values() if row.get('i') == 0 and not row.get('v')}
         if first:  # a feed from before there were saves
             saves[''] = {'id': '', 'gen': 0, 'after': [], 'files': first}
@@ -153,7 +153,12 @@ class Shelf:
         """The documents that save `files`, in the order to write them, or none if nothing changed. `written` follows."""
         if files == self.files and not over:
             return []
+        for tried, rows in self.open.values():
+            if tried == files and rows[-1]['gen'] == self.gen + over:
+                return list(rows)  # it did not get through: the same documents again
         ident, saves, index, out = new_id(now), self.saves(), {}, []
+        # Every earlier save is named, not only the last: those between may be gone by the time this is read.
+        after = sorted({p for head in self.heads for p in {head} | self.before(head, saves) if p in saves or not p})
         entries = [saves[head]['files'] for head in self.heads if head in saves]
         if self.heads == ['']:
             entries = [{row['path']: {'v': '', 'count': row['count']} for row in self.docs.values() if row.get('i') == 0}]
@@ -165,7 +170,7 @@ class Shelf:
             texts = [text[at:at + PART] for at in range(0, len(text), PART)] or ['']
             index[path] = {'v': ident, 'count': len(texts)}
             out += [{'path': path, 'v': ident, 'i': i, 'count': len(texts), 'text': part} for i, part in enumerate(texts)]
-        out.append({'kind': 'save', 'id': ident, 'gen': self.gen + over, 'after': list(self.heads), 'files': index})
+        out.append({'kind': 'save', 'id': ident, 'gen': self.gen + over, 'after': after, 'files': index})
         self.open = {ident: (dict(files), tuple(out))}
         return out
 

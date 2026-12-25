@@ -59,7 +59,7 @@ engine.catch(error => note("Python failed: " + error.message));
 // ---- the reader's files, private to them, in the page's database. What the documents mean is in shelf.py: here they are
 // only read, written in the order it gives, and deleted when it says so. One job at a time, in `saving`.
 const STALE = 3600000;
-let shelf = null, inbox = null, saving = Promise.resolve(), unsaved = "", synced = 0;
+let shelf = null, inbox = null, saving = Promise.resolve(), unsaved = "", synced = 0, cleared = Date.now();
 async function openShelf() {
   const [db, user] = await Promise.all([use("db"), use("user")]);
   const id = user && await user.id().catch(() => null);
@@ -100,8 +100,15 @@ async function sync() {
 }
 async function commit() {
   if (Date.now() - synced > STALE) await sync();
-  await store(JSON.parse(host.shelf_save()));
+  try { await store(JSON.parse(host.shelf_save())); }
+  catch (error) {
+    if (!is(error, "quota_exceeded")) throw error;
+    await clearUp();
+    await store(JSON.parse(host.shelf_save()));
+  }
+  if (Date.now() - cleared > 24 * STALE) { cleared = Date.now(); await sync(); await clearUp().catch(() => {}); }  // a page left open for days
 }
+const is = (error, code) => error.code === code || String(error.message).includes(code);
 let retry = null, failures = 0;
 const LATE = "Your last change is not saved yet. Keep this page open, it tries again.";
 function save() {
@@ -109,6 +116,8 @@ function save() {
   clearTimeout(retry);
   return saving = saving.then(commit).then(() => { if ($("alarm").textContent === LATE) tell(""); failures = 0; return true; }, error => {
     note("saving failed: " + (error.code || error.message));
+    if (is(error, "quota_exceeded")) { tell("The page's storage is full. Your last change shows here but is not saved."); return false; }
+    if (is(error, "invalid_argument")) { tell("Your last change cannot be saved. It shows here until you close the page."); return false; }
     tell(LATE);
     retry = setTimeout(save, Math.min(60000, 3000 * 2 ** failures++));
     return false;
@@ -116,8 +125,9 @@ function save() {
 }
 function tell(text) { $("alert").hidden = !text; $("alarm").textContent = text; }
 $("dismiss").onclick = () => tell("");
-function catchUp(redraw) {
+function catchUp(redraw, saves) {
   return saving = saving.then(async () => {
+    if (saves && host.shelf_knows(saves)) return true;  // the page's own save, confirmed meanwhile
     if (!await sync()) return true;
     if (redraw && !checking) { await showFeed(); $("ask").hidden = !$("panel").hidden; }  // else the feed asks by itself, every minute and after a check
     return true;
@@ -156,7 +166,7 @@ let watching = false;
 function watchInbox() {  // the feed page asks for new stories every minute, and shows them as "3 new"
   if (watching || !inbox?.onSnapshot) return;
   watching = true;
-  shelf.where("kind", "==", "save").onSnapshot(found => { if (!host.shelf_knows(JSON.stringify(found.docs.map(doc => doc.data().id)))) catchUp(); }, error => note("other devices cannot be watched: " + (error.code || error.message)));
+  shelf.where("kind", "==", "save").onSnapshot(found => { const saves = JSON.stringify(found.docs.map(doc => doc.data().id)); if (!host.shelf_knows(saves)) catchUp(false, saves); }, error => note("other devices cannot be watched: " + (error.code || error.message)));
   inbox.onSnapshot(found => { if (found.docs.length) takeIn(found.docs); }, error => note("the inbox cannot be watched: " + (error.code || error.message)));
 }
 
@@ -509,14 +519,13 @@ const startOver = async event => {  // two presses: the first only says what the
   if (!button.dataset.sure) { button.dataset.sure = "yes"; button.textContent = "Delete this feed and its ratings"; setTimeout(() => { delete button.dataset.sure; button.textContent = "Start over"; }, 6000); return; }
   button.disabled = true;
   clearTimeout(retry);
-  await saving;
-  try {  // the empty save goes first: from then on this feed is gone, whatever happens to the rest
+  saving = saving.then(async () => { try {  // the empty save goes first: from then on this feed is gone, whatever happens to the rest
     try { await sync(); } catch (error) { note("starting over: " + error.message); }
     await store(JSON.parse(host.shelf_save(true)));
     await clearUp(true);
     await inParallel((await inbox.get()).docs.map(doc => () => inbox.doc(doc.id).delete()));
     location.reload();
-  } catch (error) { note("starting over failed: " + (error.code || error.message)); button.disabled = false; button.textContent = "That did not work. Try again"; }
+  } catch (error) { note("starting over failed: " + (error.code || error.message)); button.disabled = false; button.textContent = "That did not work. Try again"; } });
 };
 $("again").onclick = $("restart").onclick = startOver;
 
@@ -530,6 +539,7 @@ async function open(state) {
     let has = false;
     if (rows.length) { root.append(opening); await engine; has = host.shelf_open(JSON.stringify(rows)); }
     if (!has) {
+      if (rows.length) clearUp(true).catch(() => {});  // what a "Start over" left
       $("setup").hidden = false;
       if (state?.draft) { draft = state.draft; turns = state.turns || []; drawDraft(); }
       if (state?.wish) $("wish").value = state.wish;

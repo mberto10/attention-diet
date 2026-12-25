@@ -22,6 +22,12 @@ def stored(database):
     return kept
 
 
+def old_format(files):
+    rows = [{'path': path, 'i': i, 'count': max(1, -(-len(text) // shelf.PART)), 'text': text[i * shelf.PART:(i + 1) * shelf.PART]}
+            for path, text in files.items() for i in range(max(1, -(-len(text) // shelf.PART)))]
+    return {shelf.doc_id(row): row for row in rows}
+
+
 class Device:
     """What page/app.js does with a Shelf, one database call at a time."""
 
@@ -74,8 +80,7 @@ class World:
         """`editors` are the devices whose rules are changed. With only one of them, none of its changes may be lost."""
         self.test, self.random, self.now, self.editors = test, random.Random(seed), NOW, editors
         self.rules = []
-        first = shelf.Shelf()
-        self.database = {shelf.doc_id(row): row for row in first.save(START, self.now)}
+        self.database = old_format(START) if seed % 3 == 0 else {shelf.doc_id(row): row for row in shelf.Shelf().save(START, self.now)}
         self.lines, self.keys = set(), set()
         self.devices = [Device(name, self) for name in 'abc']
 
@@ -109,8 +114,11 @@ class World:
                 device.queue = []  # closed halfway, or a write that failed
                 device.sync()
             else:
-                for ident in stored(self.database).garbage(self.now):
-                    del self.database[ident]
+                device.queue = []
+                device.sync()
+                for ident in device.shelf.garbage(self.now):
+                    if self.random.random() < 0.8:  # one that could not be deleted
+                        del self.database[ident]
             self.check()
         for device in self.devices:
             device.finish()
@@ -152,10 +160,8 @@ class Saving(unittest.TestCase):
         self.assertEqual([row.get('path') for row in kept.save({**START, LABELS: 'one\n'})], [LABELS, None])
 
     def test_a_feed_from_before_there_were_saves(self):
-        old = [{'path': path, 'i': i, 'count': count, 'text': part} for path, text in START.items()
-               for count in [max(1, -(-len(text) // shelf.PART))] for i, part in enumerate([text[n * shelf.PART:(n + 1) * shelf.PART] for n in range(count)])]
-        database = {shelf.doc_id(row): row for row in old}
-        self.assertIn('.config:attention-diet:contracts:mine.json@0'.lstrip('.'), database)
+        database = old_format(START)
+        self.assertIn('config:attention-diet:contracts:mine.json@0', database)
         one, two = stored(database), stored(database)
         self.assertEqual(one.files, START)
         for kept, name in ((one, 'one'), (two, 'two')):
@@ -166,6 +172,29 @@ class Saving(unittest.TestCase):
         for ident in stored(database).garbage(NOW + 2 * shelf.DAY):
             del database[ident]
         self.assertEqual(stored(database).files, files)
+
+    def test_a_change_long_after_the_old_format_stays(self):
+        database, now = old_format(START), NOW
+        def put(kept, files):
+            rows = kept.save(files, now)
+            database.update({shelf.doc_id(row): row for row in rows})
+            kept.written(rows[-1]['id'])
+        kept = stored(database)
+        put(kept, {**START, LABELS: 'one\n'})
+        put(kept, {**START, LABELS: 'one\ntwo\n'})  # the rules are still where the old format left them
+        for revision in range(1, 5):  # later visits: tidy up, then change the rules
+            now += 1.5 * shelf.DAY
+            kept = stored(database)
+            for ident in kept.garbage(now):
+                del database[ident]
+            put(kept, {**kept.files, RULES: json.dumps({'revision': revision})})
+            self.assertEqual(json.loads(stored(database).files[RULES]), {'revision': revision})
+        self.assertLess(len(stored(database).saves()), 5)
+
+    def test_a_save_tried_again_writes_the_same_documents(self):
+        kept = shelf.Shelf()
+        self.assertEqual(kept.save(START, NOW), kept.save(dict(START), NOW + 60))
+        self.assertNotEqual(kept.save(START, NOW), kept.save({**START, LABELS: 'one\n'}, NOW + 60))
 
     def test_starting_over_leaves_nothing(self):
         kept = shelf.Shelf()

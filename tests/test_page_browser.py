@@ -29,7 +29,7 @@ LIMITS = ("default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-ev
 FILES, INBOX = 'data/users/u1/feed/files/', 'data/users/u1/feed/inbox/'
 CLAUDE = '''(() => {
   const rows = async c => ({ docs: (await __list(c + "/")).map(x => ({ id: x.id, exists: true, data: () => x.data })), metadata: { fromCache: false } });
-  const doc = p => ({ collection: c => list(p + "/" + c), set: async d => { while (d.kind === "save" && window.hold) await new Promise(done => setTimeout(done, 50)); return __set(p, d); }, delete: () => __delete(p) });
+  const doc = p => ({ collection: c => list(p + "/" + c), set: async d => { while (d.kind === "save" && window.hold) await new Promise(done => setTimeout(done, 50)); await __set(p, d); await new Promise(done => setTimeout(done, window.lag || 0)); }, delete: () => __delete(p) });
   const list = c => ({ where: (key, _, value) => ({ onSnapshot: next => list(c).onSnapshot(found => next({ docs: found.docs.filter(x => x.data()[key] === value) })) }), doc: i => doc(c + "/" + i), get: () => rows(c), onSnapshot: next => { const look = async () => next(await rows(c)); look(); const id = setInterval(look, 500); return () => clearInterval(id); } });
   const sample = async () => {};
   sample.json = (prompt, options) => __ask(prompt, options || {});
@@ -69,6 +69,7 @@ class PageTests(unittest.TestCase):
 
     def setUp(self):
         self.store, self.asked, self.errors = {}, [], []
+        self.refusal = 'the database cannot be reached'
         self.writes = None  # how many more the database takes, or None for any number
         self.delay = 0  # seconds Claude takes for a search
         folder = tempfile.TemporaryDirectory()
@@ -93,7 +94,7 @@ class PageTests(unittest.TestCase):
     def write(self, path, data):
         if '/log/' not in path and self.writes is not None:
             if not self.writes:
-                raise RuntimeError('the database cannot be reached')
+                raise RuntimeError(self.refusal)
             self.writes -= 1
         self.store[path] = data
 
@@ -283,6 +284,17 @@ class PageTests(unittest.TestCase):
         self.eventually(lambda: '"like"' in self.saved('labels.jsonl'), 'it is tried again')
         page.locator('#alert').wait_for(state='hidden', timeout=15000)
 
+    def test_a_save_that_cannot_succeed_is_not_tried_for_ever(self):
+        page = self.set_up()
+        before, self.writes, self.refusal = self.files(), 1, 'quota_exceeded'
+        self.rate(page, 'More')
+        page.locator('#alert:has-text("is full")').wait_for(timeout=15000)
+        kept = lambda: sorted(p for p in self.store if p.startswith(FILES))
+        left = kept()
+        page.wait_for_timeout(7000)
+        self.assertEqual(kept(), left)
+        self.assertEqual(self.files(), before)
+
     def test_a_feed_from_before_there_were_saves_opens_and_moves_over(self):
         page = self.set_up()
         files = self.files()
@@ -303,10 +315,12 @@ class PageTests(unittest.TestCase):
         self.stories(phone, 1)
         phone.click('#ask')
         phone.locator('summary').get_by_text('Test log and start over').click()
+        phone.evaluate('window.lag = 1500')  # its own save shows before the database confirms it
         phone.click('#again')
         phone.click('#again')
         phone.locator('#wish').wait_for(timeout=30000)
         self.assertEqual(self.files(), {})
+        self.eventually(lambda: len([p for p in self.store if p.startswith(FILES)]) == 1, 'nothing of the feed is left', phone)
         desk.locator('#wish').wait_for(timeout=30000)
         self.assertEqual(self.files(), {})
 
