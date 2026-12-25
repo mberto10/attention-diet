@@ -418,13 +418,13 @@ What the feed shows now
 def talk(turns):
     said = '\n'.join(f'{ {"reader": "Reader", "page": "Page"}.get(t["who"], "You")}: {t["text"]}' for t in turns)
     if not ready():
-        return SETUP.replace('{feeds}', FEEDS_SETUP if helper() else '') + '\n\nThe conversation\n' + said
+        return SETUP.replace('{feeds}', FEEDS_SETUP) + '\n\nThe conversation\n' + said
     contract = contract_api.load('contract', ID)
     marks = explore.context(ID, now=NOW)['marks'][:40]
     theme = current_theme()
     stories = route('GET', '/feed')['feed'][:25]
     return CHAT.format(
-        feeds=FEEDS_CHAT.format() if helper() or 'feeds' in contract['coverage_threads'] else '',
+        feeds=FEEDS_CHAT.format(),
         theme=json.dumps(theme, ensure_ascii=False), brief=brief.contract_brief(contract, ID),
         marks='\n'.join(json.dumps({k: m[k] for k in ('label', 'comment', 'title', 'text', 'list', 'kept') if m.get(k) is not None}, ensure_ascii=False)
                         for m in marks) or 'Nothing yet.',
@@ -635,7 +635,8 @@ def facts():
     contract = contract_api.load('contract', ID) if ready() else None
     return {'ready': ready(), 'files': len(files()), 'kilobytes': round(sum(len(t.encode()) for t in files().values()) / 1024),
             'checks': len(states), 'revision': contract and contract['revision'], 'ratings': len(traces.labels(contract)) if contract else 0,
-            'theme': current_theme(), 'helper': helper()}
+            'theme': current_theme(), 'helper': helper(),
+            'sites': sum(len(adapters.as_list(row['fetch']['url'])) for row in contract['coverage_threads'].get('feeds', {}).get('lists', {}).values()) if contract else 0}
 
 
 STEPS = {'page': page, 'route': route, 'check': check, 'found': found, 'answered': answered, 'talk': talk, 'create': create,

@@ -2,11 +2,11 @@
 """The computer's part of a feed that lives in a claude.ai page: read the streams a page cannot, judge them by the
 page's rules, and make one package the page takes in.
 
-    page_check.py --state DOCS.json --out FOLDER
+    page_check.py --user ID --state DOCS.json [MORE.json ...] --out FOLDER
 
-DOCS.json holds the documents of the page's `feed/files` collection as Claude saved them (db_list, as_file). The
-package is written as documents for `feed/inbox`, one JSON file each. It only adds documents: it never touches the
-page's rules or ratings. Claude (Haiku, through the signed-in `claude` command) judges, with the questions the page asks.
+DOCS.json holds the documents of the page's collection data/users/ID/feed/files as Claude saved them (db_list, as_file;
+one file for each page of the listing, or a folder of them). The package is written as documents for the collection
+`inbox` beside it, one JSON file each. It only adds documents: it never touches the page's rules or ratings. Claude (Haiku, through the signed-in `claude` command) judges, with the questions the page asks.
 """
 import argparse
 import concurrent.futures
@@ -16,6 +16,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -27,6 +28,11 @@ MOST_CALLS = 60
 OWN = dict(os.environ)  # page/host.py gives the plugin another home; Claude keeps this one
 PAGE_HOME = '/home/reader'
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def saved_rows(paths):
+    files = [f for p in map(Path, paths) for f in (sorted(p.rglob('*.json')) if p.is_dir() else [p])]
+    return [row for f in files for row in documents(f.read_text(encoding='utf-8'))]
 
 
 def documents(text):
@@ -48,8 +54,16 @@ def assembled(rows):
     return kept.files, kept.gen
 
 
+def command():
+    """Claude Code's own program: the one on the path, or the one this session runs in (the desktop app brings its own)."""
+    found = shutil.which('claude', path=OWN.get('PATH')) or OWN.get('CLAUDE_CODE_EXECPATH')
+    if not found:
+        raise ValueError('The claude command was not found, and it judges the stories. Install Claude Code, then try again')
+    return found
+
+
 def claude(prompt):
-    done = subprocess.run(['claude', '-p', '--model', 'haiku', '--tools', '', '--safe-mode', '--no-session-persistence'],
+    done = subprocess.run([command(), '-p', '--model', 'haiku', '--tools', '', '--safe-mode', '--no-session-persistence'],
                           input=prompt, capture_output=True, text=True, timeout=180, cwd=tempfile.gettempdir(), env=OWN)
     found = re.search(r'\[.*\]', done.stdout, re.S)
     return json.loads(found[0]) if found else None
@@ -61,7 +75,7 @@ def judge(prompt, ask):
             rows = ask(prompt)
             if rows is not None:
                 return rows
-        except (ValueError, OSError, subprocess.SubprocessError):
+        except (json.JSONDecodeError, OSError, subprocess.SubprocessError):
             pass
     return None  # held as unanswered and asked again at the next check
 
@@ -124,12 +138,19 @@ def check(saved, generation=0, ask=claude):
         rated = [{**r, 'title': titles.get(r['key'])} for r in host.ratings() if not last or r['at'] > last]
         package = json.loads(json.dumps(package).replace(home, PAGE_HOME))
     return package, {'lists': {k: v for k, v in done['lists'].items() if v.get('reason') != host.refresh_api.NEEDS_AGENT},
-                     'kept': done['kept'], 'notices': done['notices'], 'claude_calls': calls,
+                     'looked_at': sum(v.get('looked_at') or 0 for v in done['lists'].values()), 'kept': done['kept'],
+                     'stories': stories(package), 'notices': done['notices'], 'claude_calls': calls,
                      'seconds': round(time.time() - began), 'new_ratings': rated}
 
 
-def write(package, out):
-    """The package as documents for the inbox: what to write, for db_write_files."""
+def stories(package, most=8):
+    """The stories this check adds to the feed, for the reply."""
+    rows = [json.loads(line) for line in package['traces'].splitlines()]
+    return [{key: row.get(key) for key in ('title', 'url', 'reason')} for row in rows if row.get('kept')][:most]
+
+
+def write(package, out, user='me'):
+    """The package as documents for the inbox of `user`: what to write, for db_write_files."""
     out.mkdir(parents=True, exist_ok=True)
     text = json.dumps(package, ensure_ascii=False)
     count, writes = -(-len(text) // PART), []
@@ -137,18 +158,22 @@ def write(package, out):
         path = out / f'{package["id"]}@{i}.json'
         path.write_text(json.dumps({'package': package['id'], 'i': i, 'count': count, 'text': text[i * PART:(i + 1) * PART]},
                                    ensure_ascii=False), encoding='utf-8')
-        writes.append({'op': 'set', 'path': f'inbox/{path.stem}', 'file_path': str(path.resolve())})
+        writes.append({'op': 'set', 'path': f'data/users/{user}/feed/inbox/{path.stem}', 'file_path': str(path.resolve())})
     return writes
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--state', required=True, help='the saved listing of the page\'s files collection')
+    parser.add_argument('--user', required=True, help='the reader\'s id in the page\'s database (db_whoami)')
+    parser.add_argument('--state', required=True, nargs='+', help='the saved listing of the page\'s files collection')
     parser.add_argument('--out', required=True, help='a folder for the documents to write')
     args = parser.parse_args()
     try:
-        package, done = check(*assembled(documents(Path(args.state).read_text(encoding='utf-8'))))
-        done['write'] = write(package, Path(args.out))
+        if not re.fullmatch(r'[\w-]+', args.user):
+            raise ValueError('The user id is one word, as db_whoami gives it')
+        command()
+        package, done = check(*assembled(saved_rows(args.state)))
+        done['write'] = write(package, Path(args.out), args.user)
     except (ValueError, OSError, KeyError, TypeError) as error:
         print(json.dumps({'error': str(error)}), file=sys.stderr)
         return 1

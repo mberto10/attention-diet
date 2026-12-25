@@ -1,4 +1,5 @@
 """The claude.ai page without a browser: its Python host, the computer's check, and the files a build makes. No network."""
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -7,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import helpers  # noqa: F401  private homes and the scripts folder
 import page_build
@@ -96,6 +98,18 @@ class Checks(PageHost):
         got = page.step('check')
         self.assertEqual(got['done']['kept'], 0)
         self.assertEqual(self.shown(page), [])
+
+    def test_a_new_page_can_follow_sites_before_a_computer_ever_checked(self):
+        host = self.host()
+        turns = [{'who': 'reader', 'text': 'https://blog.example.com/feed.xml'}]
+        self.assertIn('address of an RSS or Atom feed', host.run('talk', {'turns': turns}))
+        host.run('create', {'draft': {**DRAFT, 'streams': DRAFT['streams'][:1]}})
+        self.assertIn('/coverage_threads/feeds/lists/NAME', host.run('talk', {'turns': turns}))
+        self.assertEqual((host.run('facts')['sites'], self.host('other').run('facts')['sites']), (0, 0))
+        host.run('make_change', {'change': (change := {'kind': 'rules', 'patch': [{'op': 'add', 'path': '/coverage_threads/feeds', 'value': {'source': 'feed', 'lists': {
+            'blog': {'fetch': {'url': ['https://blog.example.com/feed.xml'], 'window_days': 7, 'max': 12}, 'classify': 'mine', 'keep': {'threshold': 0.6}}}}}]}),
+            'base': host.run('try_change', {'change': change})['base']})
+        self.assertEqual((host.run('facts')['sites'], host.run('facts')['helper']), (1, None))
 
     def test_the_next_check_asks_again_what_was_not_answered(self):
         page = self.page()
@@ -304,21 +318,73 @@ class Computer(PageHost):
         self.assertEqual((done['kept'], done['lists']['mine.feeds.blog']['looked_at'], done['notices'], len(reads)), (1, 2, [], 1))
         self.assertEqual((asked, package['feed']), (done['claude_calls'] + 1, 3))
         self.assertNotIn('mine.web.web', done['lists'])
+        self.assertEqual((done['looked_at'], [s['title'] for s in done['stories']]), (2, ['Rust 1.101']))
         writes = page_check.write(package, self.folder / 'out')
         parts = [json.loads(Path(w['file_path']).read_text(encoding='utf-8')) for w in writes]
-        self.assertTrue(all(re.fullmatch(r'inbox/[\w-]+@\d+', w['path']) for w in writes))
+        self.assertTrue(all(re.fullmatch(r'data/users/me/feed/inbox/[\w-]+@\d+', w['path']) for w in writes))
         self.assertEqual(json.loads(''.join(p['text'] for p in parts)), package)
+
+    def test_a_listing_in_several_files_or_a_folder(self):
+        for n in range(2):
+            (self.folder / f'{n}.json').write_text(json.dumps({'id': str(n), 'data': {'path': 'a', 'i': n, 'count': 2, 'text': str(n)}}), encoding='utf-8')
+        rows = page_check.saved_rows([self.folder / '0.json', self.folder / '1.json'])
+        self.assertEqual([row['i'] for row in rows], [0, 1])
+        self.assertEqual(page_check.saved_rows([self.folder]), rows)
+
+    def test_without_claude_nothing_is_read(self):
+        with patch.dict(page_check.OWN, {'PATH': '', 'CLAUDE_CODE_EXECPATH': ''}):
+            with self.assertRaisesRegex(ValueError, 'Install Claude Code'):
+                page_check.command()
+            with self.assertRaisesRegex(ValueError, 'Install Claude Code'):
+                page_check.judge('a question', page_check.claude)  # not held as an unanswered story
+        with patch.dict(page_check.OWN, {'PATH': '', 'CLAUDE_CODE_EXECPATH': '/app/claude'}):
+            self.assertEqual(page_check.command(), '/app/claude')
 
     def test_a_page_without_a_feed_is_told_so(self):
         with self.assertRaisesRegex(ValueError, 'no feed yet'):
             page_check.check({})
 
 
-class Build(unittest.TestCase):
+class Build(helpers.Homes):
+    URL = 'https://claude.ai/artifact/Abc123'
+
     def setUp(self):
-        folder = tempfile.TemporaryDirectory()
-        self.addCleanup(folder.cleanup)
-        self.folder = Path(folder.name).resolve()
+        super().setUp()
+        self.folder = Path(self.tmp.name).resolve() / 'build'
+        self.folder.mkdir()
+        data = {name: name.encode() for name in page_build.PYTHON}
+        self.published = patch.dict(page_build.PYTHON, {name: hashlib.sha256(value).hexdigest() for name, value in data.items()})
+        self.fetch = lambda url: data[url.rsplit('/', 1)[1]]
+
+    def test_a_page_is_remembered_and_then_gets_only_what_changed(self):
+        with self.published:
+            self.assertEqual(page_build.show(), {'url': None})
+            first = page_build.build(self.folder / 'one', fetch=self.fetch)
+            self.assertEqual((first['url'], len(first['files']), first['remove']), (None, 8, []))
+            self.assertTrue(all(Path(f['path']).is_file() for f in first['files']))
+            page_build.created(self.URL, self.folder / 'one', 'v1')
+            self.assertEqual(page_build.show(), {'url': self.URL, 'version': 'v1', 'current': True})
+            again = page_build.build(self.folder / 'two', fetch=None)
+            self.assertEqual((again['url'], again['files']), (self.URL, []))
+            with patch.object(page_build, 'plugin', lambda: {'scripts/new.py': ''}):  # the plugin was updated
+                self.assertFalse(page_build.show()['current'])
+                with self.assertRaisesRegex(ValueError, 'build again'):
+                    page_build.created(self.URL, self.folder / 'two')
+                self.assertEqual([f['as'] for f in page_build.build(self.folder / 'two', fetch=None)['files']], ['plugin.json'])
+                page_build.created(self.URL, self.folder / 'two')
+                self.assertTrue(page_build.show()['current'])
+            self.assertEqual(len(page_build.build(self.folder / 'three', fetch=self.fetch, everything=True)['files']), 8)
+            with self.assertRaisesRegex(ValueError, 'remembers another page'):
+                page_build.created(self.URL + 'x', self.folder / 'three')
+            with self.assertRaisesRegex(ValueError, 'build again'):  # another page has none of the files yet
+                page_build.created(self.URL + 'x', self.folder / 'two', replace=True)
+            self.assertEqual(page_build.show()['url'], self.URL)
+            self.assertEqual(page_build.created(self.URL + 'x', self.folder / 'three', replace=True)['url'], self.URL + 'x')
+
+    def test_only_a_link_to_a_page_is_remembered(self):
+        for url in ('https://example.com/artifact/a', 'claude.ai/artifact/a', self.URL + '?x=1'):
+            with self.assertRaisesRegex(ValueError, 'own link'):
+                page_build.created(url, self.folder)
 
     def test_the_plugin_files_hold_what_the_page_runs(self):
         packed = page_build.plugin()

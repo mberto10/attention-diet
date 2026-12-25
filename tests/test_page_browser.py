@@ -150,6 +150,8 @@ class PageTests(unittest.TestCase):
     def test_set_up_change_undo_and_reopen(self):
         page = self.set_up()
         page.click('#ask')
+        page.locator('#ideas button:has-text("Follow a site")').wait_for(timeout=15000)
+        self.assertIn('check my page', page.locator('#helper').inner_text())
         page.fill('#message', 'no more rust')
         page.click('#submit')
         page.locator('.card').wait_for(timeout=30000)

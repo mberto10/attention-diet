@@ -402,12 +402,13 @@ async function ideas() {
   box.textContent = "";
   const near = facts.helper, since = near ? facts.ratings - near.ratings : 0;
   $("helper").textContent = near ? "Your computer last checked " + new Date(near.at * 1000).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) +
-    (since > 0 ? ". It has not seen your " + (since === 1 ? "newest rating" : since + " newest ratings") + " yet." : near.ratings ? " and has all your ratings." : ".") : "";
+    (since > 0 ? ". It has not seen your " + (since === 1 ? "newest rating" : since + " newest ratings") + " yet." : near.ratings ? " and has all your ratings." : ".") :
+    facts.sites ? "Your computer reads the sites you follow. In Claude Code, say “check my page”." : "";
   const add = (label, text, send) => { const b = el("button", label); b.type = "button"; b.onclick = () => { $("message").value = text; if (send) $("chat").requestSubmit(); else $("message").focus(); }; box.append(b); };
   if (facts.ratings) add("Tune from " + facts.ratings + (facts.ratings === 1 ? " rating" : " ratings"), "Look at my ratings and suggest the one change that would help most.", true);
   if (turns.length) return;
   add("New subject", "Add a subject: ");
-  if (near) add("Follow a site", "Follow this site: ");
+  add("Follow a site", "Follow this site: ");
   add("New look", "Make it look like ");
 }
 async function rated() {

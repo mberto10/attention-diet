@@ -117,6 +117,14 @@ Commands work in both Claude Code (`/attention-diet:<skill>`) and Codex (`$atten
 - **Improve a filter**: `/attention-diet:label` / `$attention-diet:label` records your likes and dislikes; `/attention-diet:calibrate` / `$attention-diet:calibrate` measures a stream against them and proposes a better keep rule or wording, which applies only if you agree. See [feedback and calibration](skills/calibrate/references/feedback.md).
 - **Test your ranking** with a [blind review](evals/feed/README.md). Compare your first ten picks with newest-first and stream rotation on the same saved items.
 
+## Your feed on your phone (trial, Claude only)
+
+The feed on your computer opens only there. For your phone, ask Claude Code: “make me a feed page” (`/attention-diet:page`). It creates a private page in your own claude.ai account that works with the computer off. You set it up in the page: say what deserves your attention, and Claude there searches the web and filters, which counts against your Claude usage. You rate stories, change rules and pick a look in the page too.
+
+A page cannot read other sites by itself. Follow a site in the page, then say “check my page” in Claude Code: your computer reads the sites, filters the new stories by the page's rules and adds them. To have that on a schedule, ask for it; the app must be open and the computer awake. After a plugin update, say “update my page”. Your stories, rules and ratings stay.
+
+The page is separate from a feed on your computer: they do not share rules or ratings. Only sites with a public RSS feed can be added so far, and a public link to the page does not open for others.
+
 ## Refresh your feed
 
 What you have not had on screen yet stands at the top, marked **New**. A line below says where the stories you already had begin, and **Hide them** folds those away.

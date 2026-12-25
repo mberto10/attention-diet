@@ -69,4 +69,4 @@ Run from a signed-in Claude Code environment. These checks use the host model an
 claude plugin eval . --tag routing guardrails
 ```
 
-Nine routing prompts cover the eight skills and an unrelated request. Two judge-based guardrails check that the agent avoids account actions and learning from clicks. Use `--case` with one name or glob to repeat a case. Results and the HTML report go to `evals/results/`.
+Ten routing prompts cover the nine skills and an unrelated request. Two judge-based guardrails check that the agent avoids account actions and learning from clicks. Use `--case` with one name or glob to repeat a case. Results and the HTML report go to `evals/results/`.
