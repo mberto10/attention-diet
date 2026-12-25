@@ -52,6 +52,14 @@ class PageHost(unittest.TestCase):
         computer.run('check', {'search': False})
         return self.moved(computer('pack', before), 'computer', 'page')
 
+    def change(self, host, exclude='Rumours'):
+        change = {'kind': 'rules', 'patch': [{'op': 'add', 'path': '/classifiers/mine/exclude/-', 'value': exclude}]}
+        return host.run('make_change', {'change': change, 'base': host.run('try_change', {'change': change})['base']})
+
+    def rate(self, host, label, comment=''):
+        row = host.run('route', {'method': 'GET', 'path': '/feed'})['feed'][0]
+        host.run('route', {'method': 'POST', 'path': '/labels', 'body': {**{k: row[k] for k in ('key', 'list', 'run')}, 'label': label, 'comment': comment}})
+
     def shown(self, host):
         return sorted(row['title'] for row in host.run('route', {'method': 'GET', 'path': '/feed'})['feed'])
 
@@ -86,6 +94,26 @@ class Checks(PageHost):
         self.assertEqual(got['done']['kept'], 0)
         self.assertEqual(self.shown(page), [])
 
+    def test_the_next_check_asks_again_what_was_not_answered(self):
+        page = self.page()
+        page.step('check')
+        page.step('found', {'key': 'mine.web.web', 'rows': FOUND, 'most': 12})
+        for job in page.step('check')['need']['judge']:
+            page.step('answered', {'jobs': job['jobs'], 'rows': None})
+        self.assertEqual(page.step('check')['done']['kept'], 0)
+        page('fresh')
+        self.assertEqual(page.run('check', search=FOUND, now=NOW + 60)['kept'], 1)
+
+    def test_a_look_is_undone_by_its_own_card_only(self):
+        page = self.page()
+        first = page.run('facts')['theme']
+        cards = [page.run('make_change', {'change': {'kind': 'look', 'theme': {**first, 'name': name, 'id': name}, 'mode': 'dark'}})['undo'] for name in ('dawn', 'dusk')]
+        self.assertIn('Another look', page.step('undo', {'what': cards[0]})['error'])
+        page.run('undo', {'what': cards[1]})
+        self.assertEqual(page.run('facts')['theme']['id'], 'dawn')
+        page.run('undo', {'what': cards[0]})
+        self.assertEqual(page.run('facts')['theme']['id'], first['id'])
+
     def test_the_feed_page_hands_requests_to_the_conversation(self):
         html = self.page().run('page')
         self.assertIn('window.attentionAsk', html)
@@ -97,7 +125,11 @@ class Checks(PageHost):
         before = page('files')
         self.assertEqual([row['title'] for row in page.run('try_change', {'change': change})['would_leave']], ['Rust compiler, faster'])
         self.assertEqual(page('files'), before)
-        made = page.run('make_change', {'change': change})
+        base = page.run('try_change', {'change': change})['base']
+        made = page.run('make_change', {'change': change, 'base': base})
+        after = page('files')
+        self.assertIn('rules have changed', page.step('make_change', {'change': change, 'base': base})['error'])
+        self.assertEqual(page('files'), after, 'the same card again would have removed another subject')
         page.run('check', {'search': False}, now=NOW + 60)
         self.assertEqual(self.shown(page), [])
         page.run('undo', {'what': made['undo']}, now=NOW + 120)
@@ -119,9 +151,8 @@ class Packages(PageHost):
         page = self.page()
         page.run('check', search=FOUND)
         package = self.package(page)
-        row = page.run('route', {'method': 'GET', 'path': '/feed'})['feed'][0]
-        page.run('route', {'method': 'POST', 'path': '/labels', 'body': {**{k: row[k] for k in ('key', 'list', 'run')}, 'label': 'like', 'comment': ''}})
-        page.run('make_change', {'change': {'kind': 'rules', 'patch': [{'op': 'add', 'path': '/classifiers/mine/exclude/-', 'value': 'Rumours'}]}})
+        self.rate(page, 'like')
+        self.change(page)
         kept = {path: text for path, text in page('files').items() if path.endswith(('labels.jsonl', 'contracts/mine.json'))}
         self.assertEqual(len(kept), 2)
         page.run('take_in', {'package': package})
@@ -135,6 +166,7 @@ class Packages(PageHost):
         before = page('files')
         state = good['state']
         for name, bad in {'a path as its id': {**good, 'id': '../../x'}, 'another feed': {**good, 'state': {**state, 'run': {'id': 'other'}}},
+                          'a feed set up anew': {**good, 'feed': 'other'},
                           'no lists': {**good, 'state': {k: v for k, v in state.items() if k != 'lists'}}, 'a newer format': {**good, 'format': 2}}.items():
             self.assertIn('error', page.step('take_in', {'package': bad}), name)
             self.assertEqual(page('files'), before, name)
@@ -143,9 +175,51 @@ class Packages(PageHost):
         computer = self.computer(self.page(), ['Rust 1.101'])
         before = computer('files')
         computer.run('check', {'search': False})
-        computer.run('make_change', {'change': {'kind': 'rules', 'patch': [{'op': 'add', 'path': '/classifiers/mine/exclude/-', 'value': 'Rumours'}]}})
+        self.change(computer)
         with self.assertRaisesRegex(ValueError, 'belong to the page'):
             computer('pack', before)
+
+
+class Devices(PageHost):
+    def two(self):
+        """The same feed on two devices, and the files both start from."""
+        desk = self.page()
+        desk.run('check', search=FOUND)
+        phone = self.host('phone')
+        phone('restore', json.dumps(self.moved(desk('files'), 'page', 'phone')))
+        return desk, phone, desk('files')
+
+    def merged(self, desk, phone, was):
+        """The desk takes over what the phone saved."""
+        return json.loads(desk('merge', json.dumps(was), json.dumps(self.moved(phone('files'), 'phone', 'page'))))
+
+    def labels(self, host):
+        return [json.loads(line)['label'] for path, text in host('files').items() if path.endswith('labels.jsonl') for line in text.splitlines()]
+
+    def test_ratings_and_checks_of_both_are_kept(self):
+        desk, phone, was = self.two()
+        self.rate(phone, 'like')
+        phone.run('check', now=NOW + 60, search=[{**FOUND[0], 'url': 'https://a.example.com/bread', 'title': 'Bread at altitude', 'text': 'A bread test.'}])
+        self.rate(desk, 'dislike')
+        self.change(desk)
+        rules = [text for path, text in desk('files').items() if path.endswith('contracts/mine.json')]
+        self.assertEqual(self.merged(desk, phone, was), {'rules_lost': False})
+        self.assertEqual(self.labels(desk), ['like', 'dislike'])
+        self.assertEqual([text for path, text in desk('files').items() if path.endswith('contracts/mine.json')], rules)
+        self.assertEqual(self.shown(desk), ['Bread at altitude', 'Rust compiler, faster'])
+        once = desk('files')
+        self.merged(desk, phone, was)
+        self.assertEqual(desk('files'), once, 'taking the same over again changes nothing')
+
+    def test_two_changes_of_the_rules_are_not_mixed(self):
+        desk, phone, was = self.two()
+        self.change(phone, 'Rumours')
+        self.change(desk, 'Adverts')
+        self.rate(desk, 'like')
+        self.assertEqual(self.merged(desk, phone, was), {'rules_lost': True})
+        self.assertEqual(self.labels(desk), ['like'])
+        self.assertEqual({path: text for path, text in desk('files').items() if '/.config/' in path},
+                         {path: text for path, text in self.moved(phone('files'), 'phone', 'page').items() if '/.config/' in path})
 
 
 CHECK = '''
@@ -179,6 +253,11 @@ class Computer(PageHost):
         self.assertEqual(page_check.assembled(page_check.documents(text)), saved)
         with self.assertRaisesRegex(ValueError, 'Not all parts'):
             page_check.assembled(page_check.documents('\n'.join(json.dumps(row) for row in rows[1:])))
+        old, new = {'path': 'a', 'v': '', 'i': 0, 'count': 1, 'text': 'old'}, {'path': 'a', 'v': 'x', 'i': 0, 'count': 1, 'text': 'new'}
+        index = {'stamp': '1', 'files': {'a': {'v': 'x', 'count': 1}}, 'old': {}}
+        self.assertEqual(page_check.assembled(page_check.documents(json.dumps([old, new, {**new, 'path': 'b'}, index]))), {'a': 'new'})
+        with self.assertRaisesRegex(ValueError, 'Not all parts'):
+            page_check.assembled([old, index])
         code = CHECK.format(scripts=str(ROOT / 'scripts'), tests=str(ROOT / 'tests'))
         env = {k: v for k, v in os.environ.items() if k not in ('ATTENTION_DIET_HOME', 'ATTENTION_DIET_STATE')}
         ran = subprocess.run([sys.executable, '-c', code], input=json.dumps(saved), capture_output=True, text=True, env=env, timeout=60)

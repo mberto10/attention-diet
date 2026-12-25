@@ -56,24 +56,27 @@ const engine = Promise.race([new Promise((_, stop) => { engineStopped = stop; se
 engine.catch(error => note("Python failed: " + error.message));
 
 // ---- the reader's files, private to them, in the page's database
-const PART = 60000;
-let shelf = null, inbox = null, kept = {}, saving = Promise.resolve(), unsaved = "";
+// Every version of a file has parts of its own, and one index names the parts that count. A save writes the new parts,
+// then the index: one that is cut short changes nothing, and the parts it left are cleared up by a later save.
+const PART = 60000, REPLACED = 10 * 60000, LEFT_OVER = 3600000;
+let shelf = null, inbox = null, saving = Promise.resolve(), unsaved = "";
+let last = { stamp: "", files: {}, index: {}, old: {} };  // the last save this page knows: ours, or another device's
 const nameOf = path => path.replace(/^\/home\/reader\/\./, "").replaceAll("/", ":").replace(/[^A-Za-z0-9_\-.~:@+]/g, "+");
-function parts(files) {
-  const out = {};
-  for (const [path, text] of Object.entries(files)) {
-    const slices = [];
-    for (let at = 0; at < text.length || !slices.length;) {
-      let end = at + PART;
-      if ((text.charCodeAt(end - 1) & 0xfc00) === 0xd800) end++;  // never half an emoji
-      slices.push(text.slice(at, end));
-      at = end;
-    }
-    slices.forEach((slice, i) => { out[nameOf(path) + "@" + i] = { path, i, count: slices.length, text: slice }; });
+const partIds = (path, { v, count }) => Array.from({ length: count }, (_, i) => nameOf(path) + (v ? "@" + v : "") + "@" + i);
+const newId = () => Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
+const bornAt = v => parseInt(v, 36);  // up to the "-"
+const isFeed = files => Object.keys(files).some(path => path.endsWith("/runs/mine.json"));
+const markOf = files => Object.entries(files).find(([path]) => path.endsWith("/feed/page.json"))?.[1] || "";
+function slices(text) {
+  const out = [];
+  for (let at = 0; at < text.length || !out.length;) {
+    let end = at + PART;
+    if ((text.charCodeAt(end - 1) & 0xfc00) === 0xd800) end++;  // never half an emoji
+    out.push(text.slice(at, end));
+    at = end;
   }
   return out;
 }
-const same = (a, b) => a && b && a.text === b.text && a.count === b.count;
 async function openShelf() {
   const [db, user] = await Promise.all([use("db"), use("user")]);
   const id = user && await user.id().catch(() => null);
@@ -82,56 +85,101 @@ async function openShelf() {
   inbox = db.doc("data/users/" + id + "/feed").collection("inbox");
   journal = db.doc("data/users/" + id + "/feed").collection("log").doc(opened.replace(/[:.]/g, "-"));
   const from = performance.now();
-  let found = await readShelf();
-  for (let turn = 0; !found.sure && turn < 8; turn++) { await pause(1000); found = await readShelf(); }
-  if (!found.sure) throw new Error("Your saved feed cannot be reached right now. Reload the page to try again.");
-  kept = found.rows;
-  note("read " + Object.keys(kept).length + " saved documents", from);
-  return found.files;
+  last = await readShelf();
+  note("read " + Object.keys(last.files).length + " saved files", from);
+  return last.files;
+}
+// The answer of the database itself: a copy kept in this browser may be old.
+async function sure(read) {
+  for (let turn = 0; turn < 8; turn++) {
+    const found = await read();
+    if (!found.metadata?.fromCache) return found;
+    await pause(1000);
+  }
+  throw new Error("Your saved feed cannot be reached right now. Reload the page to try again.");
 }
 async function readShelf() {
-  const found = await shelf.get(), rows = {}, files = {}, seen = {};
-  for (const doc of found.docs) rows[doc.id] = doc.data();
-  for (const row of Object.values(rows).sort((a, b) => a.i - b.i)) if (row.i < row.count) { files[row.path] = (files[row.path] || "") + row.text; seen[row.path] = (seen[row.path] || 0) + 1; }
-  // An old copy from this browser, or a save that is still arriving, is no basis for anything.
-  return { rows, files, sure: !found.metadata?.fromCache && Object.values(rows).every(row => seen[row.path] === row.count) };
+  for (let turn = 0; turn < 3; turn++) {
+    const rows = {};
+    for (const doc of (await sure(() => shelf.get())).docs) rows[doc.id] = doc.data();
+    const { index: head, ...found } = rows, index = head ? head.files : {};
+    if (!head) for (const row of Object.values(found)) if (row.i === 0) index[row.path] = { v: "", count: row.count };  // a feed from before the index
+    const files = {};
+    let whole = true;
+    for (const [path, entry] of Object.entries(index)) {
+      const texts = partIds(path, entry).map(id => found[id]?.text);
+      if (texts.includes(undefined)) whole = false; else files[path] = texts.join("");
+    }
+    if (whole) return { stamp: head?.stamp || "", files, index, old: head?.old || {}, ids: Object.entries(found).map(([id, row]) => [id, row.v || ""]) };
+    await pause(1000);  // another device was saving while this was read
+  }
+  throw new Error("Your saved feed is not complete. Reload the page to try again, or start over.");
 }
-const changed = (a, b) => [...new Set([...Object.keys(a), ...Object.keys(b)])].filter(id => !same(a[id], b[id]));
-// The feed may be open on another device too. A page that comes back into view takes over what was saved there
-// meanwhile; without this its next save would put its own older ratings in their place.
-async function catchUp() {
-  if (document.visibilityState !== "visible" || !watching || checking) return;
-  await taking;
-  await saving;
-  const found = await readShelf();
-  if (!found.sure || checking || !changed(found.rows, kept).length) return;
-  if (!Object.keys(found.files).some(path => path.endsWith("/runs/mine.json"))) return location.reload();
-  if (changed(parts(JSON.parse(host.saved())), kept).length) return;  // something here is still to be saved
-  kept = found.rows;
-  host.restore(JSON.stringify(found.files));
+// Take over what another device saved, and keep what changed here since the last save both know.
+async function takeOver() {
+  const theirs = await readShelf();
+  if (isFeed(last.files) && (!isFeed(theirs.files) || markOf(theirs.files) !== markOf(last.files))) { location.reload(); await new Promise(() => {}); }  // started over there
+  const got = JSON.parse(host.merge(JSON.stringify(last.files), JSON.stringify(theirs.files)));
+  last = theirs;
   note("took over what another device saved");
-  await showFeed();
-  $("ask").hidden = !$("panel").hidden;
+  if (got.rules_lost) tell("Your rules were changed on another device at the same time. That change stayed; the one made here did not.");
 }
-document.addEventListener("visibilitychange", () => catchUp().catch(error => note("catching up failed: " + (error.code || error.message))));
+const stampNow = async () => { const head = await sure(() => shelf.doc("index").get()); return head.exists ? head.data().stamp : ""; };
+async function inParallel(jobs) { const left = jobs.slice(); await Promise.all([0, 1, 2, 3].map(async () => { for (let job; (job = left.shift());) await job(); })); }
+async function commit() {
+  for (let turn = 0; turn < 6; turn++) {
+    if (await stampNow() !== last.stamp) await takeOver();
+    const files = JSON.parse(host.saved()), now = Date.now();
+    const fresh = Object.keys(files).filter(path => files[path] !== last.files[path]), gone = Object.keys(last.files).filter(path => !(path in files));
+    if (!fresh.length && !gone.length) return;
+    const from = performance.now(), v = newId(), index = { ...last.index }, old = { ...last.old }, jobs = [];
+    for (const path of [...fresh, ...gone]) { if (index[path]) for (const id of partIds(path, index[path])) old[id] = now; delete index[path]; }
+    for (const path of fresh) {
+      const texts = slices(files[path]);
+      index[path] = { v, count: texts.length };
+      partIds(path, index[path]).forEach((id, i) => jobs.push(() => shelf.doc(id).set({ path, v, i, count: texts.length, text: texts[i] })));
+    }
+    // Replaced parts stay a while: a device that saved in the same moment may still name them.
+    const expired = Object.keys(old).filter(id => now - old[id] > REPLACED);
+    for (const id of expired) delete old[id];
+    await inParallel(jobs);
+    const stamp = newId();
+    await shelf.doc("index").set({ stamp, files: index, old });
+    if (await stampNow() !== stamp) continue;  // another device saved in the same moment: take that over and save again
+    const named = new Set(Object.entries(index).flatMap(([path, entry]) => partIds(path, entry)));
+    const left = (last.ids || []).filter(([id, v]) => !named.has(id) && !(id in old) && v && now - bornAt(v) > LEFT_OVER).map(([id]) => id);
+    last = { stamp, files, index, old };
+    note("saved", from);
+    await inParallel([...new Set([...expired, ...left])].filter(id => !named.has(id)).map(id => () => shelf.doc(id).delete())).catch(() => {});
+    return;
+  }
+  throw new Error("other devices keep saving");
+}
+let retry = null, failures = 0;
 function save() {
   if (!shelf || !host) return saving;
-  return saving = saving.then(async () => {
-    const now = parts(JSON.parse(host.saved())), jobs = [];
-    for (const id in now) if (!same(now[id], kept[id])) jobs.push([id, now[id]]);
-    for (const id in kept) if (!now[id]) jobs.push([id, null]);
-    if (!jobs.length) return;
-    const from = performance.now();
-    await Promise.all([0, 1, 2, 3].map(async () => {
-      for (let job; (job = jobs.pop());) {
-        const [id, row] = job;
-        await (row ? shelf.doc(id).set(row) : shelf.doc(id).delete());
-        if (row) kept[id] = row; else delete kept[id];
-      }
-    }));
-    note("saved", from);
-  }).then(() => true, error => { note("saving failed: " + (error.code || error.message)); $("note").textContent = "Saving failed. Your last change may be lost when you close the page."; return false; });
+  clearTimeout(retry);
+  return saving = saving.then(commit).then(() => { if (failures) tell(""); failures = 0; return true; }, error => {
+    note("saving failed: " + (error.code || error.message));
+    tell("Your last change is not saved yet. Keep this page open, it tries again.");
+    retry = setTimeout(save, Math.min(60000, 3000 * 2 ** failures++));
+    return false;
+  });
 }
+function tell(text) { $("alert").hidden = !text; $("alarm").textContent = text; }
+$("dismiss").onclick = () => tell("");
+// A page that comes back into view shows what was saved on another device meanwhile.
+function catchUp() {
+  if (document.visibilityState !== "visible" || !watching) return;
+  saving = saving.then(async () => {
+    if (await stampNow() === last.stamp) return;
+    await takeOver();
+    if (checking) return;  // the feed asks again when the check ends
+    await showFeed();
+    $("ask").hidden = !$("panel").hidden;
+  }).catch(error => note("catching up failed: " + (error.code || error.message)));
+}
+document.addEventListener("visibilitychange", catchUp);
 
 // ---- what a computer added: packages of stories from the streams this page cannot read. They only add.
 const refused = new Set(), stored = {};  // stored: package -> whether its stories are saved, still to come while they are
@@ -151,7 +199,11 @@ function takeIn(docs) {
         note(got.already ? "package was taken in before" : "took in your computer's check: " + got.read + " read, " + got.kept + " kept", from);
         stored[name] = Promise.resolve(save());  // the stories show at once; the package goes when they are saved
         clear();
-      } catch (error) { refused.add(name); note("package refused: " + error.message); }
+      } catch (error) {  // from another feed, or unreadable: its stories were never counted as read, so the next check reads them again
+        refused.add(name);
+        note("package refused: " + error.message);
+        await Promise.all(rows.map(row => inbox.doc(row.doc).delete())).catch(() => {});
+      }
     }
   });
 }
@@ -453,7 +505,7 @@ async function propose(change, effect) {
   };
   no.onclick = () => { row.replaceChildren(el("p", "Nothing changed.", "muted")); turns.push({ who: "page", text: "The reader declined this change." }); };
   yes.onclick = () => settle(async say => {
-    const made = await run("make_change", { change });
+    const made = await run("make_change", { change, base: effect.base });
     if (effect.kind === "rules") await check(effect.new_streams.length ? effect.new_streams : false, say);
     await save();
     await showFeed();
@@ -506,15 +558,21 @@ $("chat").onsubmit = async event => {
 };
 $("copylog").onclick = () => navigator.clipboard.writeText(log.join("\n")).then(() => { $("copylog").textContent = "Copied"; }, () => { $("copylog").textContent = "Select the text above"; });
 
-$("again").onclick = async () => {  // two presses: the first only says what the second does
-  const button = $("again");
+const startOver = async event => {  // two presses: the first only says what the second does
+  const button = event.currentTarget;
   if (!button.dataset.sure) { button.dataset.sure = "yes"; button.textContent = "Delete this feed and its ratings"; setTimeout(() => { delete button.dataset.sure; button.textContent = "Start over"; }, 6000); return; }
   button.disabled = true;
   await saving;
-  const waiting = inbox ? (await inbox.get()).docs : [];
-  await Promise.all([...waiting.map(doc => inbox.doc(doc.id).delete()), ...Object.entries(kept).filter(([, row]) => !row.path.endsWith("/feed/helper.json")).map(([id]) => shelf.doc(id).delete())]);
-  location.reload();
+  try {  // the index goes first: from then on this feed is gone, whatever happens to the rest
+    const files = Object.fromEntries(Object.entries(last.index).filter(([path]) => path.endsWith("/feed/helper.json"))), kept = new Set(["index"]);
+    for (const [path, entry] of Object.entries(files)) partIds(path, entry).forEach(id => kept.add(id));
+    await shelf.doc("index").set({ stamp: newId(), files, old: {} });
+    const [rows, waiting] = await Promise.all([shelf.get(), inbox.get()]);
+    await inParallel([...rows.docs.filter(doc => !kept.has(doc.id)).map(doc => () => shelf.doc(doc.id).delete()), ...waiting.docs.map(doc => () => inbox.doc(doc.id).delete())]);
+    location.reload();
+  } catch (error) { note("starting over failed: " + (error.code || error.message)); button.disabled = false; button.textContent = "That did not work. Try again"; }
 };
+$("again").onclick = $("restart").onclick = startOver;
 
 // ---- opening
 async function open(state) {
@@ -523,7 +581,7 @@ async function open(state) {
   const slow = setTimeout(() => { opening.textContent = "Opening your feed. The first time takes a little longer."; }, 5000);
   try {
     const files = await openShelf();
-    const has = Object.keys(files).some(path => path.endsWith("/runs/mine.json"));
+    const has = isFeed(files);
     if (!has) {
       $("setup").hidden = false;
       if (state?.draft) { draft = state.draft; turns = state.turns || []; drawDraft(); }
@@ -545,6 +603,7 @@ async function open(state) {
     $("head").textContent = "This page could not open";
     $("say").textContent = error.message;
     $("tell").hidden = true;
+    $("restart").hidden = !shelf;
   } finally { clearTimeout(slow); opening.remove(); }
 }
 window.claude?.hot?.snapshot?.(() => ({ draft, turns, wish: $("wish").value }));

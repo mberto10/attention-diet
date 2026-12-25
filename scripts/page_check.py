@@ -36,13 +36,16 @@ def documents(text):
         rows = value.get('docs', [value]) if isinstance(value, dict) else value
     except ValueError:
         rows = [json.loads(line) for line in text.splitlines() if line.strip().startswith('{')]
-    return [row for row in (row.get('data', row) for row in rows) if 'path' in row and 'text' in row]
+    return [row for row in (row.get('data', row) for row in rows) if 'stamp' in row or 'path' in row and 'text' in row]
 
 
 def assembled(rows):
-    """The page's files, path -> text."""
-    parts = {}
+    """The page's files, path -> text: of each file, the version that the index of the last save names."""
+    head = next((row['files'] for row in rows if 'stamp' in row), None)
+    parts = {} if head is None else {path: {} for path in head}
     for row in rows:
+        if 'stamp' in row or head is not None and row.get('v', '') != head.get(row['path'], {}).get('v'):
+            continue
         if row['i'] < row['count']:
             parts.setdefault(row['path'], {})[row['i']] = row
     for path, found in parts.items():

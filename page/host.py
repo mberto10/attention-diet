@@ -12,6 +12,7 @@ import json
 import os
 from pathlib import Path
 import re
+import secrets
 import sys
 import time
 import traceback
@@ -113,6 +114,51 @@ def put_back(before):
         if now.get(path) != text:
             Path(path).parent.mkdir(parents=True, exist_ok=True)
             Path(path).write_text(text)
+
+
+# ---- the same feed on several devices
+RULES = ('contracts', 'views', 'runs', 'history')  # one change of the rules touches several of these at once
+
+
+def lines_of_both(theirs, mine):
+    """Lines are only ever added, so both sides' lines count, each once."""
+    there = theirs.splitlines()
+    new = [line for line in mine.splitlines() if line not in set(there)]
+    return ''.join(line + '\n' for line in there + new)
+
+
+def keys_of_both(was, theirs, mine):
+    old, there, new = json.loads(was or '{}'), json.loads(theirs), json.loads(mine)
+    if not all(isinstance(side, dict) for side in (old, there, new)):
+        return theirs
+    out = {k: v for k, v in there.items() if k not in old or k in new}
+    out.update({k: v for k, v in new.items() if k not in old or old[k] != v})
+    return json.dumps(out, ensure_ascii=False, indent=2) + '\n'
+
+
+def merge(was, theirs):
+    """Take over `theirs`, the files another device saved, and keep what changed here since `was`, the last files both
+    had. Two changes of the rules cannot be mixed: the saved one stays, and {'rules_lost': True} says so."""
+    global SERVER
+    was, theirs, mine = json.loads(was), json.loads(theirs), files()
+    changed = [path for path in {*was, *mine} if mine.get(path) != was.get(path) and mine.get(path) != theirs.get(path)]
+    both = [path for path in changed if theirs.get(path) != was.get(path)]
+    rules = tuple(f'{ROOTS[0]}/{name}/' for name in RULES)
+    lost = any(path.startswith(rules) for path in both)
+    out = dict(theirs)
+    for path in changed:
+        if path.startswith(rules) and lost:
+            continue
+        if path not in both or theirs.get(path) is None:
+            out[path] = mine.get(path)
+        elif mine.get(path) is not None:
+            if path.endswith('.jsonl'):
+                out[path] = lines_of_both(theirs[path], mine[path])
+            elif path.endswith('.json') and Path(path).name != history.FILE and path != str(mark_path()):
+                out[path] = keys_of_both(was.get(path), theirs[path], mine[path])
+    put_back({path: text for path, text in out.items() if text is not None})
+    SERVER = None
+    return json.dumps({'rules_lost': lost})
 
 
 # ---- the streams Python reads itself: only a computer has the network for them
@@ -427,10 +473,20 @@ def create(draft):
     proposals.apply_proposal(done['proposal'])
     contract_api.install_document('view', view)
     contract_api.install_document('run', run)
+    common.write_json(mark_path(), {'feed': secrets.token_hex(8)})
     return {'installed': ID}
 
 
 # ---- what a computer adds
+def mark_path():
+    return common.state_home() / 'feed' / 'page.json'
+
+
+def mark():
+    """Which feed this is: a new one after every "Start over". None for a feed older than the mark."""
+    return common.read_json(mark_path())['feed'] if mark_path().is_file() else None
+
+
 def helper_path():
     return common.state_home() / 'feed' / 'helper.json'
 
@@ -469,7 +525,7 @@ def pack(before):
     left -= {str(p) for p in paths.values()} | set(runs)
     common.require(not left, 'The check changed files that belong to the page: ' + ', '.join(sorted(left)))
     rated = ratings()
-    return {'format': 1, 'id': Path(runs[0]).parent.name, 'state': json.loads(now[runs[0]]), **out,
+    return {'format': 1, 'feed': mark(), 'id': Path(runs[0]).parent.name, 'state': json.loads(now[runs[0]]), **out,
             'helper': {'at': NOW or time.time(), 'ratings': len(rated), 'last_rating': rated[-1]['at'] if rated else None}}
 
 
@@ -477,7 +533,8 @@ def take_in(package):
     """Add a computer's check to this feed. The same package twice changes nothing."""
     common.require(package.get('format') == 1 and re.fullmatch(r'[\w-]{1,80}', package.get('id') or ''), 'This package cannot be read')
     state, folder = package['state'], history.runs_dir() / package['id']
-    common.require((state.get('run') or {}).get('id') == ID and set(state['contracts']) == {ID} and state.get('refresh') == 'done',
+    common.require((state.get('run') or {}).get('id') == ID and set(state['contracts']) == {ID} and state.get('refresh') == 'done'
+                   and package.get('feed') == mark(),
                    'This package is from another feed')
     kept = sum(bool(r['kept']) for e in state['lists'].values() for r in e['records'] if not r.get('asked_again'))
     if (folder / history.FILE).is_file():
@@ -520,7 +577,7 @@ def try_change(change):
         effect = {'looked_at': 0, 'would_leave': [], 'would_appear': [], 'notes': []}
     streams = [k for k in brief_lists(document) if k not in brief_lists(old)]
     feeds = [k for k in streams if adapters.reads_by(contract_api.load('source', document['coverage_threads'][k.split('.')[1]]['source'])) == 'python']
-    return {'kind': 'rules', 'changes': words(shown), 'new_streams': [k for k in streams if k not in feeds], 'new_feeds': feeds, **{k: effect[k] for k in ('looked_at', 'would_leave', 'would_appear', 'notes')}}
+    return {'kind': 'rules', 'base': common.digest(old), 'changes': words(shown), 'new_streams': [k for k in streams if k not in feeds], 'new_feeds': feeds, **{k: effect[k] for k in ('looked_at', 'would_leave', 'would_appear', 'notes')}}
 
 
 def brief_lists(contract):
@@ -537,24 +594,27 @@ def named_theme(theme):
     return {**theme, 'schema': 'attention-theme/1', 'id': slug(theme.get('id') or theme.get('name'), taken)}
 
 
-def make_change(change):
+def make_change(change, base=None):
+    """Make a change the reader agreed to. `base` names the rules it was tried on: a patch means something else on others."""
     if change['kind'] == 'look':
-        theme = named_theme(change['theme'])
+        theme, was = named_theme(change['theme']), themes.library(view_id=VIEW)
         themes.install(theme)
         themes.select({'id': theme['id'], 'mode': change.get('mode') if change.get('mode') in themes.MODES else 'system'}, VIEW)
-        return {'undo': {'kind': 'look'}}
-    base = contract_api.load('contract', ID)
+        return {'undo': {'kind': 'look', 'look': theme['id'], 'was': {'id': was['id'], 'mode': was['mode']}}}
+    current = contract_api.load('contract', ID)
+    common.require(base == common.digest(current), 'Your rules have changed since this was proposed. Ask for it again.')
     document = explore.patched(ID, change['patch'])
-    labels = {k: v for k, v in (change.get('labels') or {}).items() if k in brief_lists(document) and k not in brief_lists(base)}
+    labels = {k: v for k, v in (change.get('labels') or {}).items() if k in brief_lists(document) and k not in brief_lists(current)}
     done = proposals.prepare({'reason': str(change.get('reason') or 'Changed with Claude')[:500], 'patch': change['patch']}, ID,
-                             expected_digest=common.digest(base), section_labels=labels)
+                             expected_digest=base, section_labels=labels)
     proposals.apply_proposal(done['proposal'])
     return {'undo': {'kind': 'rules', 'revision': done['revision']}}
 
 
 def undo(what):
     if what['kind'] == 'look':
-        return themes.undo(VIEW)
+        common.require(themes.library(view_id=VIEW)['id'] == what['look'], 'Another look was chosen since. Nothing was undone.')
+        return themes.select(what['was'], VIEW)
     done = proposals.prepare_undo(ID, what['revision'], common.digest(contract_api.load('contract', ID)), 'Undone in the page')
     proposals.apply_proposal(done['proposal'])
     return {'revision': done['revision']}
@@ -607,8 +667,10 @@ def restore(saved):
 
 
 def fresh():
-    """Forget the searches of the check before."""
+    """Forget the searches of the check before, and the questions it got no answer to."""
     FOUND.clear()
+    for ident in [ident for ident, value in ANSWERS.items() if value is None]:
+        del ANSWERS[ident]
 
 
 def saved():
