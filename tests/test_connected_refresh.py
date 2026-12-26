@@ -226,6 +226,20 @@ class ConnectedRefreshTests(Homes):
         self.assertNotIn('private-', json.dumps(state))
         self.assertFalse(pipeline.kept_records(again))
 
+    def test_a_direct_connection_that_answered_counts_as_a_check(self):
+        os.environ.update(ATTENTION_DIET_PARALLEL_RUNS='builder', PARALLEL_API_KEY='private')
+        answer = dict(search_id='search_example', results=[dict(url='https://example.org/a', title='A new trail', excerpts=['A trail.'])])
+
+        def check(**search):
+            with patch.object(FixtureFeeds, 'open', side_effect=OSError('offline')), patch('direct_sources.request', **search):
+                return self.check_feed()
+        state = check(return_value=answer)
+        self.assertEqual([state['lists'][k]['status'] for k in ('builder.feeds.github', self.web)], ['unavailable', 'done'])
+        self.assertFalse(refresh.reached_nothing(state))  # no early retry, which would pay for the search again
+        self.assertTrue(refresh.reached_nothing(check(side_effect=OSError('offline'))))
+        direct_only = {**state, 'lists': {self.web: dict(state['lists'][self.web], status='unavailable')}}
+        self.assertTrue(refresh.reached_nothing(direct_only))
+
     def test_no_direct_search_over_budget(self):
         os.environ.update(ATTENTION_DIET_PARALLEL_RUNS='builder', PARALLEL_API_KEY='private')
         self.run['budget']['usd'] = .001

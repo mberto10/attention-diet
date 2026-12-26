@@ -125,8 +125,8 @@ RETRY_SECONDS = (300, 600, 1200, 3600)  # after a check that reached nothing: no
 
 
 def reached_nothing(state):
-    """Whether a check tried its sources and could read none of them."""
-    tried = [e['status'] for e in state['lists'].values() if e['reads_by'] == 'python' and e['status'] in ('done', 'unavailable')]
+    """Whether a check tried its sources, direct connections among them, and could read none of them."""
+    tried = [e['status'] for e in state['lists'].values() if e['reads_by'] in ('python', 'agent') and e['status'] in ('done', 'unavailable')]
     return bool(tried) and 'done' not in tried
 
 
