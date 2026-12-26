@@ -1,0 +1,4 @@
+interface:
+  display_name: "Feed Page (Claude only)"
+  short_description: "A private feed page on claude.ai, made and updated from Claude Code"
+  default_prompt: "Use $attention-diet:page to explain which feed I can open on my phone."

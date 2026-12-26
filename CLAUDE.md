@@ -2,7 +2,7 @@
 
 **Purpose.** More agency over your attention: the reader's own, deliberate rules stand between them and the sources that pull on them. Test a change against it: does the reader decide, can they see why something was shown or left out, does it end, and do the rules change only when they agree? Prefer less checking over more. Do not promise what the plugin does not do: it does not mute other apps, and without a filter a stream shows every new item.
 
-Reference docs the skills read live next to them in `skills/*/references/`. The README is the user-facing doc. The scripts use only the standard library and run on Python 3.9 or later; keep it that way, because users install nothing. Run the tests with `python3 -m unittest discover -s tests`; CI (`.github/workflows/tests.yml`) runs them on every pull request and on main, the browser and schema tests included. Tests import `tests/helpers.py`, which keeps your own profile and keys away from them. `tests/test_validation.py` also compares the schema checks with `jsonschema`, and skips that part without it (`pip install -r requirements-dev.txt` in an environment of your own); run it for any change to `schemas/` or `scripts/validation.py`. `tests/test_browser.py` drives the feed page in Chromium and is skipped without Playwright (`pip install playwright && playwright install chromium` in that environment); run it for any change to `interfaces/feed/template.html` or its `parts/`, and keep the `data-part` and `data-control` names it checks stable, because shared themes rely on them. The same goes for `tests/test_runtime.py` and `tests/test_own_interfaces.py` and any change to `interfaces/runtime/`, Posters, Running, Museum or Playbill. Bump the version in both `.claude-plugin/plugin.json` and `.codex-plugin/plugin.json` for each release.
+Reference docs the skills read live next to them in `skills/*/references/`. The README is the user-facing doc. The scripts use only the standard library and run on Python 3.9 or later; keep it that way, because users install nothing. Run the tests with `python3 -m unittest discover -s tests`; CI (`.github/workflows/tests.yml`) runs them on every pull request and on main, the browser and schema tests included. Tests import `tests/helpers.py`, which keeps your own profile and keys away from them. `tests/test_validation.py` also compares the schema checks with `jsonschema`, and skips that part without it (`pip install -r requirements-dev.txt` in an environment of your own); run it for any change to `schemas/` or `scripts/validation.py`. `tests/test_browser.py` drives the feed page in Chromium and is skipped without Playwright (`pip install playwright && playwright install chromium` in that environment); run it for any change to `interfaces/feed/template.html` or its `parts/`, and keep the `data-part` and `data-control` names it checks stable, because shared themes rely on them. The same goes for `tests/test_runtime.py` and `tests/test_own_interfaces.py` and any change to `interfaces/runtime/`, Posters, Running, Museum or Playbill. `tests/test_page_browser.py` drives the claude.ai page and also needs `ATTENTION_PAGE_PYTHON`, a folder made by `python3 scripts/page_build.py python --out FOLDER`; run it for any change to `page/`. Bump the version in both `.claude-plugin/plugin.json` and `.codex-plugin/plugin.json` for each release.
 
 ## Architecture
 
@@ -55,6 +55,10 @@ One pipeline, small modules, each with one job. The agent does only what Python 
 | `scripts/labels.py` | Add labels from the conversation, an exported file or an Artifact database. |
 | `scripts/calibrate.py` | One stream against your labels: agreement, better keep rules, and re-judging with a proposed contract. |
 | `scripts/feed_preview.py` | The whole feed replayed with your labels: one proposed change, before and after side by side, confirmed on held-out labels. |
+| `page/host.py` | The plugin inside a claude.ai page: its modules in the browser's Python, with Claude's answers from the page. Also run by `page_check.py`. |
+| `page/shelf.py` | How that page's files are saved and shared between devices: documents that are never overwritten, and one merge for the page and the computer. |
+| `scripts/page_build.py` | The files of that page: the page, the plugin and Python for the browser, whose three files are checked against published hashes. |
+| `scripts/page_check.py` | The computer's part of that page: reads its RSS streams, judges them by its rules, and packs the result for its inbox. |
 | `scripts/start.py` | The launcher: checks the Python version, then runs a preset, key, import or theme command. |
 | `scripts/presets.py` | Presets and starters: list, connectors, preview, draft (with `--try`, what it would show today), adopt, refresh, finish, open. |
 | `scripts/validation.py` | Validates documents against `schemas/`, with the standard library. Refuses a schema keyword it does not implement. |
@@ -87,6 +91,18 @@ adapter.fetch or the agent's items ─► drop shown and already taken ─► ho
 ### Budget
 
 A run checks its dollar and time budget before each stream, at agent handoff and before each model request, including retries and fallbacks. Each stream records source and model charges in `charged_micro`. Once the budget is spent, the run skips remaining streams, withdraws pending agent tasks and reports the gap. Requests already in flight can still incur charges.
+
+### A feed on claude.ai (trial)
+
+`page/` is the feed as a private claude.ai Artifact, so the same feed opens on a phone with the computer off. It runs the plugin's own modules in the browser (Pyodide); no rule, judgement or ranking is written twice. The [page skill](skills/page/SKILL.md) creates, checks and updates it.
+
+- **The page owns the rules and the ratings.** They are the files of a config and state home, kept in the reader's private part of the page's database (`data/users/<id>/feed/files`, in parts of 60,000 characters). A reader sets the feed up, rates and changes rules in the page, with Claude; every change shows its effect first, and its card offers Undo while the page stays open.
+- **No save overwrites another.** The database has no transactions, so a save (`page/shelf.py`) is a new document, written last, that names the parts of every file and the saves it was made after. One that is cut short changes nothing. Saves that did not know each other are merged on reading, the same way on every device: lines and keys of both. Two changes of the rules at once cannot be mixed: one of them stays, the same one on every device, and a page whose change was left out says so. `tests/test_shelf.py` runs random histories of three devices against this; keep it passing for any change to saving. What was replaced stays a day. Nothing is archived yet: a changed file is written whole, so a feed checked twice a day grows by some tens of MB a year, and the database holds 100 MB. "Start over" begins a new generation, and older ones no longer count.
+- **A step runs again.** Python in a page cannot wait. `host.step` runs a step with what is known; if it needed Claude, the files are put back, `app.js` asks, and the step runs again with the answers.
+- **A computer only adds.** A page cannot reach other sites. `page_check.py` reads the page's files, reads the RSS streams, judges them with `claude -p --model haiku`, and writes one package to `feed/inbox`. The page takes it in once and then deletes it. `host.pack` refuses a package that changes anything else.
+- **claude.ai's limits.** Scripts may come from its CDN, data only from the page's own files, so Python's data files are shipped with the page. Visitors on a public link do not get `python_stdlib.zip`, so the page does not open for them.
+
+An agent does this with the Artifact tools: `page_build.py build --out FOLDER` prints the files to publish and the capabilities to declare, and `created` keeps the page's link and the hash of each of its files in `page.json` in the config home, so the next build holds only what changed. For a check it lists `feed/files` to a file, runs `page_check.py`, and writes the printed documents. A schedule is a scheduled task on the reader's computer; only `feed` streams were tried. Never commit a page's saved files: they hold a reader's rules and ratings.
 
 ### What is not here
 
@@ -123,6 +139,13 @@ JSON
 ```
 
 `render` writes the page, saves shown items to memory, kept and below the cut (not in a test run) and, with a Supermemory mirror, writes `mirror-<contract>.json` in the run folder for the agent to save.
+
+### A feed on claude.ai
+
+```sh
+PYTHON SCRIPTS/page_build.py build --out FOLDER                           # the files to publish; --python FOLDER skips the 12 MB download
+PYTHON SCRIPTS/page_check.py --state DOCS.json --out FOLDER               # one check on this computer, for the page's inbox
+```
 
 ### Feedback
 
