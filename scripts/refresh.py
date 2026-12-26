@@ -121,6 +121,15 @@ def connect(state, target=None, progress=lambda message: None):
 MODES = ('off', 'morning', 'four-hours', 'open')
 
 
+RETRY_SECONDS = (300, 600, 1200, 3600)  # after a check that reached nothing: no network yet, most likely
+
+
+def reached_nothing(state):
+    """Whether a check tried its sources and could read none of them."""
+    tried = [e['status'] for e in state['lists'].values() if e['reads_by'] == 'python' and e['status'] in ('done', 'unavailable')]
+    return bool(tried) and 'done' not in tried
+
+
 class Schedule:
     """One local schedule per run. Automatic checks never send an agent message."""
     def __init__(self, run_id):
@@ -144,6 +153,8 @@ class Schedule:
         saved = self.read()
         mode = saved['mode']
         last = max(saved['last'], last_run or 0)
+        if not opened and now < saved.get('retry', 0):
+            return False
         if opened:
             return mode == 'open' and now - last >= 3600
         if mode == 'four-hours':
@@ -157,3 +168,16 @@ class Schedule:
         saved = self.read()
         if saved['mode'] != 'off':
             write_json(self.path, dict(saved, last=now))
+
+    def missed(self, now, before):
+        """The check begun after `before` reached no source, so it does not count: try again soon, then less often."""
+        saved = self.read()
+        if saved['mode'] != 'off':
+            tries = saved.get('tries', 0)
+            write_json(self.path, dict(saved, last=before, tries=tries + 1,
+                                       retry=now + RETRY_SECONDS[min(tries, len(RETRY_SECONDS) - 1)]))
+
+    def reached(self):
+        saved = self.read()
+        if saved['mode'] != 'off' and 'tries' in saved:
+            write_json(self.path, {'mode': saved['mode'], 'last': saved['last']})

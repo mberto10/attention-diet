@@ -36,11 +36,20 @@
     updateRequests();
     tail();
   }
+  // The server ends with the session that opened it. A page left open says so instead of looking up to date.
+  var unanswered = 0;
+  function answered(yes) {
+    unanswered = yes ? 0 : unanswered + 1;
+    byId("stopped").hidden = unanswered < 2;
+    if (host.preview) byId("stopped").textContent = "This preview has closed.";
+    if (unanswered === 1) setTimeout(poll, 3000);
+  }
   function poll() {
     if (!host.labels || host.labels !== "server") return Promise.resolve();
     return fetch("/feed").then(function (r) { return r.ok ? r.json() : null; }).then(function (block) {
+      answered(true);
       if (block) take(block);
-    }).catch(function () {});
+    }, function () { answered(false); });
   }
   pill.addEventListener("click", function () {
     if (!held.length) return;
@@ -63,7 +72,10 @@
     status();
     window.scrollTo({ top: 0, behavior: reduce() ? "auto" : "smooth" });
   });
-  if (host.labels === "server") setInterval(poll, 60000);
+  if (host.labels === "server") {
+    setInterval(poll, 60000);
+    document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") poll(); });
+  }
   // The next look starts from this one, once the page was really on screen.
   function look() {
     if (document.visibilityState !== "visible") return;
@@ -80,24 +92,28 @@
     if (host.copy) byId("preview").querySelector("p").textContent = "This is a copy of your feed to try things in. Nothing you press here reaches your real feed.";
     byId("closing").textContent = "End of preview";
   }
+  function wasRead(row) { return row.status === "checked" || row.status === "unjudged"; }
+  function notJudged() { return host.unjudged.items + (host.unjudged.items === 1 ? " story" : " stories") + " not judged"; }
   function tail() {
     var checked = Date.parse(host.last_checked || "");
     if (host.coverage) {
       var rows = host.coverage, now = rows.filter(function (row) { return row.current; });
-      var ok = now.filter(function (row) { return row.status === "checked"; }).length;
-      var incomplete = host.refresh_failed || rows.some(function (row) { return row.status !== "checked"; });
-      byId("closing").textContent = incomplete ? "Some sites could not be read" :
+      var ok = now.filter(wasRead).length;
+      var incomplete = host.refresh_failed || rows.some(function (row) { return !wasRead(row); });
+      byId("closing").textContent = host.unjudged ? notJudged() : incomplete ? "Some sites could not be read" :
         (items.length || held.length ? "You're all caught up" : "No new items");
       var runLabel = host.last_run_kind === "refresh" ? "in the last refresh" : "in the last run";
       byId("checked").textContent = host.refresh_failed ? "Refresh failed. Showing previous results." :
         ok + " of " + now.length + " sources read " + runLabel +
-        (now.length < rows.length ? " · " + (rows.length - now.length) + " not part of it" : "");
+        (now.length < rows.length ? " · " + (rows.length - now.length) + " not part of it" : "") +
+        (host.unjudged ? ". " + host.unjudged.why : "");
       byId("coverage").hidden = !rows.length;
       var sources = byId("sources");
       sources.textContent = "";
       rows.forEach(function (row) {
         var last = row.checked ? new Date(row.checked).toLocaleString() : "never";
-        var detail = row.status + (row.reason ? " (" + row.reason + ")" : "");
+        var detail = (row.status === "unjudged" ? "read, " + row.unjudged + " not judged" : row.status) + (row.reason ? " (" + row.reason + ")" : "") +
+          (row.more ? " · it had more than one check takes, so the newest were read" : "");
         sources.appendChild(el("p", "", row.name + " (" + row.source + ") · " + detail + " · Last success " + last));
       });
     } else if (!isNaN(checked)) {
@@ -119,9 +135,9 @@
   }
   function status() {
     var checked = Date.parse(host.last_checked || ""), rows = host.coverage || [];
-    var missed = rows.filter(function (row) { return row.status !== "checked"; }).length;
+    var missed = rows.filter(function (row) { return !wasRead(row); }).length;
     var said = isNaN(checked) ? "" : "Checked " + moment(checked);
-    var trouble = host.refresh_failed ? "Refresh failed" : missed ? missed + (missed === 1 ? " source" : " sources") + " not read" : "";
+    var trouble = host.refresh_failed ? "Refresh failed" : host.unjudged ? notJudged() : missed ? missed + (missed === 1 ? " source" : " sources") + " not read" : "";
     byId("status-checked").textContent = said + (said && trouble ? " · " : "");
     byId("status-warn").textContent = trouble;
     byId("status-said").hidden = !said && !trouble;
@@ -138,16 +154,16 @@
     var agents = [], current = rows.filter(function (row) { return row.current; });
     rows.forEach(function (row) {
       var name = row.label || row.name;
-      if (row.agent && (!row.current || row.status !== "checked") && agents.indexOf(name) < 0) agents.push(name);
+      if (row.agent && (!row.current || !wasRead(row)) && agents.indexOf(name) < 0) agents.push(name);
     });
     refreshMenu.querySelector('[data-do="again"]').hidden = checking || !checkedAt;
     refreshMenu.querySelector('[data-do="copy"]').hidden = checking || !host.chat_refresh || !agents.length;
     if (!checking) {
       byId("check-result").textContent = host.refresh_failed ? "Refresh failed" :
-        (held.length ? held.length + " new" : "No new stories") + " · " + current.filter(function (row) { return row.status === "checked"; }).length + " of " + current.length + " sources read";
-      byId("check-detail").textContent = (agents.length ? "Read in your chat: " + agents.join(", ") + "." : "") +
+        (held.length ? held.length + " new" : "No new stories") + " · " + current.filter(wasRead).length + " of " + current.length + " sources read";
+      byId("check-detail").textContent = (host.unjudged ? notJudged() + ". " + host.unjudged.why + " " : "") + (agents.length ? "Read in your chat: " + agents.join(", ") + "." : "") +
         (missed || host.refresh_failed ? (agents.length ? " " : "") + "See source details for the last successful checks." :
-          agents.length ? "" : "Your feed is up to date.");
+          agents.length || host.unjudged ? "" : "Your feed is up to date.");
     }
     if (!filterMenu.hidden) drawFilter();
   }
@@ -181,7 +197,7 @@
     (host.coverage || []).forEach(function (row) {
       var s = row.service || "";
       if (!(s in counts)) counts[s] = 0;
-      if (row.status !== "checked") notes[s] = row.status === "partial" ? "partly read" : row.status === "skipped" ? "skipped" : row.status === "unavailable" ? "unavailable" : "failed";
+      if (row.status !== "checked") notes[s] = row.status === "unjudged" ? "not all judged" : row.status === "partial" ? "partly read" : row.status === "skipped" ? "skipped" : row.status === "unavailable" ? "unavailable" : "failed";
     });
     filterMenu.textContent = "";
     var all = el("button", "", "All sources");
@@ -273,7 +289,8 @@
   function failed() {
     stopChecking();
     byId("check-result").textContent = "Couldn’t check the feed";
-    byId("check-detail").textContent = "Check that the local server is running and reload this page.";
+    byId("check-detail").textContent = "If the feed has closed, say “open my feed” in your agent chat.";
+    poll();
     tell(byId("check-result").textContent);
   }
   function watch() {

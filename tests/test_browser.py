@@ -6,6 +6,7 @@ without it these tests are skipped. Local socket only, fictional items, private 
 import threading
 import time
 import unittest
+from unittest.mock import patch
 
 from helpers import NOW, common, contract_api, pipeline
 import feed_server
@@ -296,6 +297,50 @@ class BrowserTests(FeedbackRun):
         page.locator('#toast', has_text='Change undone').wait_for()
         self.assertEqual(contract_api.load('contract', 'xonly')['coverage_threads'], self.contract['coverage_threads'])
         self.assertEqual(self.errors, [])
+
+    def test_a_themes_css_steps_aside_while_a_change_is_reviewed(self):
+        theme = dict(themes.resolve('index')[1], id='sly', css='.edfoot ul { display: none; }')
+        self.assertEqual(themes.check(theme), theme)
+        common.write_json(themes.path_for('sly') if hasattr(themes, 'path_for') else self.home / 'themes' / 'sly.json', theme)
+        themes.select({'id': 'sly', 'mode': 'light'}, 'feed')
+        page = self.open()
+        media = lambda: page.evaluate('document.getElementById("theme-css").media')  # noqa: E731
+        self.assertIn('.edfoot', page.evaluate('document.getElementById("theme-css").textContent'))
+        page.click('[data-control="contract"]')
+        page.locator('.stream').first.click()
+        page.wait_for_selector('.strip circle')
+        page.fill('[aria-label="Most items per check"]', '1')
+        page.locator('.edfoot [role="status"]', has_text='1 change, not saved').wait_for()
+        self.assertEqual(media(), '')
+        page.get_by_role('button', name='Review').click()
+        self.assertTrue(page.locator('.edfoot li').first.is_visible())
+        self.assertEqual(media(), 'not all')
+        page.click('[data-control="feed"]')
+        self.assertEqual(media(), '')
+        self.assertEqual(self.errors, [])
+
+    def test_an_open_page_says_so_when_its_server_is_gone(self):
+        page = self.open()
+        self.assertFalse(page.locator('#stopped').is_visible())
+        page.route('**/feed', lambda route: route.abort())
+        page.evaluate('document.dispatchEvent(new Event("visibilitychange"))')
+        page.locator('#stopped', has_text='open my feed').wait_for(timeout=8000)
+        page.unroute('**/feed')
+        page.evaluate('document.dispatchEvent(new Event("visibilitychange"))')
+        page.locator('#stopped').wait_for(state='hidden')
+
+    def test_stories_the_model_did_not_judge_are_named_and_no_site_is_blamed(self):
+        read, why = feed_server.coverage, 'Your OpenRouter credit is used up.'
+        changed = patch('feed_server.coverage', lambda *args: [dict(row, status='unjudged', unjudged=3, reason=why, current=True)
+                                                               for row in read(*args)])
+        changed.start()
+        self.addCleanup(changed.stop)
+        page = self.open()
+        self.assertEqual(page.text_content('#closing'), '3 stories not judged')
+        self.assertIn(why, page.text_content('#checked'))
+        self.assertNotIn('could not be read', page.inner_text('body'))
+        page.click('[data-control="refresh"]')
+        page.locator('#check-detail', has_text=why).wait_for()
 
     def test_what_is_new_stands_above_a_line_that_folds_the_rest_away(self):
         page = self.open()

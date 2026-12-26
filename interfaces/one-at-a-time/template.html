@@ -177,7 +177,8 @@ main.in{animation:in .2s ease}
     var head = el("h2", "", at ? "That’s everything" : "Nothing new right now"); head.tabIndex = -1; card.appendChild(head);
     if (at) card.appendChild(el("p", "", "You went through " + plural(at, "story") + (likes || less ? ": " + likes + " more like this, " + less + " less." : ".")));
     if (waiting.length) card.appendChild(el("p", "", plural(waiting.length, "request") + " still " + (waiting.length === 1 ? "needs" : "need") + " you."));
-    var missed = (host.coverage || []).filter(function (c) { return c.status !== "checked"; }).map(function (c) { return c.name; });
+    var missed = (host.coverage || []).filter(function (c) { return c.status !== "checked" && c.status !== "unjudged"; }).map(function (c) { return c.name; });
+    if (host.unjudged) card.appendChild(el("p", "soft", plural(host.unjudged.items, "story") + " not judged. " + host.unjudged.why));
     if (missed.length) card.appendChild(el("p", "soft", "Not read last time: " + missed.join(", ") + "."));
     var keys = el("div", "keys"); card.appendChild(keys);
     if (fresh) keys.appendChild(button(fresh === 1 ? "Read 1 new story" : "Read " + fresh + " new stories", function () { move(1); }, "→", "main"));
@@ -238,6 +239,11 @@ main.in{animation:in .2s ease}
   }
 
   // New stories join at the end, so the one you are reading never moves.
+  var CLOSED = host.preview ? "This preview has closed." : "This feed has closed. Say “open my feed” in your agent chat to bring it back.", silent = 0;
+  function checkIn() {  // the server ends with the session that opened it, and the page must not look up to date then
+    if (document.hidden || busy || checking || document.activeElement.tagName === "INPUT") return;
+    look().then(function () { if (silent > 1) tell(""); silent = 0; }, function () { silent += 1; if (silent > 1) tell(CLOSED); else setTimeout(checkIn, 3000); });
+  }
   function look() {
     return fetch("/feed").then(function (r) { if (!r.ok) throw new Error(); return r.json(); }).then(function (latest) {
       host = latest.host; var ended = !current(), fresh = take(latest.feed, host.seen || []);
@@ -253,14 +259,14 @@ main.in{animation:in .2s ease}
   function refresh(resume) {
     if (checking) return;
     checking = true; show(0); tell("");
-    function finish(text) { checking = false; return look().then(function (fresh) { if (!fresh) { if (!current()) show(0); tell(text); } }); }
+    function finish(text) { checking = false; return look().then(function (fresh) { if (!fresh) { if (!current()) show(0); tell(host.unjudged && text === "No new stories." ? plural(host.unjudged.items, "story") + " not judged. " + host.unjudged.why : text); } }); }
     function wait() {
       return fetch("/refresh").then(function (r) { return r.json(); }).then(function (now) {
         if (now.running) { tell((now.progress || "Checking sources") + "…"); setTimeout(function () { wait().catch(failed); }, 1500); return; }
         return finish(now.last && now.last.error ? "The check failed. Try again later." : "No new stories.");
       });
     }
-    function failed() { checking = false; show(0); tell("Couldn’t check. Is the feed still running?"); }
+    function failed() { checking = false; show(0); tell(CLOSED); }
     if (resume === true) wait().catch(failed);
     else post("/refresh", {}).then(wait).catch(failed);
   }
@@ -296,7 +302,7 @@ main.in{animation:in .2s ease}
   if (host.schedule === "open") post("/opened", {}).then(function (result) {
     if (result.started) refresh(true);
   }).catch(function () { tell("Couldn’t check the feed."); });
-  if (host.labels === "server") setInterval(function () { if (!document.hidden && !busy && !checking && document.activeElement.tagName !== "INPUT") look().catch(function () {}); }, 60000);
+  if (host.labels === "server") { setInterval(checkIn, 60000); document.addEventListener("visibilitychange", checkIn); }
 })();
 </script>
 </body></html>

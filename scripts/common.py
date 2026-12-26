@@ -7,10 +7,14 @@ import os
 from pathlib import Path
 import socket
 import ssl
+import sys
 import tempfile
 import time
 import urllib.error
 from urllib.parse import urlsplit, urlunsplit
+
+if sys.platform == 'win32':  # file locks, private file modes and signals here are those of macOS and Linux
+    sys.exit('Attention Diet runs on macOS and Linux. On Windows, install and run it inside WSL: https://learn.microsoft.com/windows/wsl/install')
 
 PLUGIN = Path(__file__).resolve().parents[1]
 LOCAL_HOST_SUFFIXES = ('.localhost', '.local', '.localdomain', '.internal', '.home.arpa')

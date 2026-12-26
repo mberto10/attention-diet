@@ -17,6 +17,7 @@ body{background:var(--paper);color:var(--type);display:block}
 .more{display:grid;grid-template-columns:minmax(0,34em) minmax(12em,1fr);gap:20px 56px;margin:28px 0 44px;font:400 21px/1.5 Newsreader,serif;letter-spacing:0;animation:open .35s cubic-bezier(.2,.7,.2,1)}
 @keyframes open{from{opacity:0;transform:translateY(-12px)}}
 .more p{margin:0 0 .8em}
+.more .why{font:400 15px/1.5 Plex,sans-serif;color:var(--soft)}
 .side{font:400 15px/1.5 Plex,sans-serif;display:flex;flex-direction:column;align-items:flex-start;gap:6px}
 .side p{color:var(--soft);margin:0 0 6px}
 .side a,.side button{all:unset;cursor:pointer;font-weight:500;padding:3px 0;border-bottom:1.5px solid transparent}
@@ -45,7 +46,7 @@ Attention.interface((feed, page) => {
     const item = all[i], act = (text, action) => bind(el("button", { type: "button" }, text), item, action);
     open = i; seen(item); flow.classList.add("reading"); heads[i].setAttribute("aria-expanded", "true");
     panel = el("div", { class: "more" },
-      el("div", {}, el("p", {}, detail(item) || item.reason), Attention.also(item)),
+      el("div", {}, detail(item) && el("p", {}, detail(item)), item.reason && el("p", { class: "why" }, "Why it is here: " + item.reason), Attention.also(item)),
       el("div", { class: "side" },
         el("p", {}, [item.fresh && "New", who(item), item.published && ago(item.published)].filter(Boolean).join(", ")),
         item.url && el("a", { href: item.url, target: "_blank", rel: "noopener noreferrer" }, "Read the original"),

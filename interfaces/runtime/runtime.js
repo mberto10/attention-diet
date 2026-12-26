@@ -23,6 +23,16 @@ var Attention = (function () {
     if (text && bar.popover) { if (bar.matches(":popover-open")) bar.hidePopover(); bar.showPopover(); }  // above a dialog the interface has open
     if (text && document.body.dataset.bare === "") hush = setTimeout(function () { statusLine.textContent = ""; }, 4000);
   }
+  var standing = {};
+  function stand(name, text) {  // a notice that stays while it is true: standing in the page, or in the floating bar of a bare one
+    if (standing[name]) { standing[name].remove(); delete standing[name]; }
+    if (!text) return;
+    notices.append(standing[name] = el("p", { role: "alert" }, text));
+    if (document.body.dataset.bare === "" && part("bar").popover) { if (part("bar").matches(":popover-open")) part("bar").hidePopover(); part("bar").showPopover(); }
+  }
+  function judged() {
+    stand("unjudged", host.unjudged && plural(host.unjudged.items, "story") + " not judged. " + host.unjudged.why);
+  }
   function plural(n, word) { return n + " " + (n === 1 ? word : word.replace(/([^aeiou])y$/, "$1ie") + "s"); }
   function ago(time) {
     var m = Math.max(0, Math.round((Date.now() - Date.parse(time)) / 60000));
@@ -200,13 +210,21 @@ var Attention = (function () {
     notices.append(el("p", { role: "alert", "data-part": "broken" }, "This interface has an error, so your stories are shown as a plain list. " + (error && error.message || error)));
     plain();
   }
-  // Without a bar the runtime's own words float over the layout: in its colours, whatever they are.
+  function light(colour) {  // relative luminance of any CSS colour
+    var paper = document.createElement("canvas").getContext("2d", { willReadFrequently: true }); paper.fillStyle = colour; paper.fillRect(0, 0, 1, 1);
+    var c = Array.from(paper.getImageData(0, 0, 1, 1).data).slice(0, 3).map(function (v) { v /= 255; return v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); });
+    return .2126 * c[0] + .7152 * c[1] + .0722 * c[2];
+  }
+  // Without a bar the runtime's own words float over the layout: in its colours, whatever they are. A layout that paints
+  // its own surfaces may leave a text colour on the body that cannot be read there: then black or white, whichever can.
   function blend() {
     if (!("bare" in document.body.dataset)) return;
     var ground = [document.body, document.documentElement].map(function (node) { return getComputedStyle(node).backgroundColor; })
       .filter(function (colour) { return !/^transparent$|, 0\)$/.test(colour); })[0];
     if (!ground) return;
-    part("bar").style.setProperty("--ground", ground); part("bar").style.setProperty("--text", getComputedStyle(document.body).color);
+    part("bar").style.setProperty("--ground", ground); var text = getComputedStyle(document.body).color, under = light(ground), over = light(text);
+    if ((Math.max(under, over) + .05) / (Math.min(under, over) + .05) < 4.5) text = under > .18 ? "#101113" : "#F4F4F2";
+    part("bar").style.setProperty("--text", text);
   }
   matchMedia("(prefers-color-scheme:dark)").addEventListener("change", function () { setTimeout(blend); });
   function draw() {
@@ -232,9 +250,14 @@ var Attention = (function () {
   } });
   var check = el("button", { type: "button", "data-part": "refresh", hidden: !host.refresh, onclick: refresh }, "Refresh");
   tools.append(fresh, check);
+  var missed = 0, CLOSED = "This feed has closed, so nothing new arrives and marks are not saved. Say “open my feed” in your agent chat to bring it back.";
+  function check_in() {  // the server ends with the session that opened it, and the page must not look up to date then
+    if (checking) return;
+    look().catch(function () { missed += 1; if (missed > 1) stand("closed", host.preview ? "This preview has closed." : CLOSED); else setTimeout(check_in, 3000); });
+  }
   function look() {
     return fetch("/feed").then(function (r) { if (!r.ok) throw new Error(); return r.json(); }).then(function (latest) {
-      host = latest.host;
+      host = latest.host; missed = 0; stand("closed", ""); judged();
       var known = {}, count = 0;
       items.forEach(function (item) { known[item.key] = item; });
       var next = latest.feed.map(function (item) {
@@ -254,12 +277,15 @@ var Attention = (function () {
     function wait() {
       return fetch("/refresh").then(function (r) { return r.json(); }).then(function (now) {
         if (now.running) { tell((now.progress || "Checking sources") + "…"); return new Promise(function (go) { setTimeout(go, 1500); }).then(wait); }
-        return look().then(function (count) { over(now.last && now.last.error ? "The check failed. Try again later." : count ? "" : "No new stories."); });
+        return look().then(function (count) { over(now.last && now.last.error ? "The check failed. Try again later." : count || host.unjudged ? "" : "No new stories."); });
       });
     }
-    (running === true ? wait() : post("/refresh", {}).then(wait)).catch(function () { over("Couldn’t check. Is the feed still running?"); });
+    (running === true ? wait() : post("/refresh", {}).then(wait)).catch(function () { over("Couldn’t check."); check_in(); });
   }
-  if (host.labels === "server") setInterval(function () { if (!document.hidden && !checking) look().catch(function () {}); }, 60000);
+  if (host.labels === "server") {
+    setInterval(function () { if (!document.hidden) check_in(); }, 60000);
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) check_in(); });
+  }
 
   // What is new next time starts from here, once the page was really on screen.
   function looked() {
@@ -274,6 +300,7 @@ var Attention = (function () {
   (data.notices || []).concat(host.copy ? ["A copy of your feed to try things in. Nothing you press here reaches your real feed."] :
       host.preview ? ["Preview with fictional stories. Your marks disappear when it stops."] : [])
     .forEach(function (text) { notices.append(el("p", {}, text)); });
+  judged();
   function bare() {
     document.body.dataset.bare = "";
     part("bar").prepend(notices); part("bar").popover = "manual";

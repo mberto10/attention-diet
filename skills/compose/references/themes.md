@@ -98,7 +98,7 @@ A control the host does not offer (Usage in a preview) stays out whatever the th
 
 Use the theme's own values through `var(--bg)`, `--text`, `--muted`, `--line`, `--accent`, `--column` and `--padding`, so light and dark both work.
 
-A theme's CSS may not load or write anything: no `url()`, `@import`, `@font-face`, `image-set()`, `content:`, `<` or backslash escapes. `theme check` refuses those. That is what keeps a theme safe to take from someone else: it can change how the page looks, never what it says or where it sends anything. Nothing in the feed changes the contract, so a misleading look cannot either.
+A theme's CSS may not load or write anything: no `url()`, `@import`, `@font-face`, `image-set()`, `content:`, `<` or backslash escapes, and quotes only in an attribute selector, a font name or grid areas. `theme check` refuses the rest, so a theme from someone else can load nothing and write no words of its own. It can still hide or move things: look at it with `preview` before you use it. While a reader reviews a change to their rules, the feed sets the theme's CSS aside, so a misleading look cannot hide what they save.
 
 For a structure the modules cannot give, use another interface (`start.py interface list`), such as Newspaper, or [design one](interfaces.md). That is code, so it is not something to install from a stranger. The theme picker belongs to the Feed interface. Static feed exports include the bundled designs only and keep changes for the open page.
 

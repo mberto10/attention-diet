@@ -163,6 +163,12 @@ class PageTests(Browser):
         self.at(page, '2 of 2')
         self.assertEqual(self.errors, [])
 
+    def test_a_page_whose_server_is_gone_says_so(self):
+        page = self.open()
+        page.route('**/feed', lambda route: route.abort())
+        page.evaluate('document.dispatchEvent(new Event("visibilitychange"))')
+        self.says(page, 'This feed has closed')
+
     def test_a_failed_save_keeps_the_story_and_says_so(self):
         page = self.open()
         page.route('**/labels', lambda route: route.abort())

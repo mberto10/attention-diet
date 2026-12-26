@@ -637,6 +637,7 @@
       if (label && !explained) { explained = true; tell("Saved. Your rules change only when you agree."); }
     }).catch(function () {  // the mark stays only when it was saved
       tell(UNSAVED);
+      poll();  // says so on the page when the server is gone
       if (it.saving !== mine) return;
       it.label = it.saved.label;
       it.comment = it.saved.comment;
@@ -696,6 +697,7 @@
     places[before] = window.scrollY;
     document.querySelectorAll(".rail button[data-view]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
     document.body.dataset.view = b.dataset.view;
+    plainly(false);
     if (b.dataset.view === "usage") usage();
     if (b.dataset.view === "contract") contractView();
     window.scrollTo({ top: b.dataset.view === before ? 0 : places[b.dataset.view] || 0 });

@@ -86,6 +86,37 @@ class RuntimeBrowserTests(Reading):
                 self.assertEqual(traces.labels(self.contract), {})
                 self.assertEqual(self.errors, [])
 
+    def test_every_sample_says_why_a_story_is_there(self):
+        for path in SAMPLES:
+            with self.subTest(path.parent.name):
+                page = self.open(path, lambda data: dict(data, feed=[dict(i, reason='Because it has numbers', needs_you=False) for i in data['feed']]))
+                page.locator('[data-open]').first.click()
+                self.eventually_shows(page, 'Because it has numbers')
+                self.assertEqual(self.errors, [])
+
+    def eventually_shows(self, page, text):
+        page.get_by_text(text).locator('visible=true').first.wait_for(timeout=5000)
+
+    def test_what_every_sample_says_in_its_bar_can_be_read(self):
+        contrast = '''() => { const s = getComputedStyle(document.querySelector("[data-part=bar]"));
+            const light = c => { const p = document.createElement("canvas").getContext("2d"); p.fillStyle = c; p.fillRect(0, 0, 1, 1);
+                const v = Array.from(p.getImageData(0, 0, 1, 1).data).slice(0, 3).map(n => { n /= 255; return n <= .04045 ? n / 12.92 : ((n + .055) / 1.055) ** 2.4; });
+                return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
+            const a = light(s.backgroundColor), b = light(s.color); return (Math.max(a, b) + .05) / (Math.min(a, b) + .05); }'''
+        for path in SAMPLES:
+            page = self.open(path)
+            for scheme in ('light', 'dark'):
+                with self.subTest(path.parent.name, scheme=scheme):
+                    page.emulate_media(color_scheme=scheme)
+                    page.wait_for_timeout(100)
+                    self.assertGreaterEqual(page.evaluate(contrast), 4.5)
+
+    def test_a_page_whose_server_is_gone_says_so(self):
+        page = self.open(SAMPLES[0])
+        page.route('**/feed', lambda route: route.abort())
+        page.evaluate('document.dispatchEvent(new Event("visibilitychange"))')
+        page.get_by_text('This feed has closed').wait_for(timeout=8000)
+
     def test_a_failed_save_is_said_above_whatever_the_interface_has_open(self):
         for path in SAMPLES:
             with self.subTest(path.parent.name):
