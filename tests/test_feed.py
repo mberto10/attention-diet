@@ -2,7 +2,7 @@
 import unittest
 from unittest.mock import patch
 
-from helpers import ROOT
+from helpers import NOW, ROOT
 import common
 import feed
 import item_identity as identity
@@ -23,7 +23,7 @@ class FeedParseTests(unittest.TestCase):
 
         def read(items, seen=()):
             with patch.object(feed, 'download', return_value=('<rss><channel><title>T</title>' + ''.join(items) + '</channel></rss>').encode()):
-                return [(e['title'], e['author']) for e in feed.fetch_url('https://a.example/feed', 1, seen)['entries']]
+                return [(e['title'], e['author']) for e in feed.fetch_url('https://a.example/feed', 1, seen, now=NOW + 86400 * 2)['entries']]
         old = [item(3, '15'), item(2, '12'), item(1, '10')]
         self.assertEqual(read(old), [('Story 3', 'The Paper')])
         self.assertEqual(read(old, {'https://a.example/3'}), [])
@@ -36,7 +36,7 @@ class FeedParseTests(unittest.TestCase):
 
         def read(read_before):
             with patch.object(feed, 'download', return_value=body):
-                got = feed.fetch_url('https://a.example/feed', 5, {'https://a.example/3'}, read_before=read_before)
+                got = feed.fetch_url('https://a.example/feed', 5, {'https://a.example/3'}, now=NOW + 86400, read_before=read_before)
             return [e['title'] for e in got['entries']]
         self.assertEqual(read(False), ['Story 2', 'Story 1'])
         self.assertEqual(read(True), [])

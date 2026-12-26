@@ -52,6 +52,8 @@
         "Copied for your agent. Paste it into your agent chat and say what should change.");
     });
   }
+  // While a change is reviewed, a theme's own CSS steps aside: someone else's styling must not hide what the reader agrees to.
+  function plainly(on) { byId("theme-css").media = on && document.body.dataset.view === "contract" && !byId("contract-list").hidden ? "not all" : ""; }
   function backToStreams() {
     byId("contract-list").hidden = true;
     byId("contract-map").hidden = false;
@@ -320,6 +322,7 @@
       discard.hidden = go.hidden = !n;
       go.disabled = busy;
       go.textContent = reviewing ? "Save" : "Review";
+      plainly(reviewing);
     }
     function changed(wait) {
       clearTimeout(timer);
@@ -361,6 +364,7 @@
     var sub = byId("contract-sub");
     byId("contract-list").hidden = true;
     byId("contract-map").hidden = false;
+    plainly(false);
     fetch("/contract").then(function (r) { if (!r.ok) throw new Error(); return r.json(); }).then(function (body) {
       streams(body);
       var read = body.lists.reduce(function (s, l) { return s + l.judged; }, 0), kept = body.lists.reduce(function (s, l) { return s + l.kept; }, 0);

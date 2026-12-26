@@ -9,13 +9,14 @@ command line for all of it.
 import copy
 from difflib import SequenceMatcher
 import json
+import os
 from pathlib import Path
 import re
 import sys
 import uuid
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # sibling helpers, also when loaded by path
-from common import PLUGIN, digest, home, nonempty, read_json, require, write_json  # noqa: E402
+from common import PLUGIN, digest, home, nonempty, read_json, require, state_home, write_json  # noqa: E402
 import contract as contract_api  # noqa: E402
 import view_sync as views_of  # noqa: E402
 
@@ -29,7 +30,9 @@ def proposal_path(proposal_id):
 def blank(contract_id):
     base = read_json(PLUGIN / 'templates' / 'contract.json')
     base.update(id=contract_id, revision=1)
-    base['memory']['directory'] = '~/.local/state/attention-diet/' + contract_id
+    # A profile of its own (ATTENTION_DIET_STATE) keeps its own memory; the usual one stays readable as ~.
+    base['memory']['directory'] = (str(state_home() / contract_id) if os.environ.get('ATTENTION_DIET_STATE')
+                                   else '~/.local/state/attention-diet/' + contract_id)
     return base
 
 

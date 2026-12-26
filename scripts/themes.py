@@ -79,14 +79,31 @@ CSS_BANNED = ('@import', '@font-face', '@namespace', '@charset', 'url(', 'image-
               'behavior:', '-moz-binding', '<', '\\')
 
 
+# Strings and comments in the order a browser reads them: a quote opened in one never closes in the other.
+CSS_PIECES = re.compile(r'"[^"\n\r\f]*"|' + r"'[^'\n\r\f]*'" + r'|/\*.*?\*/', re.S)
+# A string may be the value of an attribute selector, a font name or grid areas. Anywhere else it can put words on
+# the page (list-style, text-overflow, content) or name something to load.
+CSS_STRING_PLACES = re.compile(r'(?:\[[-\w|]+[~|^$*]?=|(?:^|[{;])(?:font-family|font|grid-template-areas|grid-template|grid):[^{};]*)$')
+
+
 def check_css(css):
-    plain = re.sub(r'/\*.*?\*/', '', css, flags=re.S)
+    plain, end = '', 0
+    for piece in CSS_PIECES.finditer(css):
+        plain += css[end:piece.start()]
+        end = piece.end()
+        if not piece.group().startswith('/*'):
+            require(CSS_STRING_PLACES.search(re.sub(r'\s+', '', plain).lower()),
+                    'css may use quotes only in an attribute selector, a font name or grid areas')
+            require('<' not in piece.group() and '\\' not in piece.group(), 'css may not use < or \\ in quotes')
+            plain += '_'
+    plain += css[end:]
     require('/*' not in plain, 'css has a comment that does not end')
+    require('"' not in plain and "'" not in plain, 'css has a quote that does not end')
     require(plain.count('{') == plain.count('}'), 'css has unbalanced braces')
     packed = re.sub(r'\s+', '', plain).lower()
     for word in CSS_BANNED:
         require(word not in packed, f'css may not use {word}')
-    require(not re.search(r'(?:^|[{;])content:', packed), 'css may not use content: the page says only what the shell wrote')
+    require(not re.search(r'(?<![-\w])content:', packed), 'css may not use content: the page says only what the shell wrote')
 
 
 def check_arrange(arrange):
@@ -106,7 +123,7 @@ def notes(theme):
     if gone:
         out.append("Leaves out of a story's row: " + ', '.join(gone))
     if theme.get('css'):
-        out.append('Carries its own CSS, so the feed asks once more before it saves a rule changed on the page: styling must not hide what the reader agrees to.')
+        out.append('Carries its own CSS. The feed sets it aside while you review a changed rule, so styling cannot hide what you agree to.')
     return out
 
 

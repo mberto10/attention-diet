@@ -37,6 +37,7 @@ import cross_source  # noqa: E402
 import exa_source  # noqa: E402
 import history  # noqa: E402
 import item_identity as identity  # noqa: E402
+import keys  # noqa: E402
 import memory  # noqa: E402
 import sorting  # noqa: E402
 import traces  # noqa: E402
@@ -75,6 +76,17 @@ def read_before(contracts, run, stories):
             if entry.get('status') == 'done' and key in now and then.get(key) == now[key]:
                 found[key] = found.get(key, False) or bool((entry.get('coverage') or {}).get('more_available'))
     return found
+
+
+def waiting(run):
+    """The items the model left unanswered in the last check that asked about them. They are not remembered as
+    read, and a source must not pass over them because it listed newer ones since."""
+    found = set()
+    for earlier in history.run_states(run['id']) if run else []:
+        for entry in earlier['lists'].values():
+            for record in entry['records']:
+                (found.add if record.get('held') == 'No answer' and not record.get('watch') else found.discard)(record['key'])
+    return sorted(found)
 
 
 def new_state(run=None, contract_ids=(), view_id=None, test=False, only=None, now=None, view_file=None, refresh=False,
@@ -131,7 +143,8 @@ def new_state(run=None, contract_ids=(), view_id=None, test=False, only=None, no
     return {'dir': str(folder), 'run': run, 'test': test, 'view': view, 'out': str(out) if out else None, 'started': now,
             'budget': (run or {}).get('budget') or {'usd': 1.0, 'minutes': 10}, 'charged_micro': 0,
             'contracts': {c['id']: c for c in contracts}, 'sources': sources, 'shown': sorted(shown),
-            'shown_stories': stories, 'read_before': read_before(contracts, run, stories), 'lists': lists, 'notices': [], 'lines': {}}
+            'shown_stories': stories, 'read_before': read_before(contracts, run, stories),
+            'waiting': waiting(run), 'lists': lists, 'notices': [], 'lines': {}}
 
 
 def save(state):
@@ -265,7 +278,7 @@ def fetch_list(state, key, seen, runner=None, opener=None, http=None, now=None):
     elsewhere = [a for name, other in thread_of(state, key)['lists'].items() if name != state['lists'][key]['list']
                  for a in adapters.as_list((other.get('fetch') or {}).get('accounts'))]
     return adapters.fetch(source, spec, seen, elsewhere, runner, opener, now, http, key in state['read_before'],
-                          state['read_before'].get(key, False))
+                          state['read_before'].get(key, False), frozenset(state.get('waiting', ())))
 
 
 def read_ahead(state, pool, runner=None, opener=None, http=None, now=None):
@@ -307,6 +320,7 @@ def read_python_list(state, key, runner=None, opener=None, http=None, now=None, 
     entry['charged_micro'] = entry.get('charged_micro', 0) + got['charged_micro']
     entry['checked_at'] = time.time() if now is None else now
     entry['coverage'] = got['coverage']
+    state.setdefault('listed', []).extend(got.get('listed', ()))
     coverage = got['coverage']
     for failure in adapters.coverage_failures(coverage):
         state['notices'].append(f'{key}: {failure}')
@@ -415,8 +429,14 @@ def collect(state, runner=None, opener=None, http=None, now=None, progress=lambd
             entry['status'] = 'agent'
 
 
+def unjudged(state):
+    """{items, why} when the decision model left items unanswered: the sources were read, and nothing fits is not true."""
+    errors = [error for entry in state['lists'].values() for error in entry.get('errors') or []]
+    return {'unjudged': {'items': len(errors), 'why': keys.why_unanswered(errors)}} if errors else {}
+
+
 def summary(state):
-    return {'dir': state['dir'], 'test': state['test'],
+    return {'dir': state['dir'], 'test': state['test'], **unjudged(state),
             'agent_tasks': [e['task'] for e in state['lists'].values() if e['status'] == 'agent'],
             'lists': {k: {'status': e['status'], 'looked_at': len(e['records']),
                           'kept': sum(r['kept'] for r in e['records']), **({'reason': e['reason']} if e.get('reason') else {})}
@@ -602,7 +622,9 @@ def render(state, lines=None, http=None, now=None):
     return result
 
 
-REFRESH_MEMORY_DAYS = 14
+# Longer than the longest window a stream can have (60 days), so a dated item is out of reach before it is forgotten.
+# An item its feed still lists is remembered anew at every Refresh: a feed without dates can hold one for years.
+REFRESH_MEMORY_DAYS = 90
 
 
 def refreshed_path(run_id):
@@ -687,7 +709,8 @@ def finish_refresh(state, now, http=None):
     # a watch is remembered by the pages it showed, as in memory: the same news is not new twice
     watched = {page['key']: now for e in state['lists'].values() for r in e['records']
                if r['kept'] and r.get('watch') for page in r['watch']['pages']}
-    write_json(refreshed_path(state['run']['id']), {**before, **judged, **watched})
+    listed = {key: now for key in state.pop('listed', []) if key in before}
+    write_json(refreshed_path(state['run']['id']), {**before, **listed, **judged, **watched})
     state['agent_only'] = state.get('refresh') == 'agent'
     state['refresh'] = 'done'
     save(state)
@@ -732,6 +755,7 @@ def main():
                 if run and not state['test'] and state['view'].get('target') == 'server':
                     skip_refreshed(state)  # the feed holds these already: a check brings what is new
                 collect(state)
+                state.pop('listed', None)  # only a Refresh remembers what a feed still lists
             save(state)
             result = summary(state)
             if not state['test']:  # labels exported with Tune preferences since the last run

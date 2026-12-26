@@ -21,6 +21,7 @@ from datetime import date, datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import hmac
 import json
+import os
 from pathlib import Path
 import secrets
 import signal
@@ -31,11 +32,12 @@ from urllib.parse import urlsplit
 import urllib.request
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # sibling helpers, also when loaded by path
-from common import digest, read_json, require, state_home, write_json  # noqa: E402
+from common import PLUGIN, digest, read_json, require, state_home, write_json  # noqa: E402
 import adapters  # noqa: E402
 import contract as contract_api  # noqa: E402
 import contract_view  # noqa: E402
 import editor as editor_api  # noqa: E402
+import keys  # noqa: E402
 import labels as labels_api  # noqa: E402
 import pipeline  # noqa: E402
 import history  # noqa: E402
@@ -47,6 +49,7 @@ import usage  # noqa: E402
 import views  # noqa: E402
 
 MAX_BODY = 64 * 1024
+VERSION = read_json(PLUGIN / '.claude-plugin' / 'plugin.json')['version']  # as this server started, not as the folder is now
 POLICY = ("default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; font-src data:; "
           'img-src data: ' + ' '.join('https://' + host for host in views.IMAGE_HOSTS) + '; '
           "base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
@@ -81,7 +84,8 @@ def iso(seconds):
 
 def coverage(contracts, view, states):
     """Report each configured source list by the last run that tried to read it, with its last success. `current` says
-    whether that was the newest run: a Refresh in the feed and one made from a chat each read their own streams."""
+    whether that was the newest run: a Refresh in the feed and one made from a chat each read their own streams.
+    `unjudged` counts the items of a source that was read but whose items the model did not answer: not the site's fault."""
     rows = []
     for ident, contract in contracts.items():
         for thread, spec in contract['coverage_threads'].items():
@@ -96,6 +100,7 @@ def coverage(contracts, view, states):
                 checked = None
                 reason = None
                 current = False
+                unjudged = more = 0
                 for state in reversed(states):
                     item = state['lists'].get(key)
                     if not item or (is_agent and item.get('reason') == refresh_api.NEEDS_AGENT):
@@ -105,6 +110,11 @@ def coverage(contracts, view, states):
                         result = 'unavailable'
                     if status is None:
                         status, current = result, state is states[-1]
+                        more = bool((item.get('coverage') or {}).get('more_available'))
+                        if result == 'partial' and item.get('errors'):
+                            unjudged, reason = len(item['errors']), keys.why_unanswered(item['errors'])
+                            if not adapters.coverage_failures(item.get('coverage') or {}):
+                                status = 'unjudged'
                         if result in ('unavailable', 'failed', 'skipped') and item.get('reason'):
                             reason = item['reason']
                     if result == 'checked':
@@ -112,7 +122,8 @@ def coverage(contracts, view, states):
                         break
                 row = {'name': section['label'] if section['from'] == key else section['label'] + ' / ' + name,
                        'source': spec['source'], 'service': source['service'], 'label': adapters.display(source),
-                       'agent': is_agent, 'status': status or 'skipped', 'checked': checked, 'current': current}
+                       'agent': is_agent, 'status': status or 'skipped', 'checked': checked, 'current': current,
+                       **({'unjudged': unjudged} if unjudged else {}), **({'more': True} if more else {})}
                 if status is None and is_agent:
                     reason = 'Read in your chat'
                 if reason:
@@ -172,6 +183,9 @@ class Feed:
             host.update(preview=self.preview, copy=self.copy, refresh=False, last_checked=None)
         else:
             host['coverage'] = coverage(contracts, view, past)
+            unjudged = [row for row in host['coverage'] if row.get('unjudged')]
+            if unjudged:
+                host['unjudged'] = {'items': sum(row['unjudged'] for row in unjudged), 'why': unjudged[0]['reason']}
             host['schedule'] = self.schedule.read()['mode']
             host['usage'] = True
             host['contract'] = True
@@ -339,7 +353,8 @@ class Feed:
     def automatic(self, opened=False):
         if self.preview or self.schedule.read()['mode'] == 'off':
             return False
-        past = [s for s in history.run_states(self.run['id']) if not s.get('agent_only')]  # those read other streams
+        # a chat's Refresh read other streams, and a check that reached nothing was none
+        past = [s for s in history.run_states(self.run['id']) if not s.get('agent_only') and not refresh_api.reached_nothing(s)]
         return self.refresh(automatic=True, opened=opened, last_run=past[-1]['started'] if past else None)
 
     def refresh(self, automatic=False, opened=False, last_run=None):
@@ -350,7 +365,8 @@ class Feed:
         def progress(message):
             self.progress = message
 
-        def work():
+        def work(before):
+            missed = True
             try:
                 run = contract_api.load('run', self.run['id'])
                 if self.refresher:
@@ -360,8 +376,13 @@ class Feed:
                     result = pipeline.refresh(run, connected=lambda state: refresh_api.connect(state, target, progress),
                                               progress=progress)
                 self.refreshed = {'kept': result.get('kept'), 'notices': result.get('notices', [])}
+                missed = 'dir' in result and refresh_api.reached_nothing(pipeline.load_state(result['dir']))
             except Exception as error:  # noqa: BLE001  whatever a source or the model raised: shown, not fatal
                 self.refreshed = {'error': str(error)}
+            if missed:
+                self.schedule.missed(self.clock(), before)
+            else:
+                self.schedule.reached()
 
         with self.lock:
             if self.refresh_status()['running']:
@@ -369,9 +390,10 @@ class Feed:
             now = self.clock()
             if automatic and not self.schedule.due(now, opened, last_run):
                 return False
+            before = self.schedule.read()['last']
             self.schedule.mark(now)
             self.progress = 'Checking sources'
-            self.refreshing = threading.Thread(target=work, daemon=True)
+            self.refreshing = threading.Thread(target=work, args=(before,), daemon=True)
             self.refreshing.start()
             return True
 
@@ -493,16 +515,17 @@ def known_ports():
 
 
 def open_already(run_id, view_id, port):
-    """Whether this very feed answers at that port: the same run, view and state home."""
+    """What answers at that port, if it is this very feed: the same run, view and state home. Else None."""
     try:
         with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(f'http://127.0.0.1:{port}/whoami', timeout=2) as answer:
-            return json.loads(answer.read(2000)) == whoami(run_id, view_id)
-    except (OSError, ValueError):
-        return False
+            found, own = json.loads(answer.read(2000)), whoami(run_id, view_id)
+            return found if all(found.get(k) == own[k] for k in ('run', 'view', 'state')) else None
+    except (OSError, ValueError, AttributeError):
+        return None
 
 
 def whoami(run_id, view_id):
-    return {'run': run_id, 'view': view_id, 'state': digest(str(state_home().resolve()))}
+    return {'run': run_id, 'view': view_id, 'state': digest(str(state_home().resolve())), 'version': VERSION, 'pid': os.getpid()}
 
 
 def serve(run_id, view_id, port=0, preview=None, launch=False, sample=None, copy=False):
@@ -511,10 +534,15 @@ def serve(run_id, view_id, port=0, preview=None, launch=False, sample=None, copy
     name, server = f'{run_id}/{view_id}', None
     last = None if preview or port else known_ports().get(name)
     if last:
-        if open_already(run_id, view_id, last):
+        found = open_already(run_id, view_id, last)
+        if found:
             url = f'http://127.0.0.1:{last}/'
             print(url, flush=True)
             print('This feed is already open at this address.', file=sys.stderr)
+            if found.get('version') != VERSION:
+                process = f' (process {found["pid"]})' if isinstance(found.get('pid'), int) else ''
+                print(f'It still runs version {found.get("version") or "2.81 or earlier"}, and {VERSION} is installed. '
+                      f'Stop that server{process} and open the feed again to use the new one.', file=sys.stderr)
             if launch:
                 import webbrowser
                 webbrowser.open(url)

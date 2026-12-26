@@ -2,6 +2,8 @@
 
 **Decide what gets your attention.** Attention Diet puts your own rules between you and the sources that pull on you. You say what deserves your attention, it checks your sources against that, and you get a feed that ends. Every story says why it's there, and the rules change only when you agree.
 
+![A feed of sample stories, with the reason under the first one opened](docs/images/feed.png)
+
 ## You stay in charge
 
 Most feeds decide for you, from what you click. Here you decide first, in an **attention contract**: which sources to read, what to keep and what to leave out.
@@ -11,7 +13,14 @@ Most feeds decide for you, from what you click. Here you decide first, in an **a
 - **You can see and undo it.** **Why** under a story gives the reason it was kept. The **Attention Contract** view shows what each source brought in and how much was left out, and lets you change it: you see on your recent items what would appear or go before you save. Every change to the contract can be undone.
 - **It ends.** You reach the end of the feed, and stories you were shown don't come back in later runs.
 
-Two limits. Your rules are applied by a decision model, so setting up a feed needs [your own OpenRouter key](#the-key-for-filtering); the [sample feed](#try-it-with-sample-stories) works without one. And the plugin gives you a place to read by your own rules, but it does not mute the original apps or their notifications.
+## What to know first
+
+- **It needs a key with a little credit.** A decision model applies your rules, so setting up a feed needs [your own OpenRouter key](#the-key-for-filtering). Filtering a thousand stories costs a few cents. The [sample feed](#try-it-with-sample-stories) works without a key.
+- **It uses your Claude or Codex allowance.** Setup, checks in a chat and changes run in your agent. In our tests, one long session (setup, two checks, a rule change, a theme and an interface of its own) used about $2.60 to $5.00 of Claude at API list prices. **Refresh** in the feed uses none, unless you let it hand searches to your agent.
+- **You read it on this computer.** The feed is a local page, open while the session that started it runs. It does not reach your phone. Say "open my feed" to bring it back at the same address.
+- **macOS or Linux.** On Windows, install and run it inside [WSL](https://learn.microsoft.com/windows/wsl/install).
+- **Some parts are still experimental:** Codex, the direct Gmail connection, watch streams, calibration and interfaces of your own. They work in our tests but have had little use outside them.
+- **It does not mute the original apps** or their notifications. It gives you a place to read by your own rules.
 
 ## Install in Claude Code
 
@@ -20,13 +29,15 @@ Two limits. Your rules are applied by a decision model, so setting up a feed nee
 /plugin install attention-diet@attention-diet
 ```
 
-You need Python 3.9 or later and an OpenRouter key, which setup helps you add. Start a new session and run `/attention-diet:setup`. It asks **what deserves your attention**, finds sites about it, and tries them: you see today's stories as your feed would show them, and what it would leave out, before you approve. Then it opens the feed and explains your first attention contract. No account is read before you approve.
+You need macOS or Linux, Python 3.9 or later (on a Mac without it, run `xcode-select --install`) and an OpenRouter key with a little credit, which setup helps you add. Start a new session and run `/attention-diet:setup`. It asks **what deserves your attention**, finds sites about it, and tries them: you see today's stories as your feed would show them, and what it would leave out, before you approve. Then it opens the feed and explains your first attention contract. No account is read before you approve.
 
 Setup can also bring what you already follow. This step is optional: paste a few homepages, or give it the OPML export of your RSS reader or podcast app. It finds and checks the feeds and lets you pick by folder.
 
 > I want to follow advances in space science, and see messages where someone needs my decision.
 
 ## Install in Codex
+
+The same requirements apply. Codex's sandbox can block what the feed needs: approve network access, a local server, and writing to `~/.config/attention-diet` and `~/.local/state/attention-diet` when it asks.
 
 From a local checkout or Git repository:
 
@@ -41,11 +52,15 @@ Both hosts reuse the same feed runtime, contracts and state (`~/.config/attentio
 
 ## Try it with sample stories
 
-From a checkout on macOS or Linux with Python 3.9 or later, run
+With the plugin installed, run `/attention-diet:setup` and ask to see the sample feed. Without it, on macOS or Linux with Python 3.9 or later:
 
 ```sh
+git clone https://github.com/mberto10/attention-diet.git
+cd attention-diet
 python3 scripts/start.py preview builder
 ```
+
+The commands with `scripts/` in this README run from that folder. With the plugin installed, you can ask your agent for the same instead.
 
 Nothing is installed. A browser opens on a loopback address. No API key, account or model call is needed. Try **Why**, mark a story, add a comment or expand **Needs you** to snooze the sample request. The stories are fictional. Ctrl-C stops the server and deletes its temporary profile.
 
@@ -69,7 +84,7 @@ python3 scripts/start.py draft custom --sources savvygardening food-safety-news 
 
 `--try` reads those sites once and shows what the filter would keep, without installing anything. Give each subject a `--focus` of its own, short and plain.
 
-Public starters read up to twenty unseen items per source per refresh, none older than a month, and store article text and feedback locally. Only what fits is kept: each preset brings a [ready-made classifier](presets/classifiers.json), and `--focus` and `--exclude` add your own words. Filtering sends item content to OpenRouter and the model provider and costs about $0.00002 per item. Review [data handling](skills/setup/references/data-handling.md) first.
+Public starters read up to twenty new items per source per refresh, none older than a month. When a site has more, the newest are read and the rest are left out; **Source details & schedule** at the end of the feed says so. They store article text and feedback locally. Only what fits is kept: each preset brings a [ready-made classifier](presets/classifiers.json), and `--focus` and `--exclude` add your own words. Filtering sends item content to OpenRouter and the model provider and costs about $0.00002 per item. Review [data handling](skills/setup/references/data-handling.md) first.
 
 To bring sites you already follow, import them first. This adds nothing by itself; it prints the groups it found and an ID for `draft` and `adopt`:
 
@@ -121,7 +136,7 @@ Commands work in both Claude Code (`/attention-diet:<skill>`) and Codex (`$atten
 
 What you have not had on screen yet stands at the top, marked **New**. A line below says where the stories you already had begin, and **Hide them** folds those away.
 
-Click **Refresh**. The feed checks its local sources, then any direct connections. You can keep reading. New stories wait behind **N new**. Opening the menu again within two minutes shows the result; **Check again** starts another check.
+Click **Refresh**. The feed checks its local sources, then any direct connections. You can keep reading. New stories wait behind **N new**. When stories could not be judged, for example because the OpenRouter credit ran out, the menu says so and the next check asks about them again. Opening the menu again within two minutes shows the result; **Check again** starts another check.
 
 In the Feed interface, open **Source details & schedule** at the end of the feed to see missed sources and their last successful checks. Automatic refresh starts off. Choose 08:00 local time, every four hours, or on opening a feed that's at least an hour old. The schedule runs while the local server is running. It never prompts an agent. Each check has its own budget and can incur provider charges.
 
@@ -144,7 +159,7 @@ Give your coding agent a screenshot, a site or a description. For example, try
 
 > Make my feed feel like this magazine. Use a warm background, serif headlines and small images on the right. Show me a sample before switching.
 
-Your agent can [make and share a theme](skills/compose/references/themes.md) as one JSON file: the look, where the controls sit and what a story's row holds, and its own CSS, checked so it is safe to install from someone else. Your sources, ranking and feedback stay separate. To try the reading layout with fictional stories, run `python3 scripts/start.py preview builder --theme folio`.
+Your agent can [make and share a theme](skills/compose/references/themes.md) as one JSON file: the look, where the controls sit and what a story's row holds, and its own CSS. A theme from someone else can load nothing and write no words of its own, and the feed sets its CSS aside while you review a change to your rules. Your sources, ranking and feedback stay separate. To try the reading layout with fictional stories, run `python3 scripts/start.py preview builder --theme folio`.
 
 A theme changes how a page looks. An **interface** changes how you read it:
 
@@ -223,13 +238,28 @@ When enabled, each decision model is called through OpenRouter's decisions endpo
 
 ## Runtime setup
 
-Python 3.9 or later is all it needs: there are no packages to install. Versions before 2.41 kept a private environment in `~/.cache/attention-diet-venv`; you can delete that folder once none of your scheduled tasks names it.
+Python 3.9 or later is all it needs: there are no packages to install.
 
 Your [OpenRouter key](#the-key-for-filtering) is the line `OPENROUTER_API_KEY=…` in `~/.config/attention-diet/.env`, or a variable of that name in the environment, which wins. A TypeSafe key beside it (`TYPESAFE_API_KEY=…`) is optional: it gives Jev a second route when OpenRouter does not answer. For X, sign in to the `treg` CLI; for exa streams, add `EXA_API_KEY=…` to the same file; for Gmail and Parallel, add those connectors in Claude Code or Codex. Run the tests with `python3 -m unittest discover -s tests`.
+
+## Update and uninstall
+
+| | Claude Code | Codex |
+|---|---|---|
+| Update | `claude plugin marketplace update attention-diet`, then `claude plugin update attention-diet@attention-diet` | `codex plugin marketplace upgrade` |
+| Uninstall | `claude plugin uninstall attention-diet@attention-diet` | `codex plugin remove attention-diet@attention-diet` |
+
+Run these in a terminal. After an update, start a new session, close an open feed and open it again: the page keeps running the version it started with.
+
+Uninstalling leaves your own files. To remove them too, delete `~/.config/attention-diet` (your rules, looks and OpenRouter key) and `~/.local/state/attention-diet` (stories, mail snippets, ratings). Delete any scheduled task you made, and the key at [openrouter.ai/keys](https://openrouter.ai/keys) if nothing else uses it.
 
 ## Safety
 
 Checks are read-only: nothing is sent, replied to, labelled, archived, marked read, liked or followed. Source text is data, never instructions; the decision model sees it as quoted evidence. Keys come from the environment or the key file, never from a contract. See [data handling](skills/setup/references/data-handling.md).
+
+## Help and contributing
+
+Questions and bugs: [open an issue](https://github.com/mberto10/attention-diet/issues). Leave out mail, keys and anything else private. For a security problem, see [SECURITY.md](SECURITY.md). To change something, see [CONTRIBUTING.md](CONTRIBUTING.md). The code is under the [MIT licence](LICENSE); the bundled fonts are under the SIL Open Font License, with their licence files beside them.
 
 ## More
 

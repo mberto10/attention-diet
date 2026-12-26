@@ -10,6 +10,7 @@ import getpass
 import json
 import os
 from pathlib import Path
+import re
 import shlex
 import sys
 
@@ -65,6 +66,19 @@ def status_of(error):
     if isinstance(error, (classify.Busy, OSError)):
         return 'unreachable', 'OpenRouter could not be reached or is busy. This says nothing about the key. Check the connection and try again in a minute.'
     return 'failed', 'OpenRouter took the key, but the decision model gave no usable answer. Try again in a minute.'
+
+
+def why_unanswered(errors):
+    """One plain sentence for the reader when a check could not judge its items, from what the calls answered."""
+    codes = [int(m.group(1)) for m in (re.search(r' answered (\d{3})\b', error) for error in errors) if m]
+    for code in (402, 401, 403):
+        if code in codes:
+            return status_of(classify.Refused('', code))[1]
+    if any(f'{classify.KEY_ENV} is not set' in error for error in errors):
+        return 'There is no OpenRouter key any more. Ask your agent to check the key of your feed.'
+    if any('budget was spent' in error for error in errors):
+        return 'This check reached its budget first. The next one asks about the rest.'
+    return 'The decision model did not answer. The next check asks again.'
 
 
 def check(http=None):
