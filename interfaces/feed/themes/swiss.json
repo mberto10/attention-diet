@@ -1,0 +1,40 @@
+{
+  "schema": "attention-theme/1",
+  "id": "swiss",
+  "name": "Swiss",
+  "layout": {
+    "width": 880,
+    "padding": 20,
+    "avatar": "none",
+    "media": "inline",
+    "radius": 0,
+    "actions": "grouped"
+  },
+  "type": {
+    "font": "system",
+    "size": 22,
+    "weight": 700,
+    "lineHeight": 1.2,
+    "metadata": "normal"
+  },
+  "light": {
+    "background": "#ffffff",
+    "text": "#0a0a0a",
+    "muted": "#55555a",
+    "line": "#0a0a0a",
+    "accent": "#d8121b"
+  },
+  "dark": {
+    "background": "#0a0a0a",
+    "text": "#ffffff",
+    "muted": "#b4b4ba",
+    "line": "#ffffff",
+    "accent": "#ff5a5f"
+  },
+  "arrange": {
+    "sidebar": "left",
+    "labels": "hover",
+    "action_labels": "text"
+  },
+  "css": ":root { --column: 1200px !important; }\n[data-part=\"column\"] { border: 0; }\n[data-part=\"feed\"] > div > [data-part=\"story\"] { font-family: \"Helvetica Neue\", Helvetica, Arial, sans-serif; padding: 20px 24px 14px; border: 0; border-top: 3px solid var(--line); }\n[data-part=\"feed\"] > div > [data-part=\"story\"] [data-part=\"title\"] { font-family: \"Helvetica Neue\", Helvetica, Arial, sans-serif; font-size: 26px; line-height: 1.06; letter-spacing: -0.03em; margin: 6px 0; }\n[data-part=\"feed\"] > div > [data-part=\"story\"] [data-part=\"detail\"] { font-size: 15px; line-height: 1.4; }\n/* the first story is the poster */\n[data-part=\"feed\"] > div > [data-part=\"story\"]:first-of-type { --text: #fff; --muted: #fff; --line: rgba(255, 255, 255, 0.34); --chip: rgba(255, 255, 255, 0.18); --plus: #8df5cf; --minus: #ffb3d2; --why: #ffdc94; --plus-soft: rgba(255, 255, 255, 0.16); --minus-soft: rgba(255, 255, 255, 0.16); --why-soft: rgba(255, 255, 255, 0.16); --accent-soft: rgba(255, 255, 255, 0.16); --accent: #fff; border: 0; padding: 30px 30px 250px; color: #fff; background: radial-gradient(circle at calc(100% - 130px) 100%, #fff 0 110px, transparent 111px), radial-gradient(circle at calc(100% - 170px) calc(100% + 20px), #0a0a0a 0 215px, transparent 216px), #d90512; }\n[data-part=\"feed\"] > div > [data-part=\"story\"]:first-of-type [data-part=\"title\"] { font-size: clamp(38px, 5.2vw, 68px); line-height: 0.94; letter-spacing: -0.05em; margin: 14px 0 16px; }\n[data-part=\"feed\"] > div > [data-part=\"story\"]:first-of-type [data-part=\"detail\"] { font-size: 18px; max-width: 460px; }\n[data-part=\"since\"] { border: 0; border-top: 3px solid var(--line); }\n@media (min-width: 900px) {\n[data-part=\"feed\"] > div { display: grid; grid-template-columns: 1.5fr 1fr; }\n[data-part=\"feed\"] > div > [data-part=\"story\"]:first-of-type { grid-row: span 3; min-height: 700px; }\n[data-part=\"feed\"] > div > [data-part=\"story\"]:nth-of-type(2) { border-top-color: transparent; }\n[data-part=\"since\"] { grid-column: 1 / -1; }\n}\n"
+}

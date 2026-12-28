@@ -47,6 +47,7 @@
 .rail button[hidden] { display: none !important; }  /* a control the host does not offer stays out, whatever the theme lays out */
 [data-action-labels="icons"] .acts .act span { display: none; }
 [data-action-labels="text"] .acts .act svg { display: none; }
+[data-action-labels="text"] .acts .act span { display: inline; }  /* on a phone too, where the row otherwise keeps its icons only */
 [data-figures="hidden"] .actions .figs { display: none; }
 @media (min-width: 780px) {
   /* a name beside every control, always */

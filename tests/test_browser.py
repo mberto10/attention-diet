@@ -266,6 +266,30 @@ class BrowserTests(FeedbackRun):
         self.assertEqual(page.evaluate('document.getElementById("theme-css").textContent'), '')
         self.assertEqual(self.errors, [])
 
+    def test_every_bundled_theme_keeps_the_whole_feed_in_reach(self):
+        """A design may lay stories out as posters or cards. It may not lose a story, a request, a button or a view."""
+        for theme in themes.library(local=False)['items']:
+            for width, mode in ((1280, 'light'), (1280, 'dark'), (390, 'dark')):
+                with self.subTest(theme=theme['id'], width=width, mode=mode):
+                    themes.select({'id': theme['id'], 'mode': mode}, 'feed')
+                    page = self.open(width)
+                    self.assertEqual(page.evaluate('[document.documentElement.dataset.theme, document.documentElement.scrollWidth <= innerWidth]'), [mode, True])
+                    stories = page.locator('#ranked [data-part="story"]')
+                    self.assertEqual([stories.nth(i).is_visible() for i in range(stories.count())], [True] * stories.count())
+                    page.evaluate('document.getElementById("requests").hidden = false')
+                    self.assertTrue(page.locator('[data-part="needs"] summary').is_visible())
+                    first = stories.first
+                    self.assertEqual(first.locator('.acts .act').evaluate_all('''nodes => nodes.filter(n => n.offsetWidth)
+                        .filter(n => ![...n.children].some(c => c.getBoundingClientRect().width > 0)).map(n => n.dataset.a)'''), [], 'a blank button')
+                    first.locator('[data-a="rate"]').click()
+                    first.locator('[data-a="plus"]').wait_for()
+                    for view in ('contract', 'usage'):
+                        page.click(f'[data-control="{view}"]')
+                        page.locator(f'[data-part="{view}"] h1').wait_for()
+                    self.assertTrue(page.evaluate('document.documentElement.scrollWidth <= innerWidth'))
+                    page.context.close()
+        self.assertEqual(self.errors, [])
+
     def test_a_stream_is_changed_previewed_saved_and_undone_on_the_page(self):
         page = self.open()
         page.click('[data-control="contract"]')

@@ -19,7 +19,7 @@ class ThemeTests(Homes):
     def test_create_edit_apply_and_reset_without_a_contract(self):
         initial = self.command('list')
         self.assertEqual((initial['id'], initial['mode']), ('timeline', 'system'))
-        self.assertEqual(list(initial['items']), ['timeline', 'desk', 'folio', 'index'])
+        self.assertEqual(list(initial['items']), ['timeline', 'aurora', 'cutout', 'desk', 'folio', 'gallery', 'index', 'swiss'])
         self.assertFalse(self.home.exists())
         path = self.home / 'themes' / 'weekend.json'
         self.assertEqual(self.command('new', 'weekend', '--from', 'folio'), {'file': str(path)})
