@@ -13,6 +13,8 @@
   <a href="skills/setup/references/data-handling.md">What leaves your computer</a>
 </p>
 
+https://github.com/user-attachments/assets/be5c2722-f425-40c6-8d0f-68b3db2170c3
+
 <p align="center"><sub>The film, 95 seconds, with sound. Its stories, scores and ratings are fictional.</sub></p>
 
 ## How it works
