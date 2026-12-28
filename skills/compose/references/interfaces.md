@@ -21,7 +21,7 @@ Then hold the idea against these questions. A no means looking further.
 
 When the reader has not settled on a direction, describe two or three ideas that differ in structure, in a sentence each, and let them choose. When asked for versions, build each as its own interface so all can be opened.
 
-Choose the type and colours for the idea. Set headlines at the size the idea needs, not at a safe one. The plugin has Newsreader (weight 200 to 800, roman and italic) and IBM Plex Sans (100 to 700), and Archivo, whose letters also change width (`font-stretch` 62% to 125%, weight 100 to 900, `plugin:playbill/archivo.woff2`); other fonts go beside the layout when their licence allows it. Draw with CSS, SVG or canvas from the story itself, for example seeded by its `key`, so it is the same tomorrow.
+Choose the type and colours for the idea. Set headlines at the size the idea needs, not at a safe one. The plugin has Newsreader (weight 200 to 800, roman and italic) and Attention Sans (100 to 700, a smaller cut of IBM Plex Sans), and Archivo, whose letters also change width (`font-stretch` 62% to 125%, weight 100 to 900, `plugin:playbill/archivo.woff2`); other fonts go beside the layout when their licence allows it. Draw with CSS, SVG or canvas from the story itself, for example seeded by its `key`, so it is the same tomorrow.
 
 ## 2. Make it
 
@@ -76,7 +76,7 @@ What every interface keeps:
 - Each request and story can be reached, opened, rated or settled, also by keyboard and on a phone. What opens a story is a button (or has its role and keys) and carries `data-open`. A story's own element carries `data-part="story"`.
 - Links to the source are `https`, with `target="_blank" rel="noopener noreferrer"`. Source text goes in through `el` or `textContent`. `innerHTML` is only for drawings you generate without any of a story's words.
 - The feed's order is the ranking. Grouping by source or time is fine, with the order kept inside each group. Do not sort by likes, dates or your own score.
-- Nothing comes from the network. Fonts and pictures sit beside the layout as `url(./type.woff2)`, or come from the plugin as `url(plugin:newspaper/fonts/plex-sans.woff2)`, `newsreader-roman.woff2` and `newsreader-italic.woff2`, each in an `@font-face`.
+- Nothing comes from the network. Fonts and pictures sit beside the layout as `url(./type.woff2)`, or come from the plugin as `url(plugin:newspaper/fonts/attention-sans.woff2)`, `newsreader-roman.woff2` and `newsreader-italic.woff2`, each in an `@font-face`.
 - To take themes, use `--bg`, `--ink`, `--muted`, `--line`, `--card`, `--accent`, `--on-accent`, `--serif`, `--sans` and `--weight` and do not set them. A look of its own uses other names and covers dark mode if it should have one.
 
 ## 3. Look at it

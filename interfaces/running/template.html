@@ -2,14 +2,14 @@
 <style>
 @font-face{font-family:Newsreader;font-weight:200 800;src:url(plugin:newspaper/fonts/newsreader-roman.woff2)}
 @font-face{font-family:Newsreader;font-style:italic;font-weight:200 800;src:url(plugin:newspaper/fonts/newsreader-italic.woff2)}
-@font-face{font-family:Plex;font-weight:100 700;src:url(plugin:newspaper/fonts/plex-sans.woff2)}
+@font-face{font-family:AttentionSans;font-weight:100 700;src:url(plugin:newspaper/fonts/attention-sans.woff2)}
 :root{--paper:#DDE3EA;--type:#0E1526;--hot:#C62A10;--soft:#4A556B}
 @media (prefers-color-scheme:dark){:root{--paper:#0D1220;--type:#DFE6F2;--hot:#FF7A5C;--soft:#93A0B8}}
 body{background:var(--paper);color:var(--type);display:block}
 .flow{padding:clamp(20px,4vw,64px);padding-bottom:30vh;font:400 var(--size)/1.04 Newsreader,serif;font-optical-sizing:auto;letter-spacing:-.028em;hanging-punctuation:first}
 .head{cursor:pointer;scroll-margin-top:32px;font-weight:var(--w);transition:opacity .25s,color .25s;overflow-wrap:anywhere;-webkit-box-decoration-break:clone}
 .head:focus-visible{outline:0;text-decoration:underline;text-decoration-thickness:.05em;text-underline-offset:.1em}
-.from{font:500 max(12px,calc(var(--size)*.17))/1 Plex,sans-serif;letter-spacing:0;color:var(--soft);vertical-align:.95em;margin:0 .7em 0 .5em;white-space:nowrap;transition:opacity .25s}
+.from{font:500 max(12px,calc(var(--size)*.17))/1 AttentionSans,sans-serif;letter-spacing:0;color:var(--soft);vertical-align:.95em;margin:0 .7em 0 .5em;white-space:nowrap;transition:opacity .25s}
 .ask{font-style:italic;color:var(--hot)}
 .head[aria-expanded=true]{color:var(--hot)}
 @media (hover:hover){.flow:has(.head:hover) .head:not(:hover):not([aria-expanded=true]),.flow:has(.head:hover) .from{opacity:.22}}
@@ -17,8 +17,8 @@ body{background:var(--paper);color:var(--type);display:block}
 .more{display:grid;grid-template-columns:minmax(0,34em) minmax(12em,1fr);gap:20px 56px;margin:28px 0 44px;font:400 21px/1.5 Newsreader,serif;letter-spacing:0;animation:open .35s cubic-bezier(.2,.7,.2,1)}
 @keyframes open{from{opacity:0;transform:translateY(-12px)}}
 .more p{margin:0 0 .8em}
-.more .why{font:400 15px/1.5 Plex,sans-serif;color:var(--soft)}
-.side{font:400 15px/1.5 Plex,sans-serif;display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.more .why{font:400 15px/1.5 AttentionSans,sans-serif;color:var(--soft)}
+.side{font:400 15px/1.5 AttentionSans,sans-serif;display:flex;flex-direction:column;align-items:flex-start;gap:6px}
 .side p{color:var(--soft);margin:0 0 6px}
 .side a,.side button{all:unset;cursor:pointer;font-weight:500;padding:3px 0;border-bottom:1.5px solid transparent}
 .side a{border-color:var(--type)}

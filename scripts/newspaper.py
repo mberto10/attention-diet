@@ -14,7 +14,7 @@ from urllib.parse import urlsplit
 
 FONTS = Path(__file__).resolve().parents[1] / 'interfaces' / 'newspaper' / 'fonts'
 FONT_FACES = (('Newsreader', 'normal', 'newsreader-roman.woff2'), ('Newsreader', 'italic', 'newsreader-italic.woff2'),
-              ('Plex Sans', 'normal', 'plex-sans.woff2'))
+              ('Attention Sans', 'normal', 'attention-sans.woff2'))
 UPPER = {'ai', 'llm', 'llms', 'mcp', 'api', 'ui', 'ux', 'gpu', 'tpu'}
 
 
