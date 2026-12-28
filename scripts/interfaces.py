@@ -103,14 +103,17 @@ INCLUDE = re.compile(r'^/\*@include (parts/[a-z0-9-]+\.(?:css|js))\*/$', re.M)
 
 ASSET = re.compile(r'url\((plugin:|\./)([A-Za-z0-9/_-]+\.(woff2|png|jpg|webp|svg))\)')
 ASSET_TYPES = {'woff2': 'font/woff2', 'png': 'image/png', 'jpg': 'image/jpeg', 'webp': 'image/webp', 'svg': 'image/svg+xml'}
+# A bundled file that got a new name, for interfaces readers made before.
+RENAMED = {'newspaper/fonts/plex-sans.woff2': 'newspaper/fonts/attention-sans.woff2'}
 
 
 def with_assets(own, folder):
     """Fonts and pictures an interface names in its CSS, put inside the page, which loads nothing from the network:
-    url(./name.woff2) beside the file, url(plugin:newspaper/fonts/plex-sans.woff2) from the plugin's interfaces."""
+    url(./name.woff2) beside the file, url(plugin:newspaper/fonts/attention-sans.woff2) from the plugin's interfaces."""
     def inline(match):
         base = (PLUGIN / 'interfaces' if match.group(1) == 'plugin:' else Path(folder)).resolve()
-        path = (base / match.group(2)).resolve()
+        name = RENAMED.get(match.group(2), match.group(2)) if match.group(1) == 'plugin:' else match.group(2)
+        path = (base / name).resolve()
         require(base in path.parents and path.is_file(), f'The interface names a file that is not there: {match.group(2)}')
         return f'url(data:{ASSET_TYPES[match.group(3)]};base64,{base64.b64encode(path.read_bytes()).decode()})'
     return ASSET.sub(inline, own)

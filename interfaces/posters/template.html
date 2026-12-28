@@ -1,8 +1,8 @@
 <!-- Posters: a wall with no gaps. The source gives a poster its colours, the story its drawing, the rank its size:
      a dozen large ones, then small ones pasted close together, so a long feed stays a short walk. -->
 <style>
-@font-face{font-family:Plex;font-weight:100 700;src:url(plugin:newspaper/fonts/plex-sans.woff2)}
-body{display:block;background:#101113;font-family:Plex,sans-serif}
+@font-face{font-family:AttentionSans;font-weight:100 700;src:url(plugin:newspaper/fonts/attention-sans.woff2)}
+body{display:block;background:#101113;font-family:AttentionSans,sans-serif}
 .row{display:flex}
 .poster{all:unset;box-sizing:border-box;cursor:pointer;flex:var(--grow) 1 0;min-width:0;height:var(--tall);display:flex;flex-direction:column;background:var(--a);color:var(--b);overflow:hidden;position:relative;container-type:inline-size;transition:flex-grow .5s cubic-bezier(.2,.8,.2,1)}
 @media (hover:hover) and (min-width:761px){.poster:hover{flex-grow:calc(var(--grow)*1.25)}}
@@ -28,7 +28,7 @@ body{display:block;background:#101113;font-family:Plex,sans-serif}
 #page:has(.ask + .ask) .pile .ask h2{font-size:20px;line-height:1.15;letter-spacing:-.02em;margin:4px 0}
 .pile .ask p{font-size:15px;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
 .pile .keys{gap:6px}.pile .keys :is(button,a){padding:10px 11px;font-size:14px}
-[data-part=empty]{color:#F5F5F2;font:700 clamp(34px,6vw,84px)/1 Plex,sans-serif;letter-spacing:-.035em}
+[data-part=empty]{color:#F5F5F2;font:700 clamp(34px,6vw,84px)/1 AttentionSans,sans-serif;letter-spacing:-.035em}
 .keys{display:flex;flex-wrap:wrap;gap:8px}
 .keys button,.keys a{all:unset;box-sizing:border-box;cursor:pointer;min-height:44px;padding:10px 18px;border:2px solid currentColor;font-weight:600;font-size:15px;line-height:20px}
 .keys button[hidden]{display:none}

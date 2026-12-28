@@ -44,6 +44,11 @@ class OwnInterfaceTests(Reading):
         self.assertTrue((interfaces.folder('second') / 'type.woff2').is_file())
         self.assertEqual(interfaces.own('second')['name'], 'Second')
 
+    def test_a_font_the_plugin_renamed_still_reaches_a_layout_made_before(self):
+        before, now = (interfaces.with_assets(f'url(plugin:newspaper/fonts/{name}.woff2)', '.') for name in ('plex-sans', 'attention-sans'))
+        self.assertTrue(now.startswith('url(data:font/woff2;base64,'))
+        self.assertEqual(before, now)
+
     def test_what_cannot_be_made_or_used_is_refused_in_plain_words(self):
         interfaces.new('mine')
         for args, message in ((('posters',), 'already exists'), (('mine',), 'already exists'), (('../x',), 'Not an interface ID'),
