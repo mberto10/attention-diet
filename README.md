@@ -15,7 +15,7 @@
 
 https://github.com/user-attachments/assets/be5c2722-f425-40c6-8d0f-68b3db2170c3
 
-<p align="center"><sub>The film, 95 seconds, with sound. Its stories, scores and ratings are fictional.</sub></p>
+<p align="center"><i>The film: 95 seconds, with sound. Its stories, scores and ratings are fictional.</i></p>
 
 ## How it works
 
@@ -31,7 +31,7 @@ Most feeds decide for you, from what you click. Here you decide first, in an **a
 ## You stay in charge
 
 - **You approve every change.** Clicks are never used. Your ratings teach the contract only when you ask: your agent proposes a better rule, shows what would appear or go, and applies it once you agree.
-- **You can see and undo it.** The **Attention Contract** view shows what each source brought in, how much was left out and why. Every change to the contract can be undone.
+- **You can see and undo it.** The **Attention Contract** view shows what each source brought in and how much was left out. Try a change there on your recent stories before you save it, and undo it later if you like.
 - **It only reads.** Nothing is sent, replied to, archived, marked read, liked or followed.
 - **Your files stay yours.** Contract, ratings and history are plain files on your computer. To be checked, a story's text goes to the decision model through OpenRouter. [What leaves your computer](skills/setup/references/data-handling.md) lists it all.
 
@@ -69,14 +69,12 @@ A feed of fictional stories opens in your browser. Try **Why**, rate a story, or
 
 ## Good to know
 
-| | |
-|---|---|
-| **Cost** | Filtering a thousand stories costs a few cents on your OpenRouter key. |
-| **Your Claude or Codex allowance** | Setup, checks in a chat and changes use it. In our tests one long session (setup, two checks, a rule change, a theme and an interface) used $2.60 to $5.00 of Claude at API list prices. **Refresh** in the feed uses none, unless you let it hand searches to your agent. |
-| **Where you read** | On this computer, while the session that opened the feed runs. It does not reach your phone. "Open my feed" brings it back at the same address. |
-| **Windows** | Install and run it inside [WSL](https://learn.microsoft.com/windows/wsl/install). |
-| **Still experimental** | Codex, the direct Gmail connection, watch streams, calibration and interfaces of your own. They work in our tests but have had little use outside them. |
-| **What it doesn't do** | Mute the original apps or their notifications. It gives you a place to read by your own rules. |
+- **Cost.** Filtering a thousand stories costs a few cents on your OpenRouter key.
+- **Your Claude or Codex allowance.** Setup, checks in a chat and changes use it. In our tests one long session (setup, two checks, a rule change, a theme and an interface) used $2.60 to $5.00 of Claude at API list prices. **Refresh** in the feed uses none, unless you let it hand searches to your agent.
+- **Where you read.** On this computer, while the session that opened the feed runs. It does not reach your phone. "Open my feed" brings it back at the same address.
+- **Windows.** Install and run it inside [WSL](https://learn.microsoft.com/windows/wsl/install).
+- **Still experimental.** Codex, the direct Gmail connection, watch streams, calibration and interfaces of your own. They work in our tests but have had little use outside them.
+- **What it doesn't do.** Mute the original apps or their notifications. It gives you a place to read by your own rules.
 
 ## Read it your way
 
@@ -84,12 +82,12 @@ The same stories, in the form you like. Pick one of ten interfaces, change the l
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/images/posters.jpg" alt="Posters: a wall of large coloured headlines with drawn patterns"><br><sub><b>Posters</b>, a wall where each story gets its own drawing</sub></td>
-    <td width="50%"><img src="docs/images/museum.jpg" alt="Museum: a hall with a request on a stand and a framed picture in the next room"><br><sub><b>Museum</b>, a room for each source, to walk through</sub></td>
+    <td width="50%"><img src="docs/images/posters.jpg" alt="Posters: a wall of large coloured headlines with drawn patterns"><br><b>Posters</b>, a wall where each story gets its own drawing</td>
+    <td width="50%"><img src="docs/images/museum.jpg" alt="Museum: a hall with a request on a stand and a framed picture in the next room"><br><b>Museum</b>, a room for each source, to walk through</td>
   </tr>
   <tr>
-    <td><img src="docs/images/playbill.jpg" alt="Playbill: a printed sheet with headlines in different sizes"><br><sub><b>Playbill</b>, one printed sheet, the best match largest</sub></td>
-    <td><img src="docs/images/newspaper.jpg" alt="Newspaper: a masthead, a lead story and columns"><br><sub><b>Newspaper</b>, an edition with a lead story and sections</sub></td>
+    <td><img src="docs/images/playbill.jpg" alt="Playbill: a printed sheet with headlines in different sizes"><br><b>Playbill</b>, one printed sheet, the best match largest</td>
+    <td><img src="docs/images/newspaper.jpg" alt="Newspaper: a masthead, a lead story and columns"><br><b>Newspaper</b>, an edition with a lead story and sections</td>
   </tr>
 </table>
 
