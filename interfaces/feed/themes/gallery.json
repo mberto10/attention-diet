@@ -1,0 +1,40 @@
+{
+  "schema": "attention-theme/1",
+  "id": "gallery",
+  "name": "Gallery",
+  "layout": {
+    "width": 880,
+    "padding": 20,
+    "avatar": "none",
+    "media": "inline",
+    "radius": 0,
+    "actions": "grouped"
+  },
+  "type": {
+    "font": "system",
+    "size": 22,
+    "weight": 700,
+    "lineHeight": 1.2,
+    "metadata": "normal"
+  },
+  "light": {
+    "background": "#f3f1ec",
+    "text": "#16161c",
+    "muted": "#5a5c68",
+    "line": "#d9d6ce",
+    "accent": "#a8421a"
+  },
+  "dark": {
+    "background": "#0b0b10",
+    "text": "#ffffff",
+    "muted": "#b9bccb",
+    "line": "#262733",
+    "accent": "#ffb36b"
+  },
+  "arrange": {
+    "sidebar": "left",
+    "labels": "hover",
+    "action_labels": "text"
+  },
+  "css": ":root { --column: 1160px !important; }\n[data-part=\"column\"] { border: 0; }\n[data-part=\"feed\"] > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 16px; padding: 16px; }\n[data-part=\"since\"] { grid-column: 1 / -1; border: 0; }\n/* a picture above, the words on plain colour below it: text never runs over the drawing */\n[data-part=\"feed\"] > div > [data-part=\"story\"] { --text: #fff; --muted: rgba(255, 255, 255, 0.86); --line: rgba(255, 255, 255, 0.34); --chip: rgba(255, 255, 255, 0.18); --plus: #8df5cf; --minus: #ffb3d2; --why: #ffdc94; --plus-soft: rgba(255, 255, 255, 0.16); --minus-soft: rgba(255, 255, 255, 0.16); --why-soft: rgba(255, 255, 255, 0.16); --accent-soft: rgba(255, 255, 255, 0.16); --accent: #ffd9b0; --tile: #180506; padding: 290px 22px 16px; border: 0; border-radius: 26px; align-items: flex-end; color: var(--text); background: var(--fade, linear-gradient(transparent 70%, var(--tile))), var(--art, none), var(--tile); background-size: 100% 300px; background-repeat: no-repeat; }\n[data-part=\"feed\"] > div > [data-part=\"story\"] > div:last-child { display: flex; flex-direction: column; }\n[data-part=\"feed\"] > div > [data-part=\"story\"] [data-part=\"title\"] { font-family: \"Avenir Next\", \"Segoe UI\", sans-serif; font-size: 25px; line-height: 1.1; letter-spacing: -0.02em; margin: 8px 0 6px; }\n[data-part=\"feed\"] > div > [data-part=\"story\"] [data-part=\"detail\"] { font-size: 15px; line-height: 1.4; }\n[data-part=\"feed\"] > div > [data-part=\"story\"]:has([data-part=\"media\"]) { padding-top: 16px; background: var(--tile); }\n[data-part=\"feed\"] > div > [data-part=\"story\"] [data-part=\"media\"] { order: -1; margin: 0 -6px 14px; border: 0; border-radius: 16px; }\n[data-part=\"feed\"] > div > [data-part=\"story\"]:nth-of-type(7n+1) { --art: radial-gradient(circle at 50% 150px, #000 0 88px, #fff0cf 91px, #ffb04f 101px, #ee4c1c 132px, #6d1409 195px, #180506 290px); }\n[data-part=\"feed\"] > div > [data-part=\"story\"]:nth-of-type(7n+2) { --tile: #071233; --art: radial-gradient(circle at 70% 92px, #fff 0 25px, transparent 27px), conic-gradient(from 196deg at 70% 92px, transparent 0 8deg, #c9f1ff 18deg, #58b7ff 26deg, transparent 46deg), linear-gradient(#0b2a6b, #071233); }\n[data-part=\"feed\"] > div > [data-part=\"story\"]:nth-of-type(7n+3) { --tile: #b0270f; --fade: none; --art: radial-gradient(circle at 50% -40px, #fff6c4 0 130px, #ffd042 131px 185px, #ff9a24 186px 240px, #f2621a 241px 295px, #b0270f 296px); }\n[data-part=\"feed\"] > div > [data-part=\"story\"]:nth-of-type(7n+4) { --tile: #10131f; --art: radial-gradient(circle at 34% 140px, #f6f2ea 0, #d9d3c8 50px, #8f8a92 100px, #35343f 113px, transparent 116px), linear-gradient(#2b3350, #10131f); }\n[data-part=\"feed\"] > div > [data-part=\"story\"]:nth-of-type(7n+5) { --tile: #0b3a3a; --fade: none; --art: radial-gradient(circle at 50% 560px, #0b3a3a 0 385px, #8dffe2 389px, #1d8f86 404px, #073040 450px, #04141d 540px); }\n[data-part=\"feed\"] > div > [data-part=\"story\"]:nth-of-type(7n+6) { --tile: #1c0b3a; --art: radial-gradient(circle at 24% 60px, #ff7ad0, transparent 150px), radial-gradient(circle at 80% 130px, #7c5cff, transparent 180px), radial-gradient(circle at 45% 230px, #ff8f5a, transparent 120px), linear-gradient(#2b1160, #1c0b3a); }\n[data-part=\"feed\"] > div > [data-part=\"story\"]:nth-of-type(7n+7) { --tile: #0d1024; --art: radial-gradient(circle at 76% 64px, #ffe9b8 0 9px, transparent 11px), repeating-radial-gradient(circle at 76% 64px, transparent 0 17px, rgba(255, 226, 170, 0.5) 18px 19px, transparent 20px), linear-gradient(#232a5c, #0d1024); }\n"
+}

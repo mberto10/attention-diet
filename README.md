@@ -91,6 +91,8 @@ The same stories, in the form you like. Pick one of ten interfaces, change the l
   </tr>
 </table>
 
+The feed itself comes in eight looks. **Gallery**, **Swiss**, **Cut-out** and **Aurora** are the ones in the film.
+
 > Make my feed feel like this magazine. Use a warm background and serif headlines. Show me a sample before switching.
 
 [All interfaces and themes](docs/guide.md#make-it-look-like-yours)

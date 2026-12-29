@@ -11,6 +11,13 @@ Open the palette icon beside the feed on desktop or in the top row on a phone. C
 | [Timeline](../../../interfaces/feed/themes/timeline.json) | The original feed with round avatars, inline images and spaced controls |
 | [Folio](../../../interfaces/feed/themes/folio.json) | A warmer page with serif headlines, more space between stories and no avatars |
 | [Index](../../../interfaces/feed/themes/index.json) | Compact rows with square icons, monospace source lines and thumbnails on the right |
+| [Desk](../../../interfaces/feed/themes/desk.json) | Cards under a labelled row of controls |
+| [Gallery](../../../interfaces/feed/themes/gallery.json) | A wall of tall posters, each with a drawn sky above its headline |
+| [Swiss](../../../interfaces/feed/themes/swiss.json) | One red poster for the first story, then ruled columns in black and white |
+| [Cut-out](../../../interfaces/feed/themes/cutout.json) | Tiles in flat, bright colours with paper shapes |
+| [Aurora](../../../interfaces/feed/themes/aurora.json) | Glass cards over northern lights, or over a pale morning in light mode |
+
+Gallery, Swiss, Cut-out and Aurora place stories side by side in feed order, row by row, where the window is wide enough. A phone gets one column. Their drawings are CSS, so they load nothing.
 
 ## Use a theme in the other interfaces
 
@@ -91,6 +98,7 @@ A control the host does not offer (Usage in a preview) stays out whatever the th
 | `[data-part="column"]`, `[data-part="feed"]`, `[data-part="needs"]` | The reading column, the stories, the pinned requests |
 | `[data-part="story"]`, with `[data-service="github"]` | One story, and its source's service (`gmail`, `github`, `reddit`, `youtube`, `feed`, `huggingface`, `web`, `x`) |
 | `[data-part="source"]`, `"title"`, `"detail"`, `"media"`, `"figures"`, `"actions"`, `"panel"` | The parts of a story; `[data-a="rate"]` and the other actions inside the row |
+| `[data-part="since"]` | The line above the stories you already had. In a grid, give it a full row: `grid-column: 1 / -1` |
 | `[data-part="others"]` | "3 more on this": the other reports of the same event |
 | `[data-part="usage"]`, `"contract"` | The views beside the feed |
 | `[data-part="menu"]`, `"picker"`, `"toast"`, `"end"` | The control menus, the theme picker, the confirmation, the end of the feed |

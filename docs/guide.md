@@ -107,7 +107,7 @@ To have them on a schedule, save the request as a scheduled task in Claude Code 
 
 ## Make it look like yours
 
-Open the palette icon to try **Timeline**, **Folio** or **Index** on the same stories. Use the arrow keys to preview, **Apply** to keep a look or Escape to go back. Choose light, dark or your system setting.
+Open the palette icon to try eight looks on the same stories: from the plain **Timeline**, **Folio**, **Index** and **Desk** to the poster-like **Gallery**, **Swiss**, **Cut-out** and **Aurora**. Use the arrow keys to preview, **Apply** to keep a look or Escape to go back. Choose light, dark or your system setting.
 
 Give your coding agent a screenshot, a site or a description. For example, try
 
