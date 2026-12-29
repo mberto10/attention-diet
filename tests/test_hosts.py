@@ -3,6 +3,7 @@ import io
 import json
 import os
 from pathlib import Path
+import re
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -64,11 +65,28 @@ class HostManifestTests(unittest.TestCase):
         self.assertIn('codex plugin add attention-diet@attention-diet', readme)
         self.assertIn('$attention-diet:setup', readme)
         self.assertIn('/attention-diet:setup', readme)
-        self.assertIn('In Claude Code', readme)
-        self.assertIn('In Codex', readme)
         self.assertIn('python3 scripts/start.py preview builder', readme)
-        self.assertIn('python3 scripts/start.py refresh builder', readme)
-        self.assertIn('python3 scripts/start.py open builder', readme)
+        guide = (ROOT / 'docs/guide.md').read_text()
+        self.assertIn('In Claude Code', guide)
+        self.assertIn('In Codex', guide)
+        self.assertIn('python3 scripts/start.py refresh builder', guide)
+        self.assertIn('python3 scripts/start.py open builder', guide)
+
+    def test_the_readers_docs_link_to_files_and_headings_that_exist(self):
+        def anchors(path):
+            headings = re.findall(r'^#+ (.+)$', path.read_text(), re.M)
+            return {re.sub(r'[^\w\- ]', '', heading.lower()).replace(' ', '-') for heading in headings}
+        for name in ('README.md', 'docs/guide.md', 'docs/reference.md'):
+            page = ROOT / name
+            for link in re.findall(r'\]\(([^)\s]+)\)|(?:href|src)="([^"]+)"', page.read_text()):
+                target, _, anchor = (link[0] or link[1]).partition('#')
+                if re.match('https?:', target):
+                    continue
+                with self.subTest(page=name, link=link[0] or link[1]):
+                    file = (page.parent / target).resolve() if target else page
+                    self.assertTrue(file.exists())
+                    if anchor:
+                        self.assertIn(anchor, anchors(file))
 
 
 class HostWorkflowTests(Homes):
