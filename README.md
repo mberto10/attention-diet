@@ -21,10 +21,73 @@ https://github.com/user-attachments/assets/be5c2722-f425-40c6-8d0f-68b3db2170c3
 
 Most feeds decide for you, from what you click. Here you decide first, in an **attention contract**: which sources to read, what to keep and what to leave out.
 
+```mermaid
+flowchart LR
+  subgraph sources["Sources (read-only)"]
+    S1["RSS, YouTube, GitHub,<br/>arXiv, HF Papers, Exa"]
+    S2["Gmail, Parallel, X,<br/>Reddit, Web search"]
+  end
+
+  subgraph local["On your computer"]
+    C["<b>Attention contract</b><br/>sources · rules · keep cut"]
+    P["<b>Pipeline</b><br/>fetch → drop seen →<br/>hold repeats → keep"]
+    M["<b>Memory &amp; traces</b><br/>shown items · ratings"]
+    F["<b>Your feed</b><br/>10 interfaces · 8 themes<br/>Why · Rate · Undo"]
+  end
+
+  DM["<b>Decision model</b><br/>via OpenRouter<br/>scores each story"]
+  YOU["<b>You + Agent</b><br/>Claude Code / Codex"]
+
+  S1 --> P
+  S2 --> P
+  C --> P
+  M <--> P
+  P <-->|"story text + your words"| DM
+  P --> F
+  F -.->|"ratings saved locally<br/>(clicks never used)"| M
+  M -.->|"only when you ask"| YOU
+  YOU -->|"propose → preview → approve"| C
+```
+
 1. **Add what you want to follow.** News sites, blogs, podcasts, YouTube channels, GitHub and research papers. With a connection of yours also Gmail, web search, X and Reddit.
 2. **Say what you want to see,** in your own words: "messages where someone needs my decision", "advances in space science", "no product launches". Your agent turns that into the contract.
 3. **A decision model checks every story** against your words. What fits reaches your feed. Everything else stays out.
 4. **Read to the end.** The feed ends, stories you were shown don't come back in later runs, and **Why** gives the reason a story is there.
+
+### What an attention contract looks like
+
+Your contract is a plain JSON file on your computer (`~/.config/attention-diet/contracts/<id>.json`). You never have to write it by hand — your agent creates and edits it through previews you approve — and you can read or undo any revision at any time.
+
+```jsonc
+{
+  "id": "morning_attention",
+  "classifiers": {
+    "needs-me": {
+      "model": "typesafe/jev-1.16",           // decision model via OpenRouter
+      "interests": [                          // what deserves your attention
+        { "id": "reply", "focus": "A person wrote to me and expects an answer or decision." }
+      ],
+      "exclude": [                            // what to leave out
+        "Newsletters, promotions, and receipts that ask nothing of me."
+      ]
+    }
+  },
+  "coverage_threads": {                       // your sources (read-only)
+    "email": {
+      "source": "gmail",
+      "lists": {                              // one or more streams per source
+        "inbox": {
+          "fetch": { "query": "in:inbox newer_than:2d", "max": 100 },
+          "classify": "needs-me",             // scored against your words above
+          "keep": { "threshold": 0.7 }        // keep cut: threshold, top N, top share, or every_post
+        }
+      }
+    }
+  }
+}
+```
+
+Each stream runs the same pipeline: **fetch** unseen items → **drop** anything already shown in memory → **score** each item against your classifier → **keep** only what clears the cut, with the score and reason attached to **Why**. See a [full example contract](examples/contracts/morning_attention.json) or the [contract guide](skills/setup/references/contract-guide.md).
 
 ![A feed of sample stories, with the reason under the first one opened](docs/images/feed.png)
 
