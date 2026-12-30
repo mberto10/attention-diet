@@ -20,11 +20,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {python: "3.9", profile: empty}
-          - {python: "3.13", profile: empty}
-          - {python: "3.13", profile: connectors}
+          - {python: "3.9", profile: empty, os: ubuntu-24.04}
+          - {python: "3.13", profile: empty, os: ubuntu-latest}
+          - {python: "3.13", profile: connectors, os: ubuntu-latest}
     name: unit (${{ matrix.python }}, ${{ matrix.profile }} profile)
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
